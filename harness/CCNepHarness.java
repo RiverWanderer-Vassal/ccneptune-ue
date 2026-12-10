@@ -1,0 +1,324 @@
+import ccue.engine.Side;
+import VASSAL.build.GameModule;
+import ccnepue.engine.*;
+import ccnepue.engine.Action;
+import ccnepue.vassal.CCNepUEModule;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.*;
+import java.util.List;
+import javax.imageio.ImageIO;
+import javax.swing.*;
+
+/**
+ * Headless check of the CCNep UE module inside the real VASSAL Player: open the scenario browser, set out and start a
+ * scenario, play random legal actions through the module's command path (CCNepUEModule.act, as the interface does), save,
+ * close, reload and compare. Screenshots of the browser, the opening, a battle with its dice and the reloaded game.
+ *   xvfb-run java -cp <VASSAL lib>/*:build/harness CCNepHarness <vmod> <out dir> <steps>   (-Dscen=001 -Dw=1440 -Dh=810)
+ */
+public class CCNepHarness {
+  static PrintStream log;
+  public static void main(String[] a) throws Exception {
+    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]);
+    new File(out).mkdirs();
+    log = new PrintStream(new FileOutputStream(out + "/harness.log"), true, "UTF-8");
+    killDialogs();
+    new Thread(() -> { try { VASSAL.launch.Player.main(new String[] { "--load", vmod }); } catch (Throwable t) { t.printStackTrace(log); } }).start();
+    long t0 = System.currentTimeMillis();
+    while (GameModule.getGameModule() == null || GameModule.getGameModule().getPlayerWindow() == null || !GameModule.getGameModule().getPlayerWindow().isVisible()) {
+      Thread.sleep(300); if (System.currentTimeMillis() - t0 > 120000) { log.println("TIMEOUT loading"); Runtime.getRuntime().halt(2); }
+    }
+    GameModule gm = GameModule.getGameModule();
+    log.println("MODULE LOADED in " + (System.currentTimeMillis() - t0) + "ms: " + gm.getGameName() + " " + gm.getGameVersion());
+    log.println("CCNep UE component present: " + (CCNepUEModule.getInstance() != null));
+    CCNepUEModule m = CCNepUEModule.getInstance();
+    int w = Integer.getInteger("w", 1440), h = Integer.getInteger("h", 810);
+    SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.setLocation(0, 0); });
+    for (int i = 0; i < 30 && m.game() == null && !browserShown(gm); i++) Thread.sleep(300);   // quick start opens the chooser by itself
+    log.println("QUICKSTART chooser opened by itself: " + browserShown(gm));
+    if (!browserShown(gm)) SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(true));
+    idle(); Thread.sleep(1500); idle();
+    SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
+    idle();
+    snap(gm, out + "/1_scenario_browser.png");
+    String code = System.getProperty("scen", "001");
+    SwingUtilities.invokeAndWait(() -> { try {
+        java.lang.reflect.Method s = CCNepUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
+        String side = System.getProperty("side");
+        if (side != null) { java.lang.reflect.Method c = CCNepUEModule.class.getDeclaredMethod("claimSide", String.class); c.setAccessible(true); c.invoke(m, side); }
+        String op = System.getProperty("opts", "");
+        if (Boolean.getBoolean("computer")) {   // the computer plays the side the harness does not (core v0.7.0 computer seat)
+          String mine = System.getProperty("side", "Bottom").toUpperCase(), theirs = mine.equals("TOP") ? "BOTTOM" : "TOP";
+          op = (op.isEmpty() ? "" : op + ",") + "AI:" + theirs + ":STANDARD";
+        }
+        s.invoke(m, code, op.isEmpty() ? new TreeSet<String>() : new TreeSet<String>(Arrays.asList(op.split(",")))); } catch (Exception e) { e.printStackTrace(log); } });
+    idle(); Thread.sleep(800); idle();
+    log.println("SET OUT: " + m.game().scenario.name + " history " + m.game().historySize());
+    snap(gm, out + "/2_set_out.png");
+    SwingUtilities.invokeAndWait(() -> m.startGame());
+    idle(); Thread.sleep(800); idle();
+    log.println("STARTED: decision " + m.game().decision() + " players " + Seats.players(m.game()) + " seats TOP " + m.seats(Side.TOP) + " BOTTOM " + m.seats(Side.BOTTOM) + " label " + m.sideLabel());
+    snap(gm, out + "/3_opening.png");
+    if (Boolean.getBoolean("armyTest")) armyTest(m, gm, out);
+    Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
+    int done = 0; boolean battleShot = false;
+    boolean vsComputer = Boolean.getBoolean("computer");
+    Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
+    int computerSteps = 0, waited = 0;
+    for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
+      if (vsComputer && m.game().decision() != null && m.game().decision().side != me) {   // the computer's decision: wait for it
+        int h0 = m.game().historySize(); long tw = System.currentTimeMillis();
+        while (m.game().historySize() == h0 && m.game().phase() != Game.Phase.OVER && System.currentTimeMillis() - tw < 30000) Thread.sleep(50);
+        if (m.game().historySize() == h0) { log.println("COMPUTER DID NOT ACT within 30 s: " + m.game().decision()); break; }
+        computerSteps += m.game().historySize() - h0; waited++; i--; continue;
+      }
+      SwingUtilities.invokeAndWait(() -> {
+        Action act = rp.choose(m.game());
+        try { m.act(act); } catch (IllegalArgumentException e) { log.println("REJECTED " + act + ": " + e.getMessage()); }
+      });
+      done++;
+      Game g = m.game();
+      // a battle on screen: its dice and result in the combat window, after a few turns
+      if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
+        Game.Roll last = g.rolls.get(g.rolls.size() - 1);
+        boolean hits = last.result != null && last.result.args.length > 0 && last.result.args[0] instanceof Integer && (Integer) last.result.args[0] > 0;
+        if (last.targetId > 0 && last.faces.size() >= 2 && hits) {
+          Thread.sleep(2500); idle();   // let the combat animation finish
+          snap(gm, out + "/4_battle_dice.png"); battleShot = true;
+          log.println("BATTLE SHOT at turn " + g.turnLabel() + ": " + last);
+        }
+      }
+    }
+    idle(); Thread.sleep(1500); idle();
+    snap(gm, out + "/5_after_play.png");
+    if (Boolean.getBoolean("report")) reportTest(gm, out);
+    if (Boolean.getBoolean("film")) filmTest(m, out);
+    if (Boolean.getBoolean("windows")) windowsTest(gm, m, out);
+    List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
+    if (vsComputer) log.println("COMPUTER played " + computerSteps + " actions in " + waited + " turns of play");
+    log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
+        + m.game().banners(Side.TOP) + "-" + m.game().banners(Side.BOTTOM) + "; phase " + m.game().phase());
+    File save = new File(out + "/" + code + "_test.vsav");
+    final List<String>[] atSave = new List[] { before }; final List<String>[] logAtSave = new List[] { logBefore };
+    SwingUtilities.invokeAndWait(() -> { try {
+      atSave[0] = m.game().encodedHistory(); logAtSave[0] = new ArrayList<>(m.game().log());   // a computer seat may have moved since
+      gm.getGameState().saveGame(save); } catch (Exception e) { e.printStackTrace(log); } });
+    before = atSave[0]; logBefore = logAtSave[0];
+    log.println("SAVED " + save.length() + " bytes");
+    SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(false));
+    idle();
+    log.println("CLOSED: game is " + (m.game() == null ? "null" : "still present"));
+    SwingUtilities.invokeAndWait(() -> gm.getGameState().loadGameInForeground(save));
+    idle(); Thread.sleep(1500); idle();
+    List<String> after = m.game() == null ? null : m.game().encodedHistory();
+    boolean same = before.equals(after), logSame = m.game() != null && logBefore.equals(m.game().log());
+    if (vsComputer && after != null && after.size() >= before.size()) {   // the computer may already have moved again after the reload
+      same = after.subList(0, before.size()).equals(before);
+      List<String> la = m.game().log(); logSame = la.size() >= logBefore.size() && la.subList(0, logBefore.size()).equals(logBefore);
+      log.println("RELOAD: computer moved " + (after.size() - before.size()) + " more after the reload (compared the saved part)");
+    }
+    log.println("RELOADED history " + (after == null ? "null" : after.size()) + " equal=" + same + " logEqual=" + logSame);
+    snap(gm, out + "/6_reloaded.png");
+    int playOn = Integer.getInteger("playAfter", 0);   // results recording: play on after the reload (a new log resumes the timeline)
+    for (int i = 0; i < playOn && m.game() != null && m.game().phase() != Game.Phase.OVER; i++) {
+      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+    }
+    if (playOn > 0) { idle(); Thread.sleep(1500); idle(); log.println("PLAYED ON to history " + m.game().historySize()); }
+    File tdir = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    List<String> tf = new ArrayList<>(); listFiles(tdir, tf);
+    for (String x : tf) if (x.endsWith("bytes)") && (x.contains(".times") || x.contains(".seats"))) log.println("TIMELINE FILE " + x);
+    File logs = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    List<String> lf = new ArrayList<>(); listFiles(logs, lf);
+    log.println("AUTO LOGS " + lf);
+    log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
+    log.println("DONE");
+    Runtime.getRuntime().halt(0);
+  }
+  /** Mark's report (4 Nov): an Army troop card played as Roman, then no unit could be ordered. Plays one and clicks units. */
+  static void armyTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
+    if (System.getProperty("switchTo") != null) {   // as Mark: set out as Top, then change to Bottom
+      SwingUtilities.invokeAndWait(() -> { try {
+        java.lang.reflect.Method c = CCNepUEModule.class.getDeclaredMethod("claimSide", String.class); c.setAccessible(true); c.invoke(m, System.getProperty("switchTo"));
+        java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true); Object panel = pf.get(m);
+        Object b = panel.getClass().getMethod("board").invoke(panel); b.getClass().getMethod("setFlipped", boolean.class).invoke(b, false);
+        panel.getClass().getMethod("refresh").invoke(panel);
+      } catch (Exception e) { e.printStackTrace(log); } });
+      idle();
+    }
+    Game g = m.game(); Decision d = g.decision();
+    Card troop = null; for (Card c : d.cards) if (c.group == Card.Group.TROOP && g.epic.plays(g, c).contains("A")) troop = c;
+    if (troop == null && Boolean.getBoolean("forceLight")) { troop = Card.ORDER_LIGHT; java.lang.reflect.Field hf = Game.class.getDeclaredField("hands"); hf.setAccessible(true); ((java.util.Map<Side, List<Card>>) hf.get(g)).get(d.side).set(0, Card.ORDER_LIGHT); }
+    log.println("ARMY TEST hand " + g.hand(d.side) + " troop " + troop + " mySide seats " + m.seats(d.side));
+    if (troop == null) return;
+    final Card tc = troop;
+    SwingUtilities.invokeAndWait(() -> m.act(new Action(Action.Type.PLAY_CARD, tc.name(), "A")));
+    idle();
+    log.println("AFTER PLAY " + m.game().decision());
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    Object panel = pf.get(m);
+    Object board = panel.getClass().getMethod("board").invoke(panel);
+    java.lang.reflect.Method click = board.getClass().getDeclaredMethod("click", Board.Hex.class, java.awt.event.MouseEvent.class); click.setAccessible(true);
+    java.lang.reflect.Method centre = board.getClass().getDeclaredMethod("centre", Board.Hex.class); centre.setAccessible(true);
+    java.lang.reflect.Method lv = board.getClass().getDeclaredMethod("layoutView"); lv.setAccessible(true);
+    for (int i = 0; i < 3 && i < m.game().decision().pieces.size(); i++) {
+      Piece p = m.game().piece(m.game().decision().pieces.get(i));
+      final Piece fp = p; int h0 = m.game().historySize();
+      SwingUtilities.invokeAndWait(() -> { try {
+        lv.invoke(board);
+        java.awt.geom.Point2D c = (java.awt.geom.Point2D) centre.invoke(board, fp.hex);
+        java.lang.reflect.Field sf = board.getClass().getDeclaredField("scale"); sf.setAccessible(true); java.lang.reflect.Field ox = board.getClass().getDeclaredField("ox"); ox.setAccessible(true); java.lang.reflect.Field oy = board.getClass().getDeclaredField("oy"); oy.setAccessible(true);
+        int x = (int) Math.round(ox.getDouble(board) + c.getX() * sf.getDouble(board)), y = (int) Math.round(oy.getDouble(board) + c.getY() * sf.getDouble(board));
+        click.invoke(board, fp.hex, new java.awt.event.MouseEvent((java.awt.Component) board, java.awt.event.MouseEvent.MOUSE_RELEASED, System.currentTimeMillis(), 0, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1));
+      } catch (Exception e) { e.printStackTrace(log); } });
+      idle();
+      log.println("CLICK " + fp.kind + "@" + fp.hex + " history " + h0 + "->" + m.game().historySize() + " ordered " + m.game().piece(fp.id).ordered);
+    }
+    snap(gm, out + "/army_order.png");
+  }
+  /** Help › Report an issue (GitHub)…: the dialog, then the files it prepares (zip with log and save, screenshot) and the form URL. */
+  static void reportTest(GameModule gm, String out) throws Exception {
+    Class<?> br = Class.forName("ccnepue.vassal.BugReports"), ir = Class.forName("ccnepue.vassal.IssueReporter");
+    java.lang.reflect.Field hf = br.getDeclaredField("HOST"); hf.setAccessible(true); Object host = hf.get(null);
+    java.lang.reflect.Field ls = VASSAL.build.module.GameState.class.getDeclaredField("lastSave"); ls.setAccessible(true);
+    Object lastBefore = ls.get(gm.getGameState());
+    java.lang.reflect.Method rm = br.getDeclaredMethod("reportManually"); rm.setAccessible(true);
+    new Thread(() -> SwingUtilities.invokeLater(() -> { try { rm.invoke(null); } catch (Exception e) { e.printStackTrace(log); } })).start();
+    Thread.sleep(2500);
+    Window dlg = null; for (Window w : Window.getWindows()) if (w instanceof javax.swing.JDialog && w.isShowing() && "Report an issue".equals(((javax.swing.JDialog) w).getTitle())) dlg = w;
+    log.println("REPORT DIALOG " + (dlg == null ? "not shown" : ((javax.swing.JDialog) dlg).getTitle() + " " + dlg.getWidth() + "x" + dlg.getHeight()));
+    if (dlg != null) {
+      BufferedImage im = new BufferedImage(dlg.getWidth(), dlg.getHeight(), BufferedImage.TYPE_INT_RGB);
+      final Window d2 = dlg; SwingUtilities.invokeAndWait(() -> { Graphics2D g = im.createGraphics(); d2.paint(g); g.dispose(); });
+      ImageIO.write(im, "png", new File(out + "/7_report_dialog.png"));
+      SwingUtilities.invokeAndWait(d2::dispose);
+    }
+    java.lang.reflect.Method prep = null; for (java.lang.reflect.Method mm : ir.getDeclaredMethods()) if (mm.getName().equals("prepare")) prep = mm;
+    prep.setAccessible(true);
+    java.lang.reflect.Method cap = ir.getDeclaredMethod("capture", Window.class); cap.setAccessible(true);
+    java.lang.reflect.Method glog = host.getClass().getMethod("gameLog"); glog.setAccessible(true);
+    final java.lang.reflect.Method fp = prep;
+    SwingUtilities.invokeAndWait(() -> { try { fp.invoke(null, host, false, null, null, glog.invoke(host), true, cap.invoke(null, gm.getPlayerWindow()), new ArrayList<File>()); } catch (Exception e) { e.printStackTrace(log); } });
+    File rep = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs/Reports");
+    List<String> lf = new ArrayList<>(); listFiles(rep, lf); log.println("REPORT FILES " + lf);
+    File[] dirs = rep.listFiles(); File last = dirs == null || dirs.length == 0 ? null : dirs[dirs.length - 1];
+    if (last != null) for (File f : last.listFiles()) if (f.getName().endsWith(".zip")) {
+      try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f)) {
+        List<String> names = new ArrayList<>(); z.stream().forEach(e -> names.add(e.getName() + " " + e.getSize()));
+        log.println("ZIP " + f.getName() + " " + names);
+        java.util.zip.ZipEntry ve = z.stream().filter(e -> e.getName().endsWith(".vsav")).findFirst().orElse(null);
+        if (ve != null) {
+          File tmp = new File(out, "from_report.vsav"); java.nio.file.Files.copy(z.getInputStream(ve), tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+          VASSAL.command.Command c = gm.getGameState().decodeSavedGame(tmp);
+          log.println("REPORT VSAV decodes: " + (c != null) + "; game still marked unsaved as before: " + java.util.Objects.equals(lastBefore, ls.get(gm.getGameState())));
+        }
+      }
+    }
+    java.lang.reflect.Method pu = ir.getDeclaredMethod("problemUrl", host.getClass().getInterfaces()[0], Throwable.class, String.class, String.class); pu.setAccessible(true);
+    String url = (String) pu.invoke(null, host, new IllegalStateException("test"), "harness", "files");
+    log.println("URL length " + url.length() + ": " + url.substring(0, Math.min(200, url.length())));
+    int di = url.indexOf("&debug=");
+    String dbox = di < 0 ? "MISSING" : java.net.URLDecoder.decode(url.substring(di + 7), "UTF-8").replace('\n', ' ');
+    log.println("URL debug box: " + dbox.substring(0, Math.min(160, dbox.length())));
+  }
+  static void listFiles(File d, List<String> out) { File[] k = d.listFiles(); if (k == null) return; for (File f : k) { if (f.isDirectory()) listFiles(f, out); else out.add(d.getName() + "/" + f.getName() + " (" + f.length() + " bytes)"); } }
+  static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
+  static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
+  static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
+  static void snap(GameModule gm, String f) throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        JFrame w = gm.getPlayerWindow(); w.validate();
+        BufferedImage im = new BufferedImage(w.getWidth(), w.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = im.createGraphics(); w.getRootPane().paint(g); g.dispose();
+        ImageIO.write(im, "png", new File(f));
+      } catch (Exception e) { e.printStackTrace(log); }
+    });
+  }
+  static void buttons(Container c, List<JButton> out) { for (Component k : c.getComponents()) { if (k instanceof JButton) out.add((JButton) k); if (k instanceof Container) buttons((Container) k, out); } }
+  static String texts(Container c) { StringBuilder sb = new StringBuilder(); for (Component k : c.getComponents()) { if (k instanceof JLabel) sb.append(((JLabel) k).getText()).append(" | "); if (k instanceof Container) sb.append(texts((Container) k)); } return sb.toString(); }
+  /** Answer VASSAL's dialogs (name, logs…) so the run never waits. */
+  static void killDialogs() {
+    Thread t = new Thread(() -> {
+      while (true) {
+        try {
+          Thread.sleep(300);
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
+            JDialog d = (JDialog) w;
+            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
+            List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
+            StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
+            log.println("DIALOG: '" + d.getTitle() + "' " + sb + texts(d.getContentPane()));
+            JButton pick = null;
+            for (JButton b : bs) { String bt = String.valueOf(b.getText()); if (bt.matches("(?i)ok|finish|yes|close|continue")) { pick = b; break; } }
+            final JButton p = pick;
+            SwingUtilities.invokeLater(() -> { if (p != null) p.doClick(); else d.dispose(); });
+            Thread.sleep(500);
+          }
+        } catch (Throwable e) { }
+      }
+    });
+    t.setDaemon(true); t.start();
+  }
+
+  /** -Dfilm=true: Record video on for the last 30 steps, then Make the video, through the module's own path (a JVM of
+   *  its own reading this .vmod); waits for the "ready" message and reports the video. */
+  static void filmTest(CCNepUEModule m, String out) throws Exception {
+    final ccnepue.ui.FilmRecorder[] fr = new ccnepue.ui.FilmRecorder[1];
+    SwingUtilities.invokeAndWait(() -> fr[0] = m.recorder());
+    if (fr[0] == null) { log.println("FILM no recorder"); return; }
+    int n = m.game().historySize();
+    fr[0].start(Math.max(1, n - 30)); fr[0].stop(n);
+    log.println("FILM recorder " + fr[0].spec(n) + " steps " + fr[0].steps(n) + " ffmpeg " + ccnepue.ui.GameFilm.available());
+    javax.swing.JMenuBar mb = VASSAL.build.GameModule.getGameModule().getPlayerWindow().getJMenuBar();
+    for (int i = 0; mb != null && i < mb.getMenuCount(); i++) { javax.swing.JMenu jm = mb.getMenu(i); if (jm == null) continue;
+      for (int k = 0; k < jm.getItemCount(); k++) { javax.swing.JMenuItem it = jm.getItem(k); if (it != null && it.getText() != null && it.getText().contains("video")) log.println("FILM MENU " + jm.getText() + " > " + it.getText()); } }
+    SwingUtilities.invokeAndWait(m::makeVideo);
+    long t0 = System.currentTimeMillis(); String seen = null;
+    java.io.File vdir = new java.io.File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    while (System.currentTimeMillis() - t0 < 300000 && seen == null) {
+      Thread.sleep(1000);
+      try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(vdir.toPath())) {   // the dialog may be answered by the dialog watcher first
+        java.util.Optional<java.nio.file.Path> nv = st.filter(q -> q.toString().endsWith(".mp4") && q.toFile().lastModified() >= t0).findFirst();
+        if (nv.isPresent()) { seen = "video file " + nv.get().getFileName(); break; }
+      }
+      for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) {
+        String title = ((javax.swing.JDialog) w).getTitle();
+        java.util.List<String> texts = new java.util.ArrayList<>(); collectTexts(w, texts);
+        String all = String.join(" | ", texts);
+        if (all.contains("ready") || all.contains("could not")) { seen = title + ": " + all; ((javax.swing.JDialog) w).dispose(); }
+      }
+    }
+    log.println("FILM " + (seen == null ? "TIMEOUT" : seen));
+    java.io.File vids = new java.io.File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    java.nio.file.Files.walk(vids.toPath()).filter(p -> p.toString().contains("/Videos/")).forEach(p -> log.println("FILM FILE " + p + " " + p.toFile().length()));
+  }
+  static void collectTexts(java.awt.Container c, java.util.List<String> out) {
+    for (java.awt.Component k : c.getComponents()) {
+      if (k instanceof javax.swing.JLabel) out.add(((javax.swing.JLabel) k).getText());
+      else if (k instanceof javax.swing.JTextArea) out.add(((javax.swing.JTextArea) k).getText());
+      else if (k instanceof javax.swing.text.JTextComponent) out.add(((javax.swing.text.JTextComponent) k).getText());
+      if (k instanceof java.awt.Container) collectTexts((java.awt.Container) k, out);
+    }
+  }
+
+  /** -Dwindows=true: the battle log out into its window (the battlefield then takes the width), the hand into its own,
+   *  screenshots, then both back. The places are kept per computer, so they are reset at the end. */
+  static void windowsTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    ccnepue.ui.GamePanel p = (ccnepue.ui.GamePanel) pf.get(m);
+    java.lang.reflect.Method dl = ccnepue.ui.GamePanel.class.getDeclaredMethod("detachLog"); dl.setAccessible(true);
+    java.lang.reflect.Method dh = ccnepue.ui.GamePanel.class.getDeclaredMethod("detachHand"); dh.setAccessible(true);
+    SwingUtilities.invokeAndWait(() -> { try { dl.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
+    idle(); Thread.sleep(800); idle(); snap(gm, out + "/7_log_window.png");
+    log.println("WINDOWS log out: board width " + p.board().getWidth() + " of " + p.getWidth());
+    SwingUtilities.invokeAndWait(() -> { try { dh.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
+    idle(); Thread.sleep(800); idle(); snap(gm, out + "/8_hand_window.png");
+    int open = 0; for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) open++;
+    log.println("WINDOWS hand out: dialogs open " + open + "; handWin " + (p.handWin != null) + " showing " + (p.handWin != null && p.handWin.isShowing()) + "; logWin " + (p.logWin != null) + "; hand in " + (p.hand.getParent() == null ? "null" : p.hand.getParent().getClass().getName()) + "; same panel " + (pf.get(m) == p));
+    SwingUtilities.invokeAndWait(p::closeWindows);
+    idle(); log.println("WINDOWS closed: board width " + p.board().getWidth() + " of " + p.getWidth());
+    java.util.prefs.Preferences.userRoot().node("ccnepue/logWindow").putBoolean("detached", false);
+    java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow").putBoolean("detached", false);
+  }
+}

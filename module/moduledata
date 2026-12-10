@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<data version="1">
+  <version>@VERSION@</version>
+  <extra1/>
+  <extra2/>
+  <VassalVersion>3.8.0</VassalVersion>
+  <dateSaved>@DATE@</dateSaved>
+  <description>Ultimate Edition - galley battles for Commands &amp; Colors: Ancients</description>
+  <name>Commands &amp; Colors: Neptune Ultimate Edition</name>
+</data>

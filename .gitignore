@@ -1,0 +1,20 @@
+build/
+art/
+*.class
+__pycache__/
+
+# >>> cc-ue-core common (synced by cc-ue-core tools/align-repo.sh; edit in core, not here)
+build/
+art/
+*.class
+__pycache__/
+*.pyc
+*.vmod
+.DS_Store
+hout*/
+hrun*/
+shots*/
+# <<< cc-ue-core common
+
+# Neptune scenarios come from the private art repo (tools/get-scenarios.sh)
+/engine/src/ccnepue/scenarios/

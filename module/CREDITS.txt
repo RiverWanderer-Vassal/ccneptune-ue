@@ -1,0 +1,15 @@
+Commands & Colors: Neptune Ultimate Edition (CCNep UE) - credits (licence terms: LICENSE.txt)
+
+Game
+- Neptune: a community galley-battle variant of Commands & Colors: Ancients, designed by Mark McGilchrist
+  (commandsandcolors.net, Ancients forum). Rules, Crew & Weapons and the Naval Unit Chart (Nov 2026).
+- Commands & Colors: Ancients is designed by Richard Borg and published by GMT Games (c) GMT Games.
+
+VASSAL modules
+- CCNep UE: module by Mark Benson (rules engine and interface, after his Commands & Colors: Ancients and
+  Napoleonics Ultimate Editions).
+- The Neptune v5 VASSAL module, whose board, ship labels, card pictures, dice and charts this module uses unchanged.
+  The card pictures' sources are still to be confirmed (rules spec NEP.Q30).
+
+Scenarios
+- Arginusae, Ecnomus, Actium: Mark McGilchrist (commandsandcolors.net, 2020). Drepana and Salamis: from the v5 module.

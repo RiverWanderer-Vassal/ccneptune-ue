@@ -1,0 +1,340 @@
+Commands & Colors: Neptune - Ultimate Edition - change log
+
+Next version
+- Privacy fix (19 Nov 2026; CCA 0.1.84): the Fair Play game label no longer carries your VASSAL password (VASSAL's getUserId() is the Password preference, and the label shows on the service's audit page); it is the scenario and date only. Request ids between the players' modules use a random tag. (The service does not yet accept this module, so no Neptune game sent it.)
+0.0.5 (13 Nov 2026) - Rams and Diekplus
+- Ram: a ship that did not start its move next to an enemy moves next to one and spends 1 more MP to ram it; the move
+  ends. 1 die per block (+1 flagship, +1 Neptune's Wrath, -1 per Squall, at least 1); each Ram face hits. A heavier
+  class ignores 1 hit from a lighter one; a Super Heavy Ship has the remaining hits re-rolled, only Heavy faces
+  counting. A sunk target's hex is taken by the rammer, which stops. No ram under Metopon, by a Transport or by a ship
+  towing one. Leader casualty check on ram losses.
+- The target may evade a ram if it is a lighter class (Light v Light cannot): no dice against it, and the rammer takes
+  the hex it left.
+- Reinforced Rams (reply card): the rammed ship rams back at the same time; losses are taken together, so both sides
+  reaching their last banner at once is a draw. The replying player draws first.
+- Ramming with Masts or Sails up: the marker is lost for good and the rammer takes 1 hit after the ram.
+- Diekplus: through an enemy ship into the vacant hex directly opposite (1 MP in, 1 MP out); 1 die per 2 blocks,
+  rounded up (+1 flagship); Ram faces hit; no evade, no reply. The ship may then go on moving, ram (the ship it passed
+  included; the exit counts as moving adjacent) or stop ("Stop here"). One Diekplus a move. Out into a shoal: it stops
+  and rolls.
+- Shearing: Light Ships have 2 more MP in a move that completes a Diekplus.
+- Ramming Speed: the extra MP may be used to ram or Diekplus; a Medium, Heavy or Super Heavy Ship that uses it rolls 1
+  die first, and a sword or a flag costs it a block.
+- On the board: with a ship picked, the enemy ships it can ram or pass through are shown red; click one (Ram or
+  Diekplus if both), then the hex to strike from if there is a choice (orange).
+
+0.0.4 (13 Nov 2026) - Neptune combat
+- Hits: the target's colour; swords in close combat except by Light Ships; the Ram face hits nothing in battle (rams come
+  in a later build). Super Heavy Ships ignore 1 sword and 1 flag.
+- Close combat dice: the ship's, +1 for a flagship (leader), +1 for Marines, +1 for an attached transport; Boarding +1
+  (+2 in total with a Corvus); Squall -1, never below 1.
+- Ranged: Heavy Ships 2 dice at range 2, Super Heavy 3 at 3, Transports 2 at 2, one die fewer after moving (never below
+  1); only the target's colour hits. A ship towing a transport fires the transport's 2 dice at range 2 if better.
+- Transports move or battle, not both.
+- Leaders are flagships: a leader casualty check (2 dice, two swords) when his ship loses blocks to the enemy; he goes
+  down with his ship, for a second Victory Banner. An attached transport lost with its ship is a banner too.
+- Bolster: an attached leader, two friendly ships beside (transports count), Super Heavy Ships 1 more.
+- Retreats: Light Ships 2 hexes a flag, others 1. Evade: Light Ships always, Medium Ships from Heavy and Super Heavy.
+- Momentum Advance: Light and Medium Ships (not towing a transport, not next to an enemy Corvus); the bonus close
+  combat is for Light Ships only.
+- Corvus: the target of a Corvus ship cannot retreat; each flag not ignored costs a block.
+- Shoals: a ship entering one (by a move or a Momentum Advance) stops, and the opponent rolls 2 dice: each sword sinks a
+  block.
+- Card names in the log, prompts and buttons are Neptune's (0.0.1-0.0.3 showed some Ancients names, e.g. "Clash of Shields"
+  for Boarding).
+- Actium is rules-complete: an Antonian ship carrying a leader, ordered and starting its move on the Octavian edge, may
+  move off for a Victory Banner.
+
+0.0.3 (13 Nov 2026)
+- Play against the computer (core v0.7.0, the computer seat): choose your side, then Opponent: Computer (Standard).
+  The computer plays the other side with the bot thread's rules-compliant HeuristicBot, pausing after each step so it
+  can be followed (Preferences: the computer's pace, and whether it says why it made each choice). Its choices are
+  ordinary actions: saves, logs and secure dice work as in a game between two people, and a saved game replays them.
+  Two-player battles only; it never plays a side a person holds.
+- Core v0.7.0 (from v0.6.5).
+- Unit names in the log and prompts: "Roman Medium Ship unit" (0.0.1-0.0.2 showed the raw key, "kind.MS"); army names
+  are the adjective, as in CCA (Roman, Carthaginian, Athenian...).
+- Checked in VASSAL 3.8: a game against the computer (it played Top), saved and reloaded exactly.
+
+0.0.2 (12 Nov 2026)
+- Sounds: the v5 module's MP3 sounds (card flip, dice, shuffle, oars), played through VASSAL's own MP3 decoder, unchanged.
+- Ecnomus: a ship towing a transport has 1 less MP (Mark, 12 Nov 2026, from the designer's 2020 post); Ecnomus is now
+  rules-complete.
+- Drepana and Salamis left out until their War Council details are found (Mark, 12 Nov 2026).
+
+0.0.1 (12 Nov 2026) - first build: units, orders and movement
+- Forked from Commands & Colors: Ancients Ultimate Edition 0.1.18 (core v0.6.5).
+- Neptune ships: Light, Medium, Heavy and Super Heavy Ships and Transports (Naval Unit Chart; Mark's rulings of
+  12 Nov 2026). Die faces with the Ram in place of the leader helmet.
+- The 65-card Neptune Command deck. Swell and Squall are played at once when drawn and stay in play for both sides.
+- Ordering: section cards, Order Light/Medium/Heavy Ships (Heavy includes Super Heavy, never Transports), Leadership
+  and Inspired Navarch cards, Metopon, Ramming Speed, Shearing, Scout, Fire Attack, Boarding, Neptune's Wrath, Rally,
+  Counter Attack. Archers and Reinforced Rams are reply cards only.
+- Movement: Elite +1, Novice -1, Leadership +1, Ramming Speed +1, Swell -1, never below 1 MP; Metopon 1 hex;
+  islands and coast impassable; shoals stop a ship; Order Light Ships move through friendly ships. Leaders are
+  flagships and never move alone.
+- Scenarios from the v5 module: Arginusae, Ecnomus, Drepana, Salamis, Actium (13 x 11 board). Arginusae is complete;
+  the others wait on War Council details or a special rule.
+- Not yet: combat is still the inherited Ancients procedure with Neptune dice (0.0.2), rams and Diekplus (0.0.3),
+  the remaining card details (0.0.4), crew and special weapons in battle (0.0.5), wind and sails (0.0.6). No sounds:
+  the v5 sounds are MP3 (played from 0.0.2).
+
+Ancients Ultimate Edition history (the fork's parent)
+0.0.1 (3 Nov 2026) - first build
+- Fully rules-enforced Standard game (CCA rule book, 5th edition): all 60 Command cards, Evade, First Strike,
+  Momentum Advance, bonus Close Combat, Battle Back, leader casualty checks, bolstered morale, retreats, elephant rampage.
+- Every scenario converted from the v4 module whose rules the engine enforces can be played; the others are listed in the
+  scenario browser (on request), marked as not yet rules-complete, and cannot be started yet.
+- The CCN UE interface: one status strip for both armies, the prompt bar with its buttons, the battlefield at a fixed
+  position with hover magnifier and unit/terrain aids, the hand down the left, the card table (card in play, deck,
+  discards, I Am Spartacus / Rally dice) with the battle log and Undo / Player Aids / Battle notes / More... buttons.
+- Blocks in the army's colour with the GMT stickers, in their proportions (foot small, cavalry medium, elephants and
+  chariots large); leaders tucked in behind their unit and clickable; terrain, river, coast, wall and rampart tiles.
+- Scenario browser grouped by collection, armies or year; battle notes; scenario tour.
+- Every game is logged automatically to Documents/CCAUE Logs/<scenario>/Game NNN.vlog.
+- Online play with dice agreed between the two clients; the UE dice service client (labelled CCNepue) for email play.
+
+0.0.2
+- Solo and hot-seat: the battlefield turns for the side to play only after every animation has finished, then a short pause.
+- Hill rule confirmed; rule checks for card bonus dice above the hill maximum.
+
+0.0.3
+- Section lines through the long-row hexes 5 and 9, as printed on the CCA map (units on those hexes are ordered by either section's cards).
+- Leadership: a unit beside a leader takes that leader's order; Inspired Leadership linked units may be in other sections.
+- Fixes from the commandsandcolors.net rules and FAQ: camp die before the terrain maximum; warriors' free flag against fire; one leader casualty check per combat; cavalry extra hex into a ford or marsh keeps the bonus combat; Light Chariots as their own unit; leader escape dice; camels evading horses; warrior charge next to an enemy leader.
+
+0.0.4
+- The turn no longer ends by itself after a move or a battle: once something has moved (or battled), the player ends the phase with Finish movement / Finish combat. Phases with nothing possible from the start still pass on at once.
+- Ordering: a click on the unit orders the unit; only a click on the leader's own visible block orders him to detach, and the prompt says so.
+
+0.0.5
+- Automatic ordering as in CCN UE: when every eligible unit can be ordered together they are ordered for you; play moves straight on unless a leader could be ordered to move alone (then the orders stay open to confirm or change).
+- Line Command and Double Time: a click orders the unit and its linked foot group (Double Time up to 4); click a unit to take it out.
+- Leader casualty checks wait for their roll so everyone sees them: rolled by the other side (or the solo player) with the button or a click on the leader.
+- Combat window: one window per battle, movable by dragging (it stays where it is put) and closed by a click until the next roll.
+
+0.0.6
+- An order can be taken back until the first battle (or anything else that rolls dice): pick the ordered unit in the movement or combat phase and click "Un-order"; the orders re-open so the order can be given to another unit. Units that have moved keep their orders.
+
+0.0.7
+- Figures view (More... > Display options, or the VASSAL Preferences): each block is drawn as its group of figures standing on a base in the army's block colour, in a back and a front row, with the leader standing above his unit. The figures are cut out of the module's own stickers and enlarged with an AI upscaler for this view only; the blocks keep their original art.
+- Status strip: Caesar and Alexander are shown by their portraits when they command; otherwise the army's banner.
+
+0.0.8
+- More scenarios playable (138, from 107): the Marius, Imperial and Julian Legions rules, the Julius Caesar Rule, Alexander's extra die, the Hoplite Infantry rule, fordable rivers (also "with no battle dice reductions") and hexes marked impassable are now enforced from the scenario text.
+- Solo card systems, chosen in the scenario browser when playing both sides ("Solo cards"):
+  - CDG Solo System (GMT): each side's cards lie in slots A-E (a larger Command adds second cards per the playsheet table); the Fate Die rolled at the start of each turn says which cards may be played; face-down cards are turned up as the playsheet says (you choose which for the Tactic result); a played card's slot is refilled face down; First Strike answers a Close Combat only when face up.
+  - Power of Three (Richard Borg's solo method): three cards a side; play one, keep one, the two new cards stay unseen until that side's next turn; a First Strike in hand is played first as a free strike (no Battle Back); "equal to Command" uses the scenario's Command.
+  - "First Strike? (fog of war)", the v4 module's unofficial option: the defender may try a First Strike; any First Strike already showing goes back into the deck and is replaced, then one is played only if it is among the defender's cards.
+
+0.0.9
+- CDG Solo System, after an independent check against the playsheet: the "five face-up unplayable cards" draw happens only when no card on the display can be played at all (otherwise the Fate Die is rolled again); the Tactic result turns up one card at a time; Lake Trasimenus, Brindisi Raid and Phyle set up and refill their displays exactly as the playsheet's scenario notes say. First Strike?: a returned First Strike can no longer come straight back as its own replacement.
+
+0.0.10
+- Power of Three: the opening First Strike rolls the unit's normal attack dice (no Evade, Battle Back, advance or card dice).
+
+0.1.0
+- EPIC: Commands & Colors: Epic Ancients II on the 26-hex Epic battlefield, fully rules-enforced, for one Overall Commander a side:
+  - the 100-card Epic deck (with Order One Unit, Part Ranks and Pass Through, Retire and Reform, Coordinated Advance) and its card faces;
+  - up to three Field Command cards a turn, each issued to a section (Out Flanked 2, Coordinated Attack / Advance 3, Leadership, Double Time and Line Command 1-3 by the sections they span), or one Army Command card (Command = cards in hand);
+  - Inspired Field General play (two identical section cards), Field General's Initiative rolls, Counter Attack of the opponent's last cards, First Strike with one extra die, Epic Rally;
+  - draws: two cards, never above the army's Command; Order One Unit: draw three, keep two.
+- 28 Epic battles converted (16 GMT, 12 by Matteo Finotto); 23 playable now. Camp raids, impassable hills, the decisive-victory margin and the special units (Companions, Sacred Band, Silver Shields, Skiritae, Immortals) are enforced.
+
+0.1.1 (4 Nov 2026) - Epic team play
+- Epic battles for 2, 4, 6 or 8 players (Epic Ancients II, section 1), chosen in the scenario browser (Players, Seat).
+  8: an Overall Commander and Left, Center and Right Field Generals a side; 6: the Overall Commander also leads the
+  Center; 4: one player leads the Left and Right, the other is Overall Commander and leads the Center.
+- The Overall Commander plays and keeps the cards, and his hand is hidden from his Field Generals. A Field General orders
+  the units of his section with the card issued to him (a unit on a section line belongs to either), rolls his own Field
+  General's Initiative, then moves and battles the units he ordered and answers for his units when they are attacked
+  (retreats, flags, evades, advances). First Strike comes from the Overall Commander's hand.
+- Army Command: the Overall Commander shares the orders out among his Field Generals (Share out the orders...); each orders
+  no more than his share in his own section. Rally: the Overall Commander places the rallied blocks.
+- All seats move and battle at the same time; a Field General presses Finished (logged for everyone) and the Overall
+  Commander ends each phase (as CCN UE).
+- Seats button: take an empty seat at your army's table (hot seat) or go back to your own; logged. Any seat with no
+  player is covered by the Overall Commander.
+- Joining a team game online: the side button offers each army's seats. Secure online dice: one client a side answers
+  (the Overall Commander's when present).
+- Communication between the Overall Commander and his Field Generals (the rules' private talk with one Field General,
+  the others "by courier") is left to the players' honour in chat.
+
+0.1.2 (4 Nov 2026) - Commander's Guide
+- Team games have a Commander's Guide, like the Battle Notes (under More..., mentioned in the Battle Notes and the log, and
+  opened once by itself when a team game starts): who sits where for the player count, and the Epic Ancients II rules for
+  the table - the Overall Commander talks in detail with one Field General a turn, out of the others' hearing; the others
+  get their cards by courier, without a word; he never shows or describes his other cards; his advice need not be
+  followed; Field Generals may confer; how to talk privately in VASSAL; what the module enforces.
+- Visit... (Overall Commander, once a turn while issuing cards): logs which Field General he rides out to, so everyone
+  knows the others' cards came by courier.
+- Optional Historical command (scenario browser, team games): one briefing before play, then only a brief word to all
+  Field Generals on Army Command turns; Field Generals talk only when issued a card together. The guide follows it and
+  Visit is not offered.
+
+0.1.3 (4 Nov 2026) - lessons from CCSB UE and the latest CCN UE
+- First Strike keeps hands hidden (as CCSB UE): in new games the defender is asked whenever a First Strike could be in
+  his hand as far as the attacker can see (copies not discarded, in the attacker's hand or in play), so a pause no longer
+  tells the attacker anything. Solo answers by itself; online, "Stand; skip reactions this turn / until further notice"
+  answer for you whatever you hold (More... turns it back on). Saved games and logs from before still replay as they were.
+- Battle log (as CCSB UE): each entry opens with an icon for the action (card, order, move, close combat, fire, retreat,
+  loss, elimination, banner, rule) and the unit's own block; dice as die faces; each turn opens with a bar in the side's
+  colour; the last action's entries are highlighted.
+- Hand cards grow as the hand column is widened, up to the zoom size or until the hand no longer fits.
+- The combat window places itself clear of the units in or near the battle.
+- As CCN UE: Help menu with commandsandcolors.net, "- Scenario" (this scenario's page), "- Rules FAQ", BGG and the Licence;
+  Seats moved from the toolbar to More... > Seats; scenario browser filters Format (Standard, Epic) and Length (by the
+  banners needed); the preview turns so the army being chosen is at the bottom, and in team games lights the chosen
+  seat's sections.
+- Licence (LICENSE.txt, Help > Licence) and bug reports: an error in the module's code offers a pre-filled report on the
+  shared tracker's CCNep UE form (RiverWanderer-Vassal/cc-ue-issues), with the game log to attach.
+
+0.1.4 (4 Nov 2026)
+- Battle Notes (Mark, 4 Nov 2026): laid out as in CCN UE - Battle Notes (armies, commanders, cards, who moves first),
+  Victory, Special Rules, then the Historical Background from the scenario's page on commandsandcolors.net (533 of 552
+  scenarios have one), in place of the repeated War Council text.
+- Tour: each special rule's step lights the terrain it names - hills, forest, marsh, camps, city and walls, ramparts and
+  fortifications, sea and coast, bridges, as well as rivers (Mark: Cannae's impassable hills were not lit).
+- Secure dice from the online service are no longer offered at the start (Mark, 4 Nov 2026) until the shared core brings
+  the Fair Play client that matches the service. Online play between two connected players keeps its own secure dice.
+
+0.1.5 (4 Nov 2026) - shared-core follow-ups and results recording
+- Help > Report an issue (GitHub)...: a problem or a request, with this game's log, a saved game and a screenshot put
+  in a folder ready to attach, and the shared tracker's form opened pre-filled (as CCM UE; cc-ue-core reporting rules).
+- The module is named "Commands & Colors: Ancients UE" (no dash), as the tracker's module list has it.
+- Licence: the module is published only on vassalengine.org; players point others to that page (as CCN UE).
+- Tests: the random soaks stop with a clear message after 200 rejected steps in a row instead of looping.
+- Results recording (cc-ue-core results design): each auto-logged game now writes "Game NNN.times" (when each action
+  was made, here or received; RESUME when a saved game or log is continued) and "Game NNN.seats" (the sides and seats
+  played from this computer) beside its log. The engine records, on every battle roll, the faces that could hit and
+  the hits and flags counted, and why a game ended (banners, sudden death, draw, concession). Recordings only: games
+  and logs replay exactly as before.
+
+0.1.6 (6 Nov 2026) - shared core v0.2.0; secure dice from the commandsandcolors dice service
+- Built on cc-ue-core v0.2.0: the shared engine basics (sides, messages, the action text, the seeded draws and the
+  Fair Play checks) now come from the core, as in CCN UE. Games, saves and logs replay exactly as before (322 games
+  made with 0.1.5 replay identically; new games are identical too).
+- "Secure dice (dice service)" is offered again in the scenario browser: the module now uses the core's client, which
+  matches the live service (module CCNepue). Every roll and card draw, the opening deal included, comes signed from the
+  service; a re-roll after an undo shows in the log and on the game's audit page. If the service cannot be reached or
+  refuses a roll, the player is asked before rolling here (marked unsecured).
+- The module's source copy includes the core.
+- Debug details (as CCN UE 0.1.69; cc-ue-core reporting rules): Help > Copy debug details and More... > Copy debug
+  details put the module, VASSAL, Java and computer details, the scenario and options, the turn, side and phase, the
+  decision in hand, the last 25 log lines and every action of the game on the clipboard, so the game can be replayed
+  exactly. Report an issue puts them in the form's debug box (or asks for a paste when the form address would be too
+  long) and on the clipboard.
+
+0.1.7 (6 Nov 2026) - Matteo Finotto's Epic battles complete
+- All twelve MF Epic battles (MF11-MF22) can now be played, every special rule enforced. Checked against each
+  scenario's page and set-up map on commandsandcolors.net.
+- MF14 Coronea: the veterans of Xenophon's Ten Thousand (the three marked units) battle with one more die in the same
+  hex as Herippidas or next to him. They were wrongly given the Sacred Band's abilities before.
+- MF16 Chaeronea: the city walls are Fortified City Walls (impassable, no battle, block line of sight).
+- MF17 Granicus: Poor Persian Leadership. The three satraps count leader symbols only for the unit they are attached
+  to, a Leadership card given to one orders only his own unit, and they still bolster their own unit's morale.
+- MF20 Hellespont: named leaders (Craterus, Neoptolemus; Eumenes, Alcetus). Losing one costs the army a Command card:
+  in its own turn it draws one card fewer, in the opponent's turn one of its cards is discarded at random. An army
+  that loses both its named leaders loses the battle at once.
+- Optional rules: the scenario browser's new "Optional rules" box plays a scenario with its optional rules enforced
+  (the tooltip lists them): Alexander worth 2 Victory Banners (MF17, MF18, MF19) and Phalanx Tactical Inflexibility
+  (MF18: unsupported Macedonian heavy infantry battles with no more than 3 dice). Off unless chosen.
+
+0.1.8 (6 Nov 2026) - the official scenarios
+- 158 of the 171 official scenarios can now be played with their special rules (base game 15
+  of 15; Expansion 1: 24 of 24; 2: 22 of 23; 3: 18 of 19; 4: 21 of 24; 6: 22 of 26; Epic 16 of
+  16; C3i 14 of 16; Truceless War 4 of 5; Vae Victis 2 of 3). 262 scenarios in all.
+- New rules the module now enforces, each switched on only by the scenarios that use it:
+  Scalable City Walls; Wagon Laager; Caltrops; the Tenth Legion; the 'I Am Spartacus' Slave
+  player rule; the Battle of Champions; Fright at First Sight; very steep hills; ditches;
+  ramparts torn down; held objectives (camps, temple, hillock, walls, cleared sections, hill
+  control); camp raids for either side, on named hexes, needing two together, or from the
+  second camp; exits from named hexes, off one's own side, foot or mounted only, leaders too;
+  two commands in one army; named leaders; poor leaders; leaders placed after seeing the
+  cards; reserves on one's own baseline, around a forest, on named hexes, or following
+  another; units that may not move, or may not leave a city; must-exit victories; a higher
+  target once a reserve is called; impassable hexes for horse only; retreat cut off by the
+  river or the rear.
+- Optional rules: Roman Tactical Flexibility (Cynoscephalae, Magnesia, Pydna) and Sunset
+  (Battle of the Willows) in the browser's "Optional rules" box.
+- Scenario page links for the numbered scenarios now open the right page (some reached a
+  different one), and their historical notes were refetched.
+- Fixed: a horseman destroyed by caltrops no longer advances; a camp raid that wins at the
+  start of a turn ends the game there.
+
+0.1.9 (12 Nov 2026) - videos, the Epic card shelf, the battle log window
+- Record video (More...): switch it on and off as the game goes; a red REC mark shows on the
+  battlefield while it is on. Only the game's own steps go into the video (no time spent
+  thinking or away; an undone step drops out), it carries on across saves and reloads, and it
+  stops when the game ends. Make the video (More...) makes an MP4 in the background, beside your
+  game logs (CCAUE Logs/<scenario>/Videos): the battlefield, the cards in play and each step's
+  battle log lines, with the log also as subtitles. File > Make a video from a game log... does
+  the same for a whole game from any .vlog or .vsav. Needs ffmpeg (free): without it these are
+  greyed out and their hover says how to get it. Only the player who wants the video records.
+- Epic: the Command cards issued this turn lie under the battlefield, each below the section it
+  was issued to (between two sections when it orders both, in the middle for an Army card). At
+  the end of the turn they move aside in their section, greyed: a reminder of the opponent's last
+  cards for Counter-Attack (in game terms they are discarded). Hover a card to see it full size.
+- The battle log has its own heading with a button that takes it out into a window of its own
+  (moved and sized as you like, remembered on this computer); the button again, or closing the
+  window, puts it back on the right.
+- Core v0.6.5 (the dice service address preference starts from the service's own address).
+
+0.1.10 (12 Nov 2026) - the hand across the top, the battlefield full width
+- The hand can lie across the top of the screen, under the side bars, with the card table and
+  the buttons at its right end (More... > Hand: Auto, Across the top, Down the left; and Hand in a
+  window of its own). Auto puts it across the top for Epic battles and down the left otherwise.
+- With the hand across the top (or in its window) and the battle log in its own window, the
+  battlefield takes the whole width of the screen.
+- The hand window: moved and sized as you like (the cards lie across it when it is wider than
+  tall); the small button at the hand's top right, or closing the window, puts it back.
+  Remembered on this computer, and closed with the game.
+
+0.1.11 (12 Nov 2026) - dice thrown onto the battlefield
+- Battle dice are thrown onto the battlefield instead of shown in the combat window (as CCN UE):
+  they fly from the unit that rolled, tumble and settle beside the target with the rolled faces
+  up, true to size; a battle back's dice land beside the attacker. A caption says who rolls while
+  they fly and the result once they have settled. They stay until the next roll; a click clears
+  them, a drag moves them. Display options: "Dice thrown onto the battlefield" (on; off brings
+  back the combat window) and "Ring the dice that take effect" (off).
+
+0.1.12 (12 Nov 2026) - opening on the chooser
+- Opening the module goes straight to the scenario chooser more reliably: a message or name
+  dialog showing at that moment no longer cancels it; the chooser opens once the dialog closes.
+
+0.1.13 (12 Nov 2026) - heavy chariot figures
+- Figures view: the Eastern heavy chariots' crews have their heads and shoulders back (the
+  cut-out took the crew's red tunic for the red heavy-weight symbol and cut it away).
+
+0.1.14 (12 Nov 2026) - playing a card from the hand
+- One click on a card plays it when it can be played only one way (no second click or double
+  click). A card with a choice (Epic: which section or sections, Army, Inspired, Counter-
+  Attack's copy) shows small buttons along its bottom edge, one for each way, clear of the
+  card's text; a button plays the card that way (hover a button for its full wording). A click
+  anywhere else, on the card or off it, puts the card back. The ways are no longer listed in
+  the prompt bar. (A standard for every UE game.)
+
+0.1.15 (12 Nov 2026) - the module's full name
+- The module is now called "Commands & Colors: Neptune Ultimate Edition", as CCN's is (the
+  chooser's heading reads "Ultimate Edition v0.1.15"). Your settings (player name, password,
+  display options) are carried over from the old name the first time it opens, and saved games
+  and logs from earlier versions load as before.
+- The hand's window button sits in the side's box at the left of the hand, clear of the cards.
+
+0.1.16 (12 Nov 2026) - card buttons on the card's edge
+- The buttons for choosing how to play a card sit half on the card's bottom edge and half below
+  it, and are very short: L, C, R, LC, CR, LCR, A (Army), L×2 (Inspired); hover for the full
+  wording. The hand across the top keeps room under the cards for them.
+- With two copies of a card in the hand, only the copy clicked is lifted.
+
+0.1.17 (12 Nov 2026) - card buttons as icons
+- The buttons for how to play a card are pictures, not letters, so nothing needs translating:
+  the Epic cards' own section icon (three arrows on blocks, Left, Center and Right as you see
+  them), the sections ordered dark and the others pale; a bar over all three for an Army card,
+  a small 2 for Inspired, a turning arrow for Counter-Attack's copy. Hover for the wording.
+
+0.1.18 (12 Nov 2026) - greyed card buttons
+- A way to play a card that would order nothing in one of its sections is greyed: no unit there
+  of the kind the card orders (Line Command and Clash of Shields foot, Mounted Charge and Order
+  Mounted horsemen, the troop cards their weight), or, for Leadership, no leader in its sections.
+  It can still be played; the hover says which sections would be idle.

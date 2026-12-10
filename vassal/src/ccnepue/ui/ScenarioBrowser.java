@@ -1,0 +1,434 @@
+package ccnepue.ui;
+import ccue.engine.Side;
+import ccue.engine.Fair;
+
+import ccnepue.engine.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.*;
+import java.util.List;
+import java.util.function.BiConsumer;
+import javax.swing.*;
+import javax.swing.border.*;
+import javax.swing.tree.*;
+
+/**
+ * Scenario browser: the scenarios as a tree grouped by collection, armies or year, a search box, and a preview with the
+ * opening position, the armies, cards, banners and special rules. Scenarios whose special rules are not all enforced
+ * yet are listed (on request) and marked, and cannot be started. Bottom row: which side to play, options, and Start.
+ */
+public final class ScenarioBrowser extends JPanel {
+  /** Side choices. The values are protocol strings (compared and saved by the host): display them with {@link #sideText}. */
+  public static final String TOP = "Top", BOTTOM = "Bottom", SOLO = "Solo", OBSERVER = "Observer";
+  /** A side choice in the UI language, with the army of the scenario if one is given. */
+  public static String sideText(String sd, Scenario s) {
+    if (sd != null && (sd.startsWith(TOP + " ") || sd.startsWith(BOTTOM + " "))) {   // a Field General's seat (Epic team play)
+      String base = sd.substring(0, sd.indexOf(' '));
+      return sideText(base, s) + " — " + I18n.t("ui.seat." + seatOf(sd));
+    }
+    if (TOP.equals(sd)) return s == null ? I18n.t("ui.browser.side.top") : I18n.t("ui.browser.side.topArmy", army(s, Side.TOP));
+    if (BOTTOM.equals(sd)) return s == null ? I18n.t("ui.browser.side.bottom") : I18n.t("ui.browser.side.bottomArmy", army(s, Side.BOTTOM));
+    if (SOLO.equals(sd)) return I18n.t("ui.browser.side.solo");
+    if (OBSERVER.equals(sd)) return I18n.t("ui.browser.side.observer");
+    return sd;
+  }
+  /** Team play: the seat suffixes of the roster sides ("Top Left"...) and the position letters (Seats). */
+  public static final String[] SEAT_SUFFIX = { "", " Left", " Center", " Right", " Left+Right" };
+  public static final String SEAT_POS = "OLCRF";
+  /** The position letter of a side choice ("Top" -> O, "Top Left" -> L, "Bottom Left+Right" -> F). */
+  public static char seatOf(String choice) {
+    if (choice == null) return 'O';
+    for (int i = SEAT_SUFFIX.length - 1; i > 0; i--) if (choice.endsWith(SEAT_SUFFIX[i])) return SEAT_POS.charAt(i);
+    return 'O';
+  }
+  /** The side choice for a side and a position. */
+  public static String seatChoice(String base, char pos) { int i = SEAT_POS.indexOf(pos); return base + SEAT_SUFFIX[Math.max(0, i)]; }
+  /** The base side of a choice ("Top Left" -> "Top"). */
+  public static String baseOf(String choice) { return choice == null ? null : choice.startsWith(TOP) ? TOP : choice.startsWith(BOTTOM) ? BOTTOM : choice; }
+  static String army(Scenario s, Side sd) { String raw = s.sideName.get(sd); return raw == null ? "" : I18n.text().rawOr("army." + raw, raw); }
+  static String name(Scenario s) { return I18n.text().scenarioPart(s, "name"); }
+  static String date(Scenario s) { return I18n.text().scenarioPart(s, "date"); }
+  final List<Scenario> all = new ArrayList<>();
+  final JTree tree = new JTree();
+  final JTextField search = new JTextField();
+  final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year") });
+  /** Filters (as CCN UE 0.1.58): battlefield format and game length by the banners needed to win. */
+  final JComboBox<String> formatFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.fmt.all"), I18n.t("ui.browser.fmt.standard"), I18n.t("ui.browser.fmt.epic") });
+  final JComboBox<String> lengthFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.len.all"), I18n.t("ui.browser.len.45"), I18n.t("ui.browser.len.90"), I18n.t("ui.browser.len.120"), I18n.t("ui.browser.len.180") });
+  static int format(Scenario s) { return s.cols >= 20 ? 2 : 1; }
+  /** Length band: 1 under 6 banners (about 45 min), 2 six to eight (90), 3 nine to twelve (2 hours), 4 thirteen or more (3 hours). */
+  static int length(Scenario s) { return s.banners < 6 ? 1 : s.banners <= 8 ? 2 : s.banners <= 12 ? 3 : 4; }
+  final JCheckBox notReadyToo = new JCheckBox(I18n.t("ui.browser.notReadyToo"), false);
+  final JButton online = new JButton(I18n.t("ui.notes.online"));
+  final FitImage preview = new FitImage();
+  final JLabel details = new JLabel();
+  final JLabel count = new JLabel();
+
+  /** The battlefield preview: the whole map fitted to the pane; the mouse wheel zooms, dragging pans, ⤢ fits it again. */
+  static final class FitImage extends JComponent {
+    BufferedImage im; double zoom = 1, cx = 0.5, cy = 0.5;
+    Point drag;
+    FitImage() {
+      setToolTipText(I18n.t("ui.browser.previewTip"));
+      addMouseWheelListener(e -> {
+        if (im == null) return;
+        double[] m = toMap(e.getX(), e.getY());
+        double nz = Math.max(1, Math.min(6, zoom * Math.pow(1.15, -e.getPreciseWheelRotation())));
+        double s1 = scale() * nz / zoom;
+        cx = m[0] - (e.getX() - getWidth() / 2.0) / (s1 * im.getWidth());
+        cy = m[1] - (e.getY() - getHeight() / 2.0) / (s1 * im.getHeight());
+        zoom = nz; clamp(); repaint();
+      });
+      java.awt.event.MouseAdapter ma = new java.awt.event.MouseAdapter() {
+        @Override public void mousePressed(java.awt.event.MouseEvent e) { drag = e.getPoint(); }
+        @Override public void mouseDragged(java.awt.event.MouseEvent e) {
+          if (im == null || drag == null) return;
+          double s = scale();
+          cx -= (e.getX() - drag.x) / (s * im.getWidth()); cy -= (e.getY() - drag.y) / (s * im.getHeight());
+          drag = e.getPoint(); clamp(); repaint();
+        }
+        @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+          if (fitButton().contains(e.getPoint()) || e.getClickCount() == 2) { fit(); return; }
+          if (zoomButton(true).contains(e.getPoint())) step(1.4);
+          else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
+        }
+      };
+      addMouseListener(ma); addMouseMotionListener(ma);
+    }
+    void setImage(BufferedImage i) { im = i; fit(); }
+    void fit() { zoom = 1; cx = 0.5; cy = 0.5; repaint(); }
+    void step(double f) { zoom = Math.max(1, Math.min(6, zoom * f)); clamp(); repaint(); }
+    double scale() { return Math.min((getWidth() - 2.0) / im.getWidth(), (getHeight() - 2.0) / im.getHeight()) * zoom; }
+    double[] toMap(int x, int y) { double s = scale(); return new double[] { cx + (x - getWidth() / 2.0) / (s * im.getWidth()), cy + (y - getHeight() / 2.0) / (s * im.getHeight()) }; }
+    void clamp() {
+      if (im == null) return;
+      double s = scale(), hw = getWidth() / 2.0 / (s * im.getWidth()), hh = getHeight() / 2.0 / (s * im.getHeight());
+      cx = hw >= 0.5 ? 0.5 : Math.max(hw, Math.min(1 - hw, cx));
+      cy = hh >= 0.5 ? 0.5 : Math.max(hh, Math.min(1 - hh, cy));
+    }
+    Rectangle zoomButton(boolean in) { return new Rectangle(getWidth() - 34, in ? 6 : 36, 28, 26); }
+    Rectangle fitButton() { return new Rectangle(getWidth() - 34, 66, 28, 26); }
+    @Override public Dimension getMinimumSize() { return new Dimension(200, 120); }
+    @Override public Dimension getPreferredSize() { return new Dimension(640, 440); }
+    @Override protected void paintComponent(Graphics g0) {
+      if (im == null) return;
+      Graphics2D g = (Graphics2D) g0.create();
+      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      clamp();
+      double s = scale();
+      int w = (int) (im.getWidth() * s), h = (int) (im.getHeight() * s);
+      int x = (int) Math.round(getWidth() / 2.0 - cx * w), y = (int) Math.round(getHeight() / 2.0 - cy * h);
+      g.setClip(0, 0, getWidth(), getHeight());
+      g.drawImage(im, x, y, w, h, null);
+      g.setColor(new Color(0x8c7a52)); g.drawRect(x, y, w - 1, h - 1);
+      String[] t = { "+", "−", "⤢" }; Rectangle[] r = { zoomButton(true), zoomButton(false), fitButton() };
+      g.setFont(new Font("SansSerif", Font.BOLD, 15));
+      for (int k = 0; k < 3; k++) {
+        g.setColor(new Color(255, 255, 255, 215)); g.fillRoundRect(r[k].x, r[k].y, r[k].width, r[k].height, 7, 7);
+        g.setColor(new Color(0x8c7a52)); g.drawRoundRect(r[k].x, r[k].y, r[k].width, r[k].height, 7, 7);
+        g.setColor(new Color(0x2b2b2b)); FontMetrics fm = g.getFontMetrics();
+        g.drawString(t[k], r[k].x + (r[k].width - fm.stringWidth(t[k])) / 2, r[k].y + 19);
+      }
+      g.dispose();
+    }
+  }
+
+  final ButtonGroup sideGroup = new ButtonGroup();
+  final Map<String, JRadioButton> sideButtons = new LinkedHashMap<>();
+  final JButton start = new JButton(I18n.t("ui.browser.start"));
+  /** Secure dice from the UE dice service (email and offline play; needs internet). */
+  final JCheckBox secureDice = new JCheckBox(I18n.t("ui.browser.secureDice"), false);
+  /** Offered since core v0.2.0: the module uses core's Fair Play client (ccue.vassal.DiceService), which matches the
+   *  live service (hidden from 0.1.4 until then; Mark, 4 and 6 Nov 2026). */
+  static final boolean SERVICE_DICE_OFFERED = true;
+  /** Solo card system: open hands (hot-seat), the CDG Solo System, or Power of Three; with First Strike? fog of war. */
+  final JComboBox<String> soloSystem = new JComboBox<>(new String[] { I18n.t("ui.browser.solo.open"), I18n.t("ui.browser.solo.cdg"), I18n.t("ui.browser.solo.po3") });
+  final JCheckBox fsFog = new JCheckBox(I18n.t("ui.browser.solo.fog"), false);
+  /** Epic team play: players (2, 4, 6, 8) and the seat taken at the chosen army's table. */
+  final JComboBox<String> players = new JComboBox<>(new String[] { "2", "4", "6", "8" });
+  final JComboBox<String> seat = new JComboBox<>();
+  final JCheckBox historical = new JCheckBox(I18n.t("ui.browser.historical"), false);
+  /** The scenario's optional rules (its "optional:" keys), offered when it has any. */
+  final JCheckBox optionalRules = new JCheckBox(I18n.t("ui.browser.optionalRules"), false);
+  /** Opponent: a person, or a computer player at one of its levels (shown only when a computer player is here: core
+   *  v0.7.0 computer seat). For a two-player game in which you play one side. */
+  final JComboBox<String> opponent = new JComboBox<>();
+  final List<String> opponentLevels = new ArrayList<>();
+  String moduleVersion = "";
+  private void opponentEnable() {
+    JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
+    boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected());
+    opponent.setEnabled(!opponentLevels.isEmpty() && side && playerCount() == 2);
+  }
+  private void optionalEnable() {
+    boolean any = selected != null && !selected.optionals.isEmpty();
+    optionalRules.setEnabled(any);
+    StringBuilder t = new StringBuilder();
+    if (any) for (String r : selected.specialRules) if (r.toLowerCase(java.util.Locale.ROOT).startsWith("optional")) t.append("<li>").append(BattleNotes.esc(r)).append("</li>");
+    optionalRules.setToolTipText("<html><body style='width:380px'>" + I18n.t(any ? "ui.browser.optionalRulesTip" : "ui.browser.optionalRulesNone") + (t.length() > 0 ? "<ul>" + t + "</ul>" : "") + "</body></html>");
+  }
+  int playerCount() { return players.isEnabled() ? Integer.parseInt((String) players.getSelectedItem()) : 2; }
+  private void seatsEnable() {
+    boolean epic = selected != null && selected.cols >= 20;
+    players.setEnabled(epic);
+    String keep = seat.getSelectedItem() == null ? null : seat.getSelectedItem().toString();
+    seat.removeAllItems();
+    int n = playerCount();
+    for (char p : Seats.positions(n).toCharArray()) seat.addItem(I18n.t("ui.seat." + p));
+    if (keep != null) seat.setSelectedItem(keep);
+    JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
+    historical.setEnabled(epic && n > 2);
+    seat.setEnabled(epic && n > 2 && ((top != null && top.isSelected()) || (bottom != null && bottom.isSelected())));
+    opponentEnable();
+  }
+  /** Options ticked when Start was pressed. */
+  public Set<String> chosenOptions() {
+    Set<String> o = new TreeSet<>();
+    if (SERVICE_DICE_OFFERED && secureDice.isSelected() && secureDice.isEnabled()) o.add("SECURE_DICE");
+    if (soloSystem.isEnabled()) {
+      int i = soloSystem.getSelectedIndex();
+      if (i == 1) o.add("SOLO:CDG"); else if (i == 2) o.add("SOLO:PO3");
+      if (i > 0 && fsFog.isSelected()) o.add("FS_FOG");
+    }
+    if (playerCount() > 2) o.add("PLAYERS:" + playerCount());
+    if (playerCount() > 2 && historical.isSelected()) o.add("HISTORICAL_COMMAND");
+    if (optionalRules.isEnabled() && optionalRules.isSelected()) o.add(Game.OPTIONAL_RULES);
+    int oi = opponent.getSelectedIndex();
+    if (opponent.isEnabled() && oi > 0 && oi <= opponentLevels.size()) {
+      JRadioButton top = sideButtons.get(TOP);
+      Side mine = top != null && top.isSelected() ? Side.TOP : Side.BOTTOM;
+      String level = opponentLevels.get(oi - 1);
+      o.add(ccue.seat.SeatPlayers.option(mine.other().name(), level, moduleVersion, ccue.seat.SeatPlayers.find(level)));
+    }
+    return o;
+  }
+  private void soloEnable() {
+    JRadioButton solo = sideButtons.get(SOLO);
+    boolean on = solo != null && solo.isSelected() && (selected == null || selected.cols < 20);   // not for Epic battles
+    soloSystem.setEnabled(on); fsFog.setEnabled(on && soloSystem.getSelectedIndex() > 0);
+  }
+  Scenario selected;
+  final Map<String, BufferedImage> previews = new LinkedHashMap<String, BufferedImage>(8, 0.75f, true) {
+    @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 6; }
+  };
+
+  /** onStart receives the chosen scenario's code and the side choice. */
+  public ScenarioBrowser(Collection<String> scenarioTexts, String currentSide, Set<String> takenSides, String version, BiConsumer<String, String> onStart) {
+    super(new BorderLayout(10, 10));
+    for (String t : scenarioTexts) { try { all.add(Scenario.parse(t)); } catch (RuntimeException e) { System.err.println("CCNep UE: bad scenario: " + e); } }
+    setBackground(new Color(0xf3ecd6));
+    setBorder(new CompoundBorder(new LineBorder(new Color(0x8c7a52), 3), new EmptyBorder(12, 14, 12, 14)));
+
+    JLabel title = new JLabel("<html><span style='font-size:18pt'><b>Commands &amp; Colors: Neptune</b></span> &nbsp; " + I18n.t("ui.browser.version", version) + "</html>");
+    add(title, BorderLayout.NORTH);
+
+    JPanel left = new JPanel(new BorderLayout(4, 4)); left.setOpaque(false);
+    search.setToolTipText(I18n.t("ui.browser.searchTip"));
+    search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+      public void insertUpdate(javax.swing.event.DocumentEvent e) { rebuild(); }
+      public void removeUpdate(javax.swing.event.DocumentEvent e) { rebuild(); }
+      public void changedUpdate(javax.swing.event.DocumentEvent e) { rebuild(); }
+    });
+    JPanel sp = new JPanel(new BorderLayout(4, 0)); sp.setOpaque(false); sp.add(new JLabel(I18n.t("ui.browser.search")), BorderLayout.WEST); sp.add(search);
+    JPanel gp = new JPanel(new BorderLayout(4, 0)); gp.setOpaque(false); gp.add(new JLabel(I18n.t("ui.browser.groupBy")), BorderLayout.WEST); gp.add(groupBy);
+    notReadyToo.setOpaque(false); notReadyToo.setToolTipText(I18n.t("ui.browser.notReadyTip"));
+    groupBy.addActionListener(e -> rebuild()); notReadyToo.addActionListener(e -> rebuild());
+    JPanel fp = new JPanel(new BorderLayout(4, 0)); fp.setOpaque(false); fp.add(new JLabel(I18n.t("ui.browser.fmt")), BorderLayout.WEST); fp.add(formatFilter);
+    JPanel lp = new JPanel(new BorderLayout(4, 0)); lp.setOpaque(false); lp.add(new JLabel(I18n.t("ui.browser.len")), BorderLayout.WEST); lp.add(lengthFilter);
+    formatFilter.setToolTipText(I18n.t("ui.browser.fmtTip")); lengthFilter.setToolTipText(I18n.t("ui.browser.lenTip"));
+    formatFilter.addActionListener(e -> rebuild()); lengthFilter.addActionListener(e -> rebuild());
+    JPanel tops = new JPanel(new GridLayout(5, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(fp); tops.add(lp); tops.add(notReadyToo);
+    left.add(tops, BorderLayout.NORTH);
+    tree.setRootVisible(false); tree.setShowsRootHandles(true);
+    tree.addTreeSelectionListener(e -> {
+      Object o = e.getPath().getLastPathComponent();
+      Object u = o instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) o).getUserObject() : null;
+      if (u instanceof Item) select(((Item) u).s);
+    });
+    tree.addMouseListener(new java.awt.event.MouseAdapter() {
+      @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && selected != null && start.isEnabled()) start.doClick(); }
+    });
+    tree.setCellRenderer(new DefaultTreeCellRenderer() {   // not yet rules-complete: grey, marked
+      @Override public Component getTreeCellRendererComponent(JTree t, Object v, boolean sel, boolean exp, boolean leaf, int row, boolean foc) {
+        Component cmp = super.getTreeCellRendererComponent(t, v, sel, exp, leaf, row, foc);
+        Object u = v instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) v).getUserObject() : null;
+        if (u instanceof Item && !((Item) u).s.ready() && !sel) cmp.setForeground(new Color(0x8a8070));
+        return cmp;
+      }
+    });
+    JScrollPane ts = new JScrollPane(tree); ts.setPreferredSize(new Dimension(345, 420));
+    left.add(ts);
+    count.setFont(count.getFont().deriveFont(11f)); left.add(count, BorderLayout.SOUTH);
+    add(left, BorderLayout.WEST);
+
+    JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
+    details.setVerticalAlignment(SwingConstants.TOP);
+    JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, preview, ds);
+    split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
+    right.add(split, BorderLayout.CENTER);
+    online.addActionListener(e -> { String u = selected == null ? null : BattleNotes.scenarioUrl(selected); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
+    JButton notes = new JButton(I18n.t("ui.panel.battleNotes"));
+    notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
+    JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
+    right.add(ob, BorderLayout.SOUTH);
+    add(right, BorderLayout.CENTER);
+
+    JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
+    JPanel sides = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); sides.setOpaque(false);
+    sides.add(new JLabel(I18n.t("ui.browser.playAs")));
+    for (String sd : new String[] { TOP, BOTTOM, SOLO, OBSERVER }) {
+      JRadioButton rb = new JRadioButton(sideText(sd, null)); rb.setOpaque(false);
+      if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(I18n.t("ui.browser.taken")); }
+      sideGroup.add(rb); sideButtons.put(sd, rb); sides.add(rb);
+    }
+    JRadioButton cur = sideButtons.get(currentSide == null ? SOLO : currentSide);
+    (cur != null && cur.isEnabled() ? cur : sideButtons.get(SOLO)).setSelected(true);
+    JPanel opts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); opts.setOpaque(false);
+    opts.add(new JLabel(I18n.t("ui.browser.options")));
+    secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
+    secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.browser.secureDiceTip" : "ui.browser.secureDiceOff") + "</body></html>");
+    if (SERVICE_DICE_OFFERED) opts.add(secureDice);
+    opts.add(new JLabel("   " + I18n.t("ui.browser.solo.label")));
+    soloSystem.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.tip") + "</body></html>");
+    fsFog.setOpaque(false); fsFog.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.fogTip") + "</body></html>");
+    opts.add(soloSystem); opts.add(fsFog);
+    optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
+    JPanel teamRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); teamRow.setOpaque(false);
+    teamRow.add(new JLabel(I18n.t("ui.browser.players")));
+    players.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.playersTip") + "</body></html>");
+    teamRow.add(players); teamRow.add(new JLabel("   " + I18n.t("ui.browser.seat"))); teamRow.add(seat);
+    historical.setOpaque(false); historical.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.historicalTip") + "</body></html>");
+    teamRow.add(historical);
+    teamRow.add(new JLabel("<html><i>" + I18n.t("ui.browser.teamNote") + "</i></html>"));
+    moduleVersion = version;
+    if (ccue.seat.SeatPlayers.available()) {   // Opponent: a person, or the computer
+      opponent.addItem(I18n.t("ui.browser.opponent.person"));
+      for (String l : ccue.seat.SeatPlayers.levels()) { opponentLevels.add(l); opponent.addItem(I18n.t("ui.ai.level." + l)); }
+      opponent.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.opponentTip") + "</body></html>");
+      sides.add(new JLabel("   " + I18n.t("ui.browser.opponent"))); sides.add(opponent);
+    }
+    for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> { soloEnable(); seatsEnable(); opponentEnable(); refreshPreview(); });
+    seat.addActionListener(e -> refreshPreview());
+    soloSystem.addActionListener(e -> soloEnable());
+    players.addActionListener(e -> { seatsEnable(); opponentEnable(); refreshPreview(); });
+    soloEnable(); seatsEnable(); opponentEnable();
+    JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts); mid.add(teamRow);
+    bottom.add(mid, BorderLayout.CENTER);
+    start.setFont(start.getFont().deriveFont(Font.BOLD, 14f));
+    start.addActionListener(e -> {
+      if (selected == null || !selected.ready()) return;
+      String side = SOLO;
+      for (Map.Entry<String, JRadioButton> en : sideButtons.entrySet()) if (en.getValue().isSelected()) side = en.getKey();
+      if (seat.isEnabled() && seat.getSelectedIndex() >= 0) side = seatChoice(side, Seats.positions(playerCount()).charAt(seat.getSelectedIndex()));
+      onStart.accept(selected.code, side);
+    });
+    bottom.add(start, BorderLayout.EAST);
+    add(bottom, BorderLayout.SOUTH);
+    rebuild();
+  }
+
+  BufferedImage previewImage(Scenario s) {
+    // turned so the army being chosen is at the bottom; team play: the chosen seat's sections lit
+    JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
+    Side side = top != null && top.isSelected() ? Side.TOP : bottom != null && bottom.isSelected() ? Side.BOTTOM : null;
+    String secs = null;
+    if (side != null && s.cols >= 20 && playerCount() > 2 && seat.getSelectedIndex() >= 0) {
+      int n = playerCount(); char pos = Seats.positions(n).charAt(Math.min(seat.getSelectedIndex(), Seats.positions(n).length() - 1));
+      secs = Seats.held(n, pos).replace("O", "");
+    }
+    final Side fs = side; final String fsecs = secs;
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs, k -> BoardCanvas.preview(new Game(Scenario.parse(s.source)), 1600, fs == Side.TOP, fs, fsecs));
+  }
+  void refreshPreview() { if (selected != null) preview.setImage(previewImage(selected)); }
+
+  static final class Item {
+    final Scenario s; Item(Scenario s) { this.s = s; }
+    @Override public String toString() { return (s.code.isEmpty() ? "" : s.code + " – ") + name(s) + (s.date.isEmpty() ? "" : " (" + date(s) + ")") + (s.ready() ? "" : "  ⚠"); }
+  }
+
+  void rebuild() {
+    String q = search.getText().trim().toLowerCase(Locale.ROOT);
+    DefaultMutableTreeNode root = new DefaultMutableTreeNode(I18n.t("ui.browser.scenarios"));
+    Map<String, DefaultMutableTreeNode> groups = new LinkedHashMap<>();
+    DefaultMutableTreeNode first = null, keep = null;
+    List<Scenario> sorted = new ArrayList<>(all);
+    int by = groupBy.getSelectedIndex();
+    sorted.sort(Comparator.comparing((Scenario s) -> groupKey(s, by)).thenComparing(s -> by == 2 ? String.format("%06d", Scenarios.year(s) + 10000) : s.code));
+    int shown = 0, ready = 0;
+    for (Scenario s : all) if (s.ready()) ready++;
+    for (Scenario s : sorted) {
+      if (!s.ready() && !notReadyToo.isSelected()) continue;
+      if (formatFilter.getSelectedIndex() > 0 && format(s) != formatFilter.getSelectedIndex()) continue;
+      if (lengthFilter.getSelectedIndex() > 0 && length(s) != lengthFilter.getSelectedIndex()) continue;
+      String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
+      if (!q.isEmpty() && !hay.contains(q)) continue;
+      DefaultMutableTreeNode g = groups.computeIfAbsent(groupKey(s, by), k -> { DefaultMutableTreeNode n = new DefaultMutableTreeNode(groupLabel(k, by)); root.add(n); return n; });
+      DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(new Item(s));
+      g.add(leaf); shown++;
+      if (first == null) first = leaf;
+      if (selected != null && s.source.equals(selected.source)) keep = leaf;
+    }
+    count.setText(I18n.t("ui.browser.count", shown, ready, all.size()));
+    tree.setModel(new DefaultTreeModel(root));
+    for (int i = 0; i < tree.getRowCount(); i++) if (by == 0 || i < 400) tree.expandRow(i);
+    DefaultMutableTreeNode pick = keep != null ? keep : first;
+    if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); if (pick == first) tree.scrollRowToVisible(0); else tree.scrollPathToVisible(new TreePath(pick.getPath())); }
+    else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); start.setEnabled(false); }
+  }
+
+  /** Sort/group key for a scenario under the chosen grouping. */
+  static String groupKey(Scenario s, int by) {
+    switch (by) {
+      case 1: { List<String> a = new ArrayList<>(); for (Side sd : Side.values()) a.add(army(s, sd)); Collections.sort(a); return String.join(I18n.t("ui.browser.versus"), a); }
+      case 2: { int y = Scenarios.year(s); return y == 0 ? "~" : String.format("%06d", (y + 10000) / 100 * 100) ; }
+      default: return collectionOrder(s.collection) + s.collection;
+    }
+  }
+  /** GMT boxes first (base game, expansions in order, magazines), then the community collections by designer. */
+  static String collectionOrder(String c) {
+    if (c.startsWith("Base")) return "0";
+    if (c.startsWith("Expansion")) return "1";
+    if (c.startsWith("Community")) return "3";
+    return "2";
+  }
+  static String groupLabel(String k, int by) {
+    if (by == 0) return k.substring(1);
+    if (by == 2) { if (k.equals("~")) return I18n.t("ui.browser.other"); int c0 = Integer.parseInt(k) - 10000; return I18n.t("ui.browser.century", c0 < 0 ? Scenarios.yearText(c0) + " – " + Scenarios.yearText(c0 + 99) : Scenarios.yearText(Math.max(1, c0)) + " – " + Scenarios.yearText(c0 + 99)); }
+    return k;
+  }
+
+  void select(Scenario s) {
+    selected = s; start.setEnabled(s.ready()); soloEnable(); seatsEnable(); optionalEnable();
+    start.setToolTipText(s.ready() ? null : I18n.t("ui.browser.notReadyStart"));
+    online.setEnabled(BattleNotes.scenarioUrl(s) != null);
+    for (Map.Entry<String, JRadioButton> e : sideButtons.entrySet()) e.getValue().setText(sideText(e.getKey(), s));
+    preview.setImage(previewImage(s));
+    StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");
+    sb.append("<span style='font-size:14pt'><b>").append(BattleNotes.esc(name(s))).append("</b></span>");
+    if (!s.date.isEmpty()) sb.append(" — ").append(BattleNotes.esc(date(s)));
+    sb.append("<br><i>").append(BattleNotes.esc(s.collection)).append(" · ").append(BattleNotes.esc(s.code)).append("</i><br>");
+    if (!s.ready()) {
+      sb.append("<font color='#a01010'><b>").append(I18n.t("ui.notes.notReady")).append("</b></font><ul style='margin-left:14px'>");
+      for (String p : s.problems) sb.append("<li><font size=2>").append(BattleNotes.esc(p)).append("</font></li>");
+      sb.append("</ul>");
+    }
+    for (Side sd : new Side[] { Side.TOP, Side.BOTTOM }) {
+      sb.append("<b>").append(BattleNotes.esc(army(s, sd))).append("</b>");
+      String cmd = s.commander.get(sd);
+      if (cmd != null && !cmd.isEmpty() && !cmd.equalsIgnoreCase("unknown")) sb.append(" — ").append(BattleNotes.esc(cmd));
+      int units = 0; for (Scenario.UnitDef u : s.units) if (u.side == sd) units++;
+      sb.append(": ").append(I18n.t(s.first == sd ? "ui.browser.cardsFirst" : "ui.browser.cards", s.cards.getOrDefault(sd, 0), units)).append("<br>");
+    }
+    sb.append(I18n.t("ui.browser.victory", s.banners)).append("<br>");
+    if (!s.specialRules.isEmpty()) {
+      sb.append(I18n.t("ui.browser.specialRules")).append("<ul style='margin-left:14px'>");
+      for (int i = 0; i < s.specialRules.size(); i++) sb.append("<li>").append(BattleNotes.esc(I18n.text().scenarioPart(s, "rule." + (i + 1)))).append("</li>");
+      sb.append("</ul>");
+    }
+    sb.append("</div></html>");
+    details.setText(sb.toString());
+  }
+}

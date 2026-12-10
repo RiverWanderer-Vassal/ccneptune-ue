@@ -1,0 +1,63 @@
+package ccnepue.ui;
+import ccue.engine.Side;
+
+import ccnepue.engine.Action;
+import ccnepue.engine.Decision;
+import ccnepue.engine.Piece;
+import ccnepue.engine.Seats;
+import ccnepue.engine.Game;
+
+/** What the view needs from its host (VASSAL, or the stand-alone window). */
+public interface Controller {
+  Game game();
+  /** May the local user act for this side? (Solo/hot-seat: both; observers: neither.) */
+  boolean canAct(Side s);
+  /** The side drawn at the bottom of the screen, whose hand is shown. */
+  Side viewSide();
+  /** Apply a local action and send it to the other players. Throws IllegalArgumentException if illegal. */
+  void act(Action a);
+  /** Ask to undo the last step (the host decides whether the opponent must agree). */
+  void requestUndo();
+  /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
+  void requestOverride(Action overrideAction);
+  /** Display name of the player on a side, if known. */
+  default String playerName(Side s) { return null; }
+  /** Offer a change of side (VASSAL: player roster). */
+  default void changeSide() { }
+  /** Label for the local player's current side. */
+  default String sideLabel() { return I18n.t("ui.browser.side.solo"); }
+  /** The game was set out but not started (the scenario tour runs first): deal, set up and start it now. */
+  default void startGame() { }
+  /** Whether the scenario tour should be shown before this game starts (the tour setting). */
+  default boolean tourWanted() { return true; }
+  /** True when the local player controls both sides. */
+  default boolean isHotSeat() { return true; }
+  /** Watching, not playing (the only case where the battlefield may be turned by hand). */
+  default boolean isObserver() { return false; }
+  /** Record video (FilmRecorder): this player's recorder for the game in hand, or null where films can't be made. */
+  default FilmRecorder recorder() { return null; }
+  /** Make the video of what has been recorded (GameFilm, in the background). */
+  default void makeVideo() { }
+  /** Videos can be made here (ffmpeg is installed). */
+  default boolean canMakeVideo() { return false; }
+  /** Make a video of a whole game from a log or save the player picks. */
+  default void videoFromLog() { }
+  /** Open the dice service's record of a game in the browser. */
+  default void openDiceAudit(String game) { }
+
+  // ---------------------------------------------------------------- Epic team play (see Seats)
+  /** The seats the local player holds on a side now ("OLCR": all; "" none). */
+  default String seats(Side s) { return canAct(s) ? Seats.ALL : ""; }
+  /** The local player's position at a side's table (O, F, L, C, R), or 0 if he has none there. */
+  default char position(Side s) { return canAct(s) ? 'O' : 0; }
+  /** May the local player answer this decision (through one of his seats)? */
+  default boolean canActOn(Decision d) { return d != null && d.side != null && game() != null && Seats.meets(seats(d.side), Seats.forDecision(game(), d)); }
+  /** May he end this step (Done ordering, end movement, end battles)? */
+  default boolean canFinish(Decision d) { return d != null && d.side != null && game() != null && Seats.meets(seats(d.side), Seats.toFinish(game(), d)); }
+  /** May he act on this piece for this decision? */
+  default boolean canActPiece(Decision d, Piece p) { return p != null && canActOn(d) && Seats.pieceOk(game(), d, p, seats(d.side)); }
+  /** More... > Seats: take an empty seat at one's army's table, or go back to one's own (VASSAL only). */
+  default void seats() { }
+  /** May he see this side's hand (the Overall Commander's)? */
+  default boolean canSeeHand(Side s) { return seats(s).indexOf('O') >= 0; }
+}

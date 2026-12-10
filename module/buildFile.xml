@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<VASSAL.build.GameModule ModuleOther1="" ModuleOther2="" VassalVersion="3.8.0" description="Ultimate Edition - galley battles for Commands &amp; Colors: Ancients" name="Commands &amp; Colors: Neptune Ultimate Edition" nextPieceSlotId="1" version="@VERSION@">
+  <VASSAL.build.module.BasicCommandEncoder/>
+  <VASSAL.build.module.Documentation>
+    <VASSAL.build.module.documentation.AboutScreen fileName="box-cover.jpg" title="About Commands &amp; Colors: Neptune Ultimate Edition"/>
+    <VASSAL.build.module.documentation.BrowserHelpFile startingPage="https://www.commandsandcolors.net/ancients/forum-main.html?view=topic&amp;catid=13&amp;id=1609" title="Neptune on commandsandcolors.net"/>
+    <VASSAL.build.module.documentation.BrowserHelpFile startingPage="https://boardgamegeek.com/boardgame/14105/commands-colors-ancients" title="BGG Game Page"/>
+  </VASSAL.build.module.Documentation>
+  <VASSAL.build.module.PlayerRoster buttonKeyStroke="" buttonText="Retire" buttonToolTip="Switch sides, become observer, or release faction" sides="Top,Bottom,Solo,Top Left,Top Center,Top Right,Top Left+Right,Bottom Left,Bottom Center,Bottom Right,Bottom Left+Right"/>
+  <VASSAL.build.module.GlobalOptions autoReport="Always" centerOnMove="Use Preferences Setting" chatterHTMLSupport="Always" hotKeysOnClosedWindows="Never" inventoryForAll="Always" nonOwnerUnmaskable="Use Preferences Setting" playerIdFormat="$PlayerName$" promptString="Opponents can unmask pieces" sendToLocationMoveTrails="Never" storeLeadingZeroIntegersAsStrings="false"/>
+  <VASSAL.build.module.Chatter/>
+  <ccnepue.vassal.CCNepUEModule/>
+</VASSAL.build.GameModule>

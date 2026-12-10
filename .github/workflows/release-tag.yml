@@ -1,0 +1,31 @@
+# Tags a release when Mark merges a pull request whose description has a line "Release: vX.Y.Z" (cc-ue-core
+# docs/workflow.md). The tag goes on the merge commit, with a GitHub Release; Claude sessions cannot push tags or
+# create releases themselves, so this is how a release is tagged. Synced from cc-ue-core templates/repo: edit it there.
+name: Tag a release on merge
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  tag:
+    # Skipped (not billed) unless the PR text has a release line; the step below still checks the exact format.
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, 'Release: v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BODY: ${{ github.event.pull_request.body }}
+          TITLE: ${{ github.event.pull_request.title }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          tag=$(printf '%s\n' "$BODY" | tr -d '\r' | grep -E '^Release: v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)? *$' | head -1 | sed -E 's/^Release: //; s/ +$//')
+          if [ -z "$tag" ]; then echo "No 'Release: vX.Y.Z' line in the description: nothing to tag."; exit 0; fi
+          if gh api "repos/$REPO/git/ref/tags/$tag" >/dev/null 2>&1; then echo "$tag already exists: left as it is."; exit 0; fi
+          gh release create "$tag" --repo "$REPO" --target "$SHA" --title "$tag: $TITLE" \
+            --notes "Released by the merge of #$PR. What changed: the change log in the repo (core: docs/CHANGES.md; games: module/CHANGELOG.txt)."
+          echo "Tagged $tag on $SHA."
