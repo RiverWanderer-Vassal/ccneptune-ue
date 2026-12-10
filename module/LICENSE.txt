@@ -47,6 +47,12 @@ rules, cards and scenarios, and any GMT Games material) or section 3 (art
 and other material from other sources). That material is not in the public
 source repository and is not licensed by it.
 
+The built module file is a different thing from the code. It contains GMT
+Games' material (section 1) and other material (section 3), which this
+licence does not cover, so it is published only on its page in the VASSAL
+Game Library at vassalengine.org. If you own a copy of the game, point other
+players to that page instead of passing the file on.
+
 VASSAL is separate software, licensed under the GNU LGPL 2.1 by its
 developers (https://vassalengine.org).
 
