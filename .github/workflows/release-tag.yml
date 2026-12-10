@@ -11,7 +11,7 @@ permissions:
 jobs:
   tag:
     # Skipped (not billed) unless the PR text has a release line; the step below still checks the exact format.
-    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, 'Release: v')
+    if: "github.event.pull_request.merged == true && contains(github.event.pull_request.body, 'Release: v')"
     runs-on: ubuntu-latest
     steps:
       - name: Tag the merge commit
