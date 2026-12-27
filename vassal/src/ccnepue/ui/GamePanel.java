@@ -368,6 +368,7 @@ public final class GamePanel extends JPanel {
 
   /** Rebuild everything from the engine state. */
   public void refresh() {
+    c.beforeRefresh();
     Game g = c.game();
     if (g == null) return;
     Sounds.update(g); board.animateNewRolls(); board.animateMoves();

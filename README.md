@@ -7,7 +7,7 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
   - `Types` (ships, die faces), `Card` (the 65-card deck), `Board` (sea terrain: HILL = island, SEACOAST = coast, BROKEN = shoal), `Moves`, `Orders`, `Combat`, `Game`.
   - The CCA Epic, Solo and AI code is inherited and dormant.
 - `engine/src/ccnepue/scenarios/` - N01-N05 and `catalogue.tsv`, converted from the Neptune v5 module by `tools/scen/v5_to_ue.py`. They are Mark McGilchrist's and are not in this repository: `tools/get-scenarios.sh` fetches them from the private art repo (`module.json`, `tools/get-art.sh`) into this git-ignored folder, and the build and tests do that themselves when it is empty.
-- `engine/test/` - `ScriptedRules` (Neptune rule checks with rule IDs) and `Soak` (random games, invariants, replay must match; `-Dall=1` to include scenarios with TODOs).
+- `engine/test/` - `ScriptedRules` (Neptune rule checks with rule IDs) `Soak` (random games, invariants, replay must match; `-Dall=1` to include scenarios with TODOs) and `HiddenHandsTest` (hidden hands: two computers and a stand-in dealer must always agree).
 - `vassal/` - `ccnepue.ui` (Swing view) and `ccnepue.vassal` (VASSAL integration).
 - `harness/` - `CCNepHarness` (real VASSAL 3.8.1 under Xvfb (`tools/vassal-lib.sh`)).
 - `tools/` - `build_art.py` (art/ from the v5 module, copied unchanged), `dev_build.sh`, `package.sh`, `scen/v5_to_ue.py`.
@@ -21,6 +21,7 @@ tools/dev_build.sh
 javac --release 11 -cp "build/mod:$V/*" -d build/test $(find engine/test -name '*.java')
 java -cp build/mod:build/test ccnepue.engine.ScriptedRules
 java -Dall=1 -cp build/mod:build/test ccnepue.engine.Soak 200 engine/src/ccnepue/scenarios/N0*.txt
+java -cp build/mod:build/test ccnepue.engine.HiddenHandsTest 10 3000 engine/src/ccnepue/scenarios/N0*.txt
 tools/package.sh 0.0.x
 ```
 

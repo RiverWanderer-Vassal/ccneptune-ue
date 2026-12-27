@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.12 (27 Dec 2026) - Hidden hands, built in (not switched on yet)
+- The rules engine can now play with hidden hands, as Commands & Colors: Napoleonics UE does: the online service deals the Command cards, so neither computer holds the other player's hand. It is not offered yet: Swell and Squall must be shown the moment they are drawn, which needs a change to the online service first. Nothing changes in play for now.
 0.0.11 (27 Dec 2026) - Start Screen, About and Quick setup
 - The module opens on a Start Screen, as the other C&C Ultimate Edition modules do: the title picture, what's new, then New game, Open and Player aids, with Quick setup…, About… and Quit. The scenario browser has a button back to it, and a tick box starts at the browser next time instead.
 - Quick setup asks a few short questions (how much the module does for you, how much help on the board, how much show, sound, what may be sent) and sets the module's Settings to match. It opens by itself the first time, and runs again from the Start Screen.

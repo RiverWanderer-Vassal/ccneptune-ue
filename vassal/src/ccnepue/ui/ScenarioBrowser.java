@@ -143,6 +143,11 @@ public final class ScenarioBrowser extends JPanel {
   /** Offered since core v0.2.0: the module uses core's Fair Play client (ccue.vassal.DiceService), which matches the
    *  live service (hidden from 0.1.4 until then; Mark, 4 and 6 Nov 2026). */
   static final boolean SERVICE_DICE_OFFERED = true;
+  /** Hidden hands (Mark, 22 Nov 2026; cc-ue-core docs/fair-play.md rule 13): with the service's dice, the service deals the
+   *  Command cards, so neither computer holds the other's hand. On by default; untick for a casual game. Offered once the
+   *  module can use it (the host sets this). */
+  public static boolean hiddenHandsOffered;
+  final JCheckBox hiddenHands = new JCheckBox(I18n.t("ui.browser.hiddenHands"), true);
   /** Solo card system: open hands (hot-seat), the CDG Solo System, or Power of Three; with First Strike? fog of war. */
   final JComboBox<String> soloSystem = new JComboBox<>(new String[] { I18n.t("ui.browser.solo.open"), I18n.t("ui.browser.solo.cdg"), I18n.t("ui.browser.solo.po3") });
   final JCheckBox fsFog = new JCheckBox(I18n.t("ui.browser.solo.fog"), false);
@@ -187,6 +192,7 @@ public final class ScenarioBrowser extends JPanel {
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
     if (SERVICE_DICE_OFFERED && secureDice.isSelected() && secureDice.isEnabled()) o.add("SECURE_DICE");
+    if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     if (soloSystem.isEnabled()) {
       int i = soloSystem.getSelectedIndex();
       if (i == 1) o.add("SOLO:CDG"); else if (i == 2) o.add("SOLO:PO3");
@@ -291,6 +297,12 @@ public final class ScenarioBrowser extends JPanel {
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
     secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.browser.secureDiceTip" : "ui.browser.secureDiceOff") + "</body></html>");
     if (SERVICE_DICE_OFFERED) opts.add(secureDice);
+    if (SERVICE_DICE_OFFERED && hiddenHandsOffered) {
+      hiddenHands.setOpaque(false); hiddenHands.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.hiddenHandsTip") + "</body></html>");
+      hiddenHands.setEnabled(secureDice.isSelected() && secureDice.isEnabled());
+      secureDice.addActionListener(e -> hiddenHands.setEnabled(secureDice.isSelected() && secureDice.isEnabled()));
+      opts.add(hiddenHands);
+    }
     opts.add(new JLabel("   " + I18n.t("ui.browser.solo.label")));
     soloSystem.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.tip") + "</body></html>");
     fsFog.setOpaque(false); fsFog.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.fogTip") + "</body></html>");

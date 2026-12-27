@@ -33,6 +33,7 @@ public final class CardFaces {
     return "epic_card_" + c.title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_") + ".gif";
   }
   public static BufferedImage image(Card c) {
+    if (c.isHidden()) return back();   // hidden hands: a card this computer may not see
     if (c == null) return null;
     if (epic) { BufferedImage e = Art.get(epicFile(c)); if (e != null) return e; }
     return Art.get(file(c));
