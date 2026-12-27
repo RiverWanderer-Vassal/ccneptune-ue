@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.6";
+  public static final String VERSION = "0.0.7";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -236,17 +236,17 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       updateRetire();
     });
     addHelpMenu();
-    JButton aids = new JButton(I18n.t("ui.panel.playerAids"));
+    JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids"));
     aids.setToolTipText(I18n.t("ui.module.playerAidsTip"));
     PlayerAids.game = () -> game;
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
     gm.getToolBar().add(aids);
-    JButton online = new JButton(I18n.t("ui.module.playOnline"));
+    JButton online = new ccue.ui.ReadableButton(I18n.t("ui.module.playOnline"));
     online.setToolTipText(I18n.t("ui.module.playOnlineTip"));
     online.setFont(online.getFont().deriveFont(java.awt.Font.BOLD));
     online.addActionListener(e -> playOnline());
     gm.getToolBar().add(online, 0);
-    JButton rs = new JButton(I18n.t("ui.module.resync"));
+    JButton rs = new ccue.ui.ReadableButton(I18n.t("ui.module.resync"));
     rs.setToolTipText(I18n.t("ui.module.resyncTip"));
     rs.addActionListener(e -> resync());
     gm.getToolBar().add(rs);
@@ -279,7 +279,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     try {
       if (cp.getTopLevelAncestor() == null) sc.toggleVisible();
       VASSAL.tools.swing.SplitPane sp = null;
-      try { java.lang.reflect.Field f = VASSAL.chat.ui.ChatServerControls.class.getDeclaredField("splitPane"); f.setAccessible(true); sp = (VASSAL.tools.swing.SplitPane) f.get(sc); } catch (Exception e) { }
+      javax.swing.JSplitPane js = ccue.vassal.VassalHooks.chatSplit(sc);   // core's one door to Vassal's internals (v0.91.0)
+      if (js instanceof VASSAL.tools.swing.SplitPane) sp = (VASSAL.tools.swing.SplitPane) js;
       if (sp != null) {
         sp.showRight();
         final VASSAL.tools.swing.SplitPane split = sp;
@@ -380,8 +381,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    */
   void quickStart(GameModule gm) {
     try {
-      java.lang.reflect.Field f = GameModule.class.getDeclaredField("wizardSupport"); f.setAccessible(true);
-      f.set(gm, new VASSAL.build.module.WizardSupport() {
+      ccue.vassal.VassalHooks.set(gm, "VASSAL.build.GameModule", "wizardSupport", new VASSAL.build.module.WizardSupport() {
         @Override public void showWelcomeWizard() {
           if (!ViewOptions.on(ViewOptions.Opt.QUICK_START)) { super.showWelcomeWizard(); return; }
           gm.getPlayerWindow().setVisible(true);
@@ -426,8 +426,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         if (!f.exists() || f.equals(now)) continue;
         Properties p = new Properties();
         try (FileInputStream in = new FileInputStream(f)) { p.load(in); }
-        java.lang.reflect.Field sv = VASSAL.preferences.Prefs.class.getDeclaredField("storedValues"); sv.setAccessible(true);
-        Properties stored = (Properties) sv.get(prefs);
+        Properties stored = ccue.vassal.VassalHooks.storedPrefs(prefs);
         for (String k : p.stringPropertyNames()) {
           VASSAL.configure.Configurer c = prefs.getOption(k);
           if (c != null) c.setValue(p.getProperty(k)); else stored.setProperty(k, p.getProperty(k));
@@ -441,9 +440,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void updateRetire() {
     GameModule gm = GameModule.getGameModule();
     try {
-      java.lang.reflect.Field f = PlayerRoster.class.getDeclaredField("retireButton"); f.setAccessible(true);
       for (PlayerRoster r : gm.getComponentsOf(PlayerRoster.class)) {
-        Object b = f.get(r);
+        Object b = ccue.vassal.VassalHooks.retireButton(r);
         if (b instanceof JComponent && ((JComponent) b).isVisible()) { ((JComponent) b).setVisible(false); gm.getToolBar().revalidate(); gm.getToolBar().repaint(); }
       }
     } catch (Exception e) { /* leave it as VASSAL shows it */ }
@@ -629,7 +627,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, game.encodedHistory()));   // the opening deal travels with it
     showGame();
     String ln = logName();
-    SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/CCNepUE Logs)
+    SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Neptune)
   }
 
   /** Send our full state to everyone (recovery if clients drift). */
@@ -768,7 +766,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         "-Xmx1500m", "-Djava.awt.headless=true", "-Dccnepue.vmod=" + vmod, "-Dsegments=" + spec,
         "-cp", System.getProperty("java.class.path") + File.pathSeparator + vmod, "ccnepue.ui.GameFilm", gameFile.getPath(), base.getPath()));
     JProgressBar bar = new JProgressBar(0, Math.max(1, steps)); bar.setStringPainted(true); bar.setString(I18n.t("ui.film.making", 0, steps));
-    JButton stop = new JButton(I18n.t("ui.film.cancel"));
+    JButton stop = new ccue.ui.ReadableButton(I18n.t("ui.film.cancel"));
     JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(owner), I18n.t("ui.film.title"), java.awt.Dialog.ModalityType.MODELESS); dlg.getRootPane().putClientProperty("ccnepue.keep", true);
     JPanel pp = new JPanel(new BorderLayout(8, 8)); pp.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
     bar.setPreferredSize(new Dimension(360, 24)); pp.add(bar, BorderLayout.CENTER); pp.add(stop, BorderLayout.EAST);

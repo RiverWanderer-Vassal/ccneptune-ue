@@ -42,10 +42,10 @@ public final class GamePanel extends JPanel {
   /** Which copy in the hand is lifted (a hand may hold two of the same card). */
   int selectedAt = -1;
   int tourStep = -1; boolean tourShown, wasSetOut;
-  final JButton sideButton = new JButton(I18n.t("ui.panel.changeSide"));
-  final JButton undo = new JButton(I18n.t("ui.panel.undo"));
+  final JButton sideButton = new ccue.ui.ReadableButton(I18n.t("ui.panel.changeSide"));
+  final JButton undo = new ccue.ui.ReadableButton(I18n.t("ui.panel.undo"));
   /** Turn the battlefield by hand: observers only; players always see their own side at the bottom (solo: the side to play). */
-  final JButton flip = new JButton(I18n.t("ui.panel.flip"));
+  final JButton flip = new ccue.ui.ReadableButton(I18n.t("ui.panel.flip"));
   String flashText; long flashUntil;
   int fsRolledAt = -1; boolean fsPlay;
 
@@ -113,21 +113,21 @@ public final class GamePanel extends JPanel {
 
   JPanel toolStrip() {
     JPanel p = new JPanel(new GridLayout(2, 2, 4, 4)); p.setBackground(DARK); p.setBorder(new EmptyBorder(6, 6, 6, 6));
-    JButton tour = new JButton(I18n.t("ui.panel.tour")); tour.addActionListener(e -> startTour());
-    JButton notes = new JButton(I18n.t("ui.panel.battleNotes")); notes.addActionListener(e -> BattleNotes.show(this, c.game()));
-    JButton aids = new JButton(I18n.t("ui.panel.playerAids")); aids.addActionListener(e -> PlayerAids.show(this));
+    JButton tour = new ccue.ui.ReadableButton(I18n.t("ui.panel.tour")); tour.addActionListener(e -> startTour());
+    JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes")); notes.addActionListener(e -> BattleNotes.show(this, c.game()));
+    JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids")); aids.addActionListener(e -> PlayerAids.show(this));
     sideButton.addActionListener(e -> { c.changeSide(); refresh(); });
     undo.addActionListener(e -> c.requestUndo());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
-    JButton banner = new JButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
-    JButton concede = new JButton(I18n.t("ui.panel.concede")); concede.addActionListener(e -> concede());
+    JButton banner = new ccue.ui.ReadableButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
+    JButton concede = new ccue.ui.ReadableButton(I18n.t("ui.panel.concede")); concede.addActionListener(e -> concede());
     for (JButton b : new JButton[] { undo, flip, banner, tour, sideButton, notes, aids, concede }) {   // long translations: smaller type, full text on hover
       b.setMargin(new Insets(2, 3, 2, 3));
       if (b.getFontMetrics(b.getFont()).stringWidth(b.getText()) > 100) b.setFont(b.getFont().deriveFont(10.5f));
       if (b.getToolTipText() == null) b.setToolTipText(b.getText());
     }
     // the four used most stay as buttons; the rest are under "More…"
-    JButton more = new JButton(I18n.t("ui.panel.more"));
+    JButton more = new ccue.ui.ReadableButton(I18n.t("ui.panel.more"));
     more.setMargin(new Insets(2, 3, 2, 3));
     more.addActionListener(e -> {
       JPopupMenu m = new JPopupMenu();
@@ -275,7 +275,7 @@ public final class GamePanel extends JPanel {
   JComponent logHeader() {
     JPanel h = new JPanel(new BorderLayout()); h.setBackground(PARCH); h.setBorder(BorderFactory.createEmptyBorder(1, 6, 1, 2));
     JLabel t = new JLabel(I18n.t("ui.panel.battleLog")); t.setFont(t.getFont().deriveFont(Font.BOLD, 12f)); t.setForeground(new Color(0x5a4a2a));
-    JButton b = new JButton("⧉"); b.setMargin(new Insets(0, 4, 0, 4)); b.setFocusable(false); b.setFont(b.getFont().deriveFont(13f));
+    JButton b = new ccue.ui.ReadableButton("⧉"); b.setMargin(new Insets(0, 4, 0, 4)); b.setFocusable(false); b.setFont(b.getFont().deriveFont(13f));
     b.setToolTipText(I18n.t("ui.log.detach"));
     b.addActionListener(e -> { if (logWin == null) detachLog(); else dockLog(); });
     h.add(t, BorderLayout.CENTER); h.add(b, BorderLayout.EAST);
@@ -755,7 +755,7 @@ public final class GamePanel extends JPanel {
     return I18n.has("ui.panel.respond." + o) ? I18n.t("ui.panel.respond." + o) : o;
   }
   JButton button(String s, Runnable r, boolean primary) {
-    JButton b = new JButton(s);
+    JButton b = new ccue.ui.ReadableButton(s);
     if (primary) b.setFont(b.getFont().deriveFont(Font.BOLD));
     b.addActionListener(e -> r.run());
     promptButtons.add(b);

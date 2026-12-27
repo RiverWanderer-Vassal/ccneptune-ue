@@ -122,7 +122,7 @@ final class BugReports implements BugHandler {
     public String scenario() { return BugReports.scenario(); }
     public String gameState(String context) { return state(context); }
     public java.io.File gameLog() { AutoLog.flush(); return AutoLog.current != null && AutoLog.current.isFile() ? AutoLog.current : null; }
-    public java.io.File reportsFolder() { return new java.io.File(AutoLog.folder("Reports").getParentFile(), "Reports"); }
+    public java.io.File reportsFolder() { return new java.io.File(AutoLog.base(), "Reports"); }
     public boolean gameOpen() { CCNepUEModule m = CCNepUEModule.getInstance(); return m != null && m.game != null; }
     public String text(String key, Object... args) { return I18n.t(key, args); }
     public java.awt.Window window() { GameModule gm = GameModule.getGameModule(); return gm == null ? null : gm.getPlayerWindow(); }
