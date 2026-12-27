@@ -332,7 +332,14 @@ public final class Game {
   /** The action being applied came from the dice service with a number after a gap (numbers used by undone actions). */
   transient boolean serviceReroll;
 
-  public static Game replay(Scenario s, List<String> encoded) { return replay(s, encoded, null); }
+  public static Game replay(Scenario s, List<String> encoded) {
+    java.util.function.IntFunction<String[]> pub = HiddenHands.publishedIn(encoded);   // hidden hands, published: every card shown
+    if (pub == null) return replay(s, encoded, null);
+    HiddenHands v = new HiddenHands("", ""); v.opener = pub; v.omniscient = true;
+    return replay(s, encoded, v);
+  }
+  /** Hidden hands: the game's cards have been published into it (the game is over). */
+  public boolean hiddenPublished() { return hh != null && hh.published; }
   static Game replay(Scenario s, List<String> encoded, HiddenHands view) {
     Game g = new Game(s, new Random(0)); g.hhBefore = view;
     for (String e : encoded) g.applyRecorded(Action.decode(e));
@@ -590,6 +597,10 @@ public final class Game {
     need(a.args.size() >= 3 && turn > 0, "err.notLegalNow");
     Side s = Side.valueOf(a.arg(1));
     switch (a.arg(0)) {
+      case HiddenHands.PUBLISH:   // hidden hands: the game over, every card published (either computer may record it)
+        need(hh != null && phase == Phase.OVER, "err.notLegalNow");
+        if (!hh.published) { hh.publish(this, a.arg(2)); log("log.handsPublished"); }
+        break;
       case "READY": need(a.arg(2).length() == 1 && "OLCRF".contains(a.arg(2)), "err.notLegalNow"); log("log.seatReady", s, Msg.k("seat.pos." + a.arg(2))); break;
       case "VISIT": {   // the Overall Commander's one talk a turn (Epic Ancients II, section 3)
         need(s == active && a.arg(2).length() == 1 && "LCRF".contains(a.arg(2)) && !option("HISTORICAL_COMMAND") && visits.getOrDefault(s, -1) != turn, "err.notLegalNow");
