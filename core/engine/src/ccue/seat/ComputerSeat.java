@@ -35,7 +35,9 @@ public final class ComputerSeat<G, A> {
     G copy(G g, List<String> history);
     /** Apply the computer's choice here and send it to everyone, as a player's own action. Throws if it is refused. */
     void apply(A a);
-    /** The board is still showing something (a roll and its hits): the computer waits for it, up to {@link #HOLD_MAX_MS}. */
+    /** The board is still showing something (a roll and its hits): the computer waits for it, up to {@link #HOLD_MAX_MS}.
+     *  Answer it from the game's one "shown" signal (core v0.96.0: {@code ccue.show.Shown.busy()}, which counts the steps
+     *  still waiting in its {@code StepQueue}), never from a board flag of its own (review "Cause before effect", finding 15). */
     default boolean busy() { return false; }
     /** The step just applied showed dice or a card: the pause after it is doubled. */
     default boolean revealed(G g, A a) { return false; }
@@ -47,6 +49,15 @@ public final class ComputerSeat<G, A> {
     default void said(String reason) { }
     /** The computer could not choose (an exception in the bot); it tries again after a longer pause. */
     default void failed(Throwable t) { }
+    /** Teach (docs/training-mode.md, "Teach"; CCN #333): pause before each of the computer's steps for the person to
+     *  accept it or show another. Not normal play: the game marks itself so. */
+    default boolean teach() { return false; }
+    /**
+     * Teach: show the step the computer means to make and why, and let the person decide. Call {@code decide} once, on
+     * the display thread, with the step to play: the computer's own (accepted) or the person's (then record it as a
+     * suggestion). Called only when {@link #teach()} is on.
+     */
+    default void propose(A step, String reason, java.util.function.Consumer<A> decide) { decide.accept(step); }
   }
 
   /** The longest the computer waits for the board to finish showing something. */
@@ -64,6 +75,11 @@ public final class ComputerSeat<G, A> {
   private long next;
   private G forGame;
   private int afterOwn = -1, waitedAt = -1;
+  /** Teach: a step shown to the person and not yet decided (its generation), or 0. */
+  private int proposing;
+  /** Stepping through the computer's turn ({@link BotSteps}): its chosen step waiting for Next move or Auto, or null. */
+  private Runnable held;
+  private BotSteps steps = BotSteps.SHARED;
 
   /**
    * @param worker  runs the thinking (a new background thread for each choice, in a module)
@@ -80,24 +96,36 @@ public final class ComputerSeat<G, A> {
 
   /** Is the computer choosing now? (The opponent note: "the computer is thinking".) */
   public boolean thinking() { return thinking; }
+  /** Teach: is a step waiting for the person to accept it or show another? */
+  public boolean proposing() { return proposing != 0; }
+  /** Is the computer's chosen step waiting for Next move (paused)? */
+  public boolean holding() { return held != null; }
+  /** The stepper this loop obeys ({@link BotSteps#SHARED} unless set). */
+  public BotSteps steps() { return steps; }
+  public void setSteps(BotSteps s) { steps = s == null ? BotSteps.SHARED : s; }
 
-  /** Forget any choice being made (the game was undone, reloaded or closed); its result will be dropped. */
-  public void cancel() { gen++; thinking = false; forGame = null; }
+  /** Forget any choice being made or shown (the game was undone, reloaded or closed); its result will be dropped. */
+  public void cancel() { gen++; thinking = false; proposing = 0; forGame = null; held = null; }
 
   /** Called a few times a second on the display thread. */
   public void tick() {
-    if (thinking) return;
+    if (thinking || proposing != 0) return;
     G g = host.game();
     if (g == null) return;
+    long now = clock.getAsLong();
+    if (held != null) {   // its step waits for Next move; with Next pressed it goes at once (after the board's showing)
+      if (!steps.mayStep() || (now < next && !steps.granted()) || waitBusy(now)) return;
+      Runnable r = held; held = null; r.run(); return;
+    }
     SeatPlayer.Seat<G, A> seat = host.seatFor(g);
     if (seat == null) return;
-    long now = clock.getAsLong();
-    if (now < next) return;
-    if (host.busy() && now < next + HOLD_MAX_MS) return;
+    boolean go = steps.granted();   // Next move: no pace to wait out
+    if (now < next && !go) return;
+    if (waitBusy(now)) return;
     if (forGame != g) { forGame = g; afterOwn = waitedAt = -1; }
     final List<String> hist = new ArrayList<>(host.history(g));
     int h = hist.size();
-    if (h != afterOwn && h != waitedAt) { waitedAt = h; next = now + SeatPlayers.paceMs + host.extraPauseMs(g); return; }   // a person has just acted: let it be seen first
+    if (h != afterOwn && h != waitedAt && !go) { waitedAt = h; next = now + SeatPlayers.paceMs + host.extraPauseMs(g); return; }   // a person has just acted: let it be seen first
     thinking = true;
     final int mine = ++gen; final G live = g;
     host.changed();
@@ -110,17 +138,48 @@ public final class ComputerSeat<G, A> {
         why = seat.reason();
       } catch (Throwable x) { err = x; }
       final A act = a; final String w = why; final Throwable fail = err;
-      display.execute(() -> done(mine, live, hist.size(), act, w, fail));
+      display.execute(() -> done(mine, live, hist, act, w, fail));
     });
   }
 
-  private void done(int mine, G live, int size, A act, String why, Throwable fail) {
+  /** The board is still showing something: wait for it, up to {@link #HOLD_MAX_MS} from when it was first seen busy. */
+  private boolean waitBusy(long now) {
+    if (!host.busy()) { busyFrom = -1; return false; }
+    if (busyFrom < 0) busyFrom = now;
+    if (now < busyFrom + HOLD_MAX_MS) return true;
+    busyFrom = -1; return false;
+  }
+  private long busyFrom = -1;
+
+  private void done(int mine, G live, List<String> hist, A act, String why, Throwable fail) {
+    final int size = hist.size();
     if (mine != gen) return;   // cancelled meanwhile
     thinking = false;
     if (host.game() != live || host.history(live).size() != size) { host.changed(); return; }   // undone or reloaded meanwhile
     long now = clock.getAsLong();
     next = now + SeatPlayers.paceMs;
     if (act == null) { next += FAIL_PAUSE_MS; if (fail != null) host.failed(fail); host.changed(); return; }
+    if (host.teach()) {   // shown first; the person accepts it or shows another step
+      proposing = mine;
+      host.changed();
+      host.propose(act, why, chosen -> {
+        if (proposing != mine || mine != gen) return;   // cancelled, or already decided
+        proposing = 0;
+        if (host.game() != live || host.history(live).size() != size) { host.changed(); return; }
+        play(live, chosen == null ? act : chosen, chosen == null || chosen == act ? why : "");
+      });
+      return;
+    }
+    if (!steps.mayStep()) {   // paused: the step waits for Next move (or Auto); an undo or a reload drops it
+      held = () -> { if (mine != gen) return; if (host.game() != live || !host.history(live).equals(hist)) { host.changed(); return; } play(live, act, why); };   // the record itself: an undo and another step leave its size as it was
+      host.changed();
+      return;
+    }
+    play(live, act, why);
+  }
+
+  private void play(G live, A act, String why) {
+    steps.stepped();
     try {
       host.apply(act);
       afterOwn = host.history(live).size();

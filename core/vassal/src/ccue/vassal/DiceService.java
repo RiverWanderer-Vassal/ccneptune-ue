@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,7 +15,7 @@ import java.util.regex.Pattern;
 /**
  * Client of the commandsandcolors dice service (https://dice.commandsandcolors.workers.dev, repository
  * RiverWanderer-Vassal/fairplay-service): game ids, and a signed seed for each action that rolls or draws.
- * POST /games {module, label} -> {gameId}; POST /games/{id}/rolls {n, actionHash} -> {n, seed, sig};
+ * POST /games {module, label, secret?} -> {gameId}; POST /games/{id}/rolls {n, actionHash} -> {n, seed, sig};
  * GET /games/{id}/audit (?format=json). Numbers run 1, 2, 3 ... per game and each is bound to one action.
  */
 public final class DiceService {
@@ -29,10 +30,29 @@ public final class DiceService {
   public static final class Roll { public int n; public String seed, sig; }
   /** A refusal the module must handle (status and the service's message). */
   public static final class Refused extends Exception {
-    public final int status; Refused(int status, String msg) { super(msg); this.status = status; }
-    /** Capacity limits: none of these is cheating; the action may be rolled here, unsecured. */
-    public boolean capacity() { return status == 503 || (status == 409 && getMessage().contains("limit")); }
+    public final int status; public Refused(int status, String msg) { super(msg); this.status = status; }
+    /** Capacity limits: none of these is cheating; the action may be rolled here, unsecured. Includes the daily shares
+     *  per address (service 0.6.16: 429 "... today; try again tomorrow"), which waiting a few seconds does not lift. */
+    public boolean capacity() { return status == 503 || (status == 409 && msg().contains("limit")) || daily(); }
+    /** A daily share used up (429 that names today): not retried, rolled here. */
+    public boolean daily() { return status == 429 && msg().contains("today"); }
+    /** The module's games need a player signed in with Discord (service REQUIRE_SIGNIN, 0.6.15): offer the sign-in. */
+    public boolean signIn() { return status == 401; }
+    /** The player's Discord account is banned from the games server, so from Fair Play (Mark bans in Discord). */
+    public boolean banned() { return status == 403 && msg().toLowerCase().contains("banned"); }
+    private String msg() { return String.valueOf(getMessage()); }
   }
+
+  /**
+   * The player's secret for the service (the one /players/* take: {@link AccountIdentity#serviceSecret} of the account
+   * identity), sent with a new game when the player is signed in with Discord so the service knows who started it
+   * (fairplay-service 0.6.15, Mark 13 Dec 2026: sign-in and bans). Null when not signed in: nothing is sent. Never the
+   * Vassal password. Replaceable for tests.
+   */
+  public static volatile Supplier<String> player = () -> {
+    try { AccountIdentity a = AccountIdentity.get(); return a.signedIn() ? AccountIdentity.serviceSecret(a.account()) : null; }
+    catch (Throwable t) { return null; }
+  };
 
   private static String base() { return url.replaceAll("/+$", ""); }
   private static HttpResponse<String> send(HttpRequest.Builder b) throws Exception {
@@ -51,10 +71,17 @@ public final class DiceService {
   }
   private static String quote(String s) { return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
 
-  /** A new game (the label, up to 200 characters, is shown on the audit page). */
+  /**
+   * A new game (the label, up to 200 characters, is shown on the audit page). Signed in with Discord, the player's
+   * secret goes with it ({@link #player}). Refused: {@link Refused#signIn} (the module needs sign-in), {@link
+   * Refused#banned}, {@link Refused#capacity}; the caller starts the game without the service, as when it is down.
+   */
   public static String newGame(String label) throws Exception {
     String l = label.length() > 200 ? label.substring(0, 200) : label;
-    return field(post("/games", "{\"module\":\"" + Fair.SERVICE_MODULE + "\",\"label\":" + quote(l) + "}"), "gameId");
+    String secret = null;
+    try { secret = player.get(); } catch (RuntimeException ignored) { }
+    return field(post("/games", "{\"module\":\"" + Fair.SERVICE_MODULE + "\",\"label\":" + quote(l)
+        + (secret != null && secret.matches("[0-9a-f]{32,128}") ? ",\"secret\":" + quote(secret) : "") + "}"), "gameId");
   }
 
   /**
@@ -80,7 +107,7 @@ public final class DiceService {
         issued.computeIfAbsent(game, g -> new ConcurrentHashMap<>()).put(r.n, hash);
         return r;
       } catch (Refused e) {
-        if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; }
+        if (e.status == 429 && !e.daily() && tries++ < 4) { Thread.sleep(3000L * tries); continue; }
         if (e.status == 409 && !e.capacity() && tries++ < 2) {
           // the number is behind (actions undone after their roll): ask the audit record for the last number issued
           int last = lastIssued(game);
