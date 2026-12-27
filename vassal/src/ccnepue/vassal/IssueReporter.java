@@ -91,7 +91,7 @@ final class IssueReporter {
     String gameState(String context);
     /** This game's automatic log, saved up to the last action, or null. */
     File gameLog();
-    /** Where report folders go (e.g. Documents/CCNepUE Logs/Reports). */
+    /** Where report folders go (e.g. Documents/C&C Ultimate Edition for Vassal/Neptune/Reports). */
     File reportsFolder();
     boolean gameOpen();
     String text(String key, Object... args);
@@ -135,8 +135,8 @@ final class IssueReporter {
     extraList.setVisibleRowCount(3);
     JScrollPane extraPane = new JScrollPane(extraList);
     extraPane.setPreferredSize(new Dimension(440, 60));
-    JButton add = new JButton(host.text("ui.report.addFiles"));
-    JButton remove = new JButton(host.text("ui.report.removeFile"));
+    JButton add = new ccue.ui.ReadableButton(host.text("ui.report.addFiles"));
+    JButton remove = new ccue.ui.ReadableButton(host.text("ui.report.removeFile"));
     add.addActionListener(e -> {
       JFileChooser fc = new JFileChooser(log != null ? log.getParentFile() : null);
       fc.setMultiSelectionEnabled(true);
@@ -153,9 +153,9 @@ final class IssueReporter {
     p.add(ex);
 
     JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-    JButton go = new JButton(host.text("ui.report.go"));
-    JButton copy = new JButton(host.text("ui.report.copy"));
-    JButton cancel = new JButton(host.text("ui.report.cancel"));
+    JButton go = new ccue.ui.ReadableButton(host.text("ui.report.go"));
+    JButton copy = new ccue.ui.ReadableButton(host.text("ui.report.copy"));
+    JButton cancel = new ccue.ui.ReadableButton(host.text("ui.report.cancel"));
     buttons.add(copy); buttons.add(cancel); buttons.add(go);
     copy.addActionListener(e -> java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
       new java.awt.datatransfer.StringSelection(details(host, thrown, context)), null));
@@ -265,9 +265,8 @@ final class IssueReporter {
    */
   static void writeSave(File f) throws Exception {
     GameState gs = GameModule.getGameModule().getGameState();
-    Method m = GameState.class.getDeclaredMethod("saveString");
-    m.setAccessible(true);
-    String s = (String) m.invoke(gs);
+    String s = ccue.vassal.VassalHooks.saveString(gs);   // core's one door to Vassal's internals (v0.91.0)
+    if (s == null) throw new IllegalStateException("saveString");
     Object prompt = GameModule.getGameModule().getPrefs().getValue(SaveMetaData.PROMPT_LOG_COMMENT);
     SaveMetaData meta;
     try { GameModule.getGameModule().getPrefs().setValue(SaveMetaData.PROMPT_LOG_COMMENT, Boolean.FALSE); meta = new SaveMetaData(); }

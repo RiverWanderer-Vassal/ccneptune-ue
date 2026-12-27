@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.7 (27 Dec 2026) - Core standards, first part
+- Game logs now go to Documents/C&C Ultimate Edition for Vassal/Neptune, the one folder every C&C Ultimate Edition game uses. Games already in Documents/CCNepUE Logs are moved there the first time (nothing is overwritten or deleted), and the chat says where they went.
+- Buttons stay readable when greyed out (core standard).
+- Places read as the sea they are: open sea, islands and shoals, no longer open ground, hills and broken ground.
+- The module reaches into Vassal only through core's one door (VassalHooks), so a new Vassal that changes its internals is caught by core's check instead of silently breaking a feature.
 0.0.6 (27 Dec 2026) - Up to date with the shared core
 - The shared Ultimate Edition core moves from v0.7.0 (12 Nov) to v0.117.0 (26 Dec). Nothing changes in play yet: this brings in the code that later builds use for the core standards (Start Screen, Quick setup, prompts, films, test reports, hidden hands and the rest). Rule checks, 600 random games and the computer-opponent games all pass unchanged.
 - Privacy fix (19 Nov 2026; CCA 0.1.84): the Fair Play game label no longer carries your VASSAL password (VASSAL's getUserId() is the Password preference, and the label shows on the service's audit page); it is the scenario and date only. Request ids between the players' modules use a random tag. (The service does not yet accept this module, so no Neptune game sent it.)

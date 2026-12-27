@@ -59,7 +59,7 @@ public final class ScenarioBrowser extends JPanel {
   /** Length band: 1 under 6 banners (about 45 min), 2 six to eight (90), 3 nine to twelve (2 hours), 4 thirteen or more (3 hours). */
   static int length(Scenario s) { return s.banners < 6 ? 1 : s.banners <= 8 ? 2 : s.banners <= 12 ? 3 : 4; }
   final JCheckBox notReadyToo = new JCheckBox(I18n.t("ui.browser.notReadyToo"), false);
-  final JButton online = new JButton(I18n.t("ui.notes.online"));
+  final JButton online = new ccue.ui.ReadableButton(I18n.t("ui.notes.online"));
   final FitImage preview = new FitImage();
   final JLabel details = new JLabel();
   final JLabel count = new JLabel();
@@ -137,7 +137,7 @@ public final class ScenarioBrowser extends JPanel {
 
   final ButtonGroup sideGroup = new ButtonGroup();
   final Map<String, JRadioButton> sideButtons = new LinkedHashMap<>();
-  final JButton start = new JButton(I18n.t("ui.browser.start"));
+  final JButton start = new ccue.ui.ReadableButton(I18n.t("ui.browser.start"));
   /** Secure dice from the UE dice service (email and offline play; needs internet). */
   final JCheckBox secureDice = new JCheckBox(I18n.t("ui.browser.secureDice"), false);
   /** Offered since core v0.2.0: the module uses core's Fair Play client (ccue.vassal.DiceService), which matches the
@@ -270,7 +270,7 @@ public final class ScenarioBrowser extends JPanel {
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
     right.add(split, BorderLayout.CENTER);
     online.addActionListener(e -> { String u = selected == null ? null : BattleNotes.scenarioUrl(selected); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
-    JButton notes = new JButton(I18n.t("ui.panel.battleNotes"));
+    JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
     right.add(ob, BorderLayout.SOUTH);
