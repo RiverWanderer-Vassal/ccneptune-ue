@@ -18,6 +18,13 @@ public interface Controller {
   void act(Action a);
   /** Ask to undo the last step (the host decides whether the opponent must agree). */
   void requestUndo();
+  /** Back (core UndoRedo): can the last step be taken back here? */
+  default boolean canUndo() { Game g = game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed(); }
+  /** Why not (translated), or null / empty for nothing to say. */
+  default String undoWhyNot() { return null; }
+  default boolean canRedo() { return false; }
+  default int redoSteps() { return 0; }
+  default void requestRedo() { }
   /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
   void requestOverride(Action overrideAction);
   /** Display name of the player on a side, if known. */
