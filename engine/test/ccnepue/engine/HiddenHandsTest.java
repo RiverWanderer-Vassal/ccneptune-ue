@@ -90,7 +90,7 @@ public class HiddenHandsTest {
   public static void main(String[] args) throws Exception {
     Fair.SERVICE_MODULE = "CCNepue"; HiddenHands.verify = false;
     int games = Integer.parseInt(args[0]), steps = Integer.parseInt(args[1]);
-    int played = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0;
+    int played = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
     String first = null;
     for (int ai = 2; ai < args.length; ai++) {
       String t = new String(Files.readAllBytes(Paths.get(args[ai])), "UTF-8");
@@ -137,13 +137,28 @@ public class HiddenHandsTest {
           int left = 0; for (Side s : Side.values()) for (Card c : pub.hand(s)) if (c.isHidden()) left++;
           check(state(pub).equals(state(A)), w + ": published replay is the same game");
           check(left == 0, w + ": published, no stand-in left (" + left + ")");
+          if (A.phase() == Game.Phase.OVER) {   // the game over: the service publishes every card, recorded in the game as a note
+            Map<Integer, String[]> all = new TreeMap<>(); for (Map.Entry<Integer, String[]> e : dl.dealt.entrySet()) all.put(e.getKey(), new String[] { e.getValue()[0], e.getValue()[1] });
+            Map<Integer, String[]> bad = new TreeMap<>(all); Integer k1 = A.hh.live.isEmpty() ? null : A.hh.live.values().iterator().next();
+            if (k1 != null) { bad.put(k1, new String[] { all.get(k1)[0], "AAAAAAAAAAAAAAAAAAAAAA" }); boolean refusedBad = false;
+              try { A.apply(new Action(Action.Type.NOTE, HiddenHands.PUBLISH, "TOP", HiddenHands.publishText(bad))); } catch (IllegalArgumentException e) { refusedBad = true; }
+              check(refusedBad, w + ": a published card that does not match its deal is refused"); }
+            Action pa = new Action(Action.Type.NOTE, HiddenHands.PUBLISH, "TOP", HiddenHands.publishText(all));
+            A.apply(pa); B.applyRecorded(Action.decode(pa.encode()));
+            Action twice = new Action(Action.Type.NOTE, HiddenHands.PUBLISH, "BOTTOM", HiddenHands.publishText(all)); B.apply(twice); A.applyRecorded(Action.decode(twice.encode()));
+            check(A.hiddenPublished() && B.hiddenPublished() && state(A).equals(state(B)), w + ": published on both computers, which agree");
+            for (Game g : new Game[] { A, B, Game.replay(Scenario.parse(t), A.encodedHistory()) }) for (Side s : Side.values()) for (Card c : g.hands.get(s)) check(!c.isHidden(), w + ": published, every card shown (" + c + ")");
+            Game rp = Game.replay(Scenario.parse(t), A.encodedHistory());
+            check(rp.hiddenPublished() && state(rp).equals(state(A)), w + ": the published game replays from its own history");
+            published++;
+          }
           played++;
           System.out.println(w + ": " + n + " steps" + (A.phase() == Game.Phase.OVER ? ", game over" : ""));
         } catch (RuntimeException e) { check(false, w + ": " + e); e.printStackTrace(System.out); }
       }
     }
     wire(); tamper(first); plain(first);
-    System.out.println(played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + weather + " weather cards drawn face up");
+    System.out.println(played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + weather + " weather cards drawn face up, " + published + " finished games published");
     System.out.println(fail == 0 ? "HiddenHandsTest ALL OK (" + pass + ")" : "HiddenHandsTest FAILURES: " + fail);
     if (fail > 0) System.exit(1);
   }

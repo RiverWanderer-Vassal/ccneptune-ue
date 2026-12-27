@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.12";
+  public static final String VERSION = "0.0.13";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;

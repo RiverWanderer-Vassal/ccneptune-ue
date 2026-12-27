@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.13 (27 Dec 2026) - Hidden hands
+- Hidden hands are on in two-player games with secure dice. The online service deals the Command cards, so neither computer holds the other player's hand: your opponent's cards show as card backs until they are played. Swell and Squall are shown the moment they are drawn, as the rules say. Untick "Hidden hands" in the scenario browser for a casual game.
+- When the game is over, both hands are shown and recorded in the game, so saved games and logs of finished games show every card.
 0.0.12 (27 Dec 2026) - Hidden hands, built in (not switched on yet)
 - The rules engine can now play with hidden hands, as Commands & Colors: Napoleonics UE does: the online service deals the Command cards, so neither computer holds the other player's hand. It is not offered yet: Swell and Squall must be shown the moment they are drawn, which needs a change to the online service first. Nothing changes in play for now.
 0.0.11 (27 Dec 2026) - Start Screen, About and Quick setup

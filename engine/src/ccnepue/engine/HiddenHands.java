@@ -66,7 +66,7 @@ public final class HiddenHands {
 
   HiddenHands copy() {
     HiddenHands h = new HiddenHands(module, gameId);
-    h.live.putAll(live); h.slots.putAll(slots); h.owner.putAll(owner); h.shown.putAll(shown); h.back.addAll(back); h.lastDeal = lastDeal;
+    h.live.putAll(live); h.slots.putAll(slots); h.owner.putAll(owner); h.shown.putAll(shown); h.back.addAll(back); h.lastDeal = lastDeal; h.published = published;
     h.opener = opener; h.viewer = viewer; h.omniscient = omniscient;
     return h;
   }
@@ -191,6 +191,55 @@ public final class HiddenHands {
     pending = null; faceUp = null;
   }
 
+  // ---------------------------------------------------------------- the game over: every card published
+
+  /** The table note that records every card once the service has published them (the game is over):
+   *  "NOTE|HANDS|side|k!card!salt;..". Saves and logs then carry every card, so replays, films and reports show them
+   *  without the service (as CCN UE, PR 264). */
+  public static final String PUBLISH = "HANDS";
+  /** The publish note's text: every card dealt. cards: k to {card, salt}. */
+  public static String publishText(Map<Integer, String[]> cards) {
+    StringBuilder b = new StringBuilder();
+    for (Map.Entry<Integer, String[]> c : new TreeMap<>(cards).entrySet()) {
+      if (b.length() > 0) b.append(';');
+      b.append(revealText(c.getKey(), c.getValue()[0], c.getValue()[1]));
+    }
+    return b.toString();
+  }
+  static Map<Integer, String[]> parsePublish(String text) {
+    Map<Integer, String[]> m = new HashMap<>();
+    if (text == null || text.isEmpty()) return m;
+    for (String e : text.split(";")) {
+      String[] f = e.split("!", 3);
+      if (f.length != 3) throw new IllegalArgumentException("hidden hands: bad published card");
+      m.put(Integer.parseInt(f[0]), new String[] { f[1], f[2] });
+    }
+    return m;
+  }
+  /** Every card in a recorded history's publish note, as an opener (null if it has none): replays then show them all. */
+  static IntFunction<String[]> publishedIn(List<String> encoded) {
+    Map<Integer, String[]> all = null;
+    for (String e : encoded) if (e.startsWith("NOTE|" + PUBLISH + "|")) all = parsePublish(Action.decode(e).arg(2));
+    if (all == null) return null;
+    final Map<Integer, String[]> m = all;
+    return m::get;
+  }
+  /** Applies a publish note: each card still hidden is checked against what was dealt and turned into the card it is. */
+  void publish(Game g, String text) {
+    Map<Integer, String[]> m = parsePublish(text);
+    for (Map.Entry<Card, Integer> e : new ArrayList<>(live.entrySet())) {
+      int k = e.getValue(); String[] c = m.get(k);
+      if (c == null) throw new IllegalArgumentException("hidden hands: card " + k + " is not among the published cards");
+      Card real;
+      try { real = Card.valueOf(c[0]); } catch (IllegalArgumentException x) { throw new IllegalArgumentException("hidden hands: card " + k + " is not a card"); }
+      if (real.isHidden() || !slots.get(k).fp.equals(Hands.fingerprint(context(k, owner.get(k)), c[0], c[1]))) throw new IllegalArgumentException("hidden hands: card " + k + " does not match what was dealt");
+      live.remove(e.getKey()); shown.put(k, c); g.swapCard(e.getKey(), real);
+    }
+    published = true;
+  }
+  /** The cards have been published into the game (state). */
+  boolean published;
+
   // ---------------------------------------------------------------- this computer's fresh actions
 
   /** Readies a fresh action of this computer's player: the hidden card it names (a card played, chosen or used to react)
@@ -250,5 +299,5 @@ public final class HiddenHands {
   Map<Integer, String[]> shownCards() { return Collections.unmodifiableMap(shown); }
 
   /** A public digest of the hidden state (stand-ins and their numbers; the cards shown). */
-  @Override public String toString() { return live + "|" + shown.keySet() + "|" + back + "|" + lastDeal; }
+  @Override public String toString() { return live + "|" + shown.keySet() + "|" + back + "|" + lastDeal + (published ? "|published" : ""); }
 }

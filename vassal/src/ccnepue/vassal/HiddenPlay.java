@@ -56,7 +56,7 @@ final class HiddenPlay {
   }
   /** Neptune's Swell and Squall take effect the moment they are drawn (NEP.Q18), so the service must deal them face up
    *  (shown on its public record as they are dealt). Hidden hands are offered only once the service does. */
-  static final boolean SERVICE_SHOWS_WEATHER = Boolean.getBoolean("ccnepue.hiddenHands");
+  static final boolean SERVICE_SHOWS_WEATHER = !"false".equals(System.getProperty("ccnepue.hiddenHands"));   // the service deals them face up from 0.6.63 (fairplay-service PR 100)
   /** The start option a player ticks off for a casual game (Mark, 22 Nov 2026: on by default with the service's dice). */
   static final String NO_OPTION = "NO_HIDDEN_HANDS";
 
@@ -149,8 +149,18 @@ final class HiddenPlay {
       SwingUtilities.invokeLater(() -> {
         finishing = false;
         if (got == null || got.isEmpty() || !game.equals(gid)) return;
-        for (Hands.Card c : got) open.put(c.k, new String[] { c.card, c.salt });
-        published = true; if (m.game != null) m.game.hiddenView(this::opener, side, true); refresh();
+        Map<Integer, String[]> pubd = new TreeMap<>();
+        for (Hands.Card c : got) { open.put(c.k, new String[] { c.card, c.salt }); pubd.put(c.k, new String[] { c.card, c.salt }); }
+        published = true; if (m.game != null) m.game.hiddenView(this::opener, side, true);
+        // every card recorded in the game itself (checked against the deal on both computers): saves, logs, films and
+        // reports of the finished game then show them without asking the service (as CCN UE)
+        Game g = m.game;
+        if (g != null && g.hiddenHands() && !g.hiddenPublished()) {
+          Side by = me != null ? me : Side.values()[0];
+          try { m.actLocal(new Action(Action.Type.NOTE, HiddenHands.PUBLISH, by.name(), HiddenHands.publishText(pubd))); }
+          catch (RuntimeException ex) { LOG.info("CCNepUE: hidden hands: published cards not recorded (" + ex + ")"); }
+        }
+        refresh();
       });
     }, "ccnepue-hands-finish").start();
   }
