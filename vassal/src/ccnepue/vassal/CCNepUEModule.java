@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.11";
+  public static final String VERSION = "0.0.12";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -206,6 +206,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       try { gm.getPrefs().save(); } catch (IOException ignored) { }
     });
     Tours.register(gm);
+    ScenarioBrowser.hiddenHandsOffered = HiddenPlay.SERVICE_SHOWS_WEATHER;   // hidden hands: once the service deals Swell and Squall face up
     quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", PREFS_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
     startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
     gm.getPrefs().addOption(PREFS_TAB, startAtBrowserPref);
@@ -612,10 +613,15 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       Set<String> o = new TreeSet<>(options); o.remove("SECURE_DICE");
       serviceBusy = true; panelFlash(I18n.t("ui.module.serviceWaiting"));
       String label = logName();   // the scenario and its date only: never GameModule.getUserId(), the VASSAL password (core docs/fair-play.md)
+      final boolean hide = HiddenPlay.wanted(g.scenario, o, mySide() != null);   // hidden hands (Mark, 22 Nov 2026): on with the service's dice, two players, never against the computer
       new Thread(() -> {
-        String gid = null; Exception err = null;
+        String gid = null; Exception err = null; boolean hidden = false;
         try { gid = DiceService.newGame(label); } catch (Exception e) { err = e; }
-        final String id = gid; final Exception fail = err;
+        if (gid != null && hide) {   // the service deals the Command cards: registered with the deck and both seats
+          Set<String> ho = new TreeSet<>(o); ho.add("DICE:" + gid); ho.add(HiddenHands.OPTION);
+          try { HiddenPlay.register(gid, g.scenario, ho); hidden = true; } catch (Exception e) { System.err.println("CCNepUE: hidden hands not used (" + e + ")"); }
+        }
+        final String id = gid; final Exception fail = err; final boolean hid = hidden;
         SwingUtilities.invokeLater(() -> {
           serviceBusy = false;
           if (id == null) {
@@ -624,15 +630,27 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
             return;
           }
           o.add("DICE:" + id); serviceHigh = 0;
+          o.remove(HiddenPlay.NO_OPTION); if (hid) o.add(HiddenHands.OPTION); else if (hide) panelFlash(I18n.t("ui.hidden.notUsed"));
           serviceRoll(Game.startAction(o), o);
         });
       }, "ccnepue-dice").start();
       return;
     }
-    g.start(options);
+    Set<String> plain = new TreeSet<>(options); plain.remove(HiddenPlay.NO_OPTION);
+    g.start(plain);
     afterStart();
   }
-  void startWith(Action start) { game.applyRecorded(start); afterStart(); }
+  void startWith(Action start) {
+    if (start.args.contains(HiddenHands.OPTION)) {   // hidden hands: the opening deal from the service
+      try { game.applyRecorded(start); }
+      catch (HiddenHands.Need n) {
+        String gid = null; for (String o : start.args) if (o.startsWith("DICE:")) gid = o.substring(5);
+        hidden.resolve(game, gid, start, n, () -> { try { startWith(start); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage()))));
+        return;
+      }
+    } else game.applyRecorded(start);
+    afterStart();
+  }
   // ---------------------------------------------------------------- results recording (cc-ue-core docs/results.md)
   /** The next log to begin is for a game started on this computer (its START was made here), not a loaded one. */
   boolean startedHere;
@@ -973,6 +991,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   // ---------------------------------------------------------------- Controller
 
   @Override public Game game() { return game; }
+  /** Hidden hands: this computer's seat, key and own cards (HiddenPlay). */
+  final HiddenPlay hidden = new HiddenPlay(this);
+  @Override public void beforeRefresh() { if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
   Side mySide() {
@@ -1076,6 +1097,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     boolean note = a.type == Action.Type.NOTE && a.args.size() > 1 && canAct(Side.valueOf(a.arg(1))) && (!"VISIT".equals(a.arg(0)) || canSeeHand(Side.valueOf(a.arg(1))));
     if (a.type != Action.Type.OVERRIDE && !concede && !note && (d == null || !canActOn(d))) throw new IllegalArgumentException(I18n.t("ui.module.notYourDecision"));
     if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
+    if (game.hiddenHands()) {   // hidden hands: checked as this computer sees it, own cards named shown; a draw or a reshuffle goes to the service
+      hidden.attach(game, mySide());
+      Game r = Game.replayHidden(game.scenario, game.encodedHistory(), hidden::opener, mySide(), false); Action t = Action.decode(a.core()); HiddenHands.prepare(r, t);
+      boolean random;
+      try { r.applyRecorded(t); random = t.seed() != null; }
+      catch (HiddenHands.NeedDeal | HiddenHands.NeedBack n) { random = true; }
+      catch (HiddenHands.NeedReveal n) { random = t.seed() != null; }
+      if (random) { serviceRoll(Action.decode(a.core()), null); return; }
+      actLocal(a); return;
+    }
     // a game with secure dice from the UE dice service (email and offline play): the service makes the seed
     if (game.diceGame() != null && needsRandom(a)) {
       Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
@@ -1129,6 +1160,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** Apply here and send to everyone (randomness, if any, made by this client: unsecured). */
   void actLocal(Action a) {
     Decision d = game.decision();
+    if (game.hiddenHands()) {   // hidden hands: own cards named are shown; what the service must do first is asked, then the action is made again
+      hidden.attach(game, mySide());
+      HiddenHands.prepare(game, a);
+      try { game.applyRecorded(a); }
+      catch (HiddenHands.Need n) { hidden.resolve(game, game.hiddenGame(), a, n, () -> { try { actLocal(a); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage())))); return; }
+    } else
     game.apply(a);   // throws if illegal; on success a carries its recorded dice and draws
     timelineAction(true);
     if (a.type == Action.Type.NOTE && "SEAT".equals(a.arg(0))) recordSeats();   // a hot seat taken or left

@@ -234,7 +234,7 @@ final class Combat {
           if (o.equals("FIRST_STRIKE_TRY") && !g.solo.tryFs(g, d.side)) { fogTried = true; stage = 11; return true; }
           if (o.equals("ARCHERS") || o.equals("FIRST_STRIKE_TRY")) {
             if (g.solo != null) { g.solo.removeFs(g, d.side); g.discard.add(Card.ARCHERS); if (g.solo.mode == Solo.Mode.PO3) g.firstStrikeDraws.add(d.side); }
-            else { g.hands.get(d.side).remove(Card.ARCHERS); g.discard.add(Card.ARCHERS); g.firstStrikeDraws.add(d.side); }
+            else { g.need(g.hands.get(d.side).contains(Card.ARCHERS), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.ARCHERS); g.discard.add(Card.ARCHERS); g.firstStrikeDraws.add(d.side); }
             g.log("log.firstStrike", d.side, Msg.p(d));
             firstStrike = new Strike(seq, d, at, Strike.Type.ARCHERS);
             stage = 10; g.push(firstStrike); return true;
@@ -289,7 +289,7 @@ final class Combat {
       List<String> o = new ArrayList<>(); o.add("STAND");
       if (canEvade(g, d, a)) o.add("EVADE");
       if (g.solo != null) { if (!fogTried) o.addAll(g.solo.fsResponses(g, d.side)); }
-      else if (g.hands.get(d.side).contains(Card.ARCHERS)) o.add("ARCHERS");
+      else if (g.mayHold(d.side, Card.ARCHERS)) o.add("ARCHERS");   // (hidden hands: while a hidden card may be one)
       return o;
     }
     private boolean canAdvance(Game g, Piece a, Hex to) {
@@ -710,7 +710,7 @@ final class Combat {
     private List<String> responses(Game g, Piece a, Piece d) {
       List<String> o = new ArrayList<>(); o.add("STAND");
       if (canEvadeRam(g, d, a)) o.add("EVADE");
-      if (canReinforce(g, d) && g.hands.get(d.side).contains(Card.REINFORCED_RAMS)) o.add("RRAMS");
+      if (canReinforce(g, d) && g.mayHold(d.side, Card.REINFORCED_RAMS)) o.add("RRAMS");   // (hidden hands: while a hidden card may be one)
       return o;
     }
     /** As for Archers: ask whenever the defender could hold the card, so a pause never shows that he does. */
@@ -785,7 +785,7 @@ final class Combat {
         return true;
       }
       if (o.equals("RRAMS")) {
-        g.hands.get(d.side).remove(Card.REINFORCED_RAMS); g.discard.add(Card.REINFORCED_RAMS); g.firstStrikeDraws.add(d.side);   // draws first
+        g.need(g.hands.get(d.side).contains(Card.REINFORCED_RAMS), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.REINFORCED_RAMS); g.discard.add(Card.REINFORCED_RAMS); g.firstStrikeDraws.add(d.side);   // draws first
         reinforced = true;
         g.log("log.reinforcedRams", d.side, Msg.p(d));
       }

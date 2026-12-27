@@ -48,6 +48,12 @@ public final class Decision {
   public int subject;
 
   public Decision(Kind k, Side s, Msg msg, String english) { kind = k; side = s; this.msg = msg; this.prompt = english; }
+  /** A copy with these cards instead (hidden hands: this computer's view of its own cards). */
+  public Decision copyWithCards(List<Card> cs) {
+    Decision d = new Decision(kind, side, msg, prompt);
+    d.hexes.addAll(hexes); d.pieces.addAll(pieces); d.options.addAll(options); d.cards.addAll(cs); d.max = max; d.canDecline = canDecline; d.subject = subject;
+    return d;
+  }
   @Override public String toString() {
     return kind + " (" + side + "): " + prompt + (hexes.isEmpty() ? "" : " hexes=" + hexes) + (pieces.isEmpty() ? "" : " pieces=" + pieces)
         + (options.isEmpty() ? "" : " options=" + options) + (cards.isEmpty() ? "" : " cards=" + cards) + (max > 0 ? " max=" + max : "");
