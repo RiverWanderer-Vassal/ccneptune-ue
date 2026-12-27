@@ -29,7 +29,9 @@ public final class GamePanel extends JPanel {
   { rightBar.mirror = true; }   // the right-hand bar mirrors the left: emblem at the outer edge
   final JPanel prompt = new JPanel(new BorderLayout(8, 0));
   final JLabel promptText = new JLabel();
-  final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+  final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0));
+  /** YOUR MOVE / YOUR CHOICE / WAITING, or the side's name when one screen holds both sides (core standard "The step tag"). */
+  final ccue.ui.PromptKit.Tag promptTag = new ccue.ui.PromptKit.Tag();
   public final HandBar hand = new HandBar();
   /** A side whose hand was asked for by clicking its army in the strip (until the turn changes), or null. */
   Side pinnedHand; int pinnedTurn;
@@ -62,7 +64,10 @@ public final class GamePanel extends JPanel {
     promptText.setFont(new Font("SansSerif", Font.BOLD, 15)); promptText.setForeground(new Color(0x2a1d0a));
     prompt.setBackground(PARCH); promptButtons.setOpaque(false);
     prompt.setBorder(new CompoundBorder(new MatteBorder(0, 0, 2, 0, new Color(0x8c7a52)), new EmptyBorder(5, 12, 5, 8)));
-    prompt.add(promptText, BorderLayout.CENTER); prompt.add(promptButtons, BorderLayout.EAST);
+    // the buttons follow the sentence (core standard "Prompt buttons"): tag, sentence, then the buttons on the same line
+    JPanel promptRow = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0)); promptRow.setOpaque(false);
+    promptRow.add(promptTag); promptRow.add(promptText); promptRow.add(promptButtons);
+    prompt.add(promptRow, BorderLayout.CENTER);
     prompt.addComponentListener(new ComponentAdapter() {   // re-wrap when the window width changes
       int w = -1;
       @Override public void componentResized(ComponentEvent e) { if (prompt.getWidth() != w) { w = prompt.getWidth(); if (c.game() != null) SwingUtilities.invokeLater(() -> refreshPrompt()); } }
@@ -551,7 +556,7 @@ public final class GamePanel extends JPanel {
   void wrapPrompt() {
     String t = promptText.getText(); if (t == null) return;
     String inner = t.startsWith("<html>") ? t.replaceFirst("^<html>(<div[^>]*>)?", "").replaceFirst("(</div>)?</html>$", "") : t;
-    int avail = (prompt.getWidth() > 0 ? prompt.getWidth() : Math.max(600, getWidth() - 360)) - promptButtons.getPreferredSize().width - 40;
+    int avail = (prompt.getWidth() > 0 ? prompt.getWidth() : Math.max(600, getWidth() - 360)) - promptButtons.getPreferredSize().width - (promptTag.isVisible() ? promptTag.getPreferredSize().width : 0) - 3 * ccue.ui.PromptKit.GAP - 40;
     int w = Math.max(220, avail);
     for (int i = 0; i < 4; i++) {   // CSS px and font metrics differ between platforms: measure and shrink until it fits
       promptText.setText("<html><div style='width:" + w + "px'>" + inner + "</div></html>");
@@ -560,7 +565,7 @@ public final class GamePanel extends JPanel {
       w = Math.max(220, w - over - 4);
     }
   }
-  void donePrompt() { wrapPrompt(); prompt.revalidate(); prompt.repaint(); }
+  void donePrompt() { stepTag(); wrapPrompt(); prompt.revalidate(); prompt.repaint(); }
 
   void refreshPrompt() {
     Game g = c.game(); Decision d = g.decision();
@@ -754,12 +759,42 @@ public final class GamePanel extends JPanel {
   static String respondLabel(String o) {
     return I18n.has("ui.panel.respond." + o) ? I18n.t("ui.panel.respond." + o) : o;
   }
+  /** A prompt button (core v0.67.0 PromptKit): the step's main way on is Go; Cancel, Back, Stay, Skip and Pass are Decline;
+   *  the rest are Optional. The row is laid out Go, Decline/Costly, Optional once the prompt is built ({@link #donePrompt}). */
   JButton button(String s, Runnable r, boolean primary) {
-    JButton b = new ccue.ui.ReadableButton(s);
-    if (primary) b.setFont(b.getFont().deriveFont(Font.BOLD));
-    b.addActionListener(e -> r.run());
+    return button(s, r, primary ? ccue.ui.PromptKit.Role.GO : declines().contains(s) ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL, null);
+  }
+  JButton button(String s, Runnable r, ccue.ui.PromptKit.Role role, Icon icon) {
+    JButton b = ccue.ui.PromptKit.button(s, role, icon, r);
     promptButtons.add(b);
     return b;
+  }
+  static final String[] DECLINE_KEYS = { "ui.chooser.cancel", "ui.panel.tourBack", "ui.panel.epicClear", "ui.panel.epicPass", "ui.panel.epicSkip",
+      "ui.panel.epicNoOrder", "ui.panel.unorder", "ui.panel.dsCancel", "ui.panel.passTurn", "ui.panel.skipCard", "ui.panel.skipTurn",
+      "ui.panel.skipAlways", "ui.panel.stay", "ui.panel.retreatStop", "ui.panel.noBonusAttack", "ui.panel.firstConcede", "ui.panel.retreatInFull",
+      "ui.panel.halt" };
+  private java.util.Set<String> declines;
+  java.util.Set<String> declines() {
+    if (declines == null) { declines = new java.util.HashSet<>(); for (String k : DECLINE_KEYS) if (I18n.has(k)) declines.add(I18n.t(k)); }
+    return declines;
+  }
+  /** Go first, then Decline and Costly, Optional last; and the tag before the sentence (core standard "The step tag"). */
+  void stepTag() {
+    java.util.List<JButton> bs = new ArrayList<>(); java.util.List<Component> rest = new ArrayList<>();
+    for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x); else rest.add(x);
+    if (!bs.isEmpty()) { promptButtons.removeAll(); for (JButton b : ccue.ui.PromptKit.ordered(bs)) promptButtons.add(b); for (Component x : rest) promptButtons.add(x); }
+    Game g = c.game(); Decision d = g == null ? null : g.decision();
+    if (g == null || d == null || g.historySize() == 0 || tourStep >= 0 || d.kind == Kind.GAME_OVER || flashText != null || c.isObserver()) { promptTag.set(null, null, null); return; }
+    if (!c.canActOn(d)) { promptTag.set(ccue.ui.PromptKit.Step.WAITING, I18n.t("ui.tag.waiting"), null); return; }
+    boolean choice = d.side != g.active();
+    for (JButton b : bs) choice |= ccue.ui.PromptKit.role(b) == ccue.ui.PromptKit.Role.DECLINE;
+    ccue.ui.PromptKit.Step st = choice ? ccue.ui.PromptKit.Step.CHOICE : ccue.ui.PromptKit.Step.MOVE;
+    boolean both = c.canAct(Side.TOP) && c.canAct(Side.BOTTOM);
+    if (both) promptTag.set(st, I18n.t(choice ? "ui.tag.sideChoice" : "ui.tag.sideMove", I18n.side(g, d.side)), board.sideColor(d.side));
+    else promptTag.set(st, I18n.t(choice ? "ui.tag.yourChoice" : "ui.tag.yourMove"), null);
+    // the tag names the step's owner, so the sentence no longer starts with the side's name
+    String t = promptText.getText(), side = I18n.side(g, d.side);
+    if (t != null && t.startsWith(side + ": ")) promptText.setText(t.substring(side.length() + 2));
   }
   void act(Action a) {
     try { c.act(a); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); }
