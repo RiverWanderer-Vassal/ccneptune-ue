@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.9 (27 Dec 2026) - Prompt buttons
+- The prompt follows the other C&C Ultimate Edition modules: a tag says whose step it is (Your move, Your choice, Waiting, or the side's name when one screen plays both), the buttons come right after the sentence, and they are coloured by what they do (go on green, optional blue, decline hollow), the main one first.
 0.0.8 (27 Dec 2026) - Test reports and the module's own icon
 - Test reports, as in the other C&C Ultimate Edition modules: when a game you played is closed (over or not), or after an error, the module offers a report for the public issue tracker, with a box for your own summary and an optional email. Once one player has sent a game's report, no one is asked again. A notice before your first game says what is sent; the module's Settings turn reports off.
 - F8 adds a comment on the last action to the chat, the log and the game's test report.
