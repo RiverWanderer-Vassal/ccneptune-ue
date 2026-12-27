@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.11 (27 Dec 2026) - Start Screen, About and Quick setup
+- The module opens on a Start Screen, as the other C&C Ultimate Edition modules do: the title picture, what's new, then New game, Open and Player aids, with Quick setup…, About… and Quit. The scenario browser has a button back to it, and a tick box starts at the browser next time instead.
+- Quick setup asks a few short questions (how much the module does for you, how much help on the board, how much show, sound, what may be sent) and sets the module's Settings to match. It opens by itself the first time, and runs again from the Start Screen.
+- Help › About shows the picture, the version, Credits, the licence and Privacy.
 0.0.10 (27 Dec 2026) - Back, Redo and Reset
 - Back takes back your last step, Redo puts back what you took back, and Reset goes back to where the current phase began (or the phase just finished), as in the other C&C Ultimate Edition modules. None of them goes back past dice or a card draw, and you can only take back your own steps. Hover over each button to see what it would do.
 0.0.9 (27 Dec 2026) - Prompt buttons

@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.10";
+  public static final String VERSION = "0.0.11";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -193,6 +193,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       gm.getPlayerWindow().getControlPanel().add(split, BorderLayout.CENTER);
     } else gm.getPlayerWindow().getControlPanel().add(holder, BorderLayout.CENTER);
     migratePrefs(gm);   // the module's settings carried over from its old name (core v0.6.4 names)
+    newInstall = gm.getPrefs().getStoredValue("ccnepue.QUICK_START") == null && gm.getPrefs().getStoredValue("ccnepue.QUICK_SETUP") == null;   // none of this module's settings yet: Quick setup first
     // display options in File > Preferences > CCA Ultimate Edition (persisted by VASSAL)
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccnepue." + o.name(), o.text(), o.def);
@@ -205,6 +206,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       try { gm.getPrefs().save(); } catch (IOException ignored) { }
     });
     Tours.register(gm);
+    quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", PREFS_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
+    startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
+    gm.getPrefs().addOption(PREFS_TAB, startAtBrowserPref);
+    // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system, and the Mac's app menu
+    ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(I18n.t("ui.about.menu", "Commands & Colors: Neptune UE"), this::showAbout));
     ccnepue.ui.GamePanel.debugHeader = () -> BugReports.environment();   // the debug details start with the module and computer
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       if (System.getProperty("ccnepue.diceUrl") != null) DiceService.url = System.getProperty("ccnepue.diceUrl");   // the module's own test setting (core reads -Dccue.diceUrl)
@@ -466,12 +472,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       try { if (game != null) TestReports.closed(this, AutoLog.current); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
       game = null; scenarioName = null;
-      SwingUtilities.invokeLater(() -> show("empty"));
+      SwingUtilities.invokeLater(() -> { if (game == null) showFront(); });   // the game closed: back to the Start Screen
       return;
     }
     if (game == null) SwingUtilities.invokeLater(() -> { if (game == null) {
       TestReports.startUp();   // a game Vassal closed under last time: its report offered (once a session)
-      Runnable go = () -> { if (game == null) showStart(); };
+      Runnable go = () -> { if (game == null) { if (newGameNow || startAtBrowser()) { newGameNow = false; showStart(); } else showFrontCard(); } };
       if (TestReports.noticeNeeded() && !GraphicsEnvironment.isHeadless()) TestReports.notice(GameModule.getGameModule().getPlayerWindow(), go); else go.run();   // the alpha's notice first, once (as CCA and CCN)
     } });   // a new game: the scenario chooser
   }
@@ -683,10 +689,128 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ref[0] = b; browser = b;
     GridBagConstraints gc = new GridBagConstraints(); gc.fill = GridBagConstraints.BOTH; gc.weightx = gc.weighty = 1; gc.insets = new Insets(10, 10, 10, 10);
     b.setPreferredSize(new Dimension(960, 640));
+    GridBagConstraints bc = new GridBagConstraints(); bc.anchor = GridBagConstraints.NORTHWEST; bc.insets = new Insets(10, 10, 0, 10);
+    startCard.add(backToFront(), bc);   // ‹ Start Screen (core standards, "The Start Screen and About")
+    gc.gridy = 1;
     startCard.add(b, gc);
     holder.add(startCard, "start");
     show("start");
     maximiseOnce();
+  }
+  // ---------------------------------------------------------------- Start Screen, About and Quick setup (core FrontDoor, QuickSetup)
+
+  /** The Start Screen's words (core StartStrings: this module's text, else core's English). */
+  public static String st(String key, Object... args) { return ccue.ui.StartStrings.t((k, x) -> I18n.has(k) ? I18n.t(k, x) : null, key, args); }
+  JPanel frontCard;
+  boolean newGameNow, newInstall;
+  VASSAL.configure.BooleanConfigurer startAtBrowserPref;
+  static ccue.vassal.QuickSetupLink quickSetup;
+  boolean startAtBrowser() { return startAtBrowserPref != null && Boolean.TRUE.equals(startAtBrowserPref.getValue()); }
+  /** The title picture (the Neptune v5 module's title screen), or null. */
+  static java.awt.image.BufferedImage aboutPicture() { return Art.get("titlescreen.gif"); }
+  /** The module's change log (CHANGELOG.txt in the module), or null. */
+  static String changelog() {
+    try (java.io.InputStream in = GameModule.getGameModule().getDataArchive().getInputStream("CHANGELOG.txt")) { return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+    catch (IOException | RuntimeException ex) { return null; }
+  }
+  /** The Start Screen (core FrontDoor.card; standards "The Start Screen and About"), in the module's own window: the
+   *  picture, What's new, the verbs (Back to the game while one is in progress; New game, Open, Player aids), then Quick
+   *  setup…, About… and Quit, and "Start at the scenario browser next time". */
+  ccue.ui.FrontDoor.Spec frontSpec() {
+    GameModule gm = GameModule.getGameModule();
+    boolean busy = game != null && game.phase() != Game.Phase.OVER;
+    ccue.ui.FrontDoor.Spec s = new ccue.ui.FrontDoor.Spec();
+    s.t = I18n::t; s.title = st("start.title");
+    s.picture = aboutPicture();
+    s.name = "Commands & Colors: Neptune";
+    s.versionLine = I18n.t("ui.browser.version", VERSION);
+    s.privacy = false;   // on About
+    s.whatsNewLabel = I18n.t("ui.front.whatsNew", VERSION); s.whatsNew = ccue.ui.FrontDoor.whatsNewAll(changelog(), VERSION);
+    s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
+    if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> show("game")).always());
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), this::newGame));
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), this::openGame));
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.panel.playerAids"), I18n.t("ui.front.aidsTip"), () -> PlayerAids.show(gm.getPlayerWindow())).always());
+    s.defaultVerb = 0;   // Back to the game, else New game; Enter presses it
+    s.buttons.add(ccue.ui.QuickSetup.aboutButton(I18n::t, this::openQuickSetup));
+    s.buttons.add(ccue.ui.FrontDoor.Action.staying(st("start.about"), st("start.aboutTip"), this::showAbout));
+    if (!busy) s.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.quit"), I18n.t("ui.front.quitTip"), () -> {
+      JFrame w = gm.getPlayerWindow(); w.dispatchEvent(new java.awt.event.WindowEvent(w, java.awt.event.WindowEvent.WINDOW_CLOSING)); }));
+    s.intro = true;
+    s.dontShowLabel = st("start.startAtBrowser");
+    s.dontShow = startAtBrowser();
+    s.onDontShow = v -> startAtBrowserPref.setValue(v);
+    return s;
+  }
+  /** The Start Screen after a game closes or from the browser's back button (a closed game's report offered first). */
+  void showFront() { TestReports.startUp(); showFrontCard(); }
+  /** The Start Screen in the module's window, the default verb on Enter; a new install gets the Quick setup over it. */
+  void showFrontCard() {
+    if (frontCard != null) holder.remove(frontCard);
+    frontCard = ccue.ui.FrontDoor.card(frontSpec(), null);
+    holder.add(frontCard, "front");
+    show("front");
+    maximiseOnce();
+    JButton def = ccue.ui.FrontDoor.defaultButton(frontCard);
+    if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
+    if (quickSetup != null && quickSetup.showAtStart(newInstall)) { newInstall = false; SwingUtilities.invokeLater(this::openQuickSetup); }
+  }
+  /** Whether the Start Screen is what the window shows now. */
+  public boolean frontShown() { return frontCard != null && frontCard.isShowing(); }
+  /** The button at the browser's top left: back to the Start Screen. */
+  JComponent backToFront() { return ccue.ui.FrontDoor.backButton(st("start.back"), st("start.backTip"), this::showFront); }
+  /** New game: the scenario browser (a fresh game when one is open). */
+  public void newGame() {
+    if (game == null && GameModule.getGameModule().getGameState().isGameStarted()) { showStart(); return; }
+    newGameNow = true; GameModule.getGameModule().getGameState().setup(true);
+    SwingUtilities.invokeLater(() -> { if (newGameNow && game == null) { newGameNow = false; showStart(); } });
+  }
+  /** Open: a saved game or log, through Vassal's own Open. */
+  void openGame() { GameModule.getGameModule().getGameState().loadGame(); }
+  /** Help › About and the Mac's About: the slim About (core FrontDoor.about): the picture, the version, Credits, Licence,
+   *  Privacy and Close. The start verbs are on the Start Screen. */
+  public void showAbout() {
+    if (ccue.ui.OneWindow.front("ccnep.about")) return;
+    ccue.ui.FrontDoor.AboutSpec a = new ccue.ui.FrontDoor.AboutSpec();
+    a.t = I18n::t;
+    a.title = I18n.t("ui.about.menu", "Commands & Colors: Neptune UE");
+    a.name = "Commands & Colors: Neptune";
+    a.picture = aboutPicture();
+    a.versionLine = I18n.t("ui.browser.version", VERSION);
+    a.line = I18n.t("about.line");
+    a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, this::showCredits));
+    a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, this::showLicence));
+    a.closeLabel = I18n.t("ui.module.close");
+    a.footerRight = ccue.vassal.ModuleAbout.vassalBadge(new Color(0x9aa4c0));
+    JDialog d = ccue.ui.FrontDoor.about(GameModule.getGameModule().getPlayerWindow(), a);
+    ccue.ui.OneWindow.track("ccnep.about", d);
+  }
+  /** Credits: CREDITS.txt from the module in core's rolling credits window. A line that does not start with "-" is a
+   *  heading; "- " starts an entry, and indented lines carry it on. */
+  void showCredits() {
+    String text;
+    try (java.io.InputStream in = GameModule.getGameModule().getDataArchive().getInputStream("CREDITS.txt")) { text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+    catch (IOException | RuntimeException ex) { text = ""; }
+    StringBuilder html = new StringBuilder("<h1>Commands &amp; Colors: Neptune<br>Ultimate Edition for Vassal</h1>");
+    StringBuilder entry = null; boolean first = true;
+    for (String line : text.split("\\r?\\n")) {
+      if (first) { first = false; continue; }   // the file's own title line
+      String t = line.trim();
+      if (t.isEmpty() || !line.startsWith(" ")) { if (entry != null) { html.append("<p class='names'>").append(entry).append("</p>"); entry = null; } }
+      if (t.isEmpty()) continue;
+      String esc = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+      if (t.startsWith("- ")) entry = new StringBuilder(esc.substring(2));
+      else if (line.startsWith(" ") && entry != null) entry.append(' ').append(esc);
+      else html.append("<h2>").append(esc).append("</h2>");
+    }
+    if (entry != null) html.append("<p class='names'>").append(entry).append("</p>");
+    ccue.ui.ScrollingCredits.show(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.module.menuCredits"), html.toString(), I18n.t("ui.module.close"));
+  }
+  /** The Quick setup over the module's window; the Start Screen refreshed after it. */
+  void openQuickSetup() {
+    if (quickSetup == null || ccue.ui.OneWindow.front("ccnep.quicksetup")) return;
+    JDialog d = quickSetup.open(GameModule.getGameModule().getPlayerWindow(), new NepQuickSetup(() -> quickSetup.stored()), I18n::t, aboutPicture(), p -> { if (frontShown()) showFrontCard(); });
+    if (d != null) ccue.ui.OneWindow.track("ccnep.quicksetup", d);
   }
   void maximiseOnce() {
     if (windowSized) return;

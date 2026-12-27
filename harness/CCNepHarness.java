@@ -35,8 +35,39 @@ public class CCNepHarness {
     CCNepUEModule m = CCNepUEModule.getInstance();
     int w = Integer.getInteger("w", 1440), h = Integer.getInteger("h", 810);
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.setLocation(0, 0); });
-    for (int i = 0; i < 30 && m.game() == null && !browserShown(gm); i++) Thread.sleep(300);   // quick start opens the chooser by itself
-    log.println("QUICKSTART chooser opened by itself: " + browserShown(gm));
+    for (int i = 0; i < 30 && m.game() == null && !browserShown(gm) && !m.frontShown(); i++) Thread.sleep(300);   // quick start opens the Start Screen by itself
+    log.println("START SCREEN opened by itself: " + m.frontShown());
+    if (!m.frontShown() && !browserShown(gm) && m.game() == null) { SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(true)); for (int i = 0; i < 20 && !m.frontShown(); i++) Thread.sleep(300); }
+    log.println("START SCREEN shown: " + m.frontShown());
+    if (m.frontShown()) {
+      pauseKill = true;
+      idle(); Thread.sleep(1200); idle();
+      for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) {   // a new install: the Quick setup over it
+        log.println("DIALOG over the Start Screen: " + ((JDialog) x).getTitle()); snapWindow(x, out + "/0b_dialog.png");
+        SwingUtilities.invokeAndWait(x::dispose);
+      }
+      idle(); snap(gm, out + "/0_start_screen.png");
+      SwingUtilities.invokeAndWait(() -> m.showAbout()); idle(); Thread.sleep(600);
+      for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) { log.println("ABOUT: " + ((JDialog) x).getTitle()); snapWindow(x, out + "/0c_about.png"); SwingUtilities.invokeAndWait(x::dispose); }
+      SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("openQuickSetup"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
+      idle(); Thread.sleep(600);
+      for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) {
+        log.println("QUICK SETUP: " + ((JDialog) x).getTitle()); snapWindow(x, out + "/0d_quick_setup.png");
+        List<JButton> bs = new ArrayList<>(); buttons(((JDialog) x).getContentPane(), bs);
+        for (int k = 0; k < 12 && x.isShowing(); k++) {   // Next through every page, a picture of each
+          JButton nx = null; for (JButton b : bs) if ("setup.next".equals(b.getName())) nx = b;
+          if (nx == null) break; final JButton fn = nx; String label = nx.getText();
+          SwingUtilities.invokeAndWait(fn::doClick); idle();
+          if (x.isShowing()) snapWindow(x, out + "/0d_quick_setup_" + k + ".png");
+          log.println("QUICK SETUP pressed " + label);
+        }
+        if (x.isShowing()) SwingUtilities.invokeAndWait(x::dispose);
+      }
+      pauseKill = false;
+      SwingUtilities.invokeAndWait(() -> m.newGame());
+      for (int i = 0; i < 20 && !browserShown(gm); i++) Thread.sleep(300);
+    }
+    log.println("QUICKSTART chooser shown: " + browserShown(gm));
     if (!browserShown(gm)) SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(true));
     idle(); Thread.sleep(1500); idle();
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
@@ -236,6 +267,12 @@ public class CCNepHarness {
   static void listFiles(File d, List<String> out) { File[] k = d.listFiles(); if (k == null) return; for (File f : k) { if (f.isDirectory()) listFiles(f, out); else out.add(d.getName() + "/" + f.getName() + " (" + f.length() + " bytes)"); } }
   static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
+  static void snapWindow(java.awt.Window x, String f) throws Exception {
+    SwingUtilities.invokeAndWait(() -> { try {
+      java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(Math.max(1, x.getWidth()), Math.max(1, x.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
+      java.awt.Graphics2D g = im.createGraphics(); x.paint(g); g.dispose(); javax.imageio.ImageIO.write(im, "png", new File(f));
+    } catch (Exception e) { e.printStackTrace(log); } });
+  }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {
@@ -250,11 +287,13 @@ public class CCNepHarness {
   static void buttons(Container c, List<JButton> out) { for (Component k : c.getComponents()) { if (k instanceof JButton) out.add((JButton) k); if (k instanceof Container) buttons((Container) k, out); } }
   static String texts(Container c) { StringBuilder sb = new StringBuilder(); for (Component k : c.getComponents()) { if (k instanceof JLabel) sb.append(((JLabel) k).getText()).append(" | "); if (k instanceof Container) sb.append(texts((Container) k)); } return sb.toString(); }
   /** Answer VASSAL's dialogs (name, logs…) so the run never waits. */
+  static volatile boolean pauseKill;
   static void killDialogs() {
     Thread t = new Thread(() -> {
       while (true) {
         try {
           Thread.sleep(300);
+          if (pauseKill) continue;   // the Start Screen's own windows are looked at first
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
