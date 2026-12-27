@@ -120,6 +120,18 @@ public class CCNepHarness {
     }
     log.println("RELOADED history " + (after == null ? "null" : after.size()) + " equal=" + same + " logEqual=" + logSame);
     snap(gm, out + "/6_reloaded.png");
+    boolean backOk = true;
+    if (!vsComputer && after != null && m.game().phase() != Game.Phase.OVER) {   // Back three steps (or as far as allowed), then Redo them all
+      final List<String> top = m.game().encodedHistory(); final int[] backs = { 0 }; final String[] why = { null };
+      SwingUtilities.invokeAndWait(() -> { for (int i = 0; i < 3 && m.canUndo(); i++) { m.requestUndo(); backs[0]++; } why[0] = m.undoWhyNot(); });
+      idle(); snap(gm, out + "/7_back.png");
+      final int[] redoable = { 0 };
+      SwingUtilities.invokeAndWait(() -> { redoable[0] = m.redoSteps(); while (m.canRedo()) m.requestRedo(); });
+      idle();
+      boolean back = m.game().encodedHistory().equals(top);
+      log.println("BACK " + backs[0] + " step(s) (then: " + why[0] + "); redo offered " + redoable[0] + "; history restored=" + back);
+      backOk = back && redoable[0] == backs[0];
+    }
     int playOn = Integer.getInteger("playAfter", 0);   // results recording: play on after the reload (a new log resumes the timeline)
     for (int i = 0; i < playOn && m.game() != null && m.game().phase() != Game.Phase.OVER; i++) {
       SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
@@ -131,7 +143,7 @@ public class CCNepHarness {
     File logs = new File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
-    log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
+    log.println(same && logSame && backOk ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }

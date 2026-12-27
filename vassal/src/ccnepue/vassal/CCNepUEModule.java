@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.9";
+  public static final String VERSION = "0.0.10";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -1022,16 +1022,58 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     return false;
   }
 
+  /** Why the last step can't be undone here (translated; "" for nothing to say), or null if it can (core standard "Back
+   *  and Reset": one step at a time over this player's own steps, never past dice or a card draw). Worked out once a step. */
+  String undoRefusal() {
+    if (game == null || game.historySize() <= 1) return "";
+    if (observer()) return I18n.t("ui.undo.watching");
+    if (game.lastStepRevealed()) return I18n.t("ui.module.undoRevealed");
+    int n = game.historySize();
+    if (n != undoCheckedAt || game != undoCheckedGame) {
+      undoCheckedAt = n; undoCheckedGame = game; undoOwn = false;
+      try {
+        List<String> h = game.encodedHistory();
+        Decision bd = Game.replay(game.scenario, new ArrayList<>(h.subList(0, h.size() - 1))).decision();
+        undoOwn = bd != null && bd.side != null && canActOn(bd);
+      } catch (RuntimeException e) { undoOwn = false; }
+    }
+    return undoOwn ? null : I18n.t("ui.module.undoOwnOnly");
+  }
+  private int undoCheckedAt = -1; private Game undoCheckedGame; private boolean undoOwn;
+  @Override public boolean canUndo() { return undoRefusal() == null; }
+  @Override public String undoWhyNot() { return undoRefusal(); }
   @Override public void requestUndo() {
-    if (game == null || game.historySize() <= 1) return;
-    if (game.lastStepRevealed()) { panelFlash(I18n.t("ui.module.undoRevealed")); return; }
+    String why = undoRefusal();
+    if (why != null) { if (!why.isEmpty()) panelFlash(why); return; }
     List<String> h = game.encodedHistory();
     List<String> back = new ArrayList<>(h.subList(0, h.size() - 1));
-    Decision bd = Game.replay(game.scenario, back).decision();
-    if (bd == null || bd.side == null || !canActOn(bd)) { panelFlash(I18n.t("ui.module.undoOwnOnly")); return; }
+    redo.undone(h.get(h.size() - 1), h.size()); redoGame = h.get(0);
     loadState(scenarioName, back);
     GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, back));
     GameModule.getGameModule().warn(I18n.t("ui.module.undone"));
+  }
+  /** The steps undone in this game, for Redo (never saved; a new step clears them). */
+  final ccue.engine.Undo.Redo redo = new ccue.engine.Undo.Redo();
+  /** The game the redo list belongs to (its first action). */
+  String redoGame;
+  @Override public boolean canRedo() {
+    return game != null && !replayingLog() && !observer() && redoGame != null && game.historySize() > 0 && redoGame.equals(game.firstAction()) && redo.canRedo(game.historySize());
+  }
+  @Override public int redoSteps() { return canRedo() ? redo.size() : 0; }
+  /** Redo: the next undone step put back as it was played, with its recorded results (nothing new is rolled or drawn). */
+  @Override public void requestRedo() {
+    if (!canRedo()) return;
+    String step = redo.redo(game.historySize());
+    if (step == null) return;
+    Decision d = game.decision();
+    try { game.applyRecorded(Action.decode(step)); }
+    catch (IllegalArgumentException ex) { redo.clear(); panelFlash(I18n.err(game, ex)); return; }
+    timelineAction(true);
+    GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), step));
+    GameModule.getGameModule().warn(I18n.t("ui.module.redone"));
+    AutoLog.flushSoon();
+    TestReports.acted(this);
+    if (panel != null) panel.refresh();
   }
 
   @Override public void requestOverride(Action a) {

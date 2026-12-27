@@ -45,7 +45,9 @@ public final class GamePanel extends JPanel {
   int selectedAt = -1;
   int tourStep = -1; boolean tourShown, wasSetOut;
   final JButton sideButton = new ccue.ui.ReadableButton(I18n.t("ui.panel.changeSide"));
-  final JButton undo = new ccue.ui.ReadableButton(I18n.t("ui.panel.undo"));
+  /** Back and Redo (core UndoRedo) and Reset (core standard "Back and Reset"; PhaseReset). */
+  ccue.ui.UndoRedo undoRedo; JButton undo, redo;
+  final JButton reset = new ccue.ui.ReadableButton(I18n.t("ui.reset.name"));
   /** Turn the battlefield by hand: observers only; players always see their own side at the bottom (solo: the side to play). */
   final JButton flip = new ccue.ui.ReadableButton(I18n.t("ui.panel.flip"));
   String flashText; long flashUntil;
@@ -117,16 +119,25 @@ public final class GamePanel extends JPanel {
   }
 
   JPanel toolStrip() {
-    JPanel p = new JPanel(new GridLayout(2, 2, 4, 4)); p.setBackground(DARK); p.setBorder(new EmptyBorder(6, 6, 6, 6));
+    JPanel p = new JPanel(new GridLayout(2, 1, 4, 4)); p.setBackground(DARK); p.setBorder(new EmptyBorder(6, 6, 6, 6));
     JButton tour = new ccue.ui.ReadableButton(I18n.t("ui.panel.tour")); tour.addActionListener(e -> startTour());
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes")); notes.addActionListener(e -> BattleNotes.show(this, c.game()));
     JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids")); aids.addActionListener(e -> PlayerAids.show(this));
     sideButton.addActionListener(e -> { c.changeSide(); refresh(); });
-    undo.addActionListener(e -> c.requestUndo());
+    undoRedo = new ccue.ui.UndoRedo(new ccue.ui.UndoRedo.Host() {
+      public boolean canUndo() { return c.canUndo(); }
+      public String undoWhyNot() { return c.undoWhyNot(); }
+      public void requestUndo() { c.requestUndo(); }
+      public boolean canRedo() { return c.canRedo(); }
+      public int redoSteps() { return c.redoSteps(); }
+      public void requestRedo() { c.requestRedo(); }
+    }, I18n::t);
+    undo = undoRedo.undo; redo = undoRedo.redo;
+    reset.setMargin(new Insets(2, 4, 2, 4)); reset.setFocusable(false); reset.addActionListener(e -> resetPhase());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
     JButton banner = new ccue.ui.ReadableButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
     JButton concede = new ccue.ui.ReadableButton(I18n.t("ui.panel.concede")); concede.addActionListener(e -> concede());
-    for (JButton b : new JButton[] { undo, flip, banner, tour, sideButton, notes, aids, concede }) {   // long translations: smaller type, full text on hover
+    for (JButton b : new JButton[] { reset, flip, banner, tour, sideButton, notes, aids, concede }) {   // long translations: smaller type, full text on hover
       b.setMargin(new Insets(2, 3, 2, 3));
       if (b.getFontMetrics(b.getFont()).stringWidth(b.getText()) > 100) b.setFont(b.getFont().deriveFont(10.5f));
       if (b.getToolTipText() == null) b.setToolTipText(b.getText());
@@ -183,7 +194,11 @@ public final class GamePanel extends JPanel {
       }
       m.show(more, 0, -m.getPreferredSize().height);
     });
-    p.add(undo); p.add(aids); p.add(notes); p.add(more);
+    JPanel ur = new JPanel(new GridLayout(1, 4, 4, 0)); ur.setOpaque(false);   // Back, Redo, Reset and More share a full row, so every word fits
+    for (JButton b : new JButton[] { undo, redo, reset, more }) { b.setMargin(new Insets(2, 2, 2, 2)); ur.add(b); }
+    JPanel rest = new JPanel(new GridLayout(1, 2, 4, 0)); rest.setOpaque(false);
+    rest.add(aids); rest.add(notes);
+    p.add(ur); p.add(rest);
     return p;
   }
 
@@ -378,8 +393,7 @@ public final class GamePanel extends JPanel {
     if (lc != leftBar.compact || rc != rightBar.compact) { leftBar.compact = lc; rightBar.compact = rc; leftBar.getParent().revalidate(); leftBar.getParent().doLayout(); }
     sideButton.setToolTipText(I18n.t("ui.panel.youArePlaying", c.sideLabel()));
     boolean revealed = g.lastStepRevealed();
-    undo.setEnabled(g.historySize() > 1 && !revealed);
-    undo.setToolTipText(I18n.t(revealed ? "ui.panel.noUndo" : "ui.panel.undoTip"));
+    undoRedo.refresh(g.historySize(), lastStepText(g)); refreshReset(g);
     refreshPrompt();
     hand.repaint(); table.repaint(); board.repaint(); leftBar.repaint(); rightBar.repaint();
     appendLog(g);
@@ -795,6 +809,32 @@ public final class GamePanel extends JPanel {
     // the tag names the step's owner, so the sentence no longer starts with the side's name
     String t = promptText.getText(), side = I18n.side(g, d.side);
     if (t != null && t.startsWith(side + ": ")) promptText.setText(t.substring(side.length() + 2));
+  }
+  /** The last step's first log line in the player's language, for Back's hover. */
+  static String lastStepText(Game g) {
+    List<String> l = g.log();
+    return l.isEmpty() ? "–" : l.get(l.size() - 1).replaceAll("<[^>]+>", "").trim();
+  }
+  /** Each step's phase key for Reset: its turn and the phase it was taken in. */
+  static Object stepKey(Game g, int i) { return g.stepTurn(i) + ":" + g.stepPhase(i); }
+  int resetTarget(Game g) {
+    int n = g.historySize();
+    return PhaseReset.target(n, i -> stepKey(g, i), g.turn() + ":" + g.phase(), PhaseReset.floor(n, g::stepRevealed, g::stepCorrection));
+  }
+  void refreshReset(Game g) {
+    int n = g.historySize(), t = resetTarget(g);
+    boolean on = t < n && c.canUndo() && tourStep < 0 && g.phase() != Game.Phase.OVER;
+    String why = c.undoWhyNot();
+    String tip = on ? I18n.t(PhaseReset.previous(n, i -> stepKey(g, i), g.turn() + ":" + g.phase()) ? "ui.reset.prevTip" : t > PhaseReset.phaseStart(n, i -> stepKey(g, i), g.turn() + ":" + g.phase()) ? "ui.reset.partTip" : "ui.reset.tip")
+        : n <= 1 ? I18n.t("ui.reset.none") : why != null && !why.isEmpty() ? why : I18n.t("ui.reset.limit");
+    reset.setEnabled(on);
+    reset.setToolTipText(ccue.ui.UndoRedo.tip(I18n.t("ui.reset.name"), tip, I18n.t("ui.reset.rule")));
+  }
+  /** Reset: Back, step by step, to where this phase (or the one just finished) began. */
+  void resetPhase() {
+    Game g = c.game(); if (g == null) return;
+    PhaseReset.undoTo(resetTarget(g), () -> c.game() == null ? 0 : c.game().historySize(), c::canUndo, c::requestUndo);
+    refresh();
   }
   void act(Action a) {
     try { c.act(a); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); }

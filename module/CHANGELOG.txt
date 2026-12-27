@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.10 (27 Dec 2026) - Back, Redo and Reset
+- Back takes back your last step, Redo puts back what you took back, and Reset goes back to where the current phase began (or the phase just finished), as in the other C&C Ultimate Edition modules. None of them goes back past dice or a card draw, and you can only take back your own steps. Hover over each button to see what it would do.
 0.0.9 (27 Dec 2026) - Prompt buttons
 - The prompt follows the other C&C Ultimate Edition modules: a tag says whose step it is (Your move, Your choice, Waiting, or the side's name when one screen plays both), the buttons come right after the sentence, and they are coloured by what they do (go on green, optional blue, decline hollow), the main one first.
 0.0.8 (27 Dec 2026) - Test reports and the module's own icon

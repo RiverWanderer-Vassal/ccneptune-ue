@@ -40,6 +40,8 @@ public final class Game {
   final List<Side> firstStrikeDraws = new ArrayList<>();
   final Deque<Proc> procs = new ArrayDeque<>();
   final List<Action> history = new ArrayList<>();
+  final List<Integer> stepTurn = new ArrayList<>();   // the turn each history step was taken in (Reset: core standards "Back and Reset")
+  final List<Phase> stepPhase = new ArrayList<>();   // the phase each history step was taken in
   final List<String> log = new ArrayList<>();       // English (tests, logs on disk)
   final List<Msg> logMsgs = new ArrayList<>();      // rendered by each client in its own language
   /** For each log line: ' ' no randomness, 'S' from a secured roll or draw, 'U' from an unsecured one, 'R' a re-roll. */
@@ -328,6 +330,14 @@ public final class Game {
   public List<Face> cardDice() { return Collections.unmodifiableList(cardDice); }
   /** I Am Spartacus and Rally: the symbols rolled and not yet used (light, medium, heavy, leader), or null. */
   public int[] symbolsLeft() { return symbolsLeft == null ? null : symbolsLeft.clone(); }
+  /** Did step i roll dice or draw cards (so Undo and Reset never go back past it)? */
+  public boolean stepRevealed(int i) { if (i < 0 || i >= history.size()) return false; Action a = history.get(i); return !a.rolls.isEmpty() || a.seed != null; }
+  /** Was step i a Manual correction (an umpire override), which stays? */
+  public boolean stepCorrection(int i) { return i >= 1 && i < history.size() && history.get(i).type == Action.Type.OVERRIDE; }
+  public Phase stepPhase(int step) { return step >= 0 && step < stepPhase.size() ? stepPhase.get(step) : null; }
+  public int stepTurn(int step) { return step >= 0 && step < stepTurn.size() ? stepTurn.get(step) : -1; }
+  /** The first action, encoded (the game's identity for Redo and test reports), or null before the start. */
+  public String firstAction() { return history.isEmpty() ? null : history.get(0).encode(); }
   public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
 
   public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && h.equals(p.hex)) return p; return null; }
@@ -399,10 +409,11 @@ public final class Game {
         if (!ok) throw new IllegalArgumentException("Dice service roll does not check out");
         serviceReroll = n > last + 1;
       }
+      int atTurn = turn; Phase atPhase = phase;
       dispatch(a);
       pump();
       if (dynamicBanners() && phase != Phase.OVER) { checkVictory(); if (phase == Phase.OVER) pump(); }   // held objectives count at once
-      history.add(a);
+      history.add(a); stepTurn.add(atTurn); stepPhase.add(atPhase);
     } catch (RuntimeException ex) {
       restore(before);
       throw ex instanceof IllegalArgumentException ? ex : new IllegalArgumentException(ex.toString(), ex);
