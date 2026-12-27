@@ -28,8 +28,9 @@ import VASSAL.tools.bug.BugHandler;
  * Errors with no frame from this module in them are left to VASSAL: they are VASSAL's. Faults that
  * turn out to be VASSAL's are forwarded to vassalengine/vassal after triage, with a minimal repro.
  *
- * Nothing is sent automatically: the player sees one dialog per session and chooses whether to open
- * the pre-filled GitHub form. Every error is also written to VASSAL's errorLog.
+ * An error reports itself through the report relay (no GitHub account; Mark, 19 Nov 2026), and the chat names the
+ * issue; only if that fails does the player see the dialog, once a session, offering the report by hand. Every error is
+ * also written to VASSAL's errorLog.
  */
 final class BugReports implements BugHandler {
   /** Classes from this module: any frame from them marks an error as ours. */
@@ -39,7 +40,7 @@ final class BugReports implements BugHandler {
    * The UE modules' shared public issue tracker (issues only, no code). While it is unavailable errors are left to
    * VASSAL's own bug dialog, as before; once it is reachable they come here, with no rebuild needed.
    */
-  static final String REPO = "https://github.com/RiverWanderer-Vassal/cc-ue-issues";
+  static final String REPO = "https://github.com/RiverWanderer-Vassal/vassal-module-issues";
   static final String ISSUES = REPO + "/issues/new";
   /** This module's issue form: it adds the module, bug and needs-triage labels for any reporter. */
   static final String FORM = "ccnep-ue.yml";
@@ -78,7 +79,8 @@ final class BugReports implements BugHandler {
     }
   }
 
-  @Override public boolean accept(Throwable thrown) { return available && ours(thrown); }
+  /** Ours whether or not the tracker's page answered: the report goes through the relay, which needs no GitHub. */
+  @Override public boolean accept(Throwable thrown) { return ours(thrown); }
 
   @Override public void handle(Throwable thrown) { report(thrown, null); }
 
@@ -92,10 +94,34 @@ final class BugReports implements BugHandler {
   }
 
   /** For errors the module catches itself (e.g. a replay mismatch): logs and offers the same report. */
+  /** The errors this session has already reported, by where they happened (each once; at most a few). */
+  private static final java.util.Set<String> SENT = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+  static final int MAX_SENT = 3;
+  /** An error reports itself through the relay, once for each place it happens and at most three a session (Mark, 19 Nov
+   *  2026); the chat names the issue. Only if it cannot be sent does the dialog offer the report, once a session. */
   static void report(Throwable thrown, String context) {
     LOG.error(MODULE + " error" + (context == null ? "" : " (" + context + ")"), thrown);
-    if (!SHOWN.compareAndSet(false, true)) return;   // one dialog per session, as VASSAL does
-    SwingUtilities.invokeLater(() -> show(thrown, context));
+    if (ccue.vassal.ModuleReplaced.is(thrown)) { replacedNotice(); return; }   // not a bug: the module file changed under VASSAL
+    String where = signature(thrown);
+    if (Boolean.getBoolean("ccnepue.noAutoReport") || "off".equals(System.getProperty("ccnepue.testReports")) || SENT.size() >= MAX_SENT || !SENT.add(where)) return;
+    SwingUtilities.invokeLater(() -> {
+      // in a game in play: the one stop shop, its test report with the error (Mark, 6 Dec 2026), in place of this report
+      try { if (TestReports.crashed(thrown)) return; } catch (RuntimeException | LinkageError e) { LOG.warn("test report prompt", e); }
+      ccue.vassal.IssueReporter.autoSend(HOST, thrown, context, () -> {
+        if (SHOWN.compareAndSet(false, true)) show(thrown, context);   // one dialog per session, as VASSAL does
+      });
+    });
+  }
+  static void replacedNotice() {
+    GameModule gm = GameModule.getGameModule();
+    ccue.vassal.ModuleReplaced.notice(gm == null ? null : gm.getPlayerWindow(), I18n.t("ui.bug.title"),
+        I18n.t("ui.bug.moduleReplaced"), gm == null ? null : gm::warn);
+  }
+  /** The error's kind and its first frame in this module: the same fault again is not sent again. */
+  static String signature(Throwable thrown) {
+    for (Throwable t = thrown; t != null; t = t.getCause() == t ? null : t.getCause())
+      for (StackTraceElement e : t.getStackTrace()) if (e.getClassName().startsWith(PACKAGE)) return t.getClass().getName() + "@" + e;
+    return thrown.getClass().getName();
   }
 
   private static void show(Throwable thrown, String context) {
@@ -105,15 +131,27 @@ final class BugReports implements BugHandler {
     int choice = JOptionPane.showOptionDialog(parent,
       I18n.t("ui.bug.message", logPath()), I18n.t("ui.bug.title"),
       JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null, options, options[0]);
-    if (choice == 0) IssueReporter.open(HOST, thrown, context);
-    else if (choice == 1) Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(IssueReporter.details(HOST, thrown, context)), null);
+    if (choice == 0) ccue.vassal.IssueReporter.open(HOST, thrown, context);
+    else if (choice == 1) Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(ccue.vassal.IssueReporter.details(HOST, thrown, context)), null);
   }
 
-  /** Help › Report an issue (GitHub)…: the same report, with no error attached. */
-  static void reportManually() { IssueReporter.open(HOST, null, null); }
+  /** Help › Report an issue…: the same report, with no error attached (sent through the relay only: core v0.93.0). */
+  static void reportManually() { ccue.vassal.IssueReporter.open(HOST, null, null); }
 
-  /** This module, as the shared reporter sees it. */
-  static final IssueReporter.Host HOST = new IssueReporter.Host() {
+  /** Feedback from the tutorial and the scenario browser (cc-ue-core v0.41.0 Feedback): through the report relay. */
+  static void installFeedback() {
+    ccue.vassal.Feedback.install(new ccue.vassal.Feedback.Host() {
+      @Override public String relayModule() { return TestReports.RELAY_MODULE; }
+      @Override public String shortName() { return MODULE; }
+      @Override public String fullName() { return FULL_NAME; }
+      @Override public String version() { return CCNepUEModule.VERSION; }
+      @Override public String environment() { return BugReports.environment(); }
+      @Override public String text(String key, Object... args) { return I18n.t(key, args); }
+    });
+  }
+
+  /** This module, as core's reporter sees it (core v0.93.0: Neptune's own copy of the reporter is gone; reports go only through the relay). */
+  static final ccue.vassal.IssueReporter.Host HOST = new ccue.vassal.IssueReporter.Host() {
     public String shortName() { return MODULE; }
     public String fullName() { return FULL_NAME; }
     public String version() { return CCNepUEModule.VERSION; }
@@ -122,11 +160,12 @@ final class BugReports implements BugHandler {
     public String scenario() { return BugReports.scenario(); }
     public String gameState(String context) { return state(context); }
     public java.io.File gameLog() { AutoLog.flush(); return AutoLog.current != null && AutoLog.current.isFile() ? AutoLog.current : null; }
-    public java.io.File reportsFolder() { return new java.io.File(AutoLog.base(), "Reports"); }
+    public java.io.File reportsFolder() { return new java.io.File(AutoLog.folder("Reports").getParentFile(), "Reports"); }
     public boolean gameOpen() { CCNepUEModule m = CCNepUEModule.getInstance(); return m != null && m.game != null; }
     public String text(String key, Object... args) { return I18n.t(key, args); }
     public java.awt.Window window() { GameModule gm = GameModule.getGameModule(); return gm == null ? null : gm.getPlayerWindow(); }
-    public String debug() { return debugDetails(); }
+    public String debugDetails() { return BugReports.debugDetails(); }
+    public String relayModule() { return TestReports.RELAY_MODULE; }   // reports need no GitHub account (Mark, 17 Nov 2026)
   };
   /** This game's debug details (Help › Copy debug details, More… › Copy debug details, and every problem report). */
   static String debugDetails() {

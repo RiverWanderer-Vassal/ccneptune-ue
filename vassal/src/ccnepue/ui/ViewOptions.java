@@ -20,6 +20,7 @@ public final class ViewOptions {
     SOLO_RANDOM_FIRST_STRIKE(false),
     LEADER_NAMES(true),
     AUTO_LOG(true),
+    TEST_REPORTS(true),
     PLACE_LABELS(true),
     TOOLTIPS(true),
     CARD_ZOOM(true),
