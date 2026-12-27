@@ -180,7 +180,7 @@ public final class Text {
     return p.special != null ? format(g, raw("unit.special"), new Object[] { p.special, n }) : n;
   }
   public String kind(Kind k) { return raw("kind." + k.name()); }
-  public String card(Card c) { return raw("card." + c.name()); }
+  public String card(Card c) { return raw(c.isHidden() ? "card.hidden" : "card." + c.name()); }
   public String cardText(Card c) { return rawOr("cardtext." + c.name(), ""); }
   public String side(Game g, Side s) {
     String raw = g.scenario.sideName.get(s);
