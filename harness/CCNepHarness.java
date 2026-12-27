@@ -125,10 +125,10 @@ public class CCNepHarness {
       SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
     }
     if (playOn > 0) { idle(); Thread.sleep(1500); idle(); log.println("PLAYED ON to history " + m.game().historySize()); }
-    File tdir = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    File tdir = new File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     List<String> tf = new ArrayList<>(); listFiles(tdir, tf);
     for (String x : tf) if (x.endsWith("bytes)") && (x.contains(".times") || x.contains(".seats"))) log.println("TIMELINE FILE " + x);
-    File logs = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    File logs = new File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
     log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
@@ -199,7 +199,7 @@ public class CCNepHarness {
     java.lang.reflect.Method glog = host.getClass().getMethod("gameLog"); glog.setAccessible(true);
     final java.lang.reflect.Method fp = prep;
     SwingUtilities.invokeAndWait(() -> { try { fp.invoke(null, host, false, null, null, glog.invoke(host), true, cap.invoke(null, gm.getPlayerWindow()), new ArrayList<File>()); } catch (Exception e) { e.printStackTrace(log); } });
-    File rep = new File(System.getProperty("user.home"), "Documents/CCNepUE Logs/Reports");
+    File rep = new File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune/Reports");
     List<String> lf = new ArrayList<>(); listFiles(rep, lf); log.println("REPORT FILES " + lf);
     File[] dirs = rep.listFiles(); File last = dirs == null || dirs.length == 0 ? null : dirs[dirs.length - 1];
     if (last != null) for (File f : last.listFiles()) if (f.getName().endsWith(".zip")) {
@@ -275,7 +275,7 @@ public class CCNepHarness {
       for (int k = 0; k < jm.getItemCount(); k++) { javax.swing.JMenuItem it = jm.getItem(k); if (it != null && it.getText() != null && it.getText().contains("video")) log.println("FILM MENU " + jm.getText() + " > " + it.getText()); } }
     SwingUtilities.invokeAndWait(m::makeVideo);
     long t0 = System.currentTimeMillis(); String seen = null;
-    java.io.File vdir = new java.io.File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    java.io.File vdir = new java.io.File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     while (System.currentTimeMillis() - t0 < 300000 && seen == null) {
       Thread.sleep(1000);
       try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(vdir.toPath())) {   // the dialog may be answered by the dialog watcher first
@@ -290,7 +290,7 @@ public class CCNepHarness {
       }
     }
     log.println("FILM " + (seen == null ? "TIMEOUT" : seen));
-    java.io.File vids = new java.io.File(System.getProperty("user.home"), "Documents/CCNepUE Logs");
+    java.io.File vids = new java.io.File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     java.nio.file.Files.walk(vids.toPath()).filter(p -> p.toString().contains("/Videos/")).forEach(p -> log.println("FILM FILE " + p + " " + p.toFile().length()));
   }
   static void collectTexts(java.awt.Container c, java.util.List<String> out) {
