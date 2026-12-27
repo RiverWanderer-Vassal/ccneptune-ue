@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.7";
+  public static final String VERSION = "0.0.8";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -123,6 +123,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     } catch (RuntimeException ex) { GameModule.getGameModule().getServer().sendToOthers(new ReplyCmd(r.id, false)); return; }
     GameModule.getGameModule().sendAndLog(new ActionCmd(r.from, x.encode()));
     AutoLog.flushSoon();
+    TestReports.acted(this);
     if (panel != null) panel.refresh();
   }
   /** A secured action arrived: if it answers one of ours, its link must be a fresh one of the opponent's chain. */
@@ -160,7 +161,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public void addTo(Buildable parent) {
     instance = this;
     AutoLog.onBegin = this::timelineBegan;
-    BugReports.install();   // errors in this module's code come to its own issue form first (VASSAL 3.8 bug handlers)
+    BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
+    // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
+    ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
     GameModule gm = GameModule.getGameModule();
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
@@ -175,6 +178,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     gm.getGameState().addGameComponent(this);
     Art.setLoader(name -> { try { return gm.getDataArchive().getInputStream("images/" + name); } catch (IOException e) { return null; } });
     holder = new JPanel(new CardLayout());
+    // F8: a comment on the last action, into the chat, the log and the test report (core CommentWindow, as CCA and CCN)
+    holder.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0), "ccnepComment");
+    holder.getActionMap().put("ccnepComment", new AbstractAction() { @Override public void actionPerformed(java.awt.event.ActionEvent e) { TestReports.comment(CCNepUEModule.this); } });
     holder.setMinimumSize(new Dimension(300, 200));
     holder.add(new JPanel(), "empty");
     // the game above, VASSAL's chat (server play, PBEM messages) below it: a slim strip until playing online
@@ -343,6 +349,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
     }));
+    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
+    }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.panel.copyDebug")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) {
         if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.noGameDebug")); return; }
@@ -452,12 +461,19 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public void setup(boolean gameStarting) {
     resetSecure();
     if (!gameStarting) {
+      AutoLog.flush();   // a write still waiting is made now
+      // its test report offered, over or not, when actions were taken in it here (core standard, Mark 6 Dec 2026); modal
+      try { if (game != null) TestReports.closed(this, AutoLog.current); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
       game = null; scenarioName = null;
       SwingUtilities.invokeLater(() -> show("empty"));
       return;
     }
-    if (game == null) SwingUtilities.invokeLater(() -> { if (game == null) showStart(); });   // a new game: the scenario chooser
+    if (game == null) SwingUtilities.invokeLater(() -> { if (game == null) {
+      TestReports.startUp();   // a game Vassal closed under last time: its report offered (once a session)
+      Runnable go = () -> { if (game == null) showStart(); };
+      if (TestReports.noticeNeeded() && !GraphicsEnvironment.isHeadless()) TestReports.notice(GameModule.getGameModule().getPlayerWindow(), go); else go.run();   // the alpha's notice first, once (as CCA and CCN)
+    } });   // a new game: the scenario chooser
   }
 
   @Override public Command getRestoreCommand() {
@@ -523,6 +539,21 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   // ---------------------------------------------------------------- state handling
 
   /** The name a scenario's logs are filed under: "Akragas - 406 BC". */
+  /** A log being stepped through (VASSAL's replay), not a game played here. */
+  boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
+  /** The computer opponent's name (the UE modules other than CCN and CCA). */
+  static final String BOT_NAME = "VarRobot";
+  /** The game's key: six hex digits of the SHA-256 of its first action, so every player's report of the game carries the same one. */
+  static String gameKey(Game g) {
+    java.util.List<String> h = g == null ? null : g.encodedHistory();
+    String first = h == null || h.isEmpty() ? null : h.get(0);
+    if (first == null || first.isEmpty()) return "";
+    try {
+      byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(first.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      StringBuilder x = new StringBuilder(); for (int i = 0; i < 3; i++) x.append(String.format("%02x", d[i]));
+      return x.toString();
+    } catch (java.security.NoSuchAlgorithmException e) { return ""; }
+  }
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
   void loadState(String scen, List<String> history) {
@@ -979,6 +1010,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (a.type == Action.Type.NOTE && "SEAT".equals(a.arg(0))) recordSeats();   // a hot seat taken or left
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), a.encode()));
     AutoLog.flushSoon();
+    TestReports.acted(this);   // played here: its report is offered at its close or after a crash (core standard, Mark 6 Dec 2026)
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
   }
 

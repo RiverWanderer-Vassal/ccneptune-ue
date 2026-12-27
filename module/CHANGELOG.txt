@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.8 (27 Dec 2026) - Test reports and the module's own icon
+- Test reports, as in the other C&C Ultimate Edition modules: when a game you played is closed (over or not), or after an error, the module offers a report for the public issue tracker, with a box for your own summary and an optional email. Once one player has sent a game's report, no one is asked again. A notice before your first game says what is sent; the module's Settings turn reports off.
+- F8 adds a comment on the last action to the chat, the log and the game's test report.
+- Help › Report an issue… now sends through the module's report relay: no GitHub account needed. Help › Privacy… shows what is kept and for how long.
+- The module's own icon in the Mac Dock, and on the About screen (it showed another game's box before).
+- The module's Settings tab is called Neptune Ultimate Edition (it said CCA before).
 0.0.7 (27 Dec 2026) - Core standards, first part
 - Game logs now go to Documents/C&C Ultimate Edition for Vassal/Neptune, the one folder every C&C Ultimate Edition game uses. Games already in Documents/CCNepUE Logs are moved there the first time (nothing is overwritten or deleted), and the chat says where they went.
 - Buttons stay readable when greyed out (core standard).
