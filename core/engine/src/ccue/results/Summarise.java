@@ -10,7 +10,7 @@ import java.util.stream.*;
  * Offline summariser: turns .vlog/.vsav files into results summaries (JSON) and one CSV row per game.
  * Usage (with the game's engine and hooks on the classpath):
  *   java ccue.results.Summarise <hooks class> <file or folder>... [--out <folder>] [--csv <file>]
- * e.g. java -cp core:ccnue ccue.results.Summarise ccnue.results.CcnResults "Documents/CCNUE Logs" --csv games.csv
+ * e.g. java -cp core:ccnue ccue.results.Summarise ccnue.results.CcnResults "Documents/C&C Ultimate Edition for Vassal/Napoleonics" --csv games.csv
  * A "Game NNN.times" file beside a log is used for its times. Games that fail to replay are listed, not fatal.
  */
 public final class Summarise {

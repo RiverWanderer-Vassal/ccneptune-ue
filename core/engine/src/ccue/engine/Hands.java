@@ -1,0 +1,175 @@
+package ccue.engine;
+
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.MessageDigest;
+import java.security.spec.NamedParameterSpec;
+import java.security.spec.XECPrivateKeySpec;
+import java.security.spec.XECPublicKeySpec;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.List;
+import javax.crypto.Cipher;
+import javax.crypto.KeyAgreement;
+import javax.crypto.Mac;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+/**
+ * Hidden hands (docs/fair-play.md, "Hidden hands"; design "Secure hidden hands for the UE modules", agreed by Mark on
+ * 22 Nov 2026). The fair play service is the dealer: it keeps the deck, picks each card and sends it locked to the one
+ * seat that owns it, with a salted fingerprint that every computer records. Playing a card reveals it (card and salt),
+ * and every computer checks it against the fingerprint, so nobody can play a card they were not dealt.
+ *
+ * <p>This class is the module's side of format "cchand1", pure and network-free: seat keys, unlocking, fingerprints and
+ * the checks of the service's signatures. {@code ccue.vassal.HandService} talks to the service. The engine of each game
+ * holds an unknown card as a {@link Slot} and never needs the card itself until it is played.
+ *
+ * <p>A seat's key is derived per game from the player's root secret ({@link #seatKey}), which comes from the table
+ * identity (ccue.table.Identity), never from VASSAL's getUserId() (the password, written into every save). The key moves
+ * to another computer with the identity's export.
+ */
+public final class Hands {
+  private Hands() {}
+  public static final String VERSION = "cchand1";
+
+  /** A card in a hand as every computer records it: its number in the game, its fingerprint, and its locked copy
+   *  (null when the service dealt it before the seat was claimed: fetched later with the seat's cards). */
+  public static final class Slot {
+    public final int k; public final String fp, locked;
+    public Slot(int k, String fp, String locked) { this.k = k; this.fp = fp; this.locked = locked; }
+    public Slot withLocked(String l) { return new Slot(k, fp, l); }
+    @Override public String toString() { return k + ":" + fp; }
+  }
+  /** A card as its owner (or, once played, everyone) knows it. */
+  public static final class Card {
+    public final int k; public final String card, salt;
+    public Card(int k, String card, String salt) { this.k = k; this.card = card; this.salt = salt; }
+  }
+
+  /** A seat's key in one game: the X25519 scalar (never leaves this computer), its public key and the seat's token. */
+  public static final class SeatKey {
+    final byte[] scalar; public final String pub, token, tokenHash;
+    SeatKey(byte[] scalar, String pub, String token) { this.scalar = scalar; this.pub = pub; this.token = token; this.tokenHash = Fair.hex(Fair.sha(token.getBytes(StandardCharsets.UTF_8))); }
+  }
+
+  /** The seat's key for a game, from the player's root secret (16 bytes or more; the identity gives 32). The same root always gives the same key. */
+  public static SeatKey seatKey(byte[] root, String module, String gameId) {
+    if (root == null || root.length < 16) throw new IllegalArgumentException("root secret too short");
+    byte[] scalar = hkdf(root, new byte[0], utf8(VERSION + "-seat|" + module + "|" + gameId), 32);
+    String token = Fair.hex(hkdf(root, new byte[0], utf8(VERSION + "-token|" + module + "|" + gameId), 32));
+    return new SeatKey(scalar, Base64.getEncoder().encodeToString(x25519(scalar, BASE)), token);
+  }
+
+  /** The lock context of card k for a seat: "<module>|<gameId>|<k>|<seat>". */
+  public static String context(String module, String gameId, int k, String seat) { return module + "|" + gameId + "|" + k + "|" + seat; }
+  /** The fingerprint of a card: SHA-256 hex of "cchand1|<context>|<card>|<salt>". */
+  public static String fingerprint(String context, String card, String salt) { return Fair.hex(Fair.sha(utf8(VERSION + "|" + context + "|" + card + "|" + salt))); }
+  /** Whether a revealed card is the one dealt in that slot. */
+  public static boolean matches(Slot slot, String context, Card c) { return slot != null && c != null && slot.k == c.k && slot.fp.equals(fingerprint(context, c.card, c.salt)); }
+
+  /** Opens a locked card with the seat's key, or throws if the key, the context or the copy is wrong. The fingerprint is checked too. */
+  public static Card unlock(SeatKey key, Slot slot, String context) throws java.security.GeneralSecurityException {
+    if (slot.locked == null) throw new java.security.GeneralSecurityException("card " + slot.k + " has not been sent to this seat yet");
+    byte[] all = Base64.getDecoder().decode(slot.locked);
+    if (all.length < 44 + 16) throw new java.security.GeneralSecurityException("locked card too short");
+    byte[] eph = Arrays.copyOfRange(all, 0, 32), iv = Arrays.copyOfRange(all, 32, 44), ct = Arrays.copyOfRange(all, 44, all.length);
+    byte[] seatPub = Base64.getDecoder().decode(key.pub), salt = new byte[64];
+    System.arraycopy(eph, 0, salt, 0, 32); System.arraycopy(seatPub, 0, salt, 32, 32);
+    byte[] aes = hkdf(x25519(key.scalar, eph), salt, utf8(VERSION + "|" + context), 32);
+    Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+    c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(aes, "AES"), new GCMParameterSpec(128, iv));
+    c.updateAAD(utf8(context));
+    String pt = new String(c.doFinal(ct), StandardCharsets.UTF_8);
+    int bar = pt.indexOf('|');
+    if (bar < 1) throw new java.security.GeneralSecurityException("locked card unreadable");
+    Card card = new Card(slot.k, pt.substring(0, bar), pt.substring(bar + 1));
+    if (!matches(slot, context, card)) throw new java.security.GeneralSecurityException("card " + slot.k + " does not match its fingerprint");
+    return card;
+  }
+
+  // ---------------------------------------------------------------- the service's signatures (its existing Ed25519 key)
+
+  /** The message the service signs for deal d: "cchand1|<module>|<gameId>|<d>|<actionHash>|<seat>|<k>:<fp>,...". */
+  public static String dealMessage(String module, String gameId, int d, String actionHash, String seat, List<Slot> slots) {
+    StringBuilder b = new StringBuilder(VERSION).append('|').append(module).append('|').append(gameId).append('|').append(d).append('|').append(actionHash.toLowerCase()).append('|').append(seat).append('|');
+    for (int i = 0; i < slots.size(); i++) { if (i > 0) b.append(','); b.append(slots.get(i)); }
+    return b.toString();
+  }
+  /** The message the service signs for a seat's claim (or new key): "cchand1c|<module>|<gameId>|<seat>|<pub>". */
+  public static String claimMessage(String module, String gameId, String seat, String pub) { return VERSION + "c|" + module + "|" + gameId + "|" + seat + "|" + pub; }
+  /** Whether the service dealt these slots to this seat for this action (every computer checks, replays included). */
+  public static boolean dealSigned(String module, String gameId, int d, String actionHash, String seat, List<Slot> slots, String sig) {
+    return Fair.serviceSigned(dealMessage(module, gameId, d, actionHash, seat, slots), sig);
+  }
+  public static boolean claimSigned(String module, String gameId, String seat, String pub, String sig) {
+    return Fair.serviceSigned(claimMessage(module, gameId, seat, pub), sig);
+  }
+
+  // ---------------------------------------------------------------- the wire text of slots in an action
+
+  /** Slots as action text: "k:fp:locked;k:fp:locked" (locked "-" when not yet sent). No card, no salt, no seed. */
+  public static String wire(List<Slot> slots) {
+    StringBuilder b = new StringBuilder();
+    for (Slot s : slots) { if (b.length() > 0) b.append(';'); b.append(s.k).append(':').append(s.fp).append(':').append(s.locked == null ? "-" : s.locked); }
+    return b.toString();
+  }
+  public static List<Slot> unwire(String text) {
+    List<Slot> out = new ArrayList<>();
+    if (text == null || text.isEmpty()) return out;
+    for (String p : text.split(";")) {
+      String[] f = p.split(":", 3);
+      if (f.length != 3 || !f[1].matches("[0-9a-f]{64}")) throw new IllegalArgumentException("bad slot: " + p);
+      out.add(new Slot(Integer.parseInt(f[0]), f[1], "-".equals(f[2]) ? null : f[2]));
+    }
+    return out;
+  }
+  /** A revealed card as action text: "k:card:salt". */
+  public static String wire(Card c) { return c.k + ":" + c.card + ":" + c.salt; }
+  public static Card unwireCard(String text) {
+    String[] f = text.split(":", 3);
+    if (f.length != 3) throw new IllegalArgumentException("bad card: " + text);
+    return new Card(Integer.parseInt(f[0]), f[1], f[2]);
+  }
+
+  // ---------------------------------------------------------------- crypto
+
+  private static final byte[] BASE = new byte[32];
+  static { BASE[0] = 9; }
+  private static byte[] utf8(String s) { return s.getBytes(StandardCharsets.UTF_8); }
+
+  static byte[] hkdf(byte[] ikm, byte[] salt, byte[] info, int n) {
+    try {
+      Mac mac = Mac.getInstance("HmacSHA256");
+      mac.init(new SecretKeySpec(salt.length == 0 ? new byte[32] : salt, "HmacSHA256"));
+      byte[] prk = mac.doFinal(ikm), out = new byte[n], t = new byte[0];
+      mac.init(new SecretKeySpec(prk, "HmacSHA256"));
+      for (int i = 1, pos = 0; pos < n; i++) {
+        mac.update(t); mac.update(info); mac.update((byte) i); t = mac.doFinal();
+        int c = Math.min(t.length, n - pos); System.arraycopy(t, 0, out, pos, c); pos += c;
+      }
+      return out;
+    } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+
+  /** X25519(scalar, point), both raw little-endian 32 bytes. */
+  static byte[] x25519(byte[] scalar, byte[] point) {
+    try {
+      KeyFactory f = KeyFactory.getInstance("XDH");
+      KeyAgreement ka = KeyAgreement.getInstance("XDH");
+      ka.init(f.generatePrivate(new XECPrivateKeySpec(NamedParameterSpec.X25519, scalar)));
+      byte[] be = new byte[33];
+      for (int i = 0; i < 32; i++) be[32 - i] = point[i];
+      be[1] &= 0x7f;   // RFC 7748: the top bit of u is ignored
+      ka.doPhase(f.generatePublic(new XECPublicKeySpec(NamedParameterSpec.X25519, new BigInteger(be))), true);
+      return ka.generateSecret();
+    } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+
+  /** Hex SHA-256, for tests and callers that check a token against its hash. */
+  public static String sha256(String s) {
+    try { return Fair.hex(MessageDigest.getInstance("SHA-256").digest(utf8(s))); } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+  }
+}

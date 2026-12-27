@@ -1,6 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
-Next version
+0.0.6 (27 Dec 2026) - Up to date with the shared core
+- The shared Ultimate Edition core moves from v0.7.0 (12 Nov) to v0.117.0 (26 Dec). Nothing changes in play yet: this brings in the code that later builds use for the core standards (Start Screen, Quick setup, prompts, films, test reports, hidden hands and the rest). Rule checks, 600 random games and the computer-opponent games all pass unchanged.
 - Privacy fix (19 Nov 2026; CCA 0.1.84): the Fair Play game label no longer carries your VASSAL password (VASSAL's getUserId() is the Password preference, and the label shows on the service's audit page); it is the scenario and date only. Request ids between the players' modules use a random tag. (The service does not yet accept this module, so no Neptune game sent it.)
 0.0.5 (13 Nov 2026) - Rams and Diekplus
 - Ram: a ship that did not start its move next to an enemy moves next to one and spends 1 more MP to ram it; the move

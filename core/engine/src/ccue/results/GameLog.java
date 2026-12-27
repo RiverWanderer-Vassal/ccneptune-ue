@@ -71,12 +71,13 @@ public final class GameLog {
       if (si >= 0 && (ai < 0 || si < ai)) {
         String[] f = c.substring(si).split("\t", 3);
         if (f.length < 2) continue;
-        List<String> nh = f.length < 3 || f[2].isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(f[2].split("\u0001")));
+        List<String> nh = new ArrayList<>();
+        if (f.length == 3 && !f[2].isEmpty()) for (String x : f[2].split("\u0001")) nh.add(unescape(x));
         if (h != null && nh.size() < h.size()) undos++;
-        ref = f[1]; h = nh;
+        ref = unescape(f[1]); h = nh;
       } else if (ai >= 0 && h != null) {
         String[] f = c.substring(ai).split("\t", 3);
-        if (f.length == 3) h.add(f[2]);
+        if (f.length == 3) h.add(unescape(f[2]));
       }
     }
     return h == null ? null : new GameLog(ref, h, undos);
@@ -92,4 +93,7 @@ public final class GameLog {
       return hex.toString();
     } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
   }
+  /** Vassal escapes the separators of commands nested in a log with backslashes, so a step read straight out of the
+   *  file can end with them (CCN UE: the START step's seed in Mark's Rolica log 22ec58, 26 Nov 2026): they come off. */
+  static String unescape(String x) { int n = x.length(); while (n > 0 && x.charAt(n - 1) == '\\') n--; return x.substring(0, n); }
 }

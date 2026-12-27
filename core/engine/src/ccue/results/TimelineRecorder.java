@@ -14,7 +14,7 @@ public final class TimelineRecorder {
   private final Path times, seats;
   private int lastIndex = -1;
 
-  /** @param vlog the auto-log file this game is written to (e.g. Documents/CCNUE Logs/Rolica/Game 003.vlog) */
+  /** @param vlog the auto-log file this game is written to (e.g. Documents/C&C Ultimate Edition for Vassal/Napoleonics/Rolica/Game 003.vlog) */
   public TimelineRecorder(Path vlog) {
     String base = vlog.getFileName().toString().replaceFirst("\\.vlog$", "");
     this.times = vlog.resolveSibling(base + ".times");
