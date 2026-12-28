@@ -13,12 +13,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Client of the fair play service's hidden hands (service 0.3.0, src/hands.js; docs/fair-play.md, "Hidden hands"). The
+ * Client of the fair play service's hidden hands (service 0.6.65, src/hands.js; docs/fair-play.md, "Hidden hands"). The
  * service is the dealer: it keeps the deck and sends each card locked to its seat ({@link Hands}). Every call here
  * blocks on the network, so callers run it off the UI thread, as they do {@link DiceService#roll}.
  *
- * <p>Numbers: deals run 1, 2, 3 ... per game, each bound to one action hash, like rolls; an undone deal's number stays
- * used, and {@link #deal} moves on to the number the service expects.
+ * <p>Every call but a claim says who asks ({@link Caller}) in a game registered with proof. Numbers: the service numbers
+ * the deals 1, 2, 3 ... per game; a deal nobody used leaves a gap every computer sees.
  */
 public final class HandService {
   private HandService() {}
@@ -32,30 +32,69 @@ public final class HandService {
   /** A seat's claim (or new key): its signed public key and the cards it holds, locked to it. */
   public static final class Claim { public String seat, pub, sig; public List<Hands.Slot> held = new ArrayList<>(); }
 
-  /** Registers a game (made with {@link DiceService#newGame}) for hidden hands: its deck (card names, public) and seats. */
-  public static void register(String game, List<String> deck, List<Seat> seats) throws Exception {
+  /** Who asks: a seat of the game with its token, or the computer that starts it (the opening deals only). */
+  public static final class Caller {
+    final String asker, token;
+    private Caller(String asker, String token) { this.asker = asker; this.token = token; }
+    public static Caller seat(String seat, Hands.SeatKey key) { return new Caller(seat, key.token); }
+    /** The computer that registered the game, with the token it made for it ({@link #newStarter}). */
+    public static Caller starter(String token) { return new Caller("!start", token); }
+    private String json() { return ",\"asker\":" + q(asker) + ",\"token\":" + q(token); }
+  }
+  /** A fresh starter token: 32 random bytes, kept in memory by the computer that starts the game until it is dealt. */
+  public static String newStarter() { byte[] b = new byte[32]; new java.security.SecureRandom().nextBytes(b); return Fair.hex(b); }
+
+  /** Registers a game (made with {@link DiceService#newGame}) for hidden hands: its deck (card names, public) and seats,
+   *  with proof of who asks for every later call (service 0.6.65; the C&C UE modules can register no other way).
+   *  starter: {@link #newStarter}; main: the game whose room and invitations say who sits where, when this one is a
+   *  second deck of it, else null. */
+  public static void register(String game, List<String> deck, List<Seat> seats, String starter, String main) throws Exception {
+    register(game, deck, seats, ",\"v\":2,\"starter\":" + q(Hands.sha256(starter)) + (main == null ? "" : ",\"main\":" + q(main)));
+  }
+  /** Registers a game without proof (modules the service still allows it for). */
+  public static void register(String game, List<String> deck, List<Seat> seats) throws Exception { register(game, deck, seats, ""); }
+  private static void register(String game, List<String> deck, List<Seat> seats, String more) throws Exception {
     StringBuilder b = new StringBuilder("{\"deck\":[");
     for (int i = 0; i < deck.size(); i++) { if (i > 0) b.append(','); b.append(q(deck.get(i))); }
     b.append("],\"seats\":[");
     for (int i = 0; i < seats.size(); i++) { Seat s = seats.get(i); if (i > 0) b.append(','); b.append("{\"seat\":").append(q(s.seat)).append(",\"army\":").append(q(s.army)).append(s.bot ? ",\"bot\":true" : "").append('}'); }
-    post("/games/" + game + "/hands", b.append("]}").toString());
+    post("/games/" + game + "/hands", b.append("]").append(more).append("}").toString());
   }
 
-  /** Claims a seat with its key. The first claim wins; another computer's claim on the seat is refused (409). */
+  /** Claims a seat with its key. The first claim wins; another computer's claim on the seat is refused (409). Signed in with
+   *  Discord, the player's secret goes with it: a seat taken in the game's room or offered by invitation is that player's
+   *  alone (403 for anyone else), who also takes it back from whoever claimed it first. */
   public static Claim claim(String game, String seat, Hands.SeatKey key) throws Exception {
-    return claimOf(post("/games/" + game + "/hands/claim", "{\"seat\":" + q(seat) + ",\"pub\":" + q(key.pub) + ",\"tokenHash\":" + q(key.tokenHash) + "}"));
+    return claimOf(post("/games/" + game + "/hands/claim", "{\"seat\":" + q(seat) + ",\"pub\":" + q(key.pub) + ",\"tokenHash\":" + q(key.tokenHash) + playerJson() + "}"));
+  }
+  private static String playerJson() {
+    String p = null; try { p = DiceService.player.get(); } catch (RuntimeException ignored) { }
+    return p == null ? "" : ",\"player\":" + q(p);
   }
 
-  /** Deals count cards to a seat for an action, numbered d (moved on to the service's next number after an undo). */
+  /** Deals count cards to a seat for an action made at a place in the game ({@link Hands#nextPlace}), from the deck less
+   *  the deals used so far plus the cards given back ({@link Hands#numberText}). The service gives the number; the same
+   *  request again brings the same deal. */
+  public static Deal deal(String game, String place, String actionHash, String seat, int count, String used, String back, Caller by) throws Exception {
+    for (int tries = 0; ; ) {
+      try {
+        return dealOf(post("/games/" + game + "/hands/deal", "{\"place\":" + q(place) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"seat\":" + q(seat) + ",\"count\":" + count
+            + ",\"used\":" + q(used) + ",\"back\":" + q(back) + by.json() + "}"));
+      } catch (DiceService.Refused e) { if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; } throw e; }
+    }
+  }
+  private static Deal dealOf(String body) {
+    Deal r = new Deal();
+    r.d = Integer.parseInt(field(body, "d")); r.seat = field(body, "seat"); r.sig = field(body, "sig"); r.left = Integer.parseInt(field(body, "left"));
+    r.cards = slots(body, "cards"); r.repeat = body.contains("\"repeat\":true");
+    return r;
+  }
+  /** Deals in a game registered without proof: count cards to a seat for an action, numbered d (moved on to the service's next number after an undo). */
   public static Deal deal(String game, int d, String actionHash, String seat, int count) throws Exception {
     String hash = actionHash.toLowerCase();
     for (int tries = 0; ; ) {
       try {
-        String body = post("/games/" + game + "/hands/deal", "{\"d\":" + d + ",\"actionHash\":" + q(hash) + ",\"seat\":" + q(seat) + ",\"count\":" + count + "}");
-        Deal r = new Deal();
-        r.d = Integer.parseInt(field(body, "d")); r.seat = field(body, "seat"); r.sig = field(body, "sig"); r.left = Integer.parseInt(field(body, "left"));
-        r.cards = slots(body, "cards"); r.repeat = body.contains("\"repeat\":true");
-        return r;
+        return dealOf(post("/games/" + game + "/hands/deal", "{\"d\":" + d + ",\"actionHash\":" + q(hash) + ",\"seat\":" + q(seat) + ",\"count\":" + count + "}"));
       } catch (DiceService.Refused e) {
         if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; }
         Matcher m = Pattern.compile("expected deal (\\d+)").matcher(String.valueOf(e.getMessage()));
@@ -78,20 +117,31 @@ public final class HandService {
     return slots(get("/games/" + game + "/hands/seat/" + seat), "held");
   }
   /** Reveals card k for a rule that needs a card nobody has played (logged on the audit page). */
-  public static Hands.Card reveal(String game, int k, String actionHash, String reason) throws Exception {
-    String b = post("/games/" + game + "/hands/reveal", "{\"k\":" + k + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"reason\":" + q(reason.length() > 80 ? reason.substring(0, 80) : reason) + "}");
+  public static Hands.Card reveal(String game, int k, String actionHash, String reason) throws Exception { return reveal(game, k, actionHash, reason, null); }
+  /** The same, by: who asks (null only in a game registered without proof). The record names them. */
+  public static Hands.Card reveal(String game, int k, String actionHash, String reason, Caller by) throws Exception {
+    String b = post("/games/" + game + "/hands/reveal", "{\"k\":" + k + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"reason\":" + q(reason.length() > 80 ? reason.substring(0, 80) : reason) + (by == null ? "" : by.json()) + "}");
     return new Hands.Card(Integer.parseInt(field(b, "k")), field(b, "card"), field(b, "salt"));
   }
   /** Returns played or revealed cards to the deck (a reshuffle). */
-  public static void giveBack(String game, String actionHash, List<Hands.Card> cards) throws Exception {
+  public static void giveBack(String game, String actionHash, List<Hands.Card> cards) throws Exception { giveBack(game, actionHash, cards, null); }
+  public static void giveBack(String game, String actionHash, List<Hands.Card> cards, Caller by) throws Exception {
     StringBuilder b = new StringBuilder("{\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"cards\":[");
     for (int i = 0; i < cards.size(); i++) { Hands.Card c = cards.get(i); if (i > 0) b.append(','); b.append("{\"k\":").append(c.k).append(",\"card\":").append(q(c.card)).append(",\"salt\":").append(q(c.salt)).append('}'); }
-    post("/games/" + game + "/hands/return", b.append("]}").toString());
+    post("/games/" + game + "/hands/return", b.append("]").append(by == null ? "" : by.json()).append("}").toString());
   }
-  /** A new key for a seat (CiC handover, a lost key), approved by the seat itself or by a seat of another army. */
+  /** A held card handed to another seat of its side, asked by the seat that holds it: the card's fingerprint for its new
+   *  seat, signed ({@link Hands#passMessage}); the new seat's computer fetches it with {@link #held}. */
+  public static final class Pass { public int k; public String from, to, fp, sig; }
+  public static Pass pass(String game, int k, String to, String actionHash, Caller by) throws Exception {
+    String b = post("/games/" + game + "/hands/pass", "{\"k\":" + k + ",\"to\":" + q(to) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + (by == null ? "" : by.json()) + "}");
+    Pass p = new Pass(); p.k = Integer.parseInt(field(b, "k")); p.from = field(b, "from"); p.to = field(b, "to"); p.fp = field(b, "fp"); p.sig = field(b, "sig"); return p;
+  }
+  /** A new key for a seat (CiC handover, a lost key), approved by the seat itself, or by a seat of another army when the
+   *  seat's own signed-in player asks. */
   public static Claim relock(String game, String seat, Hands.SeatKey newKey, String approverSeat, Hands.SeatKey approver) throws Exception {
     return claimOf(post("/games/" + game + "/hands/relock", "{\"seat\":" + q(seat) + ",\"pub\":" + q(newKey.pub) + ",\"tokenHash\":" + q(newKey.tokenHash)
-        + ",\"approver\":{\"seat\":" + q(approverSeat) + ",\"token\":" + q(approver.token) + "}}"));
+        + playerJson() + ",\"approver\":{\"seat\":" + q(approverSeat) + ",\"token\":" + q(approver.token) + "}}"));
   }
   /** End game for this seat. True once seats of two armies have pressed it: every card is then published. */
   public static boolean finish(String game, String seat, Hands.SeatKey key) throws Exception {

@@ -39,6 +39,8 @@ public final class Action {
    *  after the seed as {@code |~HD..}, {@code |~HR..} and {@code |~HB..}; not part of core(), which the deals are bound to
    *  (as CCN UE). */
   final List<String> hdeals = new ArrayList<>(), hreveals = new ArrayList<>(); String hback;
+  /** Not sent: the place in the game the parts above were asked for (HiddenHands.askAgain). */
+  transient String askedAt;
 
   public Action(Type t, String... a) { type = t; args = new ArrayList<>(Arrays.asList(a)); rolls = new ArrayList<>(); }
   private Action(Type t, List<String> a, List<Integer> r) { type = t; args = a; rolls = r; }

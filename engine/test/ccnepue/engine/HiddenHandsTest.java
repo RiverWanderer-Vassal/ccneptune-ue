@@ -25,6 +25,18 @@ public class HiddenHandsTest {
   static int pass, fail;
   static void check(boolean ok, String what) { if (ok) pass++; else { fail++; if (fail < 40) System.out.println("FAIL: " + what); } }
 
+  /** The dealer signs as the service does, with a key of its own. */
+  static final java.security.PrivateKey SIGN;
+  static {
+    try {
+      java.security.KeyPair p = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair(); SIGN = p.getPrivate();
+      byte[] x = p.getPublic().getEncoded(); Fair.addKey(Base64.getEncoder().encodeToString(Arrays.copyOfRange(x, x.length - 32, x.length)));
+    } catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
+  static String sign(String m) {
+    try { java.security.Signature g = java.security.Signature.getInstance("Ed25519"); g.initSign(SIGN); g.update(m.getBytes(java.nio.charset.StandardCharsets.UTF_8)); return Base64.getEncoder().encodeToString(g.sign()); }
+    catch (java.security.GeneralSecurityException e) { throw new IllegalStateException(e); }
+  }
   /** The service's part, done here: its deck, the cards it dealt, and their salts. */
   static final class Dealer {
     final String gid; final List<String> pool; final Random r; int k, d;
@@ -33,7 +45,13 @@ public class HiddenHandsTest {
     /** The weather cards of the last deal, shown as they were drawn (the service's face-up deal). */
     final List<String> faceUp = new ArrayList<>();
     Dealer(String gid, List<String> deck, long seed) { this.gid = gid; pool = new ArrayList<>(deck); r = new Random(seed); }
-    String deal(Side s, int n) {
+    /** A game started before 0.0.14: its deals are signed the old way. */
+    boolean old;
+    String deal(HiddenHands.NeedDeal n, Action a) { return deal(n.side, n.count, n.place, Fair.actionHash(a.core()), n.used, n.back); }
+    String signed(int d, String seat, String place, String hash, List<Hands.Slot> sl, String used, String back) {
+      return HiddenHands.dealText(d, seat, sl, sign(old ? Hands.dealMessage(Fair.SERVICE_MODULE, gid, d, hash, seat, sl) : Hands.dealMessage(Fair.SERVICE_MODULE, gid, d, place, hash, seat, sl, used, back)));
+    }
+    String deal(Side s, int n, String place, String hash, String used, String back) {
       List<Hands.Slot> sl = new ArrayList<>(); faceUp.clear();
       for (int i = 0; i < n; i++) {
         String c = pool.remove(r.nextInt(pool.size())); k++;
@@ -42,7 +60,7 @@ public class HiddenHandsTest {
         if (Card.valueOf(c).group == Card.Group.WEATHER) faceUp.add(HiddenHands.revealText(k, c, salt)); else held.add(k);
         sl.add(new Hands.Slot(k, Hands.fingerprint(Hands.context(Fair.SERVICE_MODULE, gid, k, s.name()), c, salt), null));
       }
-      return HiddenHands.dealText(++d, s.name(), sl, "unsigned");
+      return signed(++d, s.name(), place, hash, sl, used, back);
     }
     String[] open(int kk, Side viewer) { String[] x = dealt.get(kk); return x != null && (viewer == null || x[2].equals(viewer.name())) ? new String[] { x[0], x[1] } : null; }
     String reveal(int kk) { held.remove(kk); String[] x = dealt.get(kk); return HiddenHands.revealText(kk, x[0], x[1]); }
@@ -65,7 +83,7 @@ public class HiddenHandsTest {
   static void handle(Game actor, Dealer dl, Action a, HiddenHands.Need n0) {
     for (int tries = 0; tries < 1; tries++) {
       try { throw n0; }
-      catch (HiddenHands.NeedDeal n) { a.withDeal(dl.deal(n.side, n.count)); for (String f : dl.faceUp) a.withReveal(f); }
+      catch (HiddenHands.NeedDeal n) { a.withDeal(dl.deal(n, a)); for (String f : dl.faceUp) a.withReveal(f); }
       catch (HiddenHands.NeedReveal n) {
         if (!HiddenHands.revealOwn(actor, a, n)) for (int k : n.ks) if (actor.hh.opener.apply(k) == null) a.withReveal(dl.reveal(k));
       }
@@ -88,7 +106,7 @@ public class HiddenHandsTest {
   }
 
   public static void main(String[] args) throws Exception {
-    Fair.SERVICE_MODULE = "CCNepue"; HiddenHands.verify = false;
+    Fair.SERVICE_MODULE = "CCNepue";
     int games = Integer.parseInt(args[0]), steps = Integer.parseInt(args[1]);
     int played = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
     String first = null;
@@ -101,6 +119,7 @@ public class HiddenHandsTest {
         String gid = String.format("%016x", seed & 0xffffffffffffL);
         Set<String> opts = new TreeSet<>(Arrays.asList("DICE:" + gid, HiddenHands.OPTION));
         Dealer dl = new Dealer(gid, HiddenHands.deckOf(Scenario.parse(t), opts), seed);
+        dl.old = gi % 3 == 2; if (!dl.old) opts.add(HiddenHands.PROOF);   // every third game as 0.0.13 started it
         Game A = new Game(Scenario.parse(t), new Random(seed)), B = new Game(Scenario.parse(t), new Random(seed + 1));
         A.hiddenView(k -> dl.open(k, Side.TOP), Side.TOP, false); B.hiddenView(k -> dl.open(k, Side.BOTTOM), Side.BOTTOM, false);
         String w = sc0.code + " game " + gi;
@@ -157,7 +176,7 @@ public class HiddenHandsTest {
         } catch (RuntimeException e) { check(false, w + ": " + e); e.printStackTrace(System.out); }
       }
     }
-    wire(); tamper(first); plain(first);
+    wire(); tamper(first); attacks(first); plain(first);
     System.out.println(played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + weather + " weather cards drawn face up, " + published + " finished games published");
     System.out.println(fail == 0 ? "HiddenHandsTest ALL OK (" + pass + ")" : "HiddenHandsTest FAILURES: " + fail);
     if (fail > 0) System.exit(1);
@@ -188,7 +207,7 @@ public class HiddenHandsTest {
 
   /** A reveal that is not the card dealt is refused; so is a card played without being shown, and a deal not used. */
   static void tamper(String t) {
-    String gid = "00000000deadbeef"; Set<String> opts = new TreeSet<>(Arrays.asList("DICE:" + gid, HiddenHands.OPTION));
+    String gid = "00000000deadbeef"; Set<String> opts = new TreeSet<>(Arrays.asList("DICE:" + gid, HiddenHands.OPTION, HiddenHands.PROOF));
     Dealer dl = new Dealer(gid, HiddenHands.deckOf(Scenario.parse(t), opts), 7);
     Game A = new Game(Scenario.parse(t), new Random(1)), B = new Game(Scenario.parse(t), new Random(2));
     A.hiddenView(k -> dl.open(k, Side.TOP), Side.TOP, false); B.hiddenView(k -> dl.open(k, Side.BOTTOM), Side.BOTTOM, false);
@@ -209,10 +228,63 @@ public class HiddenHandsTest {
     Action peek = new Action(Action.Type.PLAY_CARD, real.name());
     refused = false; try { them.applyRecorded(peek); } catch (IllegalArgumentException e) { refused = true; }
     check(refused && state(them).equals(before), "a card played without showing it is refused");
-    Action extra = new Action(Action.Type.NOTE, "READY", d.side.name(), "O").withDeal(dl.deal(d.side, 1));
+    Action extra = new Action(Action.Type.NOTE, "READY", d.side.name(), "O"); extra.withDeal(dl.deal(d.side, 1, me.hiddenPlace(), Fair.actionHash(extra.core()), "1-2", ""));
     refused = false; try { them.applyRecorded(extra); } catch (IllegalArgumentException e) { refused = true; }
     check(refused && state(them).equals(before), "a deal the action does not use is refused");
   }
+
+  /** What a changed module could try (independent review of 27 Dec 2026): each is refused by the other computer, or shows. */
+  static void attacks(String t) {
+    String gid = "00000000feedbeef"; Set<String> opts = new TreeSet<>(Arrays.asList("DICE:" + gid, HiddenHands.OPTION, HiddenHands.PROOF));
+    Dealer dl = new Dealer(gid, HiddenHands.deckOf(Scenario.parse(t), opts), 11);
+    Game A = new Game(Scenario.parse(t), new Random(1)), B = new Game(Scenario.parse(t), new Random(2));
+    A.hiddenView(k -> dl.open(k, Side.TOP), Side.TOP, false); B.hiddenView(k -> dl.open(k, Side.BOTTOM), Side.BOTTOM, false);
+    play(A, B, dl, Game.startAction(opts));
+    Random r = new Random(4); int draws = 0, peeks = 0;
+    for (int i = 0; i < 1500 && draws < 3 && A.phase() != Game.Phase.OVER; i++) {
+      Decision d = A.decision(); if (d == null) break;
+      Game me = d.side == Side.TOP ? A : B, them = me == A ? B : A;
+      String place = me.hiddenPlace(); List<String> before = me.encodedHistory();
+      if (peeks < 3 && d.kind == Decision.Kind.PLAY_CARD) {   // finding 1: the opponent's card, got from the service, slipped into an action
+        int k = -1; for (Map.Entry<Card, Integer> e : me.hh.live.entrySet()) if (me.hh.owner.get(e.getValue()) != d.side) k = e.getValue();
+        String[] c = dl.dealt.get(k); peeks++;
+        for (Action a : new Action[] { new Action(Action.Type.NOTE, "READY", d.side.name(), "O"), new Action(Action.Type.NOTE, "READY", d.side.other().name(), "O") }) {
+          a.withReveal(HiddenHands.revealText(k, c[0], c[1])); String was = state(them); String why = null;
+          try { them.applyRecorded(Action.decode(a.encode())); } catch (IllegalArgumentException e) { why = String.valueOf(e.getMessage()); }
+          check(why != null && why.contains("no rule takes") && state(them).equals(was), "the opponent's card shown without a rule is refused: " + why);
+        }
+      }
+      Action a = choose(me, d, r), sent; if (a == null) break;
+      try { sent = play(me, them, dl, a); } catch (IllegalArgumentException e) { if (e instanceof HiddenHands.Need) throw e; continue; }
+      check(!me.hiddenPlace().equals(place) == (sent.type != Action.Type.NOTE), "every action but a note moves the place on");
+      if (sent.hiddenDeals().size() != 1) continue;
+      draws++;
+      String[] f = sent.hiddenDeals().get(0).split("!", 4); int n = Integer.parseInt(f[0]); List<Hands.Slot> sl = Hands.unwire(f[2]); String hash = Fair.actionHash(sent.core());
+      Game at = Game.replay(Scenario.parse(t), before); String used = Hands.numberText(at.hh.used), back = Hands.numberText(at.hh.back);
+      Map<String, String> bad = new LinkedHashMap<>();
+      bad.put("asked for one action early", dl.signed(n, f[1], placeAt(t, before.subList(0, before.size() - 1)), hash, sl, used, back));
+      bad.put("asked for at the opening", dl.signed(n, f[1], Hands.OPENING, hash, sl, used, back));
+      bad.put("from another deck (a deal left out)", dl.signed(n, f[1], place, hash, sl, "1", back));
+      bad.put("from another deck (a card back)", dl.signed(n, f[1], place, hash, sl, used, "1"));
+      bad.put("for another action", dl.signed(n, f[1], place, Fair.actionHash("OTHER"), sl, used, back));
+      bad.put("signed the old way", HiddenHands.dealText(n, f[1], sl, sign(Hands.dealMessage(Fair.SERVICE_MODULE, gid, n, hash, f[1], sl))));
+      for (Map.Entry<String, String> e : bad.entrySet()) {
+        Game g = Game.replay(Scenario.parse(t), before); String why = null;
+        try { g.applyRecorded(swapDeal(sent, e.getValue())); } catch (IllegalArgumentException x) { why = x.getMessage(); }
+        check(why != null && why.contains("does not check out"), "a deal " + e.getKey() + " is refused: " + why);
+      }
+      Game g = Game.replay(Scenario.parse(t), before); int logs = g.log().size();   // two peeks first, then the real draw: accepted, and both players are told
+      g.applyRecorded(swapDeal(sent, dl.signed(n + 2, f[1], place, hash, sl, used, back)));
+      boolean told = false; for (int j = logs; j < g.logMsgs.size(); j++) if ("log.handsUnused".equals(g.logMsgs.get(j).key) && "2".equals(String.valueOf(g.logMsgs.get(j).args[0]))) told = true;
+      check(told, "draws asked for and not used are told");
+      // the other player acted while this one's draw was asked for: asked again
+      Action w = Action.decode(sent.encode()); w.askedAt = Hands.OPENING; HiddenHands.askAgain(at, w); check(w.hiddenDeals().isEmpty(), "a deal for another place is dropped and asked for again");
+      w = Action.decode(sent.encode()); w.askedAt = place; HiddenHands.askAgain(at, w); check(w.hiddenDeals().size() == 1, "a deal for this place is kept");
+    }
+    check(draws == 3 && peeks > 0, "the attacks were tried (" + draws + " draws, " + peeks + " peeks)");
+  }
+  static String placeAt(String t, List<String> h) { return Game.replay(Scenario.parse(t), h).hiddenPlace(); }
+  static Action swapDeal(Action a, String deal) { String d = a.hiddenDeals().get(0); return Action.decode(a.encode().replace(d, deal)); }
 
   /** Without the option nothing changes: no stand-in, the usual deal. */
   static void plain(String t) {

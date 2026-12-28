@@ -288,12 +288,17 @@ public final class Game {
   /** Hidden hands: this computer's own cards (k to {card, salt}, or null) and its side, so its own hand shows the cards
    *  they are; omniscient once the game's cards are published. */
   public void hiddenView(java.util.function.IntFunction<String[]> opener, Side viewer, boolean omniscient) {
-    HiddenHands v = new HiddenHands("", ""); v.opener = opener; v.viewer = viewer; v.omniscient = omniscient; hhBefore = v;
+    HiddenHands v = new HiddenHands("", "", true); v.opener = opener; v.viewer = viewer; v.omniscient = omniscient; hhBefore = v;
     if (hh != null) hh.keep(v);
   }
   public List<ccue.engine.Hands.Slot> hiddenHeld(Side s) { return hh == null ? Collections.emptyList() : hh.held(s); }
   public ccue.engine.Hands.Slot hiddenSlot(int k) { return hh == null ? null : hh.slots.get(k); }
   public Side hiddenOwner(int k) { return hh == null ? null : hh.owner.get(k); }
+  /** Hidden hands: whether the deals are signed with their place in the game (games from 0.0.14), and that place. */
+  public boolean hiddenProof() { return hh != null && hh.proof; }
+  public String hiddenPlace() { return hh == null ? ccue.engine.Hands.OPENING : hh.place; }
+  /** Whether the game has shown card k (played, discarded, drawn face up), or published every card. */
+  public boolean hiddenWasShown(int k) { return hh != null && (hh.published || hh.shown.containsKey(k)); }
   public int hiddenLastDeal() { return hh == null ? 0 : hh.lastDeal; }
   public int hiddenK(Card standIn) { return hh == null ? -1 : hh.kOf(standIn); }
   public Map<Integer, String[]> hiddenShown() { return hh == null ? Collections.emptyMap() : hh.shownCards(); }
@@ -321,7 +326,7 @@ public final class Game {
   }
   /** Replays a history with hidden hands seen by this computer (opener: its own cards, or every card once published). */
   public static Game replayHidden(Scenario s, List<String> encoded, java.util.function.IntFunction<String[]> opener, Side viewer, boolean omniscient) {
-    HiddenHands v = new HiddenHands("", ""); v.opener = opener; v.viewer = viewer; v.omniscient = omniscient;
+    HiddenHands v = new HiddenHands("", "", true); v.opener = opener; v.viewer = viewer; v.omniscient = omniscient;
     return replay(s, encoded, v);
   }
   public String diceGame() { for (String o : options) if (o.startsWith("DICE:")) return o.substring(5); return null; }
@@ -335,7 +340,7 @@ public final class Game {
   public static Game replay(Scenario s, List<String> encoded) {
     java.util.function.IntFunction<String[]> pub = HiddenHands.publishedIn(encoded);   // hidden hands, published: every card shown
     if (pub == null) return replay(s, encoded, null);
-    HiddenHands v = new HiddenHands("", ""); v.opener = pub; v.omniscient = true;
+    HiddenHands v = new HiddenHands("", "", true); v.opener = pub; v.omniscient = true;
     return replay(s, encoded, v);
   }
   /** Hidden hands: the game's cards have been published into it (the game is over). */
@@ -483,7 +488,7 @@ public final class Game {
       dispatch(a);
       pump();
       if (dynamicBanners() && phase != Phase.OVER) { checkVictory(); if (phase == Phase.OVER) pump(); }   // held objectives count at once
-      if (hh != null) hh.end(this);   // hidden hands: every deal used, every card that left its owner's hand shown
+      if (hh != null) { hh.end(this); if (hh.unusedNow > 0) log("log.handsUnused", hh.unusedNow); hh.moved(a); }   // hidden hands: every deal used, every card that left its owner's hand shown
       history.add(a); stepTurn.add(atTurn); stepPhase.add(atPhase);
     } catch (RuntimeException ex) {
       restore(before);
@@ -647,7 +652,7 @@ public final class Game {
     solo = Solo.of(this);
     if (options.contains(HiddenHands.OPTION) && hh == null) {   // hidden hands: the service deals from here on
       need(diceGame() != null && HiddenHands.supported(this), "err.notLegalNow");
-      hh = new HiddenHands(Fair.SERVICE_MODULE, diceGame()); hh.keep(hhBefore); hh.begin(this, current);
+      hh = new HiddenHands(Fair.SERVICE_MODULE, diceGame(), options.contains(HiddenHands.PROOF)); hh.keep(hhBefore); hh.begin(this, current);
     }
     if (solo != null) solo.deal(this);
     else for (Side s : Side.values()) { int n = scenario.cards.get(s); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i)); }
