@@ -108,6 +108,50 @@ public final class Hands {
     return Fair.serviceSigned(claimMessage(module, gameId, seat, pub), sig);
   }
 
+  // ---------------------------------------------------------------- deals with proof of who asks and where in the game (service 0.6.65)
+
+  /** The version tag of a deal signed with its place in the game. */
+  public static final String VERSION2 = "cchand2";
+  /** The place of the opening deals: nothing has been played yet. */
+  public static final String OPENING = "0".repeat(64);
+  /**
+   * The place in the game after one more action: the sum (mod 2^256) of the hashes of the actions so far, as 64 hex digits.
+   * A sum, so two computers that apply two players' simultaneous actions in a different order still agree. action: the
+   * action's core text and its seed (not what the service did for hidden hands, nor settings and notes, which players may
+   * record at any moment).
+   */
+  public static String nextPlace(String place, String action) {
+    BigInteger n = new BigInteger(place, 16).add(new BigInteger(1, Fair.sha(utf8("cchand-place|" + action)))).mod(BigInteger.ONE.shiftLeft(256));
+    String h = n.toString(16); return "0".repeat(64 - h.length()) + h;
+  }
+  /** Numbers as the service signs them, in order and with runs joined: "1-3,5"; none: "". */
+  public static String numberText(java.util.Collection<Integer> numbers) {
+    StringBuilder b = new StringBuilder(); Integer from = null, to = null;
+    for (int n : new java.util.TreeSet<>(numbers)) {
+      if (from != null && n == to + 1) { to = n; continue; }
+      if (from != null) run(b, from, to);
+      from = to = n;
+    }
+    if (from != null) run(b, from, to);
+    return b.toString();
+  }
+  private static void run(StringBuilder b, int from, int to) { if (b.length() > 0) b.append(','); b.append(from); if (to > from) b.append('-').append(to); }
+  /** The message the service signs for a deal with proof: its number, its place in the game, the action, the cards, and
+   *  the deals used and cards given back before it (as {@link #numberText}), which are the deck it was dealt from. */
+  public static String dealMessage(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back) {
+    StringBuilder b = new StringBuilder(VERSION2).append('|').append(module).append('|').append(gameId).append('|').append(d).append('|').append(place).append('|').append(actionHash.toLowerCase()).append('|').append(seat).append('|');
+    for (int i = 0; i < slots.size(); i++) { if (i > 0) b.append(','); b.append(slots.get(i)); }
+    return b.append('|').append(used).append('|').append(back).toString();
+  }
+  /** Whether the service made this deal at this place in the game, from this deck (every computer checks it against its own game). */
+  public static boolean dealSigned(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, String sig) {
+    return Fair.serviceSigned(dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back), sig);
+  }
+  /** The message the service signs when card k is handed from one seat to another: "cchand1p|module|gameId|actionHash|from|to|k:fp", fp the card's fingerprint for its new seat. */
+  public static String passMessage(String module, String gameId, String actionHash, String from, String to, int k, String fp) {
+    return VERSION + "p|" + module + "|" + gameId + "|" + actionHash.toLowerCase() + "|" + from + "|" + to + "|" + k + ":" + fp;
+  }
+
   // ---------------------------------------------------------------- the wire text of slots in an action
 
   /** Slots as action text: "k:fp:locked;k:fp:locked" (locked "-" when not yet sent). No card, no salt, no seed. */

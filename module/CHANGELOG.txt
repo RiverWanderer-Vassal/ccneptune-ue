@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.14 (28 Dec 2026) - Hidden hands, made safe
+- An independent review found that someone who knew how could ask the online service to show them a hidden card, take over the other player's hand, or look at their next card early. The service now answers only the players of the game, gives a hand only to the player it belongs to, and ties every draw to its place in the game. Both players are told of a draw that was asked for and not used, and you are warned if your opponent's computer has one of your cards shown without a reason in the game.
+- Games started with 0.0.13 can be finished, with hidden hands as they were. A new game started with 0.0.13 now shows both hands: both players should update to use hidden hands.
 0.0.13 (27 Dec 2026) - Hidden hands
 - Hidden hands are on in two-player games with secure dice. The online service deals the Command cards, so neither computer holds the other player's hand: your opponent's cards show as card backs until they are played. Swell and Squall are shown the moment they are drawn, as the rules say. Untick "Hidden hands" in the scenario browser for a casual game.
 - When the game is over, both hands are shown and recorded in the game, so saved games and logs of finished games show every card.

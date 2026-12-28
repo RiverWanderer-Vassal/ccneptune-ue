@@ -68,6 +68,17 @@ public final class Fair {
   public static String actionHash(String core) { return hex(sha(core.getBytes(StandardCharsets.UTF_8))); }
   /** Whether the service signed this message with one of its keys. */
   public static boolean serviceSigned(String message, String sig) {
+    if (sig == null) return false;
+    String what = sig + "|" + message;
+    if (CHECKED.contains(what)) return true;
+    if (!checkSigned(message, sig)) return false;
+    if (CHECKED.size() >= 20000) CHECKED.clear();
+    CHECKED.add(what); return true;
+  }
+  /** Signatures that have checked out, with their messages: a game is replayed often (Back, a refused action, a worker's
+   *  copy), and checking every roll and deal again was most of a replay's time. Only what checked out is kept. */
+  private static final java.util.Set<String> CHECKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+  private static boolean checkSigned(String message, String sig) {
     for (String k : SERVICE_KEYS) {
       try {
         java.security.PublicKey pk = java.security.KeyFactory.getInstance("Ed25519").generatePublic(new java.security.spec.X509EncodedKeySpec(unhex("302a300506032b6570032100" + k)));

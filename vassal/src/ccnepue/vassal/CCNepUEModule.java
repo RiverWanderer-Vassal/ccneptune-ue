@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.13";
+  public static final String VERSION = "0.0.14";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -614,14 +614,15 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       serviceBusy = true; panelFlash(I18n.t("ui.module.serviceWaiting"));
       String label = logName();   // the scenario and its date only: never GameModule.getUserId(), the VASSAL password (core docs/fair-play.md)
       final boolean hide = HiddenPlay.wanted(g.scenario, o, mySide() != null);   // hidden hands (Mark, 22 Nov 2026): on with the service's dice, two players, never against the computer
+      final Side me = mySide(); final ccue.engine.Hands.SeatKey[] handKey = new ccue.engine.Hands.SeatKey[1];
       new Thread(() -> {
-        String gid = null; Exception err = null; boolean hidden = false;
+        String gid = null; Exception err = null; boolean dealt = false;
         try { gid = DiceService.newGame(label); } catch (Exception e) { err = e; }
         if (gid != null && hide) {   // the service deals the Command cards: registered with the deck and both seats
           Set<String> ho = new TreeSet<>(o); ho.add("DICE:" + gid); ho.add(HiddenHands.OPTION);
-          try { HiddenPlay.register(gid, g.scenario, ho); hidden = true; } catch (Exception e) { System.err.println("CCNepUE: hidden hands not used (" + e + ")"); }
+          try { HiddenPlay.register(gid, g.scenario, ho); handKey[0] = hidden.claimNew(gid, me); dealt = true; } catch (Exception e) { System.err.println("CCNepUE: hidden hands not used (" + e + ")"); }
         }
-        final String id = gid; final Exception fail = err; final boolean hid = hidden;
+        final String id = gid; final Exception fail = err; final boolean hid = dealt;
         SwingUtilities.invokeLater(() -> {
           serviceBusy = false;
           if (id == null) {
@@ -630,7 +631,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
             return;
           }
           o.add("DICE:" + id); serviceHigh = 0;
-          o.remove(HiddenPlay.NO_OPTION); if (hid) o.add(HiddenHands.OPTION); else if (hide) panelFlash(I18n.t("ui.hidden.notUsed"));
+          o.remove(HiddenPlay.NO_OPTION); if (hid) { o.add(HiddenHands.OPTION); o.add(HiddenHands.PROOF); hidden.starting(id, me, handKey[0]); } else if (hide) panelFlash(I18n.t("ui.hidden.notUsed"));
           serviceRoll(Game.startAction(o), o);
         });
       }, "ccnepue-dice").start();
@@ -992,7 +993,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public Game game() { return game; }
   /** Hidden hands: this computer's seat, key and own cards (HiddenPlay). */
-  final HiddenPlay hidden = new HiddenPlay(this);
+  final HiddenPlay hidden = new HiddenPlay(HiddenPlay.of(this));
   @Override public void beforeRefresh() { if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
