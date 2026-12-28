@@ -27,6 +27,12 @@
 - **Board art:** the v5 sea board (1800 x 1450): hex centres x = 97 + 133.5 (c-1) on odd rows, 164 + 133.5 (c-1) on
   even rows, y = 145.5 + 115.5 (r-1).
 
+## Hidden hands (0.0.14)
+The dice service deals the Command cards (`HiddenHands`, `HiddenPlay`). From 0.0.14 (fairplay-service 0.6.65, core
+v0.118.0) every request carries a seat's token and every deal is tied to its place in the game: start option
+`HANDS_PROOF`. Games without that option were started by 0.0.13 and go on the old way; the service refuses new ones
+from 0.0.13. Checks: `HiddenHandsTest`, and `harness/HiddenServiceCheck` against a local service.
+
 ## Next milestones (spec section 16)
 1. Done in 0.0.4: Neptune combat (leader checks 2 dice/2 swords; leaders lost with their ship; SHS sword and flag
    ignores; ranged per Q25; transports; Corvus no-retreat; shoal rolls; Actium exit). Code: `Combat` (Strike, Battle,
