@@ -88,6 +88,7 @@ public final class ScenarioBrowser extends JPanel {
           drag = e.getPoint(); clamp(); repaint();
         }
         @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+          if (onTilt != null && tiltButton().contains(e.getPoint())) { onTilt.run(); return; }
           if (fitButton().contains(e.getPoint()) || e.getClickCount() == 2) { fit(); return; }
           if (zoomButton(true).contains(e.getPoint())) step(1.4);
           else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
@@ -108,6 +109,13 @@ public final class ScenarioBrowser extends JPanel {
     }
     Rectangle zoomButton(boolean in) { return new Rectangle(getWidth() - 34, in ? 6 : 36, 28, 26); }
     Rectangle fitButton() { return new Rectangle(getWidth() - 34, 66, 28, 26); }
+    /** The tilt button under ⤢ (as CCA UE's browser): the preview tilted, as from your chair, or flat. */
+    Rectangle tiltButton() { return new Rectangle(getWidth() - 34, 96, 28, 26); }
+    Runnable onTilt; boolean tilted, tiltOff;
+    @Override public String getToolTipText(java.awt.event.MouseEvent e) {
+      if (onTilt != null && tiltButton().contains(e.getPoint())) return I18n.t(tiltOff ? "ui.browser.btn.tiltOff" : tilted ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
+      return super.getToolTipText(e);
+    }
     @Override public Dimension getMinimumSize() { return new Dimension(200, 120); }
     @Override public Dimension getPreferredSize() { return new Dimension(640, 440); }
     @Override protected void paintComponent(Graphics g0) {
@@ -123,9 +131,11 @@ public final class ScenarioBrowser extends JPanel {
       g.setClip(0, 0, getWidth(), getHeight());
       g.drawImage(im, x, y, w, h, null);
       g.setColor(new Color(0x8c7a52)); g.drawRect(x, y, w - 1, h - 1);
-      String[] t = { "+", "−", "⤢" }; Rectangle[] r = { zoomButton(true), zoomButton(false), fitButton() };
+      boolean tb = onTilt != null;
+      String[] t = { "+", "−", "⤢", tilted ? "2D" : "3D" }; Rectangle[] r = { zoomButton(true), zoomButton(false), fitButton(), tiltButton() };
       g.setFont(new Font("SansSerif", Font.BOLD, 15));
-      for (int k = 0; k < 3; k++) {
+      for (int k = 0; k < (tb ? 4 : 3); k++) {
+        if (k == 3) g.setFont(new Font("SansSerif", Font.BOLD, 12));
         g.setColor(new Color(255, 255, 255, 215)); g.fillRoundRect(r[k].x, r[k].y, r[k].width, r[k].height, 7, 7);
         g.setColor(new Color(0x8c7a52)); g.drawRoundRect(r[k].x, r[k].y, r[k].width, r[k].height, 7, 7);
         g.setColor(new Color(0x2b2b2b)); FontMetrics fm = g.getFontMetrics();
@@ -289,6 +299,7 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    preview.onTilt = this::toggleTilt; preview.tilted = previewTilt;
     JPanel pv = new JPanel(new BorderLayout(0, 4)); pv.setOpaque(false); pv.add(preview, BorderLayout.CENTER); pv.add(tourBar(), BorderLayout.SOUTH);
     JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pv, ds);
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
@@ -379,9 +390,14 @@ public final class ScenarioBrowser extends JPanel {
       secs = Seats.held(n, pos).replace("O", "");
     }
     final Side fs = side; final String fsecs = secs;
-    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs, k -> BoardCanvas.preview(new Game(Scenario.parse(s.source)), 1600, fs == Side.TOP, fs, fsecs));
+    final boolean tilt = previewTilt;
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs + "|" + tilt, k -> BoardCanvas.preview(new Game(Scenario.parse(s.source)), 1600, fs == Side.TOP, fs, fsecs, tilt));
   }
-  void refreshPreview() { if (selected != null) { if (tourStep >= 0) tour(tourStep); else preview.setImage(previewImage(selected)); } }
+  void refreshPreview() { preview.tilted = previewTilt; preview.tiltOff = tourStep >= 0; if (selected != null) { if (tourStep >= 0) tour(tourStep); else preview.setImage(previewImage(selected)); } }
+  /** The preview tilted, as from the player's chair with the ships standing up (as CCA UE's browser): the battlefield's
+   *  own setting to begin with; the preview's 3D button switches it. The tours stay flat. */
+  boolean previewTilt = ViewOptions.on(ViewOptions.Opt.TILT);
+  void toggleTilt() { if (tourStep >= 0) return; previewTilt = !previewTilt; refreshPreview(); }
 
   // ---------------------------------------------------------------- the tours (as CCA UE: Tutorial, Objectives, Ships, Leaders, Terrain)
   final JButton tutorialTour = new ccue.ui.ReadableButton(I18n.t("ui.tour.modeTutorial")), objectivesTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.objectives")),

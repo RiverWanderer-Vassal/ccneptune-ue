@@ -333,7 +333,8 @@ public final class BoardCanvas extends JComponent {
     bc.layoutView();
     return bc;
   }
-  public static BufferedImage preview(Game g, int width, boolean flip, Side seatSide, String seatSecs) {
+  public static BufferedImage preview(Game g, int width, boolean flip, Side seatSide, String seatSecs) { return preview(g, width, flip, seatSide, seatSecs, false); }
+  public static BufferedImage preview(Game g, int width, boolean flip, Side seatSide, String seatSecs, boolean tilt) {
     Controller stub = new Controller() {
       public Game game() { return g; }
       public boolean canAct(Side s) { return false; }
@@ -343,12 +344,12 @@ public final class BoardCanvas extends JComponent {
       public void requestOverride(Action a) { }
     };
     BoardCanvas bc = new BoardCanvas(null, stub);
-    bc.flipped = flip;
-    int h = (int) Math.round(width * bc.boardH() / bc.boardW());
+    bc.flipped = flip; bc.tiltPreview = tilt;
+    int h = (int) Math.round(width * bc.viewH() / bc.viewW());
     bc.setSize(width, h);
     BufferedImage im = new BufferedImage(width, h, BufferedImage.TYPE_INT_RGB);
     Graphics2D gr = im.createGraphics(); bc.paintComponent(gr);
-    if (seatSide != null && seatSecs != null && !seatSecs.isEmpty()) {
+    if (!tilt && seatSide != null && seatSecs != null && !seatSecs.isEmpty()) {
       bc.layoutView();
       gr.translate(bc.ox, bc.oy); gr.scale(bc.scale, bc.scale);
       gr.setColor(new Color(0, 0, 0, 115));
@@ -842,7 +843,9 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final TiltView tilt = new TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && panel != null && !film && ViewOptions.on(Opt.TILT); }
+  boolean tilting() { return g() != null && (tiltPreview || panel != null && !film && ViewOptions.on(Opt.TILT)); }
+  /** A scenario browser preview drawn tilted (its own choice, whatever the battlefield's setting; as CCA UE). */
+  boolean tiltPreview;
   double viewW() { if (!tilting()) return boardW(); tiltSetup(); return tilt.width(); }
   double viewH() { if (!tilting()) return boardH(); tiltSetup(); return tilt.height(); }
   void tiltSetup() { tilt.setup(boardW(), boardH(), R * 1.3, R); }
