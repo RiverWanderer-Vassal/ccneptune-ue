@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.20 (29 Dec 2026) - Hidden hands: every card shown at the end
+- With hidden hands, a finished game now shows every card both players held. Before, the first computer to finish could record only the cards already shown during play, and the game then never showed the rest. Each computer now waits until both have finished, and asks again every 15 seconds until the cards come.
 0.0.19 (29 Dec 2026) - Help menu
 - The Help menu no longer links to the Ancients pages on commandsandcolors.net and BoardGameGeek, and the scenario browser no longer offers an Ancients scenario page: neither site has Neptune pages yet.
 0.0.18 (29 Dec 2026) - Online in one step
