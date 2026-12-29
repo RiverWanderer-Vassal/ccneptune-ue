@@ -11,6 +11,10 @@ public final class ViewOptions {
     STRENGTH(true),
     ORDER_HINTS(true),
     DICE_PREVIEW(true),
+    /** Click to Roll (core RollPreview v0.82.0, as CCA): before an attack is sent, the dice and the symbols that hit. */
+    CLICK_TO_ROLL(false),
+    /** Movement signs (core MoveSigns, as CCA): Stop and No Battle on the hexes a picked ship may reach. */
+    MOVE_SIGNS(true),
     COMBAT_WINDOW(true),
     DICE_ON_BOARD(true),
     RING_DICE(false),
@@ -38,10 +42,25 @@ public final class ViewOptions {
   private static final List<Runnable> listeners = new ArrayList<>();
   private ViewOptions() {}
 
-  public static boolean on(Opt o) { return vals.getOrDefault(o, o.def); }
+  /** The player's own choice, light graphics aside. */
+  public static boolean raw(Opt o) { return vals.getOrDefault(o, o.def); }
+  /** Is the option in effect now: the player's choice, unless light graphics has it off ({@link #heavyOff}). */
+  public static boolean on(Opt o) { return !heavyOff(o) && raw(o); }
+
+  // ---- light graphics on slow computers (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers", as CCA)
+  /** The heavy options: off and greyed while this computer is judged too slow, or Settings › Graphics is Light; the
+   *  player's saved choice is kept. Never in a film, which is drawn off the screen at its own pace. */
+  public static final Set<Opt> HEAVY = EnumSet.of(Opt.FIGURES, Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION);
+  public static boolean heavyOff(Opt o) { return HEAVY.contains(o) && ccue.ui.GraphicsPower.light() && !ccue.show.Clock.filming(); }
+  public static String lightTip() { return I18n.t(ccue.ui.GraphicsPower.mode() == ccue.ui.GraphicsPower.Mode.LIGHT ? "ui.light.tipSet" : "ui.light.tipSlow"); }
+  public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }
+  /** Sub-options under their parent, marked and greyed while it is off (core standard of 14 Dec 2026, as CCA). */
+  public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); }
+  public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || on(p); }
   public static void set(Opt o, boolean v) { setQuiet(o, v); if (saver != null) saver.accept(o, v); }
   /** Set without saving (used when the host's own preference changes). */
-  public static void setQuiet(Opt o, boolean v) { if (on(o) == v && vals.containsKey(o)) return; vals.put(o, v); for (Runnable r : listeners) r.run(); }
+  public static void setQuiet(Opt o, boolean v) { if (raw(o) == v && vals.containsKey(o)) return; vals.put(o, v); for (Runnable r : listeners) r.run(); }
   public static void setSaver(BiConsumer<Opt, Boolean> s) { saver = s; }
   /** Hover delay before the enlarged piece and details appear (ms); the host may set it (VASSAL: its stack-viewer delay setting). */
   private static int hoverDelay = 450;

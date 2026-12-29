@@ -37,10 +37,12 @@ final class NepQuickSetup implements QuickSetupGame {
     if (table) p.automation = Profile.Automation.HANDS_ON;
     boolean hands = p.automation == Profile.Automation.HANDS_ON, full = p.automation == Profile.Automation.FULL;
     ViewOptions.setDoubleClick(hands ? "NONE" : full ? "ALWAYS" : "UNDOABLE", true);
+    ViewOptions.set(Opt.CLICK_TO_ROLL, hands && !table);   // Click to Roll at Hands on (core v0.82.0, as CCA)
     boolean fullHelp = p.help == Profile.BoardHelp.FULL, clean = p.help == Profile.BoardHelp.CLEAN;
     ViewOptions.set(Opt.ORDER_HINTS, !clean);
     ViewOptions.set(Opt.DICE_PREVIEW, !clean && !table);
     ViewOptions.set(Opt.ARROWS, fullHelp);
+    ViewOptions.set(Opt.MOVE_SIGNS, fullHelp);
     ViewOptions.set(Opt.TOOLTIPS, !clean);
     ViewOptions.set(Opt.CARD_ZOOM, !clean);
     boolean shown = p.show == Profile.Show.CINEMATIC || p.show == Profile.Show.STANDARD;   // Brisk: dice in the tray, no animation

@@ -40,6 +40,30 @@ public final class GamePanel extends JPanel {
   /** F8 (a comment on the last action), set by the module. */
   public static Runnable comment;
   java.awt.KeyEventDispatcher undoKeys;
+  /** More… › Display options: a sub-option under its parent with the └ mark, greyed while the parent is off (core
+   *  standard of 14 Dec 2026), and the heavy options greyed with the reason while light graphics is on (core v0.97.0). */
+  JMenu displayMenu() {
+    JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
+    if (ccue.ui.GraphicsPower.light()) { JMenuItem li = new JMenuItem(I18n.t("ui.light.menu")); li.setEnabled(false); li.setToolTipText(tipHtml(ViewOptions.lightTip())); opts.add(li); opts.addSeparator(); }
+    for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
+      if (ViewOptions.PARENT.containsKey(o)) continue;
+      opts.add(optionItem(o, false));
+      for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) if (e.getValue() == o) opts.add(optionItem(e.getKey(), true));
+    }
+    return opts;
+  }
+  public static final String SUB_MARK = "\u2514 ";
+  static String tipHtml(String t) { return "<html><body style='width:340px'>" + t + "</body></html>"; }
+  JMenuItem optionItem(ViewOptions.Opt o, boolean sub) {
+    boolean heavyOff = ViewOptions.heavyOff(o);
+    JCheckBoxMenuItem it = new JCheckBoxMenuItem((sub ? SUB_MARK : "") + o.text(), ViewOptions.on(o));
+    it.addActionListener(ev -> ViewOptions.set(o, it.isSelected()));
+    it.setEnabled(!heavyOff && (!sub || ViewOptions.parentOn(o)));
+    if (heavyOff) it.setToolTipText(tipHtml(ViewOptions.lightTip()));
+    return it;
+  }
+  /** Stepping through the computer's turn (core BotStepBar), or null. */
+  ccue.ui.BotStepBar botBar;
   ccue.ui.KeyRouter fnKeys;
   /** The game's own windows: the main one and any window it owns that is not a modal dialog (the hand's, the log's). */
   static boolean gameWindow(Window active, Window main) { return ccue.ui.KeyRouter.ownedBy(active, main); }
@@ -93,6 +117,7 @@ public final class GamePanel extends JPanel {
     JPanel promptRow = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0)); promptRow.setOpaque(false);
     promptRow.add(promptTag); promptRow.add(promptText); promptRow.add(promptButtons);
     prompt.add(promptRow, BorderLayout.CENTER);
+    if (c.botSteps() != null) { botBar = new ccue.ui.BotStepBar(ccue.seat.BotSteps.SHARED, c.botSteps()); prompt.add(botBar, BorderLayout.SOUTH); }   // Pause, Next move, Auto (core v0.82.0)
     prompt.addComponentListener(new ComponentAdapter() {   // re-wrap when the window width changes
       int w = -1;
       @Override public void componentResized(ComponentEvent e) { if (prompt.getWidth() != w) { w = prompt.getWidth(); if (c.game() != null) SwingUtilities.invokeLater(() -> refreshPrompt()); } }
@@ -189,9 +214,7 @@ public final class GamePanel extends JPanel {
       if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(I18n.t("ui.module.seatsTip")); si.addActionListener(ev -> c.seats()); m.add(si); }
       if (CommandersGuide.applies(c.game())) { JMenuItem gi = new JMenuItem(I18n.t("ui.panel.commandersGuide")); gi.addActionListener(ev -> CommandersGuide.show(this, c)); m.add(gi); }
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled()); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
-      JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
-      for (ViewOptions.Opt o : ViewOptions.Opt.values()) { JCheckBoxMenuItem it = new JCheckBoxMenuItem(o.text(), ViewOptions.on(o)); it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it); }
-      m.add(opts);
+      m.add(displayMenu());
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
@@ -668,6 +691,8 @@ public final class GamePanel extends JPanel {
   void donePrompt() { stepTag(); wrapPrompt(); prompt.revalidate(); prompt.repaint(); }
 
   void refreshPrompt() {
+    if (botBar != null) botBar.refresh();
+    if (ccue.ui.RollPreview.up() && c.game().historySize() != board.previewAt) ccue.ui.RollPreview.close();   // the game moved on: the preview goes
     Game g = c.game(); Decision d = g.decision();
     promptButtons.removeAll();
     List<String[]> steps = tourSteps(g);

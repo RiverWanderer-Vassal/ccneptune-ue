@@ -546,6 +546,7 @@ public final class BoardCanvas extends JComponent {
     paintPieces(g);
     paintLosses(g);
     paintLabels(g);
+    if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
     paintCombatWindow(g);
@@ -654,6 +655,21 @@ public final class BoardCanvas extends JComponent {
     }
   }
 
+  /** Movement signs (core standards, MoveSigns; as CCA): while a picked ship's reachable hexes show, each carries at its
+   *  upper right a Stop sign where the move ends (a shoal) and a No Battle sign where it could not battle after moving there. */
+  void paintMoveSigns(Graphics2D g) {
+    Decision d = g().decision();
+    if (d == null || d.kind != Kind.MOVE || selected == null || film || !c.canActOn(d) || (panel != null && !panel.tourHexes().isEmpty())) return;
+    Piece p = g().piece(selected);
+    if (p == null) return;
+    for (Map.Entry<Hex, Integer> e : g().destinations(p).entrySet()) {
+      if (e.getValue() == 0) continue;
+      boolean[] s = g().moveSigns(p, e.getKey(), e.getValue());
+      if (!s[0] && !s[1]) continue;
+      Point2D ct = centre(e.getKey());
+      ccue.ui.MoveSigns.paint(g, ct.getX(), ct.getY(), R, s[0], s[1]);
+    }
+  }
   void paintHighlights(Graphics2D g) {
     List<Hex> tour = panel == null ? Collections.emptyList() : panel.tourHexes();
     if (!tour.isEmpty()) {
@@ -1419,7 +1435,31 @@ public final class BoardCanvas extends JComponent {
   }
   void attack(int att, Hex h) {
     selected = null;
-    act(new Action(Action.Type.ATTACK, String.valueOf(att), h.toString()));
+    Action a = new Action(Action.Type.ATTACK, String.valueOf(att), h.toString());
+    if (clickToRoll(att, h, () -> act(a))) return;
+    act(a);
+  }
+  /** The history size when a Click to Roll preview went up (the preview goes if the game moves on). */
+  int previewAt = -1;
+  /** Click to Roll (core RollPreview, v0.82.0; as CCA): the dice and the symbols that hit, by the target, before the
+   *  attack is sent; Cancel sends nothing and leaves the ship picked. False: not wanted here (the attack goes at once). */
+  boolean clickToRoll(int att, Hex h, Runnable go) {
+    Game gm = g();
+    if (panel == null || film || gm == null || !ViewOptions.on(ViewOptions.Opt.CLICK_TO_ROLL) || java.awt.GraphicsEnvironment.isHeadless()) return false;
+    Piece a = gm.piece(att), d = gm.unitAt(h); if (d == null) d = gm.leaderAt(h);
+    if (a == null || d == null || a.hex == null) return false;
+    int n = gm.diceByRules(a, d), dist = Board.distance(a.hex, h);
+    boolean close = dist <= 1;
+    ccue.ui.RollPreview.Spec s = new ccue.ui.RollPreview.Spec(close ? I18n.t("ui.roll.preview.close", I18n.piece(gm, a), I18n.piece(gm, d)) : I18n.t("ui.roll.preview.ranged", I18n.piece(gm, a), I18n.piece(gm, d), dist), n);
+    for (Face f : gm.hitFaces(a, d)) s.hit(new ImageIcon(face(f).getScaledInstance(22, 22, Image.SCALE_SMOOTH)), I18n.t("face." + f.name()));
+    if (d.isLeader()) s.why(I18n.t("ui.roll.preview.leader"));
+    else if (d.kind != null) s.flags(I18n.t("ui.roll.preview.flags", I18n.piece(gm, d), d.kind.retreat));
+    previewAt = gm.historySize();
+    final int stepAt = previewAt, id = att;
+    Point2D c0 = centre(h);
+    Point at = new Point((int) Math.round(ox + c0.getX() * scale), (int) Math.round(oy + c0.getY() * scale));
+    ccue.ui.RollPreview.show(this, at, s, I18n::t, go, () -> { Game now = g(); if (now != null && now.historySize() == stepAt) { selected = id; repaint(); if (panel != null) panel.refresh(); } });
+    return true;
   }
   void act(Action a) {
     try { c.act(a); } catch (IllegalArgumentException ex) { panel.flash(I18n.err(g(), ex)); }

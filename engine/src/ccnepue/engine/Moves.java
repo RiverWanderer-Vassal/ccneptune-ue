@@ -92,6 +92,23 @@ final class Moves {
   }
 
   /** Movement stops on entering this hex: shoals stop every ship (NEP.Q3). */
+  /** Movement signs (core MoveSigns; as CCA): { the move ends there (a shoal), it could not battle after moving n
+   *  hexes there }, read as move() reads them, with the ship (and its Leader) put there for the moment. */
+  static boolean[] signs(Game g, Piece p, Hex to, int n) {
+    boolean stop = n > 0 && stops(g, p, to);
+    boolean bar = p.noBattle;
+    if (!p.isLeader() && !bar && g.phase != Phase.MOVE2 && n > 0) {
+      Piece led = g.attachedLeader(p); Hex from = p.hex, lh = led == null ? null : led.hex;
+      try {
+        p.hex = to; if (led != null) led.hex = to;
+        Kind k = p.kind; Terrain t = g.board.terrain(to);
+        bar = n > battleAllowance(g, p) || g.cardOf(p) == Card.RETIRE_REFORM && !g.oneUnit(p) || k.warMachine()
+            || t == Terrain.FOREST && !k.forestFighter() || t == Terrain.BROKEN && k.mounted() && !g.option("DITCH")
+            || g.option("STEEP_HILLS") && t == Terrain.HILL && from != null && g.board.terrain(from) != Terrain.HILL;
+      } finally { p.hex = from; if (led != null) led.hex = lh; }
+    }
+    return new boolean[] { stop, !p.isLeader() && bar };
+  }
   static boolean stops(Game g, Piece p, Hex h) {
     return g.board.terrain(h) == Terrain.BROKEN;
   }

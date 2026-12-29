@@ -12,6 +12,8 @@ public interface Controller {
   Game game();
   /** Before the panel draws the game: hidden hands' view of this computer's own cards brought up to date. */
   default void beforeRefresh() { }
+  /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */
+  default ccue.ui.BotStepBar.Host botSteps() { return null; }
   /** May the local user act for this side? (Solo/hot-seat: both; observers: neither.) */
   boolean canAct(Side s);
   /** The side drawn at the bottom of the screen, whose hand is shown. */

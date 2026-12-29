@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.15";
+  public static final String VERSION = "0.0.16";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -193,11 +193,41 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ccue.vassal.VassalHooks.guard("old settings", () -> migratePrefs(gm));   // the module's settings carried over from its old name (core v0.6.4 names)
     newInstall = gm.getPrefs().getStoredValue("ccnepue.QUICK_START") == null && gm.getPrefs().getStoredValue("ccnepue.QUICK_SETUP") == null;   // none of this module's settings yet: Quick setup first
     // display options in File > Preferences > CCA Ultimate Edition (persisted by VASSAL)
+    // a sub-option sits under its parent, marked, greyed while the parent is off (core standard "Sub-options marked")
+    java.util.List<ViewOptions.Opt> order = new java.util.ArrayList<>();
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
-      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccnepue." + o.name(), o.text(), o.def);
+      if (ViewOptions.PARENT.containsKey(o)) continue;
+      order.add(o);
+      for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) if (e.getValue() == o) order.add(e.getKey());
+    }
+    for (ViewOptions.Opt o : order) {
+      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccnepue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? ccnepue.ui.GamePanel.SUB_MARK : "") + o.text(), o.def);
       gm.getPrefs().addOption(PREFS_TAB, cfg);
+      optCfgs.put(o, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
-      cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
+      cfg.addPropertyChangeListener(e -> { ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())); lightPrefs(optCfgs); });
+    }
+    // ---- Graphics (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers", as CCA): Automatic (light on
+    // a computer measured as slow) / Full / Light; the heavy options greyed with the reason while light, the saved choices
+    // kept. Neptune draws the whole battlefield every frame, so only the measure at start judges (CCA: frames that drew
+    // the whole board again are no sign of a slow computer).
+    { final String[] gk = { "AUTO", "FULL", "LIGHT" }; final String[] gn = new String[3];
+      for (int i = 0; i < 3; i++) gn[i] = I18n.t("ui.light." + gk[i]);
+      VASSAL.configure.StringEnumConfigurer gc = new VASSAL.configure.StringEnumConfigurer("ccnepue.GRAPHICS", I18n.t("ui.light.pref"), gn);
+      gc.setValue(gn[0]); gm.getPrefs().addOption(PREFS_TAB, gc);
+      Runnable ap = () -> ccue.ui.GraphicsPower.setMode(ccue.ui.GraphicsPower.Mode.valueOf(gk[Math.max(0, java.util.Arrays.asList(gn).indexOf(gc.getValueString()))]));
+      ap.run(); gc.addPropertyChangeListener(e -> ap.run());
+      final VASSAL.configure.BooleanConfigurer slow = new VASSAL.configure.BooleanConfigurer("ccnepue.GRAPHICS_SLOW", null, false);
+      gm.getPrefs().addOption(null, slow);
+      ccue.ui.GraphicsPower.restore(Boolean.TRUE.equals(slow.booleanValue()));
+      ccue.ui.GraphicsPower.setSaver(v -> SwingUtilities.invokeLater(() -> { slow.setValue(v); try { gm.getPrefs().save(); } catch (IOException ignored) { } }));
+      gc.addPropertyChangeListener(e -> { if (gn[1].equals(gc.getValueString()) && Boolean.TRUE.equals(slow.booleanValue())) slow.setValue(false); });
+      ccue.ui.GraphicsPower.addListener(() -> SwingUtilities.invokeLater(() -> {
+        LOG.info("CCNepue: " + ccue.ui.GraphicsPower.summary());
+        ViewOptions.lightChanged(); lightPrefs(optCfgs);
+        if (ccue.ui.GraphicsPower.light() && panel != null && game != null) gm.warn(I18n.t("ui.light.now"));
+      }));
+      lightPrefs(optCfgs);
     }
     ViewOptions.setSaver((o, v) -> {
       gm.getPrefs().setValue("ccnepue." + o.name(), v);
@@ -248,6 +278,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
     ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
+    measureGraphics();
     ccue.vassal.HangWatch.start("CCNep UE " + VERSION, () -> AutoLog.folder("x").getParentFile());   // a stalled screen writes "hang <time>.txt" to the logs folder
     computerSeatSetUp(gm);   // play against the computer (core v0.7.0 computer seat), when a computer player is here
     AutoLog.quietPrompts();   // games are logged automatically: no "Start new logfile?" question
@@ -1303,6 +1334,54 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     void cancel() { timer.cancel(); }
     boolean thinking() { return timer.thinking(); }
   }
+  static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CCNepUEModule.class);
+  /** The display options' controls in the module's Settings, for greying (sub-options, light graphics). */
+  final java.util.Map<ViewOptions.Opt, VASSAL.configure.BooleanConfigurer> optCfgs = new java.util.EnumMap<>(ViewOptions.Opt.class);
+  /** Each heavy option's control greyed, with the reason as its hover, while light graphics is on; a sub-option greyed
+   *  while its parent is off. The saved values stay (core GraphicsPower, as CCA's lightPrefs). */
+  static void lightPrefs(java.util.Map<ViewOptions.Opt, VASSAL.configure.BooleanConfigurer> cfgs) {
+    String tip = "<html><body style='width:340px'>" + ViewOptions.lightTip() + "</body></html>";
+    for (java.util.Map.Entry<ViewOptions.Opt, VASSAL.configure.BooleanConfigurer> e : cfgs.entrySet()) {
+      ViewOptions.Opt o = e.getKey(), p = ViewOptions.PARENT.get(o);
+      boolean off = ViewOptions.heavyOff(o) || p != null && ViewOptions.heavyOff(p);
+      boolean byParent = p == null || cfgs.get(p) == null || Boolean.TRUE.equals(cfgs.get(p).booleanValue());
+      java.util.List<java.awt.Component> all = new java.util.ArrayList<>(); collect(e.getValue().getControls(), all);
+      for (java.awt.Component x : all) {
+        if (!(x instanceof JComponent)) continue;
+        JComponent j = (JComponent) x;
+        if (off) { j.setEnabled(false); j.setToolTipText(tip); }
+        else { if (tip.equals(j.getToolTipText())) j.setToolTipText(null); j.setEnabled(byParent); }
+      }
+    }
+  }
+  static void collect(java.awt.Component c, java.util.List<java.awt.Component> out) {
+    if (c == null) return; out.add(c);
+    if (c instanceof java.awt.Container) for (java.awt.Component k : ((java.awt.Container) c).getComponents()) collect(k, out);
+  }
+  /** Light graphics (core GraphicsPower; as CCA): a few seconds after the module opens, a battlefield-like drawing at the
+   *  benchmark size (1440x875) is timed on a background thread. Once per session. */
+  static boolean graphicsMeasured;
+  void measureGraphics() {
+    if (graphicsMeasured || Boolean.getBoolean("ccnepue.noGraphicsMeasure") || java.awt.GraphicsEnvironment.isHeadless()) return;
+    graphicsMeasured = true;
+    javax.swing.Timer d = new javax.swing.Timer(4000, e -> {
+      int w = 1440, h = 875;
+      ccue.ui.GraphicsPower.measure(w, h, ccue.ui.GraphicsPower.typicalFrame(w, h), () -> LOG.info("CCNepue: " + ccue.ui.GraphicsPower.summary() + " (" + w + "x" + h + ")"));
+    });
+    d.setRepeats(false); d.start();
+  }
+  /** The pace preference (Slow, Normal, Fast), set from the step bar too. */
+  VASSAL.configure.StringEnumConfigurer aiPacePref; String[] aiPaces;
+  /** Stepping through the computer's turn (core v0.82.0 BotStepBar, standards "Stepping through the computer's turn"). */
+  final ccue.ui.BotStepBar.Host botStepHost = new ccue.ui.BotStepBar.Host() {
+    public String botName() { return BOT_NAME; }
+    public boolean botToPlay() { return computer != null && game != null && computerSeatNow(game) != null; }
+    public boolean thinking() { return computer != null && computer.thinking(); }
+    public boolean holding() { return computer != null && computer.timer.loop().holding(); }
+    public void setPace(int i) { if (aiPacePref != null && i >= 0 && i < aiPaces.length) aiPacePref.setValue(aiPaces[i]); }
+    public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
+  };
+  @Override public ccue.ui.BotStepBar.Host botSteps() { return computer == null ? null : botStepHost; }
   /** The seat the computer is playing in this game, kept between choices. */
   ccue.seat.SeatPlayer.Seat<Game, Action> computerSeat; Game computerSeatFor; String computerSeatLevel;
   boolean computerUnavailableSaid;
@@ -1314,6 +1393,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccnepue.AI_PACE", I18n.t("ui.prefs.aiPace"), paces);
       pc.setValue(paces[1]);
       gm.getPrefs().addOption(PREFS_TAB, pc);
+      aiPacePref = pc; aiPaces = paces;
       Runnable ap = () -> { int i = Arrays.asList(paces).indexOf(pc.getValueString()); ccue.seat.SeatPlayers.paceMs = ccue.seat.SeatPlayers.PACE_MS[i < 0 ? 1 : i]; };
       ap.run(); pc.addPropertyChangeListener(e -> ap.run());
       VASSAL.configure.BooleanConfigurer why = new VASSAL.configure.BooleanConfigurer("ccnepue.AI_WHY", I18n.t("ui.prefs.aiWhy"), Boolean.FALSE);
@@ -1352,6 +1432,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         if (!computerUnavailableSaid) { computerUnavailableSaid = true; panelFlash(I18n.t("ui.ai.unavailable", c.playerId.isEmpty() ? c.level : c.playerId)); }
         return null;
       }
+      if (computerSeatFor != g) ccue.seat.BotSteps.SHARED.reset();   // a new game: the computer plays on (Auto)
       computerSeat = p.seat(c.level); computerSeatFor = g; computerSeatLevel = c.level;
     }
     return computerSeat;
