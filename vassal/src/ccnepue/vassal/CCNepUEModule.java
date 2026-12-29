@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.21";
+  public static final String VERSION = "0.0.22";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -160,6 +160,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public void addTo(Buildable parent) {
     instance = this;
     AutoLog.onBegin = this::timelineBegan;
+    // the log's name: CCNep<code>-<player 1>Vs<player 2>-<key>/ (core LogNames, as CCA and CCN UE)
+    AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game) };
     BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
     ccue.ui.ClickLatency.install();   // every click and key timed to the screen's answer, by control (core v0.34.0; shown in test reports)
     ccue.ui.WindowRules.install();   // no window of the module ever stays above another program's (core v0.31.0; Mark, 21 Nov 2026)
@@ -596,6 +598,15 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
   /** The computer opponent's name (the UE modules other than CCN and CCA). */
   static final String BOT_NAME = "VarRobot";
+  /** A side's player for the log's name (as CCA UE): the computer, the seat's player, the name given for it, or "Open". */
+  String logPlayer(Side s) {
+    if (game == null) return "Open";
+    ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(game.options());
+    if (c != null && s.name().equals(c.side)) return BOT_NAME;
+    String n = playerName(s);
+    if (n == null || n.trim().isEmpty()) for (String o : game.options()) if (o.startsWith("BY:" + s.name() + ":")) { String[] f = o.split(":", 4); if (f.length == 4) n = f[3]; }
+    return n == null || n.trim().isEmpty() ? "Open" : n;
+  }
   /** The game's key: six hex digits of the SHA-256 of its first action, so every player's report of the game carries the same one. */
   static String gameKey(Game g) {
     java.util.List<String> h = g == null ? null : g.encodedHistory();
@@ -613,6 +624,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     rebuildWhy = null;
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t("ui.module.unknownScenario", scen)); return; }
+    if (game != null && scen.equals(scenarioName) && !replayingLog()) {   // an undo (here or at another seat): its steps leave the VASSAL log, kept beside it (as CCA UE)
+      List<String> h = game.encodedHistory();
+      if (!history.isEmpty() && history.size() < h.size() && h.subList(0, history.size()).equals(history)) AutoLog.undone(history.size(), new ArrayList<>(h.subList(history.size(), h.size())));
+    }
     try {
       game = Game.replay(Scenario.parse(text), history);
       scenarioName = scen;

@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.22 (29 Dec 2026) - Game logs named for the game
+- Each game's log now goes in a folder named for the battle, the players and the game, for example "CCNepN01-AnnVsBob-1a2b3c", the same name on both players' computers. A later session of the same game is saved beside it as "-2", "-3" and so on. A seat still open when the log began takes the player's name once they sit down. Earlier logs keep their names.
+- The log is saved once play pauses, in the background, so a long game no longer slows the screen. The end of the game, a save and closing the game still save it at once.
+- Steps taken back with Back leave the log, so stepping through it shows the game as it was finally played.
+- A finished game's log no longer carries Vassal's player passwords.
 0.0.21 (29 Dec 2026) - Battlefield window, statistics, magnifier
 - A fourth button on the battlefield (under + − and the whole-battlefield button) opens the battlefield in a window of its own, filling the screen it was last on; press it again, or the button left in the game window, to bring it back. F6 swaps between the two windows. Back, Redo and the other keys work in either window.
 - The board's buttons show what they do when you point at them.
