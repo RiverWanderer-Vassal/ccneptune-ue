@@ -763,8 +763,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## setup.opponent
 
-- The computer (VarRobot) [setup.opponent.COMPUTER]
-- New games open with VarRobot on the other side. [setup.opponent.COMPUTER.text]
+- The computer (Varrobot) [setup.opponent.COMPUTER]
+- New games open with Varrobot on the other side. [setup.opponent.COMPUTER.text]
 - A person by email [setup.opponent.EMAIL]
 - New games open for two players, By email. [setup.opponent.EMAIL.text]
 - A person online [setup.opponent.ONLINE]
@@ -1339,7 +1339,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Last action: {0} [ui.comment.after]
 - Comment on the last action (F8) [ui.comment.buttonTip]
 - Cancel [ui.comment.cancel]
-- VarRobot (the computer opponent) [ui.comment.kind.bot]
+- Varrobot (the computer opponent) [ui.comment.kind.bot]
 - A bug [ui.comment.kind.bug]
 - The display [ui.comment.kind.display]
 - An idea [ui.comment.kind.idea]
@@ -1527,7 +1527,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.first
 
 - Start here [ui.first.button]
-- New to Commands & Colors: Neptune or to this module? Your first sea battle against VarRobot, the computer opponent. [ui.first.buttonTip]
+- New to Commands & Colors: Neptune or to this module? Your first sea battle against Varrobot, the computer opponent. [ui.first.buttonTip]
 - Close [ui.first.close]
 - done [ui.first.done]
 - To win, be first to gain {0} Victory Banners. The battle notes say how banners are won in this battle. [ui.first.goal]
@@ -1545,14 +1545,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Play a Command card. Your turn starts with one card from your hand. Most cards order ships in one section (Left Flank, Center or Right Flank); the card says how many. Click a card, or drag it onto the battlefield. [ui.first.hint.PLAY_CARD]
 - Your answer. One of your ships is attacked. Read the question above the battlefield and pick a button; each button's tooltip explains it. [ui.first.hint.RESPOND]
 - Retreat. Each flag moves your ship one hex back toward your own side of the battlefield. Pick one of the lit hexes. [ui.first.hint.RETREAT]
-- VarRobot's turn. Watch its card, moves and battles; the log beside the battlefield says what happened. Your turn starts when it is done. [ui.first.hint.WAIT]
-- Hints in my first battle against VarRobot [ui.first.hints]
+- Varrobot's turn. Watch its card, moves and battles; the log beside the battlefield says what happened. Your turn starts when it is done. [ui.first.hint.WAIT]
+- Hints in my first battle against Varrobot [ui.first.hints]
 - Hints [ui.first.hintsTitle]
-- Your first battle against VarRobot, the computer opponent, with a hint for each step of your turn. [ui.first.intro]
+- Your first battle against Varrobot, the computer opponent, with a hint for each step of your turn. [ui.first.intro]
 - Don't show Start here again [ui.first.never]
 - first to {0} banners [ui.first.scenario]
 - Fight your first sea battle [ui.first.step3]
-- Pick one of these battles. You get a side at random against VarRobot, with a hint for each step of your turn in a small window beside the battlefield. [ui.first.step3Text]
+- Pick one of these battles. You get a side at random against Varrobot, with a hint for each step of your turn in a small window beside the battlefield. [ui.first.step3Text]
 - No more hints [ui.first.stop]
 - suggested for you [ui.first.suggested]
 - Your first sea battle [ui.first.title]
