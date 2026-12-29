@@ -415,9 +415,9 @@ public class CCNepHarness {
         final String[] r = { "no board" };
         if (bc != null) SwingUtilities.invokeAndWait(() -> { try {
           java.lang.reflect.Field fc = bc.getClass().getDeclaredField("edgeCells"), fs = bc.getClass().getDeclaredField("edgeSides"); fc.setAccessible(true); fs.setAccessible(true);
-          java.util.List<?> cells = (java.util.List<?>) fc.get(bc), sides = (java.util.List<?>) fs.get(bc);
+          java.util.List<?> cells = (java.util.List<?>) fc.get(bc), ebSides = (java.util.List<?>) fs.get(bc);
           if (cells.isEmpty()) { r[0] = "no cells"; return; }
-          java.awt.geom.Rectangle2D c0 = (java.awt.geom.Rectangle2D) cells.get(0); ccue.engine.Side sd = (ccue.engine.Side) sides.get(0);
+          java.awt.geom.Rectangle2D c0 = (java.awt.geom.Rectangle2D) cells.get(0); ccue.engine.Side sd = (ccue.engine.Side) ebSides.get(0);
           java.lang.reflect.Method ts = bc.getClass().getDeclaredMethod("toScreen", double.class, double.class); ts.setAccessible(true);
           java.awt.geom.Point2D sp = (java.awt.geom.Point2D) ts.invoke(bc, c0.getCenterX(), c0.getCenterY());
           Point pt = new Point((int) Math.round(sp.getX()), (int) Math.round(sp.getY()));
