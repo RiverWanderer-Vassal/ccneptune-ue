@@ -22,7 +22,7 @@ import javax.swing.SwingUtilities;
  * with the game's own sounds and the battle log as subtitles. 2560 x 1440 (core "Films at 1440p").
  *   java -Djava.awt.headless=true -Dccnepue.vmod=<module> -cp build/mod:<VASSAL lib>/* ccnepue.ui.GameFilm <log.vlog|.vsav> <video, no extension>
  *   (-Dsegments=a-b,c-d; -Dw=2560 -Dh=1440; -Dfast=1 halves the holds; -Dkeep=1 keeps the working files)
- * Not yet here (staged, as CCA / CCN films): the side column, the battlefield tour, callouts, close-ups, music.
+ * Music: CCA UE's pieces (film_intro_*.mp3, film_end.mp3 in the art). Close-ups: BoardCanvas's battle close-up.
  */
 public final class GameFilm implements ccue.film.FilmRun.Host {
   final int w, h; final double speed, u;
@@ -34,7 +34,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   GameFilm(Game g, GameLog log, List<int[]> segs, int w, int h, double speed) {
     this.g = g; this.log = log; this.segs = segs;
     this.w = w; this.h = h; this.speed = speed; u = h / 1080.0; lw = (int) Math.round(w / u); lh = 1080;
-    ccue.show.Clock.startFilm(t0);
+    ccue.show.Clock.startFilm(t0); ccue.ui.CloseUpCamera.clock = ccue.show.Clock::now;
     Sounds.film = heard;
     s = new Standalone(g); p = s.panel = new GamePanel(new Watcher(g)); p.board.film = !SCREEN;
     p.setSize(lw, lh); Standalone.layout(p);
@@ -382,8 +382,45 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     l.add(new String[] { "B", "Commands & Colors: Neptune Ultimate Edition " + ccnepue.vassal.CCNepUEModule.VERSION });
     return l;
   }
-  @Override public String music(String kind, String not) { return null; }
-  @Override public float musicDb() { return -8f; }
+  // ---------------------------------------------------------------- music (as CCA's and CCN's films). The pieces are CCA UE's
+  // own (tools/make_film_music.py and make_martial_music.py there: made from nothing, nobody's rights, so a film can go
+  // on YouTube), as MP3s in the art: film_intro_<piece>.mp3 (18 s, the titles and their fade) and film_end.mp3.
+  /** The pieces, by name: -Dmusic=<a piece> asks for one, none for none, else (auto) one at random that suits the fleets. */
+  public static final String[] MUSIC = { "sparta", "rome", "carthage_pipes", "carthage_war", "successors", "persia_horns", "persia_reed", "hoplite", "legion" };
+  /** Which pieces suit which fleets, by the words of the side's name (Antony's fleet sailed with Cleopatra's). */
+  static final String[][] MUSIC_CULTURES = {
+    { "sparta|hoplite", "greek|greeks|athenian|athenians|peloponnesian|peloponnesians|spartan|spartans|syracusan|syracusans|corinthian|corinthians|corcyrean|corcyreans|rhodian|rhodians|ionian|ionians|chian|samian" },
+    { "rome|legion", "roman|romans|rome|octavian|octavians|antonian|antonians|pompeian|pompeians|caesarian|caesarians|republican|triumvirs|sextus" },
+    { "successors", "antonian|antonians|ptolemaic|egyptian|egyptians|seleucid|seleucids|macedonian|macedonians|antigonid|antigonids|demetrius|cleopatra" },
+    { "carthage_pipes|carthage_war", "carthaginian|carthaginians|carthage|punic|phoenician|phoenicians" },
+    { "persia_horns|persia_reed", "persian|persians|median|medes|cypriot|cypriots|cilician|cilicians" },
+  };
+  static final Random MUSIC_DICE = new Random();
+  static boolean noMusic() { String m = System.getProperty("music", "auto").trim().toLowerCase(Locale.ROOT); return m.equals("none") || m.equals("0") || m.equals("off"); }
+  /** The pieces that suit the battle's fleets; Greek pieces when no name says. */
+  static List<String> musicFor(Scenario sc) {
+    LinkedHashSet<String> out = new LinkedHashSet<>();
+    for (Side sd : Side.values()) {
+      String name = sc.sideName.get(sd); if (name == null) continue;
+      for (String word : name.toLowerCase(Locale.ROOT).split("[^a-z]+"))
+        for (String[] c : MUSIC_CULTURES) if (word.matches(c[1])) out.addAll(Arrays.asList(c[0].split("\\|")));
+    }
+    if (out.isEmpty()) out.add("sparta");
+    return new ArrayList<>(out);
+  }
+  /** The opening's piece, then another for the tour and interludes, the closing chord as the result comes up. */
+  @Override public String music(String kind, String not) {
+    if ("end".equals(kind)) return "0".equals(System.getProperty("endsound")) || noMusic() ? null : "film_end.mp3";
+    if (noMusic()) return null;
+    String m = System.getProperty("music", "auto").trim().toLowerCase(Locale.ROOT);
+    List<String> c = new ArrayList<>();
+    if ("intro".equals(kind) && Arrays.asList(MUSIC).contains(m)) c.add(m); else c.addAll(musicFor(g.scenario));
+    List<String> files = new ArrayList<>(); for (String x : c) files.add("film_intro_" + x + ".mp3");
+    if (files.size() > 1) files.remove(not);
+    return files.get(MUSIC_DICE.nextInt(files.size()));
+  }
+  /** The music well under the game's own sounds (CCA's and CCN's level). */
+  @Override public float musicDb() { return -14f; }
   @Override public List<Object[]> heard() { return heard; }
   /** A sound as mono samples: the module's MP3s through Vassal's own decoder (jlayer), WAVs through Java Sound. */
   @Override public float[] decode(String name, int rate) {
@@ -505,6 +542,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     if (System.getProperty("ccnepue.vmod") != null) useModule(new File(System.getProperty("ccnepue.vmod")));
     else Standalone.setArt(System.getProperty("ccnepue.art", "art"));
     ViewOptions.setQuiet(ViewOptions.Opt.TILT, false);   // films are flat
+    ViewOptions.setQuiet(ViewOptions.Opt.BATTLE_CLOSEUP, !"0".equals(System.getProperty("closeup")));   // each attack zoomed in on (-Dcloseup=0: none)
     GameLog log = GameLog.read(Paths.get(a[0]), "CCNEPUES", "CCNEPUEA");
     if (log == null) { System.out.println("ERROR no CCNep UE game in " + a[0]); System.exit(2); }
     String text = Scenarios.text(log.scenarioRef);

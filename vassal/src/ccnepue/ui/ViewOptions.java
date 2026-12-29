@@ -20,6 +20,8 @@ public final class ViewOptions {
     COMBAT_WINDOW(true),
     DICE_ON_BOARD(true),
     RING_DICE(false),
+    /** The battle close-up (core CloseUpCamera, as CCN UE): each attack zoomed in on, then back to the player's view. Off by default; always in films. */
+    BATTLE_CLOSEUP(false),
     ARROWS(true),
     MOVE_ANIM(true),
     SOLO_SHOW_HANDS(false),
@@ -57,7 +59,7 @@ public final class ViewOptions {
   // ---- light graphics on slow computers (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers", as CCA)
   /** The heavy options: off and greyed while this computer is judged too slow, or Settings › Graphics is Light; the
    *  player's saved choice is kept. Never in a film, which is drawn off the screen at its own pace. */
-  public static final Set<Opt> HEAVY = EnumSet.of(Opt.TILT, Opt.FIGURES, Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION);
+  public static final Set<Opt> HEAVY = EnumSet.of(Opt.TILT, Opt.FIGURES, Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION, Opt.BATTLE_CLOSEUP);
   public static boolean heavyOff(Opt o) { return HEAVY.contains(o) && ccue.ui.GraphicsPower.light() && !ccue.show.Clock.filming(); }
   public static String lightTip() { return I18n.t(ccue.ui.GraphicsPower.mode() == ccue.ui.GraphicsPower.Mode.LIGHT ? "ui.light.tipSet" : "ui.light.tipSlow"); }
   public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }

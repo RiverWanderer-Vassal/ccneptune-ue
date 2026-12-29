@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.35 (29 Dec 2026) - Films, part 4: music and battle close-ups
+- Videos have music: a period piece under the title card that suits the fleets (Greek, Roman, Carthaginian, Persian or the Successors'), another under the battlefield tour, and a closing chord as the result comes up. The pieces are the Ancients Ultimate Edition's own, made for these films (Make video: -Dmusic=none for none).
+- Battle close-ups: for each attack, ram or First Strike the battlefield zooms in on the two ships, holds while the dice and hits play, then eases back; a ship that retreats out of it is followed. Always in videos (-Dcloseup=0 for none); in the game it is a new option, Battle close-up, off until you tick it. A wheel zoom, a drag or a zoom button puts your own view back at once. Not while the battlefield is tilted.
+
 0.0.34 (29 Dec 2026) - Films, part 3: the battlefield tour and callouts
 - After the title card a video tours the battlefield: the objectives, then each special rule, lit on the battlefield in the tour's blue, with the rule rising in the panel below (Make video: -Dtour=0 leaves it out).
 - Key moments are called out over the battlefield on an old paper notice: a ship that cannot retreat, a Leader lost, Archers battling first, a Diekplus. The step is held until each has been read.

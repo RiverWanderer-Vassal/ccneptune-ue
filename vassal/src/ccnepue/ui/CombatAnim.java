@@ -26,6 +26,17 @@ final class CombatAnim {
   boolean done() { return t() >= 1; }
 
   /** The animation for a roll (or null for rolls that are not an attack: leader checks, card dice…). */
+  /** The rolls that are an attack on a ship, for the battle close-up: fire, close combat, battle back, First Strike, rams. */
+  static final java.util.Set<String> ATTACKS = new java.util.HashSet<>(java.util.Arrays.asList(
+      "roll.ranged", "roll.close", "roll.bonus", "roll.battleBack", "roll.firstStrike", "roll.ram", "roll.ramReroll", "roll.diekplus"));
+  /** The attacker's and the target's hex centres of an attack roll (the battle close-up's two ends), or null. */
+  static Point2D[] ends(Game g, Game.Roll r, java.util.function.Function<Hex, Point2D> centre) {
+    if (r.title == null || r.title.args.length < 1 || !(r.title.args[0] instanceof Msg.P) || r.targetId <= 0 || !ATTACKS.contains(r.title.key)) return null;
+    try {
+      Piece a = g.piece(((Msg.P) r.title.args[0]).id), t = g.piece(r.targetId);
+      return a.hex == null || t.hex == null ? null : new Point2D[] { centre.apply(a.hex), centre.apply(t.hex) };
+    } catch (RuntimeException e) { return null; }
+  }
   static CombatAnim of(Game g, Game.Roll r, java.util.function.Function<Hex, Point2D> centre) {
     if (r.title == null || r.title.args.length < 2 || !(r.title.args[0] instanceof Msg.P) || r.targetId <= 0) return null;
     String k = r.title.key;

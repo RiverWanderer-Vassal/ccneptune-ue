@@ -54,3 +54,6 @@ from 0.0.13. Checks: `HiddenHandsTest`, and `harness/HiddenServiceCheck` against
 - Crew, equipment, sails and wind per scenario (NEP.Q28).
 - Card picture sources (NEP.Q30).
 - Sounds: done in 0.0.2 (MP3 through VASSAL's jlayer).
+
+## Film music (0.0.35)
+Films play CCA UE's own music (made from nothing by CCA's tools/make_film_music.py and make_martial_music.py): art/film_intro_<piece>.mp3 (sparta, rome, carthage_pipes, carthage_war, successors, persia_horns, persia_reed, hoplite, legion) and art/film_end.mp3, MP3 128k mono made with ffmpeg from CCA's sounds/*.wav. Like the rest of art/, they are not in git: take them from a delivered vmod's images/, or from iCloud CCUE/CCNep/src/film-music (the WAVs). Pieces are picked by the words of the side names (GameFilm.MUSIC_CULTURES).
