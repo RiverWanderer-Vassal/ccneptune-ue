@@ -227,8 +227,14 @@ public class CCNepHarness {
     {   // the Window menu (core WindowMenu, v0.140.0) and the graphics card line in reports (core GraphicsCards, v0.141.0)
       final String[] r = { "no menu bar" };
       SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar(); if (mb == null) return; boolean wm = false;
-        for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Window".equals(mb.getMenu(i).getText())) { wm = true; mb.getMenu(i).getPopupMenu(); }
-        r[0] = (wm ? "OK" : "FAIL") + " (Window menu " + wm + "; " + ccue.ui.GraphicsCards.line() + ")"; });
+        String chat = "none";
+        for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Window".equals(mb.getMenu(i).getText())) {
+          wm = true; javax.swing.JMenu wmn = mb.getMenu(i); wmn.getPopupMenu();
+          for (javax.swing.event.MenuListener ml : wmn.getMenuListeners()) ml.menuSelected(new javax.swing.event.MenuEvent(wmn));   // the menu fills itself when opened
+          if (wmn.getItemCount() > 0 && wmn.getItem(0) != null) chat = wmn.getItem(0).getText() + "/" + wmn.getItem(0).isEnabled();
+        }
+        boolean ok = wm && "Chat/true".equals(chat) && !ccue.ui.ChatPlace.offBoard;   // on the battlefield: Window › Chat first, live (core v0.158.0)
+        r[0] = (ok ? "OK" : "FAIL") + " (Window menu " + wm + ", first item " + chat + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
       // player aids as whole sheets (core AidViewer, v0.156.0): both sheets sharp, wheel zoom and drag
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.PlayerAids.show(gm.getPlayerWindow()));

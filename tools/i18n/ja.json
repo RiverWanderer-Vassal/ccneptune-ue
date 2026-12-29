@@ -1121,6 +1121,8 @@
  "ui.chat.detachTip": "チャットを好きな場所（別の画面も可）に置けるウィンドウに表示します。閉じると元に戻ります。",
  "ui.chat.dock": "メインウィンドウに戻す",
  "ui.chat.heading": "チャット",
+ "ui.chat.menu": "チャット",
+ "ui.chat.menuTip": "チャットを表示し、どこにあってもすぐ入力できるようにします (F4)",
  "ui.chat.new": "新着 {0}",
  "ui.chat.place": "チャットの位置",
  "ui.chat.place.BELOW": "戦場の下",

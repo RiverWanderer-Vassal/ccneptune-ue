@@ -1121,6 +1121,8 @@
  "ui.chat.detachTip": "Chatten i et vindue, du kan placere hvor som helst, også på en anden skærm. Luk det for at sætte chatten tilbage.",
  "ui.chat.dock": "Tilbage i hovedvinduet",
  "ui.chat.heading": "Chat",
+ "ui.chat.menu": "Chat",
+ "ui.chat.menuTip": "Vis chatten, klar til at skrive, uanset hvor den sidder (F4)",
  "ui.chat.new": "{0} nye",
  "ui.chat.place": "Hvor chatten sidder",
  "ui.chat.place.BELOW": "Under slagmarken",

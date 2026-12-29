@@ -1002,7 +1002,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   // ---------------------------------------------------------------- UI
 
-  void show(String card) { ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
+  void show(String card) {
+    ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
+    ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;
   void showStart() {
