@@ -228,6 +228,7 @@
  "kind.TR": "Transport",
  "leader.generic": "{0} Leader",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignores {1|one:# flag|other:# flags}: retreating would cost a block.",
  "log.autoOrdered": "{0}: {1} orders all {2} eligible units (ordered for you).",
  "log.banner": "{0} gains a Victory Banner ({1} of {2}).",
  "log.bannerCards": "{0} draws {1|one:# extra Command card|other:# extra Command cards}.",

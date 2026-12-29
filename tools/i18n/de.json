@@ -228,6 +228,7 @@
  "kind.TR": "Transporter",
  "leader.generic": "Anführer ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignoriert {1|one:# Flagge|other:# Flaggen}: ein Rückzug würde einen Block kosten.",
  "log.autoOrdered": "{0}: {1} befiehlt alle {2} möglichen Einheiten (für dich befohlen).",
  "log.banner": "{0} erhält ein Siegesbanner ({1} von {2}).",
  "log.bannerCards": "{0} zieht {1|one:# zusätzliche Befehlskarte|other:# zusätzliche Befehlskarten}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "Die Karten konnten gerade nicht online ausgeteilt werden ({0}). Versuche den Schritt gleich noch einmal.",
  "ui.hidden.shownEarly": "Der Computer deines Gegners wollte eine deiner Karten sehen ({0}), obwohl nichts im Spiel das verlangte. Frag deinen Gegner danach.",
  "ui.hover": "Hover über Figuren",
+ "ui.hover.FULL": "Vollständig (das Schiff, seine Werte und das Meer)",
  "ui.hover.NONE": "Aus",
+ "ui.hover.SUMMARY": "Kurz (Seite, Schiffstyp und Stärke)",
  "ui.hover.blocks": "{0|one:# Block|other:# Blöcke}",
  "ui.light.AUTO": "Automatisch (leicht auf einem langsamen Computer)",
  "ui.light.FULL": "Voll",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Gespielte Seite: {0}",
  "ui.pieces": "Spielsteine",
  "ui.pieces.BLOCKS": "Blöcke",
+ "ui.pieces.LABELS": "Spielsteine mit Beschriftung (Schiffstyp und Stärke)",
  "ui.pointer.at.BattleNotes": "die Schlachtnotizen",
  "ui.pointer.at.GamePanel": "das Schlachtfeld",
  "ui.pointer.at.PlayerAids": "die Spielhilfen",
@@ -2094,8 +2098,5 @@
  "why.range": "Dieses Schiff schießt höchstens {0|one:# Feld|other:# Felder} weit",
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
- "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
- "ui.hover.FULL": "Vollständig (das Schiff, seine Werte und das Meer)",
- "ui.hover.SUMMARY": "Kurz (Seite, Schiffstyp und Stärke)",
- "ui.pieces.LABELS": "Spielsteine mit Beschriftung (Schiffstyp und Stärke)"
+ "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides"
 }

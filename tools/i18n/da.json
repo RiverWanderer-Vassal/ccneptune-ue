@@ -228,6 +228,7 @@
  "kind.TR": "Transportskib",
  "leader.generic": "leder ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignorerer {1|one:# flag|other:# flag}: et tilbagetog ville koste en klods.",
  "log.autoOrdered": "{0}: {1} giver ordre til alle {2} mulige enheder (givet for dig).",
  "log.banner": "{0} får et sejrsbanner ({1} af {2}).",
  "log.bannerCards": "{0} trækker {1|one:# ekstra kommandokort|other:# ekstra kommandokort}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "Kortene kunne ikke gives online lige nu ({0}). Prøv trinnet igen om lidt.",
  "ui.hidden.shownEarly": "Din modstanders computer bad om at se et af dine kort ({0}), og intet i spillet krævede det. Spørg din modstander om det.",
  "ui.hover": "Hold musen over brikker",
+ "ui.hover.FULL": "Fuld (skibet, dets detaljer og havet)",
  "ui.hover.NONE": "Ingen",
+ "ui.hover.SUMMARY": "Kort (side, skibstype og styrke)",
  "ui.hover.blocks": "{0|one:# klods|other:# klodser}",
  "ui.light.AUTO": "Automatisk (let på en langsom computer)",
  "ui.light.FULL": "Fuld",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Du spiller: {0}",
  "ui.pieces": "Brikker",
  "ui.pieces.BLOCKS": "Klodser",
+ "ui.pieces.LABELS": "Brikker med mærkater (skibstype og styrke)",
  "ui.pointer.at.BattleNotes": "Slagnoterne",
  "ui.pointer.at.GamePanel": "slagmarken",
  "ui.pointer.at.PlayerAids": "Spillehjælp",
@@ -2094,8 +2098,5 @@
  "why.range": "Dette skib skyder højst {0|one:# felt|other:# felter}",
  "why.retreatPath": "Et tilbagetog går mod skibets egen side, aldrig ind på eller gennem andre skibe eller ufremkommelige felter",
  "why.terrain": "Bevægelse: intet skib må gå ind på det felt",
- "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele",
- "ui.hover.FULL": "Fuld (skibet, dets detaljer og havet)",
- "ui.hover.SUMMARY": "Kort (side, skibstype og styrke)",
- "ui.pieces.LABELS": "Brikker med mærkater (skibstype og styrke)"
+ "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele"
 }

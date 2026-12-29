@@ -228,6 +228,7 @@
  "kind.TR": "Transportschip",
  "leader.generic": "aanvoerder ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} negeert {1|one:# vlag|other:# vlaggen}: terugtrekken zou een blok kosten.",
  "log.autoOrdered": "{0}: {1} geeft alle {2} mogelijke eenheden een bevel (voor je gegeven).",
  "log.banner": "{0} krijgt een overwinningsbanier ({1} van {2}).",
  "log.bannerCards": "{0} trekt {1|one:# extra bevelkaart|other:# extra bevelkaarten}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "De kaarten konden nu niet online worden gedeeld ({0}). Probeer de stap zo opnieuw.",
  "ui.hidden.shownEarly": "De computer van je tegenstander vroeg om een van je kaarten te zien ({0}), terwijl niets in het spel daarom vroeg. Vraag je tegenstander ernaar.",
  "ui.hover": "Stukken aanwijzen",
+ "ui.hover.FULL": "Volledig (het schip, de details en de zee)",
  "ui.hover.NONE": "Geen",
+ "ui.hover.SUMMARY": "Samenvatting (partij, scheepstype en sterkte)",
  "ui.hover.blocks": "{0|one:# blok|other:# blokken}",
  "ui.light.AUTO": "Automatisch (licht op een trage computer)",
  "ui.light.FULL": "Volledig",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Je speelt: {0}",
  "ui.pieces": "Stukken",
  "ui.pieces.BLOCKS": "Blokken",
+ "ui.pieces.LABELS": "Fiches met label (scheepstype en sterkte)",
  "ui.pointer.at.BattleNotes": "de Slagnotities",
  "ui.pointer.at.GamePanel": "het slagveld",
  "ui.pointer.at.PlayerAids": "de Spelhulpen",
@@ -2094,8 +2098,5 @@
  "why.range": "Dit schip vuurt hoogstens {0|one:# hex|other:# hexen} ver",
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
- "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
- "ui.hover.FULL": "Volledig (het schip, de details en de zee)",
- "ui.hover.SUMMARY": "Samenvatting (partij, scheepstype en sterkte)",
- "ui.pieces.LABELS": "Fiches met label (scheepstype en sterkte)"
+ "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei"
 }

@@ -228,6 +228,7 @@
  "kind.TR": "Trasporto",
  "leader.generic": "Generale ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignora {1|one:# bandiera|other:# bandiere}: ritirarsi costerebbe un blocco.",
  "log.autoOrdered": "{0}: {1} attiva tutte le {2} unità possibili (attivate per te).",
  "log.banner": "{0} ottiene uno Stendardo della Vittoria ({1} di {2}).",
  "log.bannerCards": "{0} pesca {1|one:# carta Comando aggiuntiva|other:# carte Comando aggiuntive}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "Non è stato possibile distribuire le carte online in questo momento ({0}). Riprova il passo tra poco.",
  "ui.hidden.shownEarly": "Il computer del tuo avversario ha chiesto di vedere una delle tue carte ({0}) e niente nella partita lo richiedeva. Chiedi spiegazioni al tuo avversario.",
  "ui.hover": "Passaggio del mouse sui pezzi",
+ "ui.hover.FULL": "Completo (la nave, i suoi dettagli e il mare)",
  "ui.hover.NONE": "Nessuno",
+ "ui.hover.SUMMARY": "Riepilogo (schieramento, tipo di nave e forza)",
  "ui.hover.blocks": "{0|one:# blocco|other:# blocchi}",
  "ui.light.AUTO": "Automatica (leggera su un computer lento)",
  "ui.light.FULL": "Completa",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Stai giocando: {0}",
  "ui.pieces": "Pezzi",
  "ui.pieces.BLOCKS": "Blocchi",
+ "ui.pieces.LABELS": "Segnalini con etichetta (tipo di nave e forza)",
  "ui.pointer.at.BattleNotes": "le Note di battaglia",
  "ui.pointer.at.GamePanel": "il campo di battaglia",
  "ui.pointer.at.PlayerAids": "gli Aiuti di gioco",
@@ -2094,8 +2098,5 @@
  "why.range": "Questa nave tira al massimo a {0|one:# esagono|other:# esagoni}",
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
- "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
- "ui.hover.FULL": "Completo (la nave, i suoi dettagli e il mare)",
- "ui.hover.SUMMARY": "Riepilogo (schieramento, tipo di nave e forza)",
- "ui.pieces.LABELS": "Segnalini con etichetta (tipo di nave e forza)"
+ "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose"
 }

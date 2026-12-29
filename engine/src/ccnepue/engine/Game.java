@@ -272,6 +272,7 @@ public final class Game {
   public static Action startAction(Set<String> opts) {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
     o.add("FS_PAUSE");   // games from 0.1.3: the First Strike pause keeps hands hidden
+    o.add(Combat.AUTO_IGNORE);   // games from 0.0.43: flags ignored without asking when a retreat would only cost blocks
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
   }

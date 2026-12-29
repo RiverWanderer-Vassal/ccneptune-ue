@@ -228,6 +228,7 @@
  "kind.TR": "Transportowiec",
  "leader.generic": "dowódca ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignoruje {1|one:# flagę|few:# flagi|many:# flag|other:# flag}: odwrót kosztowałby blok.",
  "log.autoOrdered": "{0}: {1} daje rozkaz wszystkim {2} możliwym jednostkom (rozkazy wydane za ciebie).",
  "log.banner": "{0} zdobywa Sztandar Zwycięstwa ({1} z {2}).",
  "log.bannerCards": "{0} dobiera {1|one:# dodatkową kartę rozkazu|few:# dodatkowe karty rozkazu|many:# dodatkowych kart rozkazu|other:# dodatkowych kart rozkazu}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "Nie udało się teraz rozdać kart online ({0}). Spróbuj ponownie za chwilę.",
  "ui.hidden.shownEarly": "Komputer przeciwnika poprosił o pokazanie jednej z twoich kart ({0}), choć nic w grze tego nie wymagało. Zapytaj o to przeciwnika.",
  "ui.hover": "Najechanie na pionki",
+ "ui.hover.FULL": "Pełny (okręt, jego szczegóły i morze)",
  "ui.hover.NONE": "Brak",
+ "ui.hover.SUMMARY": "Skrót (strona, typ okrętu i siła)",
  "ui.hover.blocks": "{0|one:# blok|few:# bloki|many:# bloków|other:# bloku}",
  "ui.light.AUTO": "Automatycznie (lekka na wolnym komputerze)",
  "ui.light.FULL": "Pełna",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Grasz: {0}",
  "ui.pieces": "Pionki",
  "ui.pieces.BLOCKS": "Klocki",
+ "ui.pieces.LABELS": "Żetony z etykietą (typ okrętu i siła)",
  "ui.pointer.at.BattleNotes": "Notatki z bitwy",
  "ui.pointer.at.GamePanel": "pole bitwy",
  "ui.pointer.at.PlayerAids": "Pomoce do gry",
@@ -2094,8 +2098,5 @@
  "why.range": "Ten okręt strzela najwyżej na {0|one:# heks|few:# heksy|many:# heksów|other:# heksu}",
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
- "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
- "ui.hover.FULL": "Pełny (okręt, jego szczegóły i morze)",
- "ui.hover.SUMMARY": "Skrót (strona, typ okrętu i siła)",
- "ui.pieces.LABELS": "Żetony z etykietą (typ okrętu i siła)"
+ "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy"
 }
