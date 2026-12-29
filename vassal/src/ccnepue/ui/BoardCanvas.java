@@ -1063,6 +1063,7 @@ public final class BoardCanvas extends JComponent {
       }
       return;
     }
+    paintStates(g);
     Decision d = g().decision(); if (d == null) return;
     boolean mine = c.canActOn(d);
     Color col = null;
@@ -1298,12 +1299,37 @@ public final class BoardCanvas extends JComponent {
     Arc2D front = new Arc2D.Double(c0.getX() - w / 2, c0.getY() - hgt / 2, w, hgt, 180, 180, Arc2D.OPEN);
     boolean cand = d != null && d.pieces.contains(p.id) && c.canActPiece(d, p) && ViewOptions.on(Opt.ORDER_HINTS);
     boolean sel = selected != null && selected == p.id;
-    if (p.ordered || p.detached) { g.setColor(new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
+    if (p.detached && !p.ordered) { g.setColor(new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
     if (cand && !p.ordered) { g.setColor(new Color(255, 255, 255, 230)); g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 8, 5 }, 0)); g.draw(front); }
     if (sel) { g.setColor(new Color(255, 250, 120)); g.setStroke(new BasicStroke(6.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
   }
 
+  /**
+   * The ordered ships' outlines (core UnitStates, standard "Unit states as outlines", v0.129.0): ordered mid-blue, moved
+   * light blue, and grey as soon as the ship has nothing left to do this turn (Game.spent), lit again if the board gives
+   * it something; a Leader goes with an ordered ship in his hex that can still act.
+   */
+  void paintStates(Graphics2D g) {
+    Game gm = g(); if (gm == null || gm.phase() == Game.Phase.OVER) return;
+    Map<Hex, ccue.ui.UnitStates.State> at = new LinkedHashMap<>(); Set<Hex> sel = new HashSet<>();
+    for (Piece p : gm.pieces()) {
+      if (!p.ordered || p.gone || p.hex == null || p.isLeader()) continue;
+      boolean done = ccue.ui.UnitStates.done(true, gm.spent(p), false);
+      ccue.ui.UnitStates.State st = done ? ccue.ui.UnitStates.State.DONE
+        : gm.phase() == Game.Phase.COMBAT ? (p.moved > 0 ? ccue.ui.UnitStates.State.CAN_BATTLE_MOVED : ccue.ui.UnitStates.State.CAN_BATTLE)
+        : p.moved > 0 ? ccue.ui.UnitStates.State.MOVED : ccue.ui.UnitStates.State.ORDERED;
+      at.put(p.hex, st);
+      if (selected != null && selected == p.id) sel.add(p.hex);
+    }
+    for (Piece l : gm.pieces()) {   // an ordered Leader alone in his hex (a unit in it speaks for both)
+      if (!l.ordered || l.gone || l.hex == null || !l.isLeader() || at.containsKey(l.hex)) continue;
+      at.put(l.hex, ccue.ui.UnitStates.State.DONE);
+    }
+    for (Map.Entry<Hex, ccue.ui.UnitStates.State> e : at.entrySet())
+      ccue.ui.UnitStates.paint(g, hexPath(centre(e.getKey()), R - 1), e.getValue(), sel.contains(e.getKey()), false, R);
+  }
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS) { paintLabel(g, u, p, d); return; }
     BufferedImage im = art(u);
     int n = u.blocks;
     double sc = im == null ? BLOCK : blockScale(u, im);
@@ -1330,6 +1356,28 @@ public final class BoardCanvas extends JComponent {
     }
     g.setComposite(old);
     paintUnitMarks(g, u, iw, ih, frontX, frontY, n);
+  }
+
+  /**
+   * Pieces: Labels (core PieceLook, as the classic counters): one counter per ship, its sticker in a frame of its army's
+   * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength on a
+   * white disc at the lower right.
+   */
+  void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
+    BufferedImage im = art(u);
+    double w = R * 1.12, side = w * 2 / 57.0, band = w * 10 / 57.0, h = w * 0.95;
+    double x = p.getX() - w / 2, y = p.getY() - h / 2 + R * 0.04;
+    base(g, u, new Point2D.Double(p.getX(), y + h + R * 0.04), R * 1.55, R * 0.5, d);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    ccue.ui.PieceLook.labelCounter(g, im, sideColor(u.side), x, y, w, h, side, band, ccue.ui.PieceLook.PLAIN);
+    Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceLook.labelStrength(g, u.blocks, x + w - w * 0.03, y + h - w * 0.04, w * 0.125);
+    if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
+    g.setComposite(old);
+    paintMarkers(g, u, x + side + 2, y + band + 2);
   }
 
   /** Figures view: where each block's figure group stands (board units from the hex centre), back first: a back row
@@ -1378,17 +1426,20 @@ public final class BoardCanvas extends JComponent {
 
   /** Markers on the front block (special unit gold star, no ranged weapons, bows) and the block count. */
   void paintUnitMarks(Graphics2D g, Piece u, double iw, double ih, double frontX, double frontY, int n) {
-    double mx = frontX - iw / 2 + 2, my = frontY - ih / 2 + 2;
-    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
-    for (String mk : new String[] { u.noRanged ? "marker-NoRanged-circle.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
-      BufferedImage m = mk == null ? null : Art.get(mk);
-      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
-    }
+    paintMarkers(g, u, frontX - iw / 2 + 2, frontY - ih / 2 + 2);
     if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count, at the front block's bottom right
       double px = frontX + iw / 2 - 8, py = frontY + ih / 2 - 8;
       g.setFont(new Font("SansSerif", Font.BOLD, 12));
       g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
       g.setColor(Color.WHITE); drawCentred(g, String.valueOf(n), px, py + 4, 0);
+    }
+  }
+  /** A unit's markers from (mx, my) rightwards: its special star, No Ranged, bow. */
+  void paintMarkers(Graphics2D g, Piece u, double mx, double my) {
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    for (String mk : new String[] { u.noRanged ? "marker-NoRanged-circle.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
   }
   static void star(Graphics2D g, double x, double y, double r) {
@@ -1689,6 +1740,12 @@ public final class BoardCanvas extends JComponent {
 
   String hoverHtml(Hex at) {
     Game gm = g();
+    if (ViewOptions.hover() == ccue.ui.PieceLook.Hover.SUMMARY) {   // Hover over pieces: summary (side, ship type, strength)
+      Piece su = gm.unitAt(at), sl = gm.leaderAt(at);
+      if (su != null) return "<html><b>" + I18n.cap(I18n.piece(gm, su)) + "</b><br>" + I18n.t("ui.hover.blocks", su.blocks) + (sl != null ? "<br>" + I18n.piece(gm, sl) : "") + "</html>";
+      if (sl != null) return "<html><b>" + I18n.cap(I18n.piece(gm, sl)) + "</b></html>";
+      return "<html><b>" + I18n.cap(I18n.place(gm, at)) + "</b></html>";
+    }
     StringBuilder sb = new StringBuilder("<html>");
     boolean full = ViewOptions.on(Opt.ACCESSIBLE_TEXT);
     sb.append("<b>").append(I18n.cap(full ? I18n.describe(gm, at) : I18n.place(gm, at))).append("</b><br>");
@@ -1708,7 +1765,7 @@ public final class BoardCanvas extends JComponent {
   }
 
   void showHover() {
-    if (hover == null || g() == null || !ViewOptions.on(Opt.TOOLTIPS) || !isShowing()) return;
+    if (hover == null || g() == null || ViewOptions.hover() == ccue.ui.PieceLook.Hover.NONE || !isShowing()) return;
     Game gm = g();
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
     Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);

@@ -91,6 +91,25 @@ public final class ViewOptions {
   public static void setDoubleClick(String m, boolean save) { doubleClick = m; if (save && dcSaver != null) dcSaver.accept(m); }
   public static void setDoubleClickSaver(java.util.function.Consumer<String> s) { dcSaver = s; }
   public static void addListener(Runnable r) { listeners.add(r); }
+  // ---- Piece display options (core PieceLook, standard "Piece display options", v0.130.0): what Neptune's art allows.
+  // Blocks (the ship stickers on blocks) and Labels (one counter per ship, its type's letters and strength, as the classic
+  // counters). No Figures (Neptune has no figure art) and no v5 Counters (no classic v5 look for Neptune).
+  public static final ccue.ui.PieceLook.Style[] PIECE_STYLES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.LABELS };
+  private static ccue.ui.PieceLook.Style pieces = ccue.ui.PieceLook.Style.BLOCKS;
+  private static ccue.ui.PieceLook.Hover hover = ccue.ui.PieceLook.Hover.FULL;
+  private static java.util.function.Consumer<Object> lookSaver;
+  public static ccue.ui.PieceLook.Style pieces() { return pieces; }
+  /** Hover over pieces: none while the hover tick (Quick setup's clean board) is off. */
+  public static ccue.ui.PieceLook.Hover hover() { return raw(Opt.TOOLTIPS) ? hover : ccue.ui.PieceLook.Hover.NONE; }
+  public static void setPieces(ccue.ui.PieceLook.Style s, boolean save) { pieces = s; for (Runnable r : new ArrayList<>(listeners)) r.run(); if (save && lookSaver != null) lookSaver.accept(s); }
+  public static void setHover(ccue.ui.PieceLook.Hover h, boolean save) {
+    if (h != ccue.ui.PieceLook.Hover.NONE) hover = h;
+    if (raw(Opt.TOOLTIPS) != (h != ccue.ui.PieceLook.Hover.NONE)) { if (save) set(Opt.TOOLTIPS, h != ccue.ui.PieceLook.Hover.NONE); else setQuiet(Opt.TOOLTIPS, h != ccue.ui.PieceLook.Hover.NONE); }
+    if (save && lookSaver != null) lookSaver.accept(h);
+  }
+  public static void setLookSaver(java.util.function.Consumer<Object> s) { lookSaver = s; }
+  /** Shown as one of the choices above, not as a tick of its own (no figure art; hover is Hover over pieces). */
+  public static boolean asChoice(Opt o) { return o == Opt.FIGURES || o == Opt.TOOLTIPS; }
   /** Where the hand goes (a display choice, kept on this computer): AUTO (Epic: a band across the top; otherwise the
    *  column down the left), BAND or COLUMN. A hand window is opened from the same menu. */
   public static final String[] HAND_LAYOUTS = { "AUTO", "BAND", "COLUMN" };

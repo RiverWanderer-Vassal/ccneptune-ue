@@ -116,6 +116,7 @@ public class CCNepHarness {
     tiltTest(m, gm, out);
     Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false, cardShot = false, cardsGone = false;
+    int[] statesSeen = new int[3];   // grey (spent) ships seen, while others were still lit; the turn's state when snapped
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
     int computerSteps = 0, waited = 0;
@@ -142,6 +143,12 @@ public class CCNepHarness {
         log.println("RESULT card landing: " + (landed > 0 && cardsGone ? "OK" : "FAIL") + " (on the battlefield " + landed + ", gone to In Play after " + cardsGone + ")");
         if (!cardShot) cardShot = true;
       }
+      // unit states (core UnitStates): an ordered ship with nothing left to do is grey at once, the others still lit
+      if (statesSeen[0] == 0 && (g.phase() == Game.Phase.COMBAT || g.phase() == Game.Phase.MOVE)) {
+        int ord = 0, sp = 0;
+        for (Piece p : g.pieces()) if (p.ordered && !p.gone && p.hex != null && !p.isLeader()) { ord++; if (g.spent(p)) sp++; }
+        if (sp > 0 && ord > sp) { statesSeen[0] = sp; statesSeen[1] = ord; idle(); snap(gm, out + "/4b_unit_states.png"); log.println("RESULT unit states: OK (" + sp + " of " + ord + " ordered ships grey in the " + g.phase() + " phase, turn " + g.turnLabel() + ")"); }
+      }
       // a battle on screen: its dice and result in the combat window, after a few turns
       if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
         Game.Roll last = g.rolls.get(g.rolls.size() - 1);
@@ -156,6 +163,8 @@ public class CCNepHarness {
     idle(); Thread.sleep(1500); idle();
     snap(gm, out + "/5_after_play.png");
     trayAndTrackTest(gm, m, out);
+    if (statesSeen[0] == 0) log.println("RESULT unit states: FAIL (no ordered ship went grey while another was still lit)");
+    lookTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);
     if (Boolean.getBoolean("film")) filmTest(m, out);
     if (Boolean.getBoolean("windows")) windowsTest(gm, m, out);
@@ -560,6 +569,25 @@ public class CCNepHarness {
     });
     log.println("RESULT dice tray: " + (open[0] && !open[1] && shown[0] > 0 ? "OK" : "FAIL") + " (opened " + open[0] + ", rolls shown " + shown[0] + ", shut again " + !open[1] + ")");
     trackCheck(gp, m, out + "/7_banner_track.png", "banner track");
+  }
+  /** Pieces: labelled counters (core PieceLook); What I've changed lists it, and Reset all puts it back (core ChangedSettings). */
+  static void lookTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
+    final Object[] r = new Object[4];
+    SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setPieces(ccue.ui.PieceLook.Style.LABELS, true));
+    idle(); Thread.sleep(500); idle();
+    snap(gm, out + "/5b_labels.png");
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        @SuppressWarnings("unchecked") java.util.List<Object[]> rs = (java.util.List<Object[]>) field(m, "restorable");
+        java.util.List<Object[]> ch = ccue.vassal.ChangedSettings.changed(rs);
+        StringBuilder names = new StringBuilder(); for (Object[] o : ch) names.append(((VASSAL.configure.Configurer) o[0]).getKey()).append(' ');
+        r[0] = ch.size(); r[1] = names.toString().trim(); r[3] = rs.size();
+        ccue.vassal.ChangedSettings.reset(gm, ch, java.util.Collections.emptyList());
+        r[2] = ccnepue.ui.ViewOptions.pieces();
+      } catch (Exception e) { e.printStackTrace(log); }
+    });
+    boolean ok = r[1] != null && ((String) r[1]).contains("ccnepue.PIECES") && r[2] == ccue.ui.PieceLook.Style.BLOCKS;
+    log.println("RESULT what I've changed: " + (ok ? "OK" : "FAIL") + " (settings listed " + r[3] + ", changed " + r[0] + ": " + r[1] + "; after Reset all pieces are " + r[2] + ")");
   }
   /** The banner track of the side with more banners: opened from the bar's code path, drawn, shut. */
   static void trackCheck(ccnepue.ui.GamePanel gp, CCNepUEModule m, String file, String what) throws Exception {

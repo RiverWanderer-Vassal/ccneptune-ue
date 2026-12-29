@@ -445,6 +445,24 @@ public final class Game {
   public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
   /** The order on this piece may still be taken back (UNORDER), re-opening the orders if need be. */
   public boolean canUnorder(Piece p) { return Orders.canUnorder(this, p); }
+  /**
+   * An ordered ship with no legal action left this turn, on the board as it is now (core UnitStates "done goes grey", core
+   * v0.129.0): no move, ram or Diekplus left, no target to battle, and no second move to come (Move-Fire-Move). Display
+   * only, from the board and the cards played, never a hand. A Leader is never active on his own (NEP.Q9): spent.
+   */
+  public boolean spent(Piece p) {
+    if (!p.ordered || p.gone || p.hex == null || p.side != active) return false;
+    if (p.isLeader()) return true;
+    boolean second = cardOf(p) == Card.MOVE_FIRE_MOVE && !p.secondMoveDone;   // the second move still to come
+    switch (phase) {
+      case MOVE:
+        if (!destinations(p).isEmpty() || !ramOptions(p).isEmpty() || !diekOptions(p).isEmpty()) return false;
+        return !second && Combat.targets(this, p).isEmpty();
+      case COMBAT: return !second && Combat.targets(this, p).isEmpty();
+      case MOVE2: return destinations(p).isEmpty();
+      default: return false;
+    }
+  }
   /** The unit may leave the battlefield now for banners (MOVE|id|OFF). */
   public boolean canExit(Piece p) { return Moves.canExit(this, p); }
   /** Neptune rams: each enemy ship this ship can ram now, with the hexes it can ram from (NEP.R.RAM). */

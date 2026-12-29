@@ -47,13 +47,35 @@ public final class GamePanel extends JPanel {
     JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
     if (ccue.ui.GraphicsPower.light()) { JMenuItem li = new JMenuItem(I18n.t("ui.light.menu")); li.setEnabled(false); li.setToolTipText(tipHtml(ViewOptions.lightTip())); opts.add(li); opts.addSeparator(); }
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
-      if (ViewOptions.PARENT.containsKey(o) || ViewOptions.setupOnly(o)) continue;
+      if (ViewOptions.PARENT.containsKey(o) || ViewOptions.setupOnly(o) || ViewOptions.asChoice(o)) continue;
       opts.add(optionItem(o, false));
       for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) if (e.getValue() == o) opts.add(optionItem(e.getKey(), true));
+    }
+    {   // Pieces and Hover over pieces (core PieceLook): one choice each
+      opts.addSeparator();
+      JMenu pm = new JMenu(I18n.t("ui.pieces")); ButtonGroup pg = new ButtonGroup();
+      for (ccue.ui.PieceLook.Style st : ViewOptions.PIECE_STYLES) {
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.pieces." + st.name()), ViewOptions.pieces() == st);
+        it.addActionListener(ev -> { ViewOptions.setPieces(st, true); board.repaint(); }); pg.add(it); pm.add(it);
+      }
+      opts.add(pm);
+      JMenu hm = new JMenu(I18n.t("ui.hover")); ButtonGroup hg = new ButtonGroup();
+      for (ccue.ui.PieceLook.Hover h : ccue.ui.PieceLook.Hover.values()) {
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.hover." + h.name()), ViewOptions.hover() == h);
+        it.addActionListener(ev -> ViewOptions.setHover(h, true)); hg.add(it); hm.add(it);
+      }
+      opts.add(hm);
+    }
+    if (changedSettings != null) {   // every setting away from its default, with Reset (core ChangedSettings, v0.128.0)
+      opts.addSeparator();
+      JMenuItem ch = new JMenuItem(I18n.t("ui.changed.menu")); ch.setToolTipText(I18n.t("ui.changed.menuTip"));
+      ch.addActionListener(ev -> changedSettings.accept(this)); opts.add(ch);
     }
     return opts;
   }
   public static final String SUB_MARK = "\u2514 ";
+  /** Opens What I've changed (set by the module). */
+  public static java.util.function.Consumer<Component> changedSettings;
   static String tipHtml(String t) { return "<html><body style='width:340px'>" + t + "</body></html>"; }
   JMenuItem optionItem(ViewOptions.Opt o, boolean sub) {
     boolean heavyOff = ViewOptions.heavyOff(o);
