@@ -146,6 +146,7 @@ public class CCNepHarness {
     if (Boolean.getBoolean("report")) reportTest(gm, out);
     if (Boolean.getBoolean("film")) filmTest(m, out);
     if (Boolean.getBoolean("windows")) windowsTest(gm, m, out);
+    logTest(m, gm);
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     if (vsComputer) log.println("COMPUTER played " + computerSteps + " actions in " + waited + " turns of play");
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
@@ -346,6 +347,49 @@ public class CCNepHarness {
     log.println("RESULT pointer: " + (ok ? "OK" : "FAIL round " + round[0] + " enc " + enc + " shown " + shown + " note " + note[0] + " gone " + gone));
   }
   static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
+  /** The game's log keeps every step whole (CCSB's find: core LogSaver kept only the first part of a compound command
+   *  from its second write on): sides taken and taken back, a Back, more play, several background writes; then the
+   *  .vlog read back must give the game's own history, and every roster Remove its Add. */
+  static void logTest(CCNepUEModule m, GameModule gm) throws Exception {
+    java.lang.reflect.Method cs = CCNepUEModule.class.getDeclaredMethod("claimSide", String.class); cs.setAccessible(true);
+    Class<?> al = Class.forName("ccnepue.vassal.AutoLog");
+    java.lang.reflect.Method fl = al.getDeclaredMethod("flush", boolean.class); fl.setAccessible(true);
+    java.lang.reflect.Field cur = al.getDeclaredField("current"); cur.setAccessible(true);
+    RandomPlayer rp = new RandomPlayer(new Random(5));
+    String[] sides = { "Top", "Bottom", "Solo" };
+    for (int round = 0; round < 3; round++) {
+      final String sd = sides[round];
+      SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, sd); } catch (Exception e) { throw new RuntimeException(e); } });
+      for (int k = 0; k < 3 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+      if (round == 1) SwingUtilities.invokeAndWait(() -> m.requestUndo());
+      SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
+      ccue.vassal.LogSaver.idle(10000); idle();
+    }
+    ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
+    File f = (File) cur.get(null);
+    String text;
+    try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f); InputStream in = new VASSAL.tools.io.DeobfuscatingInputStream(z.getInputStream(z.getEntry("savedGame")))) {
+      text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+    VASSAL.command.Command root = gm.decode(text);
+    List<String> hist = new ArrayList<>(); int[] roster = { 0, 0 };
+    walk(m, root, hist, roster);
+    List<String> game = m.game().encodedHistory();
+    boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
+    log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
+  }
+  static void walk(CCNepUEModule m, VASSAL.command.Command c, List<String> hist, int[] roster) {
+    if (c == null) return;
+    if (c instanceof VASSAL.build.module.BasicLogger.LogCommand) walk(m, ((VASSAL.build.module.BasicLogger.LogCommand) c).getLoggedCommand(), hist, roster);
+    else if (c instanceof VASSAL.build.module.PlayerRoster.Remove) roster[0]++;
+    else if (c instanceof VASSAL.build.module.PlayerRoster.Add) roster[1]++;
+    else {
+      String e = m.encode(c);
+      if (e != null && e.startsWith("CCNEPUEA\t")) hist.add(e.split("\t", 3)[2]);
+      else if (e != null && e.startsWith("CCNEPUES\t")) { hist.clear(); String[] p = e.split("\t", 3); if (p.length > 2 && !p[2].isEmpty()) hist.addAll(Arrays.asList(p[2].split("\u0001"))); }
+    }
+    for (VASSAL.command.Command k : c.getSubCommands()) walk(m, k, hist, roster);
+  }
   static void press(GameModule gm) throws Exception {
     SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) { Component cv = w instanceof RootPaneContainer ? findComp(((RootPaneContainer) w).getLayeredPane(), "Cover") : null;
       AbstractButton b = cv == null ? null : firstButton((Container) cv); if (b != null) { b.doClick(); return; } } });

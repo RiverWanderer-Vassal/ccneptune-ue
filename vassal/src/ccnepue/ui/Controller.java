@@ -71,6 +71,8 @@ public interface Controller {
   default boolean canActPiece(Decision d, Piece p) { return p != null && canActOn(d) && Seats.pieceOk(game(), d, p, seats(d.side)); }
   /** More... > Seats: take an empty seat at one's army's table, or go back to one's own (VASSAL only). */
   default void seats() { }
+  /** A game online at a Table (core table): More… offers the Table window. */
+  default boolean onlineTable() { return false; }
   /** May he see this side's hand (the Overall Commander's)? */
   default boolean canSeeHand(Side s) { return seats(s).indexOf('O') >= 0; }
 }

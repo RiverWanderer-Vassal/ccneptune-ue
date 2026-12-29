@@ -43,7 +43,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
   /** The pointer (core Pointer, as CCA UE), live: who, where, x, y, flashing, on; never logged. Its flashes in the log. */
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
-  public static final String VERSION = "0.0.28";
+  public static final String VERSION = "0.0.29";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -163,6 +163,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     instance = this;
     AutoLog.onBegin = this::timelineBegan;
     // the log's name: CCNep<code>-<player 1>Vs<player 2>-<key>/ (core LogNames, as CCA and CCN UE)
+    installTable();
     AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game) };
     BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
     ccue.ui.ClickLatency.install();   // every click and key timed to the screen's answer, by control (core v0.34.0; shown in test reports)
@@ -699,7 +700,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     SwingUtilities.invokeLater(() -> {
       showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); }
-      if (seatOffer && !serverOpening) { seatOffer = false; SwingUtilities.invokeLater(this::changeSide); }   // joined a game online: take a seat
+      if (seatOffer && !serverOpening) { seatOffer = false; SwingUtilities.invokeLater(() -> { if (liveTable() == null) changeSide(); }); }   // joined a game online: take a seat (at a Table: its window seats him)
     });
   }
 
@@ -733,6 +734,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** "Start game" on the set-out battlefield or at the end of the tour. */
   @Override public void startGame() {
     if (game == null || game.historySize() > 0 || pendingOptions == null) return;
+    ccue.table.TableHost th = liveTable();
+    if (th != null && !th.record().started) { panelFlash(I18n.t("ui.table.startAtTable")); if (table != null) table.showWindow(); return; }   // the Table's Start comes first
     Set<String> o = pendingOptions; pendingOptions = null;
     beginGame(game, o);
   }
@@ -838,8 +841,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
           String where = ref[0].where();
           if (ScenarioBrowser.EMAIL.equals(where)) { server.wanted = true; startGame(); }   // by email: held online once it starts (ServerPlay)
           else if (ScenarioBrowser.ONLINE.equals(where)) {   // online: host in one step, then wait for the opponent (Lobby, as CCA)
-            openChat(CHAT_ONLINE);
-            Lobby.host(holder, battleName(), () -> Lobby.waiting(holder, this::seatsText, () -> game == null || game.historySize() > 0));
+            hostOnline();
           }
         });
     ref[0] = b; browser = b;
@@ -1040,10 +1042,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     GameModule gm = GameModule.getGameModule();
     String uid = GameModule.getUserId();
     Object rn = gm.getPrefs().getValue(GameModule.REAL_NAME);
-    Command c = new PlayerRoster.Remove(pr, uid);
-    c = c.append(new PlayerRoster.Add(pr, uid, rn == null ? "Player" : rn.toString(), toRoster(choice)));
-    c.execute();
-    gm.sendAndLog(c);
+    // each part sent and logged on its own: core LogSaver kept only the first part of a compound command from its second
+    // write on (CCSB found it; core PR 64 fixes it), so the side taken could be lost from the game's log
+    Command rm = new PlayerRoster.Remove(pr, uid), add = new PlayerRoster.Add(pr, uid, rn == null ? "Player" : rn.toString(), toRoster(choice));
+    rm.execute(); gm.sendAndLog(rm);
+    add.execute(); gm.sendAndLog(add);
     recordSeats();   // results recording: the side taken
   }
   @Override public void changeSide() {
@@ -1161,7 +1164,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public Game game() { return game; }
   /** Hidden hands: this computer's seat, key and own cards (HiddenPlay). */
   final HiddenPlay hidden = new HiddenPlay(HiddenPlay.of(this));
-  @Override public void beforeRefresh() { if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
+  @Override public void beforeRefresh() { tableTurn(); if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
   Side mySide() {
@@ -1205,7 +1208,61 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (n <= 2 || mySide() == null) return Seats.ALL;
     return Seats.effective(n, position(s), emptyPositions(s));
   }
-  @Override public void seats() { hotSeat(); }
+  @Override public void seats() { if (table != null && liveTable() != null) { table.showWindow(); return; } hotSeat(); }   // the Table window replaces the seat list
+
+  // ---------------------------------------------------------------- the Table (core docs/table.md, as CCA UE)
+
+  /** New game › Where: Online: host the room in one step, then the Table window (players take seats, Ready, Start). */
+  void hostOnline() {
+    openChat(CHAT_ONLINE);
+    Lobby.host(holder, battleName(), () -> {
+      if (table == null) { Lobby.waiting(holder, this::seatsText, () -> game == null || game.historySize() > 0); return; }
+      // the server puts us in the new room a moment later: the Table starts online only once we are in it (else it
+      // would seat us offline), at most 10 s
+      long t0 = System.currentTimeMillis();
+      javax.swing.Timer wait = new javax.swing.Timer(200, null);
+      wait.addActionListener(e -> {
+        if (!inGameRoom() && System.currentTimeMillis() - t0 < 10000) return;
+        wait.stop(); if (table != null) table.newGame();
+      });
+      wait.start();
+    });
+  }
+
+  /** The Table: who sits where in a game online, Ready, then the host's Start. */
+  ccue.vassal.TableLink table;
+  void installTable() {
+    try {
+      table = ccue.vassal.TableLink.install(new NepTable(() -> game), I18n::t, VERSION);
+      table.seatsFile = () -> { java.io.File d = game == null ? null : AutoLog.folder(logName()); return d == null ? null : new java.io.File(d, logName() + ".seats").toPath(); };
+      table.onTable.add(h -> h.onRecord.add(r -> SwingUtilities.invokeLater(() -> {
+        // the Table's Start: the host's computer starts the battle at once (the others receive it)
+        if (r.started && game != null && game.historySize() == 0 && liveTable() != null && h.isHost()) startGame();
+        if (panel != null) panel.refresh();
+      })));
+    } catch (RuntimeException | LinkageError e) { table = null; }   // the module plays on without it (seats as before)
+  }
+  @Override public boolean onlineTable() { return liveTable() != null; }
+  /** Connected and in a game's room (not the server's main room). */
+  static boolean inGameRoom() {
+    GameModule gm = GameModule.getGameModule(); if (gm == null || !(gm.getServer() instanceof VASSAL.chat.ChatServerConnection)) return false;
+    VASSAL.chat.ChatServerConnection s = (VASSAL.chat.ChatServerConnection) gm.getServer(); if (!s.isConnected()) return false;
+    VASSAL.chat.Room r = s.getRoom(); return r != null && !VASSAL.chat.ChatServerConnection.DEFAULT_ROOM_NAME.equals(r.getName());
+  }
+  /** The Table's host for a game played online at a table (null: offline, a game by email, or an older save without one). */
+  ccue.table.TableHost liveTable() {
+    ccue.vassal.TableLink l = table; ccue.table.TableHost h = l == null ? null : l.host();
+    if (h == null || game == null || h.record().offline || h.record().rows.isEmpty()) return null;
+    return h;
+  }
+  private String tableTurnSeen;
+  /** Seat changes asked for in play are made at the end of the turn (TableHost.turnEnded). */
+  void tableTurn() {
+    ccue.table.TableHost th = liveTable(); if (th == null || game == null) return;
+    String k = gameKey(game) + "#" + game.turn() + "#" + game.active();
+    if (tableTurnSeen != null && !k.equals(tableTurnSeen) && k.startsWith(tableTurnSeen.substring(0, tableTurnSeen.indexOf('#') + 1))) th.turnEnded();
+    tableTurnSeen = k;
+  }
   /** More... > Seats (as CCN UE 0.1.55): take an empty seat at your army's table, or go back to your own (logged for everyone). */
   void hotSeat() {
     Side m = mySide();
@@ -1240,6 +1297,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public boolean canAct(Side s) {
     if (game == null || s == null || observer()) return false;
+    ccue.table.TableHost th = liveTable();
+    if (th != null && (!th.record().started || th.controls(th.myTag(), s.name()).isEmpty())) return false;   // the Table: nothing before Start, nothing of a fleet not played
     Side m = mySide();
     return m == null || m == s;
   }
