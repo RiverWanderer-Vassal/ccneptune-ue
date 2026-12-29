@@ -104,6 +104,48 @@ public class CCNepHarness {
         log.println("RESULT browser tours: " + (ok ? "OK" : "FAIL " + Arrays.toString(tt)));
       } else log.println("RESULT browser tours: FAIL (no browser)");
     }
+    {   // the browser's map buttons (core MapButtons, v0.157.0) and Game pieces list (core PiecesList): swap, terrain only,
+        // the list, the battlefield in its own window
+      final Component[] sb = { null }; final String[] r = { "FAIL (no browser)" };
+      SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+      if (sb[0] != null) {
+        Class<?> bc = sb[0].getClass();
+        java.util.function.Function<String, java.lang.reflect.Method> mm = n -> { for (java.lang.reflect.Method x : bc.getDeclaredMethods()) if (x.getName().equals(n)) { x.setAccessible(true); return x; } return null; };
+        java.lang.reflect.Field pf = bc.getDeclaredField("preview"), mf = bc.getDeclaredField("mapButtons"), lf = bc.getDeclaredField("pieces");
+        pf.setAccessible(true); mf.setAccessible(true); lf.setAccessible(true);
+        final Object[] st = new Object[8];
+        SwingUtilities.invokeAndWait(() -> { try {
+          Object pv = pf.get(sb[0]); java.lang.reflect.Field im = pv.getClass().getDeclaredField("im"); im.setAccessible(true);
+          ccue.ui.MapButtons mb = (ccue.ui.MapButtons) mf.get(sb[0]);
+          st[0] = mb.isShowing() + "/" + mb.kinds().length;
+          Object a0 = im.get(pv); mm.apply("swap").invoke(sb[0]); st[1] = im.get(pv) != a0;
+          a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
+        } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1d_browser_terrain_only.png");
+        SwingUtilities.invokeAndWait(() -> { try {
+          mm.apply("setTerrainOnly").invoke(sb[0], false); mm.apply("swap").invoke(sb[0]);
+          mm.apply("setList").invoke(sb[0], true);
+          ccue.ui.PiecesList pl = (ccue.ui.PiecesList) lf.get(sb[0]);
+          st[3] = pl.isShowing() + "/" + pl.groups.size();
+          java.lang.reflect.Method tx = pl.getClass().getDeclaredMethod("text", ccnepue.engine.Game.class); tx.setAccessible(true);
+          java.lang.reflect.Field sh = pl.getClass().getDeclaredField("shown"); sh.setAccessible(true);
+          st[4] = String.valueOf(tx.invoke(pl, sh.get(pl)));
+        } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1e_browser_pieces_list.png");
+        SwingUtilities.invokeAndWait(() -> { try { mm.apply("setList").invoke(sb[0], false); mm.apply("toggleBattlefield").invoke(sb[0]); st[5] = ccue.ui.BattlefieldWindow.isOpen(); } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); Thread.sleep(600); idle();
+        final java.awt.Window[] bw = { null }; SwingUtilities.invokeAndWait(() -> bw[0] = ccue.ui.BattlefieldWindow.frame());
+        if (bw[0] != null) snapWindow(bw[0], out + "/1f_browser_battlefield_window.png");
+        SwingUtilities.invokeAndWait(() -> { try { mm.apply("toggleBattlefield").invoke(sb[0]); st[6] = !ccue.ui.BattlefieldWindow.isOpen(); } catch (Exception e) { throw new RuntimeException(e); } });
+        idle();
+        String txt = String.valueOf(st[4]);
+        boolean ok = "true/6".equals(st[0]) && Boolean.TRUE.equals(st[1]) && Boolean.TRUE.equals(st[2]) && String.valueOf(st[3]).startsWith("true/")
+            && txt.contains("Light Ship") && Boolean.TRUE.equals(st[5]) && Boolean.TRUE.equals(st[6]);
+        r[0] = ok ? "OK" : "FAIL " + Arrays.toString(st);
+        log.println("PIECES TEXT:\n" + txt);
+      }
+      log.println("RESULT browser map buttons: " + r[0]);
+    }
     String code = System.getProperty("scen", "001");
     SwingUtilities.invokeAndWait(() -> { try {
         java.lang.reflect.Method s = CCNepUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
