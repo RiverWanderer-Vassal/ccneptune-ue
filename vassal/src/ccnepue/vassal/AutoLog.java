@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Every game is logged without asking: Documents/C&amp;C Ultimate Edition for Vassal/Neptune/&lt;scenario&gt;/Game NNN.vlog, a standard VASSAL log file
  * (open it with File › Load Saved Game to step through it). The file is rewritten after each action, so it is
- * always complete, even if VASSAL is closed without ending the log. On by default (Preferences › CCA Ultimate Edition).
+ * always complete, even if VASSAL is closed without ending the log. On by default (the module's Settings).
  *
  * VASSAL's logger has no API to start a log on a given file without a file chooser, so this sets the logger's own
  * fields as its "Begin logfile" does (VASSAL 3.8 BasicLogger.beginOutput), with the file chosen here.
@@ -55,12 +55,61 @@ final class AutoLog {
     if (m.any()) gm.warn(I18n.t("ui.log.moved", m.from.getPath(), m.to.getPath()));
     if (!m.left.isEmpty()) gm.warn(I18n.t("ui.log.movedLeft", m.left.size(), m.from.getPath()));
   }
-  /** The next free "Game NNN.vlog" in the folder. */
+  /** The game's {scenario code, player 1 (TOP), player 2 (BOTTOM), game key} for its log name (set by the module), or null. */
+  static java.util.function.Supplier<String[]> names = () -> null;
+  /**
+   * The game's log (CCN's standard, Mark 16 Nov 2026; core LogNames): "CCNep&lt;code&gt;-&lt;player 1&gt;Vs&lt;player 2&gt;-&lt;key&gt;/" with the
+   * log and its companions inside, the key being the same on every player's computer; a later session of the same game
+   * goes in the same folder as &lt;name&gt;-2.vlog and so on. Without a key yet: the old "Game NNN/Game NNN.vlog". Earlier logs
+   * keep their names and are read as before.
+   */
   static File nextFile(File dir) {
+    String[] nm = null; try { nm = names.get(); } catch (RuntimeException ignored) { }
+    if (nm != null && nm.length > 3 && nm[3] != null && !nm[3].isEmpty()) {
+      String name = ccue.vassal.LogNames.name("CCNep", nm[0], nm[1], nm[2], nm[3]);
+      File game = new File(dir, name);
+      if (!game.isDirectory() && !game.mkdirs()) return ccue.vassal.LogNames.session(dir, name);
+      return ccue.vassal.LogNames.session(game, name);
+    }
     int n = 1;
-    String[] names = dir.list();
-    if (names != null) for (String s : names) if (s.matches("Game \\d+\\.vlog")) n = Math.max(n, Integer.parseInt(s.replaceAll("\\D", "")) + 1);
-    return new File(dir, String.format("Game %03d.vlog", n));
+    String[] in = dir.list();
+    if (in != null) for (String s : in) if (s.matches("Game \\d+(\\..*)?")) n = Math.max(n, Integer.parseInt(s.replaceAll("\\D", "")) + 1);
+    String name = String.format("Game %03d", n);
+    File game = new File(dir, name);
+    if (!game.isDirectory() && !game.mkdirs()) return new File(dir, name + ".vlog");   // cannot make the folder: beside the others
+    return new File(game, name + ".vlog");
+  }
+
+  /**
+   * A seat that was open when the log was named has been taken (as CCN's): the game's folder and files take the player's
+   * name. Only "Open" is replaced; a name already given is never changed.
+   */
+  static void fillOpen() {
+    File cur = current; if (cur == null) return;
+    String[] nm; try { nm = names.get(); } catch (RuntimeException e) { return; }
+    if (nm == null || nm.length < 4 || nm[3] == null || nm[3].isEmpty()) return;
+    File dir = cur.getParentFile(); if (dir == null) return;
+    String have = dir.getName(), p1 = nm[1], p2 = nm[2];
+    if (have.equals(ccue.vassal.LogNames.name("CCNep", nm[0], p1, p2, nm[3])) || !have.contains("Open")) return;
+    String to = null;
+    for (String[] c : new String[][] { { "Open", p2 }, { p1, "Open" }, { "Open", "Open" } })
+      if (have.equals(ccue.vassal.LogNames.name("CCNep", nm[0], c[0], c[1], nm[3])))
+        to = ccue.vassal.LogNames.name("CCNep", nm[0], "Open".equals(c[0]) ? p1 : c[0], "Open".equals(c[1]) ? p2 : c[1], nm[3]);
+    if (to == null || to.equals(have)) return;
+    File newDir = new File(dir.getParentFile(), to);
+    if (newDir.exists()) return;
+    GameModule gm = GameModule.getGameModule(); BasicLogger bl = gm == null ? null : gm.getBasicLogger();
+    try {
+      java.nio.file.Files.move(dir.toPath(), newDir.toPath());
+      File[] fs = newDir.listFiles();
+      if (fs != null) for (File f : fs) if (f.getName().startsWith(have)) f.renameTo(new File(newDir, to + f.getName().substring(have.length())));
+      String cn = cur.getName();
+      File moved = new File(newDir, cn.startsWith(have) ? to + cn.substring(have.length()) : cn);
+      current = moved;
+      if (bl != null) set(bl, "outputFile", moved);
+      if (gm != null) gm.setGameFile(moved.getName(), GameModule.GameFileMode.LOGGING_GAME);
+      if (recorder != null) recorder = new ccnepue.results.TimelineRecorder(moved.toPath());
+    } catch (Exception ignored) { /* stays under its first name */ }
   }
 
   /** Start logging this game (a new game, or a saved game opened to continue it). Not while a log is being replayed. */
@@ -103,7 +152,7 @@ final class AutoLog {
       recorder = new ccnepue.results.TimelineRecorder(f.toPath());
       if (onBegin != null) try { onBegin.run(); } catch (RuntimeException ignored) { }
       tellMoved(gm);
-      gm.warn(I18n.t("ui.module.autoLog", "Documents/" + ccue.vassal.LogFolders.PARENT + "/" + GAME + "/" + dir.getName() + "/" + f.getName()));
+      gm.warn(I18n.t("ui.module.autoLog", "Documents/" + ccue.vassal.LogFolders.PARENT + "/" + GAME + "/" + dir.getName() + "/" + (f.getParentFile().equals(dir) ? "" : f.getParentFile().getName() + "/") + f.getName()));
       bl.write();
     } catch (Exception | LinkageError e) {
       current = null;
@@ -112,15 +161,61 @@ final class AutoLog {
     }
   }
 
-  /** Save the log after an action, at once, so it is complete whenever the game is closed. */
-  static void flushSoon() { flush(); }
-  static void flush() {
+  /** This game's log is finished (a restart): the next game is logged in a file of its own. */
+  static void end() {
+    File f = current;
+    if (f == null) return;
+    flush();
+    GameModule gm = GameModule.getGameModule();
+    BasicLogger bl = gm == null ? null : gm.getBasicLogger();
+    try {
+      if (bl != null && f.equals(get(bl, "outputFile"))) {
+        ((List<?>) get(bl, "logOutput")).clear();
+        set(bl, "outputFile", null); set(bl, "beginningState", null); set(bl, "nextUndo", -1);
+        action(bl, "newLogAction", true);
+      }
+    } catch (Exception ignored) { }
+    current = null; startState = null; recorder = null;
+  }
+
+  /**
+   * Save the log after an action: once the actions pause (1.5 s), not after every one, since VASSAL rewrites and
+   * compresses the whole log each time (the responsiveness benchmark, 22 Nov 2026: about a sixth of the screen's
+   * thread late in an 8-player game). That write is now made in the background (core LogSaver, v0.45.1). The game's
+   * end, a save, a photo, a report and the game closing write at once.
+   */
+  static void flushSoon() {
+    CCNepUEModule m = CCNepUEModule.getInstance();
+    if (FLUSH_PAUSE_MS <= 0 || m != null && m.game != null && m.game.phase() == ccnepue.engine.Game.Phase.OVER) { flush(); return; }
+    if (!javax.swing.SwingUtilities.isEventDispatchThread()) { javax.swing.SwingUtilities.invokeLater(AutoLog::flushSoon); return; }
+    if (pending == null) { pending = new javax.swing.Timer(FLUSH_PAUSE_MS, e -> flush(true)); pending.setRepeats(false); }
+    pending.restart();
+  }
+  static final int FLUSH_PAUSE_MS = Integer.getInteger("ccnepue.logPauseMs", 1500);
+  private static javax.swing.Timer pending;
+  /** Write the log now: the game's end, a save, a photo, a report, the game closing. */
+  static void flush() { flush(false); }
+  /**
+   * Write the log; in the background after a pause in play (core LogSaver, v0.45.1: VASSAL compresses the whole log
+   * each time, and that now happens off the screen's thread), at once otherwise.
+   */
+  static void flush(boolean background) {
+    if (pending != null) pending.stop();
     GameModule gm = GameModule.getGameModule(); if (gm == null || current == null) return;
     BasicLogger bl = gm.getBasicLogger();
     try {
       if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; return; }   // the game was closed or another log begun
+      fillOpen(); if (current == null) return;
       if (startState != null) set(bl, "beginningState", gm.decode(startState));
-      bl.write();
+      // a finished game's files are the ones players share: VASSAL's roster lines carry each player's password, so
+      // they are replaced with the side taken (core RosterScrub, v0.13.0). Never while the game is in progress.
+      final File f = current;
+      Runnable scrub = () -> {
+        CCNepUEModule m = CCNepUEModule.getInstance();
+        try { if (m != null && m.game != null && m.game.phase() == ccnepue.engine.Game.Phase.OVER) ccue.vassal.RosterScrub.scrubFile(f); } catch (java.io.IOException ignored) { }
+      };
+      if (background) ccue.vassal.LogSaver.write(bl, scrub, e -> { if (Boolean.getBoolean("ccnepue.debugLog")) e.printStackTrace(); });
+      else { ccue.vassal.LogSaver.writeNow(bl); scrub.run(); }
     } catch (Exception e) { /* try again after the next action */ }
   }
 
@@ -132,4 +227,30 @@ final class AutoLog {
   private static void set(BasicLogger bl, String n, Object v) throws Exception { field(n).set(bl, v); }
   private static Object get(BasicLogger bl, String n) throws Exception { return field(n).get(bl); }
   private static void action(BasicLogger bl, String n, boolean on) throws Exception { Object a = get(bl, n); if (a instanceof javax.swing.Action) ((javax.swing.Action) a).setEnabled(on); }
+
+  /** An undo: the steps it takes back are written beside the log ("Game NNN.undo", for debugging) and taken out of the
+   *  VASSAL log, so stepping through the log shows the game as finally played (as CCA and CCN UE). */
+  static void undone(int at, List<String> actions) {
+    if (actions.isEmpty()) return;
+    StringBuilder sb = new StringBuilder(java.time.LocalDateTime.now().withNano(0).toString()).append("\tundo from step ").append(at)
+        .append(" (").append(actions.size()).append(actions.size() == 1 ? " step)" : " steps)").append('\n');
+    for (String a : actions) sb.append('\t').append(a).append('\n');
+    File f = current;
+    if (f != null) {
+      String n = f.getName(); File u = new File(f.getParentFile(), (n.endsWith(".vlog") ? n.substring(0, n.length() - 5) : n) + ".undo");
+      try { java.nio.file.Files.write(u.toPath(), sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception ignored) { }
+    }
+    dropFromLog(actions.size());
+  }
+  /** Take the last n game steps out of the VASSAL log being written (other entries, e.g. chat, stay). */
+  @SuppressWarnings("unchecked")
+  static void dropFromLog(int n) {
+    GameModule gm = GameModule.getGameModule(); if (gm == null || n <= 0) return;
+    BasicLogger bl = gm.getBasicLogger(); if (bl == null) return;
+    try {
+      List<VASSAL.command.Command> out = (List<VASSAL.command.Command>) get(bl, "logOutput");
+      for (int i = out.size() - 1; i >= 0 && n > 0; i--) if (out.get(i) instanceof CCNepUEModule.ActionCmd) { out.remove(i); n--; }
+      set(bl, "nextUndo", -1);
+    } catch (Exception ignored) { }
+  }
 }
