@@ -357,7 +357,7 @@ public class CCNepHarness {
         for (int k = 0; k < 60 && !h.covered(); k++) { Thread.sleep(150); idle(); }
         c2 = h.covered(); break;
       }
-      SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+      SwingUtilities.invokeAndWait(() -> { try { Action a0 = rp.choose(m.game()); if (a0 != null) m.act(a0); } catch (IllegalArgumentException e) { } });
       idle();
     }
     if (c2) { press(gm); idle(); Thread.sleep(300); idle(); }
@@ -407,7 +407,7 @@ public class CCNepHarness {
     for (int round = 0; round < 3; round++) {
       final String sd = sides[round];
       SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, sd); } catch (Exception e) { throw new RuntimeException(e); } });
-      for (int k = 0; k < 3 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+      for (int k = 0; k < 3 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { Action a0 = rp.choose(m.game()); if (a0 != null) m.act(a0); } catch (IllegalArgumentException e) { } });
       if (round == 1) SwingUtilities.invokeAndWait(() -> m.requestUndo());
       SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
       ccue.vassal.LogSaver.idle(10000); idle();
@@ -428,7 +428,11 @@ public class CCNepHarness {
     String secret = String.valueOf(gm.getPrefs().getValue("SecretName"));
     boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
     if (Boolean.getBoolean("concede")) SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (IllegalArgumentException e) { log.println("CONCEDE refused " + e.getMessage()); } });   // the game-over window after a concession
-    for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+    for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) {   // (no choice for this seat yet, e.g. dice still rolling: wait a moment)
+      final boolean[] none = { false };
+      SwingUtilities.invokeAndWait(() -> { Action a = rp.choose(m.game()); if (a == null) { none[0] = true; return; } try { m.act(a); } catch (IllegalArgumentException e) { } });
+      if (none[0]) Thread.sleep(100);
+    }
     idle(); Thread.sleep(1500); idle();
     { ccnepue.ui.GamePanel gp0 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class); if (gp0 != null) trackCheck(gp0, m, out + "/8_banner_track_end.png", "banner track at the end"); }
     {   // Victory Banners along the board's edge (core EdgeBanners option): paints the won ships without a fault
