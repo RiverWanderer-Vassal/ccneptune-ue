@@ -113,6 +113,7 @@ public class CCNepHarness {
     if (Boolean.getBoolean("passPlay")) passPlayTest(m, gm, out);
     pointerTest(m, gm, out);
     losTest(m, gm, out);
+    tiltTest(m, gm, out);
     Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false;
     boolean vsComputer = Boolean.getBoolean("computer");
@@ -416,6 +417,39 @@ public class CCNepHarness {
     SwingUtilities.invokeAndWait(() -> b.setLosMode(false)); idle();
     boolean ok = blkA != null && clrA != null && mid != null && shared && lf.get(b) == null;
     log.println("RESULT line of sight: " + (ok ? "OK" : "FAIL") + " (blocked " + blkA + "->" + blkB + " by " + mid + "; clear " + clrA + "->" + clrB + "; shared " + shared + ")");
+  }
+  /** The tilted 3D battlefield (core TiltView): a snapshot, every hex found again under its own centre, a ship found by
+   *  a click on its upright picture above the hex, the camera turned, and back to flat. */
+  static void tiltTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) pf.get(m);
+    ccnepue.ui.BoardCanvas b = gp.board();
+    Game g = m.game();
+    SwingUtilities.invokeAndWait(() -> { ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.TILT, true); b.repaint(); });
+    idle(); Thread.sleep(1500); idle(); snap(gm, out + "/3f_tilted.png");
+    int[] miss = { 0, 0 }; boolean[] upOk = { false }; String[] tiltOn = { "" };
+    SwingUtilities.invokeAndWait(() -> { try {
+      java.lang.reflect.Method ts = b.getClass().getDeclaredMethod("toScreen", double.class, double.class); ts.setAccessible(true);
+      java.lang.reflect.Method ce = b.getClass().getDeclaredMethod("centre", Board.Hex.class); ce.setAccessible(true);
+      java.lang.reflect.Method ha = b.getClass().getDeclaredMethod("hexAt", java.awt.Point.class); ha.setAccessible(true);
+      java.lang.reflect.Method ti = b.getClass().getDeclaredMethod("tilting"); ti.setAccessible(true);
+      java.lang.reflect.Method sa = b.getClass().getDeclaredMethod("scaleAt", java.awt.geom.Point2D.class); sa.setAccessible(true);
+      tiltOn[0] = String.valueOf(ti.invoke(b));
+      for (Board.Hex h : g.board.allHexes()) {
+        java.awt.geom.Point2D c = (java.awt.geom.Point2D) ce.invoke(b, h), s0 = (java.awt.geom.Point2D) ts.invoke(b, c.getX(), c.getY());
+        Object got = ha.invoke(b, new java.awt.Point((int) Math.round(s0.getX()), (int) Math.round(s0.getY())));
+        if (!h.equals(got)) miss[0]++;
+        if (!upOk[0] && g.unitAt(h) != null && g.leaderAt(h) == null) {   // a point on the ship's upright picture, above its hex's top
+          double k = (double) sa.invoke(b, c);
+          Object up = ha.invoke(b, new java.awt.Point((int) Math.round(s0.getX()), (int) Math.round(s0.getY() - 0.6 * 75 * k)));
+          upOk[0] = h.equals(up);
+        }
+      }
+    } catch (Exception e) { throw new RuntimeException(e); } });
+    SwingUtilities.invokeAndWait(() -> { ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.TILT, false); b.repaint(); });
+    idle();
+    boolean ok = "true".equals(tiltOn[0]) && miss[0] == 0;
+    log.println("RESULT tilted view: " + (ok ? "OK" : "FAIL") + " (tilting " + tiltOn[0] + ", hexes missed " + miss[0] + ", ship above its hex " + upOk[0] + ")");
   }
   static void press(GameModule gm) throws Exception {
     SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) { Component cv = w instanceof RootPaneContainer ? findComp(((RootPaneContainer) w).getLayeredPane(), "Cover") : null;

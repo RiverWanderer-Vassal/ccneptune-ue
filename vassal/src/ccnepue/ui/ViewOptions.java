@@ -8,6 +8,8 @@ public final class ViewOptions {
   public enum Opt {
     QUICK_START(true),
     FIGURES(false),
+    /** The tilted 3D battlefield (core TiltView, as CCA UE): seen from the player's chair, the ships standing up. */
+    TILT(false),
     STRENGTH(true),
     ORDER_HINTS(true),
     DICE_PREVIEW(true),
@@ -55,7 +57,7 @@ public final class ViewOptions {
   // ---- light graphics on slow computers (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers", as CCA)
   /** The heavy options: off and greyed while this computer is judged too slow, or Settings › Graphics is Light; the
    *  player's saved choice is kept. Never in a film, which is drawn off the screen at its own pace. */
-  public static final Set<Opt> HEAVY = EnumSet.of(Opt.FIGURES, Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION);
+  public static final Set<Opt> HEAVY = EnumSet.of(Opt.TILT, Opt.FIGURES, Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION);
   public static boolean heavyOff(Opt o) { return HEAVY.contains(o) && ccue.ui.GraphicsPower.light() && !ccue.show.Clock.filming(); }
   public static String lightTip() { return I18n.t(ccue.ui.GraphicsPower.mode() == ccue.ui.GraphicsPower.Mode.LIGHT ? "ui.light.tipSet" : "ui.light.tipSlow"); }
   public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }
