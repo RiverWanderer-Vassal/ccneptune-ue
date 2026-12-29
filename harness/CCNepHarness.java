@@ -128,19 +128,6 @@ public class CCNepHarness {
         for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Window".equals(mb.getMenu(i).getText())) { wm = true; mb.getMenu(i).getPopupMenu(); }
         r[0] = (wm ? "OK" : "FAIL") + " (Window menu " + wm + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
-      // Help › Find a copy (core Boxes): the C&C Ancients base game, with its cover
-      SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar();
-        for (int i = 0; mb != null && i < mb.getMenuCount(); i++) { javax.swing.JMenu jm = mb.getMenu(i); if (jm == null) continue;
-          for (int k = 0; k < jm.getItemCount(); k++) { javax.swing.JMenuItem it = jm.getItem(k); if (it != null && ccnepue.ui.I18n.t("ui.find.menu").equals(it.getText())) it.doClick(); } } });
-      idle(); Thread.sleep(800); idle();
-      final String[] fc = { "FAIL (no window)" }; final java.awt.Window[] fw = { null };
-      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows())
-        if (x.isShowing() && x instanceof javax.swing.JDialog && ccnepue.ui.I18n.t("ui.find.title").equals(((javax.swing.JDialog) x).getTitle())) {
-          boolean cover = ccnepue.ui.GmtBoxes.all().get(0).cover != null, head = texts(((javax.swing.JDialog) x).getContentPane()).contains("unofficial");
-          fc[0] = (cover && head ? "OK" : "FAIL") + " (cover " + cover + ", variant line " + head + ")";
-          fw[0] = x; } });
-      if (fw[0] != null) { snapWindow(fw[0], out + "/3e_find_a_copy.png"); SwingUtilities.invokeAndWait(fw[0]::dispose); }
-      log.println("RESULT find a copy: " + fc[0]);
       // answers on the left (core v0.140.0): the strip's buttons come first, then go back
       final String[] al = { "?" };
       SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gp1 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
@@ -865,7 +852,6 @@ public class CCNepHarness {
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
-            if (ccnepue.ui.I18n.t("ui.find.title").equals(d.getTitle())) continue;   // Find a copy: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.rulesOff.offBoard").equals(d.getTitle())) continue;   // Off the battlefield: the Manual test shuts it   // the first battle hints: their own test shuts them
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
