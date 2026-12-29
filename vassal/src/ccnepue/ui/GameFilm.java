@@ -76,29 +76,142 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     if (SCREEN) { p.printAll(gr); gr.dispose(); return im; }
     gr.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     gr.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     gr.setColor(GamePanel.DARK); gr.fillRect(0, 0, w, h);
-    paint(gr, p.leftBar, 0, 0, w / 2, BAR);
-    paint(gr, p.rightBar, w / 2, 0, w - w / 2, BAR);
-    paint(gr, p.board, 0, BAR, w, h - BAR - CAPTION);
-    int cy = h - CAPTION;
-    gr.setColor(STRIP); gr.fillRect(0, cy, w, CAPTION);   // the strip dark, its lines light (the credits roll up it)
-    if (dark) { gr.dispose(); return im; }
-    paint(gr, p.table, w - CARDS, cy, CARDS, CAPTION);
-    gr.setColor(new Color(0xece4cc)); int size = 30;
-    List<String> lines = new ArrayList<>();
-    while (true) {   // the step's lines, wrapped, in the largest type that fits
-      Font font = new Font(Font.SERIF, Font.PLAIN, size); FontMetrics fm = gr.getFontMetrics(font);
-      lines.clear();
-      for (String c : caption) lines.addAll(wrap(c, fm, w - CARDS - 60));
-      if (lines.size() * fm.getHeight() <= CAPTION - 30 || size <= 16) { gr.setFont(font); break; }
-      size -= 2;
+    layout();
+    int cy = stripY, logW = w - (side ? 0 : CARDS);
+    if (side) {   // core "Battle film side panels": the armies and the battle down the left, the card in play on the right
+      paint(gr, p.board, bx, by, bw, bh);
+      double t = noColumn ? 0 : columnFrom < 0 ? 1 : Math.min(1, (ccue.show.Clock.now() - columnFrom) / 1000.0);
+      paintBattleColumn(gr, t);
+      if (t > 0 && !dark) paintCardInPlay(gr, t);
+    } else {
+      paint(gr, p.leftBar, 0, 0, w / 2, BAR);
+      paint(gr, p.rightBar, w / 2, 0, w - w / 2, BAR);
+      paint(gr, p.board, 0, BAR, w, h - BAR - CAPTION);
     }
-    FontMetrics fm = gr.getFontMetrics(); int max = (CAPTION - 30) / fm.getHeight();
-    if (lines.size() > max) lines = lines.subList(lines.size() - max, lines.size());   // the latest lines when a step says a lot
-    int y = cy + 15 + fm.getAscent();
-    for (String l : lines) { gr.drawString(l, 30, y); y += fm.getHeight(); }
+    gr.setColor(STRIP); gr.fillRect(0, cy, w, h - cy);   // the strip dark, its lines light (the credits roll up it)
+    if (dark) { gr.dispose(); return im; }
+    if (!side) paint(gr, p.table, w - CARDS, cy, CARDS, CAPTION);
+    paintLog(gr, caption, cy, logW, h - cy);
     gr.dispose();
     return im;
+  }
+  /** The step's lines in the strip, wrapped, in the largest type that fits; the latest when a step says a lot. */
+  void paintLog(Graphics2D gr, List<String> caption, int cy, int logW, int capH) {
+    gr.setColor(new Color(0xece4cc)); int size = 34;
+    List<String> lines = new ArrayList<>();
+    while (true) {
+      Font font = new Font(Font.SERIF, Font.PLAIN, size); FontMetrics fm = gr.getFontMetrics(font);
+      lines.clear();
+      for (String c : caption) lines.addAll(wrap(c, fm, logW - 60));
+      if (lines.size() * fm.getHeight() <= capH - 30 || size <= 18) { gr.setFont(font); break; }
+      size -= 2;
+    }
+    FontMetrics fm = gr.getFontMetrics(); int max = Math.max(1, (capH - 30) / fm.getHeight());
+    if (lines.size() > max) lines = lines.subList(lines.size() - max, lines.size());
+    int y = cy + 15 + fm.getAscent();
+    for (String l : lines) { gr.drawString(l, 30, y); y += fm.getHeight(); }
+  }
+
+  // ---------------------------------------------------------------- the side layout (core "Battle film side panels")
+
+  /** The side layout: the battlefield's height the frame's, with room beside it for the left column (a standard board). */
+  boolean side;
+  /** The battlefield's place and the strip's top, in the frame's 1080-line units. */
+  int bx, by, bw, bh, stripY;
+  /** The armies' panels: hidden under the titles, fading in from this film time (ms) as the battle begins. */
+  boolean noColumn = true; long columnFrom = -1;
+  /** The battle's panel in the frame's pixels (the titles leave it as it is: core "the game and scenario details at once"). */
+  Rectangle battleRect;
+  static final int STRIP_H = 190, MARGIN = 6;
+  void layout() {
+    double bW = p.board.boardW(), bH = p.board.boardH();
+    side = false;
+    if (bW > 0 && bH > 0) { double hb = lh - STRIP_H - 2 * MARGIN, wb = hb * bW / bH; side = (lw - wb) / 2 >= 300; }
+    if (side) { by = MARGIN; stripY = lh - STRIP_H; bh = stripY - MARGIN - by; bw = (int) Math.round(bh * bW / bH); bx = (lw - bw) / 2; }
+    else { by = BAR; bx = 0; bw = lw; stripY = lh - CAPTION; bh = stripY - by; }
+  }
+  boolean columnFading() { return side && columnFrom >= 0 && ccue.show.Clock.now() - columnFrom < 1000; }
+  /** The left column: the top army's panel, the battle's, the bottom army's (mirrored, growing from the foot). The
+   *  battle's from the first frame; the armies' faded in by {@code t}. */
+  void paintBattleColumn(Graphics2D gr, double t) {
+    int pad = 14, colW = bx - 2 * pad;
+    int topH = armyPanel(gr, Side.TOP, pad, pad, colW, true, false), botH = armyPanel(gr, Side.BOTTOM, pad, 0, colW, true, true);
+    int y0 = pad + topH + pad, room = stripY - pad - botH - pad - y0;
+    battleRect = new Rectangle((int) Math.round(0), (int) Math.round(y0 * u), (int) Math.round(bx * u), (int) Math.round(Math.max(0, room) * u));
+    battlePanel(gr, pad, y0, colW, room);
+    if (t <= 0) return;
+    Graphics2D ag = (Graphics2D) gr.create();
+    ag.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, t)));
+    armyPanel(ag, Side.TOP, pad, pad, colW, false, false);
+    armyPanel(ag, Side.BOTTOM, pad, stripY - pad - botH, colW, false, true);
+    ag.dispose();
+  }
+  /** An army's panel: its emblem, its name, its commander, then its Victory Banners (the count and the slots); gold
+   *  edged while it is on turn. {@code bottom}: mirrored (slots first, the name at the foot). Returns its height. */
+  int armyPanel(Graphics2D gr, Side s, int x, int y, int cw, boolean measure, boolean bottom) {
+    int pad = 14, emb = 64, icon = 44, gapI = 8;
+    Font nameF = new Font(Font.SERIF, Font.BOLD, 40), cmdF = new Font(Font.SERIF, Font.ITALIC, 26), countF = new Font(Font.SANS_SERIF, Font.BOLD, 22);
+    String name = I18n.side(g, s), cmd = g.scenario.commander.get(s);
+    if (cmd == null || cmd.trim().isEmpty() || cmd.equalsIgnoreCase("unknown")) cmd = "";
+    int tw = cw - 2 * pad - emb - 12;
+    Font nf = ccue.film.FilmText.fitFont(gr, nameF, name, tw, 26), cf = ccue.film.FilmText.fitFont(gr, cmdF, cmd, tw, 20);
+    FontMetrics nm = gr.getFontMetrics(nf), cm = gr.getFontMetrics(cf), km = gr.getFontMetrics(countF);
+    int need = g.bannersNeeded(s), have = g.banners(s), perRow = Math.max(1, (cw - 2 * pad + gapI) / (icon + gapI)), rows = (Math.max(need, have) + perRow - 1) / perRow;
+    int headH = Math.max(emb, nm.getHeight() + (cmd.isEmpty() ? 0 : cm.getHeight())), countH = km.getHeight(), slotsH = rows * (icon + gapI);
+    int hgt = pad + headH + 10 + countH + 6 + slotsH + pad - gapI;
+    if (measure) return hgt;
+    Color sc = p.board.sideColor(s);
+    gr.setPaint(new GradientPaint(x, y, sc.darker(), x, y + hgt, sc.darker().darker()));
+    gr.fillRoundRect(x, y, cw, hgt, 18, 18);
+    boolean active = g.active() == s && g.phase() != Game.Phase.OVER && g.historySize() > 0;
+    gr.setStroke(new BasicStroke(active ? 4f : 1.5f)); gr.setColor(active ? ccue.film.FilmCards.GOLD : new Color(255, 255, 255, 70)); gr.drawRoundRect(x, y, cw, hgt, 18, 18);
+    BufferedImage em = BoardCanvas.sideEmblem(g, s);
+    int hy = bottom ? y + hgt - pad - headH : y + pad, sy = bottom ? y + pad : hy + headH + 10 + countH + 6, ky = bottom ? sy + slotsH - gapI + 6 : hy + headH + 10;
+    if (em != null) gr.drawImage(em, x + pad, hy + (headH - emb) / 2, emb, emb, null);
+    int tx = x + pad + emb + 12, ty = hy + (headH - nm.getHeight() - (cmd.isEmpty() ? 0 : cm.getHeight())) / 2;
+    gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(ccue.film.FilmText.ellipsize(name, nm, tw), tx, ty + nm.getAscent()); ty += nm.getHeight();
+    if (!cmd.isEmpty()) { gr.setFont(cf); gr.setColor(ccue.film.FilmCards.GOLD); gr.drawString(ccue.film.FilmText.ellipsize(cmd, cm, tw), tx, ty + cm.getAscent()); }
+    gr.setFont(countF); gr.setColor(new Color(0xf0ebdc));
+    gr.drawString(ccue.film.FilmText.ellipsize(I18n.t("ui.panel.victoryBanners", have, need), km, cw - 2 * pad), x + pad, ky + km.getAscent());
+    for (int i = 0; i < Math.max(need, have); i++) {
+      int r = i / perRow, c = i % perRow; if (bottom) r = rows - 1 - r;
+      int px = x + pad + c * (icon + gapI), py = sy + r * (icon + gapI);
+      if (i < have && em != null) gr.drawImage(em, px, py, icon, icon, null);
+      else { gr.setColor(new Color(255, 255, 255, 90)); gr.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 4, 4 }, 0)); gr.drawRect(px, py, icon - 1, icon - 1); }
+    }
+    return hgt;
+  }
+  /** The battle's panel: its name in gold (never wrapped, no smaller than its date), its date, and the module's picture. */
+  void battlePanel(Graphics2D gr, int x, int y, int cw, int room) {
+    if (room <= 40) return;
+    String name = g.scenario.name.isEmpty() ? log.scenarioRef : g.scenario.name.replaceFirst("^(?i)(the )?battle of ", "");
+    Font dateF = new Font(Font.SERIF, Font.PLAIN, 30), nameF = ccue.film.FilmText.fitFont(gr, new Font(Font.SERIF, Font.BOLD, 50), name, cw, 30);
+    FontMetrics nm = gr.getFontMetrics(nameF), dm = gr.getFontMetrics(dateF);
+    int cy = y + 10;
+    String shown = ccue.film.FilmText.ellipsize(name, nm, cw);
+    gr.setFont(nameF); gr.setColor(ccue.film.FilmCards.GOLD); gr.drawString(shown, x + (cw - nm.stringWidth(shown)) / 2, cy + nm.getAscent()); cy += nm.getHeight();
+    if (!g.scenario.date.isEmpty()) { gr.setFont(dateF); gr.setColor(new Color(0xe8e0c8)); String d = g.scenario.date; gr.drawString(d, x + (cw - dm.stringWidth(d)) / 2, cy + dm.getAscent()); cy += dm.getHeight(); }
+    BufferedImage pic = Art.get("titlescreen.gif");
+    int left = y + room - cy - 16;
+    if (pic != null && left > 60) {
+      double k = Math.min((cw - 20) / (double) pic.getWidth(), left / (double) pic.getHeight());
+      int pw = (int) (pic.getWidth() * k), ph = (int) (pic.getHeight() * k);
+      gr.drawImage(pic, x + (cw - pw) / 2, cy + 12 + (left - ph) / 2, pw, ph, null);
+    }
+  }
+  /** The card in play, right of the battlefield: at the top or the foot by the army on turn. */
+  void paintCardInPlay(Graphics2D gr, double t) {
+    Card cd = g.played(); if (cd == null) return;
+    BufferedImage im = CardFaces.image(cd); if (im == null) return;
+    int pad = 18, rx = bx + bw + pad, rw = lw - rx - pad;
+    int cw = Math.min(rw, 300), ch = (int) Math.round(cw * im.getHeight() / (double) im.getWidth());
+    int maxH = (stripY - 3 * pad) / 2; if (ch > maxH) { ch = maxH; cw = (int) Math.round(ch * im.getWidth() / (double) im.getHeight()); }
+    int cx = rx + (rw - cw) / 2, cy = g.active() == Side.TOP ? pad : stripY - pad - ch;
+    Graphics2D cg = (Graphics2D) gr.create(); cg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, t)));
+    cg.setColor(new Color(0, 0, 0, 120)); cg.fillRoundRect(cx - 6 + 4, cy - 6 + 4, cw + 12, ch + 12, 14, 14);
+    cg.drawImage(im, cx, cy, cw, ch, null); cg.dispose();
   }
 
   // ---------------------------------------------------------------- the core film maker's host (ccue.film.FilmRun)
@@ -117,20 +230,21 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   @Override public int width() { return w; }
   @Override public int height() { return h; }
   @Override public double u() { return u; }
-  @Override public int boardTop() { return (int) Math.round(BAR * u); }
-  @Override public int stripY() { return (int) Math.round((lh - CAPTION) * u); }
+  @Override public int boardTop() { layout(); return (int) Math.round(by * u); }
+  @Override public int stripY() { layout(); return (int) Math.round(stripY * u); }
+  @Override public Rectangle titleClear() { return side ? battleRect : null; }
   @Override public long t0() { return t0; }
   @Override public long now() { return ccue.show.Clock.now(); }
   @Override public void advance(long ms) { ccue.show.Clock.advance(ms); }
   @Override public boolean tick() { return p.board.filmTick(); }
   @Override public boolean pending() { return ccue.show.Clock.pending(); }
-  @Override public boolean drawingOn() { return p.board.filmTick(); }
+  @Override public boolean drawingOn() { return p.board.filmTick() || columnFading(); }
   @Override public void held() { }
   @Override public boolean reading() { return false; }
   @Override public BufferedImage frame(List<String> caption, boolean first) { return frame(caption, false, false); }
   @Override public BufferedImage openingFrame() { return frame(Collections.emptyList(), true, true); }
   @Override public BufferedImage endFrame() { return frame(Collections.emptyList(), false, true); }
-  @Override public void battleBegins() { }
+  @Override public void battleBegins() { noColumn = false; columnFrom = ccue.show.Clock.now(); }
   @Override public ccue.film.FilmRun.Tour tour() { return null; }
   @Override public int size() { return log.history.size(); }
   @Override public int opening() {   // the set-up steps before the first card (the scenario's own placing) are applied unseen

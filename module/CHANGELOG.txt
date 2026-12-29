@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.33 (29 Dec 2026) - Films, part 2: the side column
+- Videos show the battlefield at the frame's full height, with a column down the left: each fleet's panel (its emblem, name, commander and Victory Banners, gold-edged while it is on turn) and between them the battle's name, date and picture, there from the first frame. The card in play stands to the right of the battlefield, at the top or foot by the fleet on turn. The battle log runs the full width below.
 0.0.32 (29 Dec 2026) - Films, part 1, and ten languages
 - The module now speaks Danish, Dutch, French, German, Italian, Japanese, Korean, Polish, Simplified Chinese and Spanish (set by Vassal's language setting).
 - Videos (More… › Make the video, or Tools › Make a video from a game log…) are made by the film maker every UE module shares: 1440p, a title card (the battle, its date, the sides, what it takes to win, the scenario's designer, when it was played), each step played out at its true speed (ships moving hex by hex, volleys, dice, lost blocks) and then held to be read, the game's own sounds, the stretches you did not record told in a line, and the result, the battle in figures and the credits at the end. The battle log is a subtitle track you can turn on. The side column, battlefield tour, callouts, close-ups and music come in later releases.
