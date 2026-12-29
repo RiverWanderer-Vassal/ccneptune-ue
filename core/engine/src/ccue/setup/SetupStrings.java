@@ -100,7 +100,7 @@ public final class SetupStrings {
       { "setup.share.results", "Game results" },
       { "setup.share.results.text", "The scenario, sides and score of each finished game, for the ladder and statistics." },
       { "setup.share.resultsName", "Put my commandsandcolors.net name on my results" },
-      { "setup.share.note", "Dice are rolled on a secure server and may be tracked against the game. Voice recording for feedback is asked in each test game." },
+      { "setup.share.note", "With online dice, every roll is made online and recorded with the game. Voice recording for feedback is asked in each test game." },
 
       { "setup.boxes.head", "Which of these boxes do you own?" },
       { "setup.boxes.text", "GMT Games asks that at least one player in each game owns the boxes the battle uses. Battles against the computer, and battles you play on your own, are open when you own their boxes. Playing a person, either player''s copy is enough." },
