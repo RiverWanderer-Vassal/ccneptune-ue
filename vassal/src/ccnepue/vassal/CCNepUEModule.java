@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.39";
+  public static final String VERSION = "0.0.40";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -547,9 +547,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
 
   @Override public Command getRestoreCommand() {
-    showAll();   // a save holds every step received, shown or not
+    // a save holds every step received, shown or not, and applies none of the waiting ones: Vassal calls this on every
+    // log write (core LogSaver's setModified), so a flush here showed the waiting steps all at once (core v0.126.0)
     if (game == null) return new NullCommand();
-    return new StateCmd(scenarioName, game.encodedHistory());
+    List<String> h = new ArrayList<>(game.encodedHistory());
+    for (ActionCmd w : showQueue.pending()) h.add(w.action);
+    return new StateCmd(scenarioName, h);
   }
 
   // ---------------------------------------------------------------- encoding
@@ -687,7 +690,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   /** The name a scenario's logs are filed under: "Akragas - 406 BC". */
   /** A log being stepped through (VASSAL's replay), not a game played here. */
-  boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
+  @Override public boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
   /** The computer opponent's name (the UE modules other than CCN and CCA). */
   static final String BOT_NAME = "VarRobot";
   /** A side's player for the log's name (as CCA UE): the computer, the seat's player, the name given for it, or "Open". */
@@ -1893,9 +1896,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       public ccue.seat.SeatPlayer.Seat<Game, Action> seatFor(Game g) { return computerSeatNow(g); }
       public List<String> history(Game g) { return g.encodedHistory(); }
       public Game copy(Game g, List<String> h) { return Game.replay(g.scenario, h); }
-      public void apply(Action a) {   // the computer's reasons beside the log (core GameFiles .why)
-        try { if (game != null && computerSeat != null && game.historySize() > 0) ccue.vassal.GameFiles.why(game.encodedHistory().get(0), game.historySize(), game.decision() == null || game.decision().side == null ? "" : game.decision().side.name(), a.encode(), computerSeat.reason()); } catch (RuntimeException ignored) { }
-        computerAct(a);
+      public void apply(Action a) { computerAct(a); }
+      public void reasoned(Game g, Action a, int index, String reason) {   // the computer's reasons beside the log (core v0.123.0: GameFiles .why)
+        if (g.historySize() > 0) ccue.vassal.GameFiles.why(g.encodedHistory().get(0), index, computerSeatSide(g), a.encode(), reason);
       }
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
@@ -1928,6 +1931,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     return computerSeat;
   }
+  /** The side the computer plays in this game, for its reasons file. */
+  static String computerSeatSide(Game g) { ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options()); return c == null ? "" : c.side; }
   /** The computer's choice, applied here as a player's own action: with secure dice its roll comes from the service. */
   void computerAct(Action a) {
     if (game.diceGame() != null && needsRandom(a)) {

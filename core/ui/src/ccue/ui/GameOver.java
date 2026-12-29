@@ -200,6 +200,7 @@ public final class GameOver {
       @Override public String heading() { return f.winner < 0 ? go.t("ui.flow.over.draw") : h.winsLine(f.winner); }
       @Override public String sub() {
         String end = h.endLine();
+        if (end != null && end.trim().equals(heading().trim())) end = null;   // a plain banner win: never the heading twice
         String s = (end == null || end.isEmpty() ? "" : end + "\n") + go.t("ui.flow.over.length", h.turns(), h.actions());
         if (match != null) s += "\n" + go.t(second ? "ui.flow.over.match2" : "ui.flow.over.match1");
         return s;
@@ -253,7 +254,7 @@ public final class GameOver {
       @Override public String sub() {
         MatchScore.Result r = r();
         String s = go.t("ui.flow.match.sub", r.banners[0], r.banners[1]);
-        if (r.decidedBy != null) s += "\n" + go.t("ui.flow.match.byTie", go.t("ui.flow.tie." + r.decidedBy.name()));
+        if (r.decidedBy != null) s += "\n" + go.t("ui.flow.match.byTie", go.t("ui.flow.tie." + (r.decidedBy == Tie.LEADERS && !r.withGuard ? "LEADERS_ONLY" : r.decidedBy.name())));
         else if (r.winner < 0) s += "\n" + go.t("ui.flow.match.level");
         return s;
       }

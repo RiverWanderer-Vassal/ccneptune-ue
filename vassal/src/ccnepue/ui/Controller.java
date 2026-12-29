@@ -14,6 +14,8 @@ public interface Controller {
   default void beforeRefresh() { }
   /** After each refresh (the game-over window, core GameOver). */
   default void afterRefresh() { }
+  /** A log being stepped through (no card lands for its steps). */
+  default boolean replayingLog() { return false; }
   /** Show the game-over window again (More… › Game over…). */
   default void showGameOver() { }
   /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */

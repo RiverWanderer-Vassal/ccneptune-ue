@@ -474,6 +474,7 @@ public final class GamePanel extends JPanel {
     Game g = c.game();
     if (g == null) return;
     Sounds.update(g); board.animateNewRolls(); board.animateMoves();
+    board.plays.update(g, c.replayingLog());   // the cards played land on the battlefield (core CardLanding)
     if (!tourShown && g.historySize() == 0 && c.tourWanted()) { tourShown = true; tourStep = 0; }   // set out for its tour, not yet started
     if (g.historySize() > 0 && wasSetOut) tourStep = -1;   // started (from the tour or not): the tour has done its job
     wasSetOut = g.historySize() == 0;
@@ -1594,11 +1595,13 @@ public final class GamePanel extends JPanel {
         }
       } else if (p != null) {
         BufferedImage im = CardFaces.image(p);
-        if (im != null) gr.drawImage(im, play.x, play.y, play.width, play.height, null);
+        if (board.plays.onBoard(p)) { gr.setColor(new Color(255, 255, 255, 60)); gr.drawRoundRect(play.x, play.y, play.width, play.height, 10, 10); }   // still on the battlefield: its place waits (shown once, core CardLanding)
+        else if (im != null) gr.drawImage(im, play.x, play.y, play.width, play.height, null);
         gr.setColor(board.sideColor(g.active())); gr.fillRect(play.x + play.width + 2, play.y, 5, play.height);
         Card eff = g.effectiveCard();
         if (eff != null && eff != p) { gr.setColor(GOLD); label(gr, "= " + I18n.card(eff), play.x, play.y + play.height + 14, play.width + 8); }
       } else { gr.setColor(new Color(255, 255, 255, 60)); gr.drawRoundRect(play.x, play.y, play.width, play.height, 10, 10); }
+      if (board.plays.overTable) board.plays.paintDropHint(gr, this, play);   // a landed card dragged here: dropped, it goes to In Play
       gr.setColor(Color.WHITE);
       label(gr, I18n.t("ui.panel.commandCards"), px, 18, lw() - px - 8);
       List<Card> disc = g.discardPile();

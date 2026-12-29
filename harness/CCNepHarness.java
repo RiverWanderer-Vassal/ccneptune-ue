@@ -115,7 +115,7 @@ public class CCNepHarness {
     losTest(m, gm, out);
     tiltTest(m, gm, out);
     Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
-    int done = 0; boolean battleShot = false;
+    int done = 0; boolean battleShot = false, cardShot = false, cardsGone = false;
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
     int computerSteps = 0, waited = 0;
@@ -132,6 +132,16 @@ public class CCNepHarness {
       });
       done++;
       Game g = m.game();
+      // a Command card just played lands on the battlefield (core CardLanding): seen once, with a picture
+      if (!cardShot && g.historySize() > 0 && g.encodedHistory().get(g.historySize() - 1).startsWith("PLAY_CARD")) {
+        Thread.sleep(700); idle();
+        int landed = cardsOnBoard(gm);
+        if (landed > 0) { snap(gm, out + "/3b_card_landed.png"); cardShot = true; }
+        Thread.sleep(3500); idle();
+        cardsGone = cardsOnBoard(gm) == 0;
+        log.println("RESULT card landing: " + (landed > 0 && cardsGone ? "OK" : "FAIL") + " (on the battlefield " + landed + ", gone to In Play after " + cardsGone + ")");
+        if (!cardShot) cardShot = true;
+      }
       // a battle on screen: its dice and result in the combat window, after a few turns
       if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
         Game.Roll last = g.rolls.get(g.rolls.size() - 1);
@@ -382,6 +392,7 @@ public class CCNepHarness {
     // a finished game's log keeps no Vassal passwords (core RosterScrub, fair-play.md rule 11): played out, then read
     String secret = String.valueOf(gm.getPrefs().getValue("SecretName"));
     boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
+    if (Boolean.getBoolean("concede")) SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (IllegalArgumentException e) { log.println("CONCEDE refused " + e.getMessage()); } });   // the game-over window after a concession
     for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
     SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
     ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
@@ -396,6 +407,7 @@ public class CCNepHarness {
       SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof javax.swing.JDialog && x.isShowing() && ccnepue.ui.I18n.t("ui.flow.over.title").equals(((javax.swing.JDialog) x).getTitle())) over[0] = (javax.swing.JDialog) x; });
     }
     if (over[0] != null) snapWindow(over[0], out + "/9_game_over.png");
+    else try { java.awt.image.BufferedImage scr = new java.awt.Robot().createScreenCapture(new Rectangle(java.awt.Toolkit.getDefaultToolkit().getScreenSize())); javax.imageio.ImageIO.write(scr, "png", new File(out + "/9_screen.png")); } catch (Exception e) { }
     String base = endLog.getName().replaceFirst("\\.vlog$", "");
     boolean battle = new File(endLog.getParentFile(), base + " battle.txt").length() > 0, undoF = new File(endLog.getParentFile(), base + ".undo").length() > 0;
     boolean swapped = false; String matchOpt = null;
@@ -411,7 +423,8 @@ public class CCNepHarness {
     try { java.lang.reflect.Field ff = CCNepUEModule.class.getDeclaredField("flow"); ff.setAccessible(true); Object fl0 = ff.get(m);
       java.lang.reflect.Field of = fl0.getClass().getDeclaredField("over"); of.setAccessible(true); Object go = of.get(fl0);
       java.lang.reflect.Field sf = go.getClass().getDeclaredField("shownFor"); sf.setAccessible(true);
-      dbg = " shownFor=" + sf.get(go) + " busy=" + ((ccue.ui.GameOver.Host) fl0).busy() + " headless=" + java.awt.GraphicsEnvironment.isHeadless();
+      java.lang.reflect.Field opf = go.getClass().getDeclaredField("open"); opf.setAccessible(true); Object op = opf.get(go);
+      dbg = " open=" + (op == null ? "null" : ((java.awt.Window) op).isDisplayable() + "/" + ((java.awt.Window) op).isShowing() + "/" + ((java.awt.Dialog) op).getTitle()) + " phase=" + m.game().phase() + (op == null ? "" : " bounds=" + ((java.awt.Window) op).getBounds() + " owner=" + (((java.awt.Window) op).getOwner() == null ? "null" : ((java.awt.Window) op).getOwner().getClass().getSimpleName() + "/" + ((java.awt.Window) op).getOwner().isShowing() + "/" + ((java.awt.Window) op).getOwner().isDisplayable()) + " valid=" + ((java.awt.Window) op).isValid() + " visible=" + ((java.awt.Window) op).isVisible() + " same=" + (op == over[0])) + " shownFor=" + sf.get(go) + " busy=" + ((ccue.ui.GameOver.Host) fl0).busy() + " headless=" + java.awt.GraphicsEnvironment.isHeadless();
       StringBuilder ws = new StringBuilder(); for (java.awt.Window x : java.awt.Window.getWindows()) if (x.isShowing() && x instanceof java.awt.Dialog) ws.append(" [").append(((java.awt.Dialog) x).getTitle()).append("]"); dbg += " dialogs" + ws;
     } catch (Exception e) { dbg = " " + e; }
     log.println("RESULT game over: " + (over[0] != null && battle && swapped ? "OK" : "FAIL") + " (window " + (over[0] != null) + ", battle.txt " + battle + ", .undo " + undoF + ", return game " + swapped + " " + matchOpt + (over[0] == null ? dbg : "") + ")");
@@ -493,6 +506,7 @@ public class CCNepHarness {
   }
   static AbstractButton firstButton(Container c) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton) return (AbstractButton) k; if (k instanceof Container) { AbstractButton b = firstButton((Container) k); if (b != null) return b; } } return null; }
   static Component findComp(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return k; if (k instanceof Container) { Component r = findComp((Container) k, cls); if (r != null) return r; } } return null; }
+  static Component findComp(Container c, Class<?> cls) { for (Component k : c.getComponents()) { if (cls.isInstance(k)) return k; if (k instanceof Container) { Component f = findComp((Container) k, cls); if (f != null) return f; } } return null; }
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
   static void snapWindow(java.awt.Window x, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> { try {
@@ -501,6 +515,20 @@ public class CCNepHarness {
     } catch (Exception e) { e.printStackTrace(log); } });
   }
   static AbstractButton findButton(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && t.equals(((AbstractButton) k).getText())) return (AbstractButton) k; if (k instanceof Container) { AbstractButton b = findButton((Container) k, t); if (b != null) return b; } } return null; }
+  /** The Command cards on the battlefield now (landing, landed or leaving). */
+  static int cardsOnBoard(GameModule gm) throws Exception {
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+    if (gp == null) return -1;
+    Object plays = field(gp.board(), "plays");
+    java.util.List<?> l = (java.util.List<?>) field(plays, "plays");
+    long now = ccue.ui.CardLanding.now(); int n = 0;
+    for (Object p : l) if (!((ccue.ui.CardLanding.Play<?>) p).done(now)) n++;
+    return n;
+  }
+  static Object field(Object o, String name) throws Exception {
+    for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) try { java.lang.reflect.Field f = k.getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { }
+    throw new NoSuchFieldException(name);
+  }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {
@@ -525,6 +553,7 @@ public class CCNepHarness {
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
+            if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
             log.println("DIALOG: '" + d.getTitle() + "' " + sb + texts(d.getContentPane()));

@@ -47,6 +47,9 @@ public final class ComputerSeat<G, A> {
     default void changed() { }
     /** The computer's reason for the step just applied (English), when the player asked to be told. */
     default void said(String reason) { }
+    /** Every step the computer applies, with its reason (English; may be empty) and the step's index in the record, whether
+     *  or not the player asked to be told: for the reasons file beside the log ({@code ccue.vassal.GameFiles.why}). */
+    default void reasoned(G g, A a, int index, String reason) { }
     /** The computer could not choose (an exception in the bot); it tries again after a longer pause. */
     default void failed(Throwable t) { }
     /** Teach (docs/training-mode.md, "Teach"; CCN #333): pause before each of the computer's steps for the person to
@@ -185,6 +188,7 @@ public final class ComputerSeat<G, A> {
       afterOwn = host.history(live).size();
       if (host.revealed(live, act)) next += SeatPlayers.paceMs;   // dice or a card: twice the pause
       next += host.extraPauseMs(live);
+      try { host.reasoned(live, act, afterOwn - 1, why == null ? "" : why); } catch (RuntimeException ignored) { }
       if (why != null && !why.isEmpty() && SeatPlayers.sayWhy.getAsBoolean()) host.said(why);
     } catch (RuntimeException ex) { next += REFUSED_PAUSE_MS; }   // refused: it chooses again
     host.changed();

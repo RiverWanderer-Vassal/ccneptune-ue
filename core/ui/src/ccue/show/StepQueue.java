@@ -62,6 +62,12 @@ public final class StepQueue<S> {
   /** Steps are waiting (a board counts itself busy meanwhile, so whatever waits on it waits for them too). */
   public boolean waiting() { return !waiting.isEmpty(); }
   public int size() { return waiting.size(); }
+  /**
+   * The waiting steps, oldest first, as a copy: nothing is applied. A game's save (Vassal's {@code getRestoreCommand})
+   * holds its history plus these, never {@link #flush()}: Vassal calls it from {@code GameState.setModified}, which core
+   * LogSaver calls after every log write, so a flush there applied every waiting step at once (CCM, 29 Dec 2026).
+   */
+  public java.util.List<S> pending() { return new java.util.ArrayList<>(waiting); }
   /** Every waiting step applied now, in order. A step that throws leaves the rest waiting, the timer still running. */
   public void flush() {
     try { while (!waiting.isEmpty()) applyNow(waiting.poll()); }
