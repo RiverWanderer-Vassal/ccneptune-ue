@@ -43,7 +43,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
   /** The pointer (core Pointer, as CCA UE), live: who, where, x, y, flashing, on; never logged. Its flashes in the log. */
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
-  public static final String VERSION = "0.0.29";
+  /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
+  static final String P_LOS = "CCNEPUEH\t";
+  public static final String VERSION = "0.0.30";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -546,6 +548,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + s.scenario + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
+    if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
     if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
     if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.live ? 1 : 0); }
     return null;
@@ -560,6 +563,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     if (s.startsWith(P_REQUEST)) { String[] p = s.substring(P_REQUEST.length()).split("\t", 4); return new RequestCmd(p[0], p[1], p[2], p.length > 3 ? p[3] : ""); }
     if (s.startsWith(P_REPLY)) { String[] p = s.substring(P_REPLY.length()).split("\t", 2); return new ReplyCmd(p[0], Boolean.parseBoolean(p[1])); }
+    if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_POINTER)) { String[] p = s.substring(P_POINTER.length()).split("\t", -1); if (p.length < 6) return null;
       try { return new PointerCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), p[4].equals("1"), p[5].equals("1")); } catch (NumberFormatException e) { return null; } }
     if (s.startsWith(P_POINTMARK)) { String[] p = s.substring(P_POINTMARK.length()).split("\t", -1); if (p.length < 5) return null;
@@ -567,6 +571,22 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     return null;
   }
 
+  /** A line of sight thread from another player (P_LOS): shown on this board for a while. Never logged. */
+  public static final class LosCmd extends Command {
+    final String who, from, to;
+    LosCmd(String who, String from, String to) { this.who = who == null ? "" : who; this.from = from; this.to = to; }
+    @Override protected void executeCommand() {
+      if (instance == null || instance.panel == null || instance.replayingLog()) return;
+      try { Board.Hex a = Board.parse(from), b = Board.parse(to); SwingUtilities.invokeLater(() -> instance.panel.board().losFrom(who, a, b)); } catch (RuntimeException e) { }
+    }
+    @Override protected Command myUndoCommand() { return null; }
+    @Override public boolean isLoggable() { return false; }
+  }
+  /** A line of sight thread drawn with Cmd / Ctrl held: to the other players online. */
+  @Override public void shareLos(Board.Hex from, Board.Hex to) {
+    if (from == null || to == null) return;
+    try { VASSAL.build.module.ServerConnection sv = GameModule.getGameModule().getServer(); if (sv != null && sv.isConnected()) sv.sendToOthers(new LosCmd(myName(), from.toString(), to.toString())); } catch (RuntimeException e) { }
+  }
   /** Another player's pointer (P_POINTER): shown here as a pointing finger. Never logged. */
   public static final class PointerCmd extends Command {
     final String who, where; final double x, y; final boolean flash, on;

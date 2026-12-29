@@ -112,6 +112,7 @@ public class CCNepHarness {
     if (Boolean.getBoolean("armyTest")) armyTest(m, gm, out);
     if (Boolean.getBoolean("passPlay")) passPlayTest(m, gm, out);
     pointerTest(m, gm, out);
+    losTest(m, gm, out);
     Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false;
     boolean vsComputer = Boolean.getBoolean("computer");
@@ -389,6 +390,32 @@ public class CCNepHarness {
       else if (e != null && e.startsWith("CCNEPUES\t")) { hist.clear(); String[] p = e.split("\t", 3); if (p.length > 2 && !p[2].isEmpty()) hist.addAll(Arrays.asList(p[2].split("\u0001"))); }
     }
     for (VASSAL.command.Command k : c.getSubCommands()) walk(m, k, hist, roster);
+  }
+  /** The line of sight thread (core LosThread): the eye button turns it on; a thread across a ship is blocked and names
+   *  that hex, a thread with nothing between is clear; another player's shared thread arrives by the module's command. */
+  static void losTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) pf.get(m);
+    ccnepue.ui.BoardCanvas b = gp.board();
+    Game g = m.game();
+    Board.Hex blkA = null, blkB = null, mid = null, clrA = null, clrB = null;
+    for (Board.Hex x : g.board.allHexes()) for (Board.Hex y : g.board.allHexes()) {
+      int d = Board.distance(x, y); if (d < 2 || d > 4) continue;
+      java.util.Set<Board.Hex> bl = g.losBlockers(x, y);
+      if (bl == null && clrA == null && !g.occupied(x)) { clrA = x; clrB = y; }
+      if (bl != null && blkA == null && !bl.isEmpty()) { blkA = x; blkB = y; mid = bl.iterator().next(); }
+    }
+    final Board.Hex a1 = blkA, b1 = blkB;
+    java.lang.reflect.Field lf = b.getClass().getDeclaredField("los"); lf.setAccessible(true);
+    SwingUtilities.invokeAndWait(() -> { try { b.setLosMode(true); ccue.ui.LosThread<Board.Hex> t = new ccue.ui.LosThread<>(a1); t.to = b1; lf.set(b, t); b.repaint(); } catch (Exception e) { throw new RuntimeException(e); } });
+    idle(); snap(gm, out + "/3e_line_of_sight.png");
+    String enc = m.encode(m.decode("CCNEPUEH\tAgrippa\t" + clrA + "\t" + clrB));
+    SwingUtilities.invokeAndWait(m.decode(enc)::execute); idle();
+    java.lang.reflect.Field sf = b.getClass().getDeclaredField("losShared"); sf.setAccessible(true);
+    boolean shared = ((java.util.Map<?, ?>) sf.get(b)).containsKey("Agrippa");
+    SwingUtilities.invokeAndWait(() -> b.setLosMode(false)); idle();
+    boolean ok = blkA != null && clrA != null && mid != null && shared && lf.get(b) == null;
+    log.println("RESULT line of sight: " + (ok ? "OK" : "FAIL") + " (blocked " + blkA + "->" + blkB + " by " + mid + "; clear " + clrA + "->" + clrB + "; shared " + shared + ")");
   }
   static void press(GameModule gm) throws Exception {
     SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) { Component cv = w instanceof RootPaneContainer ? findComp(((RootPaneContainer) w).getLayeredPane(), "Cover") : null;
