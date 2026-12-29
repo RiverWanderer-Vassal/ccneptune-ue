@@ -2,6 +2,9 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.59 (29 Dec 2026) - Chat in the Window menu
+- Window › Chat (or F4) brings the chat into view, ready to type in, wherever it sits: opened out if it was folded down, or its own window brought forward. It is greyed on the Start Screen and the scenario chooser, which have no chat.
+
 0.0.58 (29 Dec 2026) - Your own scenarios
 - New scenario… under the scenario list opens the scenario editor, as in Ancients and Napoleonics: start from an empty sea or a copy of the battle chosen, paint open sea, islands and shoals, place ships and Leaders, name places, set each side's name, fleet art, colour, cards and commander, and edit the whole scenario text for special rules, exits, crews and equipment. Save puts it in Documents/CCNepUE Scenarios.
 - Your scenarios are listed under My scenarios in the chooser. A game started from one carries the scenario with it, so your opponent does not need the file.

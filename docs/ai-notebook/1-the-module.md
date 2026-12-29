@@ -1,28 +1,25 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.58: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.59: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.157.0 (4d54bb9)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.158.0 (0d8b3f3)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.58; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.157.0 (4d54bb9))
+- **Version:** 0.0.59; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.158.0 (0d8b3f3))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.58
+### What is new in 0.0.59
 
 ```
-0.0.58 (29 Dec 2026) - Your own scenarios
-- New scenario… under the scenario list opens the scenario editor, as in Ancients and Napoleonics: start from an empty sea or a copy of the battle chosen, paint open sea, islands and shoals, place ships and Leaders, name places, set each side's name, fleet art, colour, cards and commander, and edit the whole scenario text for special rules, exits, crews and equipment. Save puts it in Documents/CCNepUE Scenarios.
-- Your scenarios are listed under My scenarios in the chooser. A game started from one carries the scenario with it, so your opponent does not need the file.
-- More… › Save scenario… saves the battle as it stands, before the first Command card, as one of your own scenarios.
-- A Special rules filter in the chooser shows only the scenarios with a kind of rule (for example Corvus, towed transports or exits for banners); the chosen scenario's details list its rule types.
+0.0.59 (29 Dec 2026) - Chat in the Window menu
+- Window › Chat (or F4) brings the chat into view, ready to type in, wherever it sits: opened out if it was folded down, or its own window brought forward. It is greyed on the Start Screen and the scenario chooser, which have no chat.
 ```
 
 ### Materials in the module
@@ -50,7 +47,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2413, de 2413, en 2089, es 2413, fr 2413, it 2413, ja 2413, ko 2413, nl 2413, pl 2413, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2413
+**Translations (keys per language):** da 2415, de 2415, en 2091, es 2415, fr 2415, it 2415, ja 2415, ko 2415, nl 2415, pl 2415, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2415
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
