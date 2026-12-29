@@ -4,7 +4,7 @@ import java.util.*;
 
 /**
  * Something that changed at the table, for the game's log and the game's .seats file (spec "Log": every seat change,
- * host change, CiC handover and VarRobot change). {@link #key()} is the UI text key "table.event.<kind>"; its
+ * host change, CiC handover and Varrobot change). {@link #key()} is the UI text key "table.event.<kind>"; its
  * arguments are names, not tags. {@link #line()} is the English line for the .seats file.
  */
 public final class TableEvent {
@@ -32,7 +32,7 @@ public final class TableEvent {
     if (kind == Kind.SEATED && args.size() > 1 && args.get(1).isEmpty()) return "table.event.watching";
     return k;
   }
-  /** Whether it goes to the game's log and .seats file (seats, host, CiC, VarRobot; not Ready ticks or refusals). */
+  /** Whether it goes to the game's log and .seats file (seats, host, CiC, Varrobot; not Ready ticks or refusals). */
   public boolean logged() { return kind != Kind.READY && kind != Kind.REFUSED; }
   public String line() { return "v" + version + " " + kind + (args.isEmpty() ? "" : " " + String.join(" | ", args)); }
   @Override public String toString() { return line(); }

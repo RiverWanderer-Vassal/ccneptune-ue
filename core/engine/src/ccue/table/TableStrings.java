@@ -27,7 +27,7 @@ public final class TableStrings {
       { "table.mode.sections", "by section" },
       { "table.youAndMe", "You and me" },
       { "table.hostPlays", "I play too" },
-      { "table.robotFor", "VarRobot plays {0}" },
+      { "table.robotFor", "Varrobot plays {0}" },
       { "table.start", "Start" },
       { "table.startTip", "Starts when every army has a CiC, everyone seated is Ready and everyone runs the same version." },
       { "table.handHost", "Hand over host…" },
@@ -79,8 +79,8 @@ public final class TableStrings {
       { "table.event.cic_declined", "{1} may not take the {0} command cards" },
       { "table.event.cic_handover", "The {0} command cards pass from {1} to {2}" },
       { "table.event.cic_return", "{1} is back, on {2} ({0})" },
-      { "table.event.robot", "VarRobot plays {0}" },
-      { "table.event.robot.off", "VarRobot no longer plays {0}" },
+      { "table.event.robot", "Varrobot plays {0}" },
+      { "table.event.robot.off", "Varrobot no longer plays {0}" },
       { "table.event.refused", "{0} was refused: {1}" },
     };
     Map<String, String> m = new LinkedHashMap<>(); for (String[] x : s) m.put(x[0], x[1]);

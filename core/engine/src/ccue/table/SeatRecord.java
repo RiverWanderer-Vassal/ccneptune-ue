@@ -8,7 +8,7 @@ import java.util.*;
 /**
  * Who sits where (spec "Underneath: the seat record"). One row per player at the table, in the order they joined: a
  * public tag ({@link Identity#tag()}, never VASSAL's getUserId(), which is the player's password), a display name, the
- * commands held ("army:command" keys), Ready, VarRobot, the module version the player runs and the command they asked
+ * commands held ("army:command" keys), Ready, Varrobot, the module version the player runs and the command they asked
  * for. Plus the host's tag, whether the game has started, and a version number that every grant raises by one, so a
  * stale grant is ignored. The record is immutable: each change makes the next version. It lives in the save (the game's
  * restore command), so a reloaded game keeps its table.
@@ -16,7 +16,7 @@ import java.util.*;
  * <p>{@link #encode()} is one line of text with no tabs, newlines or ESC, safe inside any VASSAL command.
  */
 public final class SeatRecord {
-  /** The tag of VarRobot's row for an army (one per army; it is seated like a player, by the host). */
+  /** The tag of Varrobot's row for an army (one per army; it is seated like a player, by the host). */
   public static String robotTag(String army) { return "robot-" + army; }
 
   public static final class Row {

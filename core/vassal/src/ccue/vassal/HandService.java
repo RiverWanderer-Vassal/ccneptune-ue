@@ -24,7 +24,7 @@ public final class HandService {
   private HandService() {}
   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-  /** A seat in the game: its name, its army, and whether VarRobot plays it on a player's computer. */
+  /** A seat in the game: its name, its army, and whether Varrobot plays it on a player's computer. */
   public static final class Seat { public final String seat, army; public final boolean bot;
     public Seat(String seat, String army, boolean bot) { this.seat = seat; this.army = army; this.bot = bot; } }
   /** A deal as the service answered it. */

@@ -12,7 +12,7 @@ import javax.swing.border.*;
 
 /**
  * The Table window (spec "The Table window", Mark, 22 Nov 2026): who's here on the left with their Ready ticks, the
- * armies by command on the right, the host's quick layouts, VarRobot, Start and Hand over host below, and the CiC's
+ * armies by command on the right, the host's quick layouts, Varrobot, Start and Hand over host below, and the CiC's
  * take-over and approval when a CiC drops out. Only the host seats people and starts; a player clicks a command to ask
  * for it before the start, and during play ticks his own army's empty seats or gives up his own (granted at the end of
  * the turn). Everything goes through {@link TableHost#request}, so the window never changes the record itself.
