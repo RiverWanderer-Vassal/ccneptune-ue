@@ -417,6 +417,9 @@ public final class Game {
   public String firstAction() { return history.isEmpty() ? null : history.get(0).encode(); }
   public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
 
+  /** Click to Roll: the dice a attacking d would roll now, and the faces that would hit (Combat.diceByRules/hitFaces). */
+  public int diceByRules(Piece a, Piece d) { return Combat.diceByRules(this, a, d); }
+  public List<Face> hitFaces(Piece a, Piece d) { return Combat.hitFaces(this, a, d); }
   public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && h.equals(p.hex)) return p; return null; }
   public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && h.equals(p.hex)) return p; return null; }
   public boolean occupied(Hex h) { return unitAt(h) != null || leaderAt(h) != null; }
@@ -433,6 +436,8 @@ public final class Game {
   boolean adjacentEnemy(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n), l = leaderAt(n); if ((u != null && u.side != s) || (u == null && l != null && l.side != s)) return true; } return false; }
 
   /** Where an ordered piece may move now (destination -> hexes moved). */
+  /** Movement signs for the UI: { stops there, no battle after the move } (core MoveSigns). */
+  public boolean[] moveSigns(Piece p, Hex to, int n) { return Moves.signs(this, p, to, n); }
   public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
   /** The order on this piece may still be taken back (UNORDER), re-opening the orders if need be. */
   public boolean canUnorder(Piece p) { return Orders.canUnorder(this, p); }

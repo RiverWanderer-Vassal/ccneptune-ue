@@ -330,6 +330,26 @@ final class Combat {
     }
   }
 
+  // =============================================================== Click to Roll preview
+
+  /** The dice the rules give a attacking d now (ranged when not adjacent), for Click to Roll's preview (core RollPreview). */
+  public static int diceByRules(Game g, Piece a, Piece d) {
+    if (a == null || d == null || a.hex == null || d.hex == null) return 0;
+    boolean ranged = Board.distance(a.hex, d.hex) > 1;
+    try { return Math.max(0, new Strike(new Seq(), a, d, ranged ? Strike.Type.RANGED : Strike.Type.CLOSE).dice(g, a, d)); } catch (RuntimeException e) { return 0; }
+  }
+  /** The die faces that would hit when a attacks d now, as Strike counts them: the target's weight symbol, swords in
+   *  close combat for ships whose swords hit, the ram face on a lone Admiral. Strike itself stays the judge. */
+  public static List<Face> hitFaces(Game g, Piece a, Piece d) {
+    List<Face> r = new ArrayList<>();
+    if (a == null || d == null || a.hex == null || d.hex == null) return r;
+    if (d.isLeader()) { r.add(Face.RAM); return r; }
+    boolean ranged = Board.distance(a.hex, d.hex) > 1;
+    r.add(Face.of(d.kind.weight));
+    if (!ranged && a.kind.swordHits()) r.add(Face.SWORD);
+    return r;
+  }
+
   // =============================================================== Evade eligibility
 
   static boolean canEvade(Game g, Piece d, Piece a) {

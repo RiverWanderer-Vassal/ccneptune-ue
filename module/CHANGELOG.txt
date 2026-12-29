@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.16 (29 Dec 2026) - Up to the core standards, part 2
+- Playing the computer: a bar under the prompt pauses it, shows its next move one step at a time (Next move), lets it play on (Auto) and sets its speed.
+- Click to Roll (Hands on, or More… › Display options): before an attack is rolled, a card by the target shows the dice and the symbols that would hit; Cancel takes nothing back because nothing was sent.
+- Movement signs: when you pick a ship, the hexes it may reach show a Stop sign where its move ends and a No Battle sign where it could not battle after moving there.
+- Light graphics on a slow computer (Settings › Graphics: Automatic, Full or Light): figures, thrown dice and animation are switched off and greyed, with the reason, while the computer is judged too slow; your own choices are kept.
+- Display options: a sub-option sits under its parent, marked, and is greyed while the parent is off.
 0.0.15 (29 Dec 2026) - Up to the core standards, part 1
 - The game's questions are hard to miss: a gold edge round the prompt while the game waits for your answer (Settings: Draw my eye to the game's questions).
 - Dice record (More…): every roll and draw of the game, how it was secured, and its line in the battle log.
