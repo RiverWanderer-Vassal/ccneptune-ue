@@ -118,8 +118,8 @@ public class CCNepHarness {
           Object pv = pf.get(sb[0]); java.lang.reflect.Field im = pv.getClass().getDeclaredField("im"); im.setAccessible(true);
           ccue.ui.MapButtons mb = (ccue.ui.MapButtons) mf.get(sb[0]);
           st[0] = mb.isShowing() + "/" + mb.kinds().length;
-          Object a = im.get(pv); mm.apply("swap").invoke(sb[0]); st[1] = im.get(pv) != a;
-          a = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a;
+          Object a0 = im.get(pv); mm.apply("swap").invoke(sb[0]); st[1] = im.get(pv) != a0;
+          a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
         } catch (Exception e) { throw new RuntimeException(e); } });
         idle(); snap(gm, out + "/1d_browser_terrain_only.png");
         SwingUtilities.invokeAndWait(() -> { try {

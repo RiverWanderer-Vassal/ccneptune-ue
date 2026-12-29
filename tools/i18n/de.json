@@ -1027,6 +1027,7 @@
  "ui.browser.teamNote": "(EPIC-Schlachten; Mitspieler treten über die Seitenschaltfläche bei)",
  "ui.browser.touchMove": "Berührt – geführt",
  "ui.browser.touchMoveTip": "Einmal Gespieltes kann nicht zurückgenommen werden, auch Befehlskarten nicht (wie am Vereins- oder Turniertisch). Steht zu Beginn im Protokoll.",
+ "ui.browser.tours": "Touren:",
  "ui.browser.tours.end": "Rundgang beenden",
  "ui.browser.tours.leaders": "Anführer",
  "ui.browser.tours.leadersTip": "Jeder Anführer der Reihe nach: wo er ist und auf welchem Schiff er sich befindet.",

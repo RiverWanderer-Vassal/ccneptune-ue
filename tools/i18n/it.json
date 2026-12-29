@@ -1027,6 +1027,7 @@
  "ui.browser.teamNote": "(battaglie EPIC; i compagni si uniscono con il pulsante della parte)",
  "ui.browser.touchMove": "Pezzo toccato",
  "ui.browser.touchMoveTip": "Nulla può essere annullato una volta giocato, carte comando comprese (come al tavolo di un club o di un torneo). Indicato nel registro all'inizio.",
+ "ui.browser.tours": "Tour:",
  "ui.browser.tours.end": "Termina la presentazione",
  "ui.browser.tours.leaders": "Generali",
  "ui.browser.tours.leadersTip": "Ogni Generale a turno: dove si trova e la nave a bordo della quale è.",

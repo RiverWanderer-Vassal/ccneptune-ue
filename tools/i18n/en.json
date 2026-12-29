@@ -1027,6 +1027,7 @@
  "ui.browser.teamNote": "(Epic battles; team-mates join with the side button)",
  "ui.browser.touchMove": "Touch move",
  "ui.browser.touchMoveTip": "Nothing can be taken back once played, Command cards included (as at a club or tournament table). Shown in the log at the start.",
+ "ui.browser.tours": "Tours:",
  "ui.browser.tours.end": "End tour",
  "ui.browser.tours.leaders": "Leaders",
  "ui.browser.tours.leadersTip": "Each Leader in turn: where he is and the ship he is aboard.",
