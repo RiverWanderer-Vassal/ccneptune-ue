@@ -98,19 +98,26 @@ public final class DiceLanding {
    *  groups on two of them; else the first candidate. */
   public static Landing place(List<Point2D> cands, int n, int b, int from, Size s, double R, double w, double h, Rectangle2D visible,
                               double dx, double dy, List<Point2D> fight, Predicate<double[][]> inView) {
+    return place(cands, n, b, from, s, R, w, h, visible, dx, dy, fight, inView, null);
+  }
+  /** As above, with the game's own places to keep clear too (allowed: false where the dice would cover one; CCA: the key
+   *  area, balloons, the First Strike card, the Epic Initiative boxes; from CCA UE 0.1.327), tested with clear. */
+  public static Landing place(List<Point2D> cands, int n, int b, int from, Size s, double R, double w, double h, Rectangle2D visible,
+                              double dx, double dy, List<Point2D> fight, Predicate<double[][]> inView, Predicate<double[][]> allowed) {
+    Predicate<double[][]> ok = allowed == null ? q -> true : allowed;
     for (int pass = 0; pass < 2; pass++)
-      for (Point2D c : cands) { double[][] q = group(c, n, b, from, 0, s, R, w, h, visible, dx, dy); if (clear(q, fight, R) && (pass == 1 || inView.test(q))) return new Landing(q, new Point2D.Double(q[n][0], q[n][1]), n); }
+      for (Point2D c : cands) { double[][] q = group(c, n, b, from, 0, s, R, w, h, visible, dx, dy); if (clear(q, fight, R) && ok.test(q) && (pass == 1 || inView.test(q))) return new Landing(q, new Point2D.Double(q[n][0], q[n][1]), n); }
     if (n > 1 && cands.size() > 1) {   // two groups, round the hexes in the fight
       int a = (n + 1) / 2;
       for (int i = 0; i < cands.size(); i++) {
         double[][] qa = group(cands.get(i), a, b, from, 0, s, R, w, h, visible, dx, dy);
-        if (!clear(qa, fight, R)) continue;
+        if (!clear(qa, fight, R) || !ok.test(qa)) continue;
         for (int j = 0; j < cands.size(); j++) {
           if (j == i) continue;
           double[][] qb = group(cands.get(j), n - a, b, from, a, s, R, w, h, visible, dx, dy);
           double[][] all = new double[n + 1][]; for (int k = 0; k < a; k++) all[k] = qa[k]; for (int k = 0; k < n - a; k++) all[a + k] = qb[k];
           all[n] = qa[a];
-          if (clear(all, fight, R) && apart(qa, a, qb, n - a, s.dieU)) return new Landing(all, new Point2D.Double(qa[a][0], qa[a][1]), a);
+          if (clear(all, fight, R) && ok.test(all) && apart(qa, a, qb, n - a, s.dieU)) return new Landing(all, new Point2D.Double(qa[a][0], qa[a][1]), a);
         }
       }
     }

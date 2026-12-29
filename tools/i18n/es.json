@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Ventana de combate (caras de los dados)",
  "ui.opt.DICE_ON_BOARD": "Dados lanzados sobre el campo de batalla (en lugar de la ventana de combate)",
  "ui.opt.DICE_PREVIEW": "Número de dados sobre los objetivos de combate",
+ "ui.opt.EDGE_BANNERS": "Estandartes de victoria junto al borde del tablero (un bloque por cada barco ganado)",
  "ui.opt.EDGE_BANNER_STRENGTH": "La fuerza de cada bloque",
  "ui.opt.FIGURES": "Mostrar figuras en lugar de bloques",
  "ui.opt.LEADER_NAMES": "Nombres de los Líderes",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
  "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
- "ui.opt.EDGE_BANNERS": "Estandartes de victoria junto al borde del tablero (un bloque por cada barco ganado)"
+ "ui.pieces.COUNTERS": "Un bloque por barco",
+ "ui.opt.STRENGTH_ICONS": "Un bloque por barco: iconos de bloques en su lateral, no un número en su cara"
 }

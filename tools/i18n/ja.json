@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "戦闘ウィンドウ（ダイスの目）",
  "ui.opt.DICE_ON_BOARD": "ダイスを戦場に投げる（戦闘ウィンドウの代わり）",
  "ui.opt.DICE_PREVIEW": "戦闘目標にダイス数を表示",
+ "ui.opt.EDGE_BANNERS": "盤の端に勝利旗を表示(獲得した船ごとにブロック1個)",
  "ui.opt.EDGE_BANNER_STRENGTH": "各ブロックの戦力",
  "ui.opt.FIGURES": "ブロックの代わりにフィギュアを表示",
  "ui.opt.LEADER_NAMES": "指揮官名",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
  "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
- "ui.opt.EDGE_BANNERS": "盤の端に勝利旗を表示(獲得した船ごとにブロック1個)"
+ "ui.pieces.COUNTERS": "船ごとにブロック1個",
+ "ui.opt.STRENGTH_ICONS": "船ごとにブロック1個:正面の数字ではなく側面にブロックのアイコン"
 }

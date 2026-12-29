@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Finestra di combattimento (facce dei dadi)",
  "ui.opt.DICE_ON_BOARD": "Dadi lanciati sul campo (al posto della finestra di combattimento)",
  "ui.opt.DICE_PREVIEW": "Numero di dadi sui bersagli",
+ "ui.opt.EDGE_BANNERS": "Stendardi della vittoria lungo il bordo del tabellone (un blocco per ogni nave vinta)",
  "ui.opt.EDGE_BANNER_STRENGTH": "La forza di ogni blocco",
  "ui.opt.FIGURES": "Mostra figure invece dei blocchi",
  "ui.opt.LEADER_NAMES": "Nomi dei Generali",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
  "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
- "ui.opt.EDGE_BANNERS": "Stendardi della vittoria lungo il bordo del tabellone (un blocco per ogni nave vinta)"
+ "ui.pieces.COUNTERS": "Un blocco per nave",
+ "ui.opt.STRENGTH_ICONS": "Un blocco per nave: icone di blocchi sul lato, non un numero sulla faccia"
 }

@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Gevechtsvenster (dobbelsteenzijden)",
  "ui.opt.DICE_ON_BOARD": "Dobbelstenen op het slagveld gegooid (in plaats van het gevechtsvenster)",
  "ui.opt.DICE_PREVIEW": "Aantal dobbelstenen op gevechtsdoelen",
+ "ui.opt.EDGE_BANNERS": "Overwinningsbanieren langs de bordrand (een blok voor elk gewonnen schip)",
  "ui.opt.EDGE_BANNER_STRENGTH": "De sterkte van elk blok",
  "ui.opt.FIGURES": "Figuren tonen in plaats van blokken",
  "ui.opt.LEADER_NAMES": "Namen van aanvoerders",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
  "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
- "ui.opt.EDGE_BANNERS": "Overwinningsbanieren langs de bordrand (een blok voor elk gewonnen schip)"
+ "ui.pieces.COUNTERS": "Eén blok per schip",
+ "ui.opt.STRENGTH_ICONS": "Eén blok per schip: blokpictogrammen langs de zijkant, geen getal op de voorkant"
 }

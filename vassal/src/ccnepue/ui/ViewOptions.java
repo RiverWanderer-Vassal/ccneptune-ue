@@ -11,6 +11,9 @@ public final class ViewOptions {
     /** The tilted 3D battlefield (core TiltView, as CCA UE): seen from the player's chair, the ships standing up. */
     TILT(false),
     STRENGTH(true),
+    /** One block per ship: its strength as block icons up the block's side, else a number on its face (core standard
+     *  "Strength on a single block", v0.137.0). */
+    STRENGTH_ICONS(false),
     ORDER_HINTS(true),
     DICE_PREVIEW(true),
     /** Click to Roll (core RollPreview v0.82.0, as CCA): before an attack is sent, the dice and the symbols that hit. */
@@ -73,7 +76,7 @@ public final class ViewOptions {
   public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }
   /** Sub-options under their parent, marked and greyed while it is off (core standard of 14 Dec 2026, as CCA). */
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
-  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); }
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.STRENGTH_ICONS, Opt.STRENGTH); }
   /** Kept in the module's settings only (the Match tie-breaks), not on the Display menu. */
   public static boolean setupOnly(Opt o) { return o.name().startsWith("MATCH_TB_"); }
   public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || on(p); }
@@ -96,8 +99,9 @@ public final class ViewOptions {
   public static void addListener(Runnable r) { listeners.add(r); }
   // ---- Piece display options (core PieceLook, standard "Piece display options", v0.130.0): what Neptune's art allows.
   // Blocks (the ship stickers on blocks) and Labels (one counter per ship, its type's letters and strength, as the classic
-  // counters). No Figures (Neptune has no figure art) and no v5 Counters (no classic v5 look for Neptune).
-  public static final ccue.ui.PieceLook.Style[] PIECE_STYLES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.LABELS };
+  // counters), and Counters: one block per ship, its strength a number on the face or block icons up the side (core
+  // standard "Strength on a single block", v0.137.0). No Figures (Neptune has no figure art).
+  public static final ccue.ui.PieceLook.Style[] PIECE_STYLES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.LABELS };
   private static ccue.ui.PieceLook.Style pieces = ccue.ui.PieceLook.Style.BLOCKS;
   private static ccue.ui.PieceLook.Hover hover = ccue.ui.PieceLook.Hover.FULL;
   private static java.util.function.Consumer<Object> lookSaver;

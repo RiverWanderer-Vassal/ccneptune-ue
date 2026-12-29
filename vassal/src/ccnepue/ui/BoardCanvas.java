@@ -1382,6 +1382,7 @@ public final class BoardCanvas extends JComponent {
     int n = u.blocks;
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) { paintSingle(g, u, p, d, im, iw, ih); return; }
     double[][] f = formation(u, iw, ih);
     double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
     BufferedImage fig = figArt(u);
@@ -1404,6 +1405,39 @@ public final class BoardCanvas extends JComponent {
     }
     g.setComposite(old);
     paintUnitMarks(g, u, iw, ih, frontX, frontY, n);
+  }
+
+  /**
+   * Pieces: Counters, one block per ship (core standard "Strength on a single block", v0.137.0): the ship's block, a
+   * little larger than one of its blocks, with a dark side face; its strength a number on the face (core
+   * PieceLook.faceNumber; Neptune has no numeral art, so a dark disc) or, by choice, block icons up the side
+   * (PieceLook.strengthIcons).
+   */
+  void paintSingle(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im, double iw0, double ih0) {
+    double k = 1.25, iw = iw0 * k, ih = ih0 * k, dep = iw * 0.13;
+    double bx = p.getX() - dep / 2, by = p.getY();
+    base(g, u, new Point2D.Double(p.getX(), by + ih * 0.42), Math.min(R * 1.65, iw * 1.6), R * 0.5, d);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    double x = bx - iw / 2, y = by - ih / 2;
+    g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 3, y + 4, iw + dep, ih));   // shadow on the ground
+    java.awt.geom.Path2D sideFace = new java.awt.geom.Path2D.Double();   // the block's right-hand side, slanted back
+    sideFace.moveTo(x + iw, y); sideFace.lineTo(x + iw + dep, y - dep); sideFace.lineTo(x + iw + dep, y + ih - dep); sideFace.lineTo(x + iw, y + ih); sideFace.closePath();
+    java.awt.geom.Path2D topFace = new java.awt.geom.Path2D.Double();
+    topFace.moveTo(x, y); topFace.lineTo(x + dep, y - dep); topFace.lineTo(x + iw + dep, y - dep); topFace.lineTo(x + iw, y); topFace.closePath();
+    Color sc = sideColor(u.side);
+    g.setColor(sc.darker()); g.fill(sideFace); g.setColor(sc); g.fill(topFace);
+    if (im != null) g.drawImage(im, (int) x, (int) y, (int) iw, (int) ih, null);
+    else { g.setColor(sc); g.fill(new Rectangle2D.Double(x, y, iw, ih)); }
+    g.setComposite(old);
+    paintMarkers(g, u, x + 2, y + 2);
+    if (!ViewOptions.on(Opt.STRENGTH)) return;
+    Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
+    else ccue.ui.PieceLook.faceNumber(g, null, u.blocks, 0, 0, 1, x + iw - 9, y + ih - 9);
+    if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
   /**

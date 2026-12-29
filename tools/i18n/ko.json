@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "전투 창 (주사위 면)",
  "ui.opt.DICE_ON_BOARD": "주사위를 전장에 던지기(전투 창 대신)",
  "ui.opt.DICE_PREVIEW": "전투 목표에 주사위 수 표시",
+ "ui.opt.EDGE_BANNERS": "보드 가장자리에 승리 깃발 표시(획득한 배마다 블록 하나)",
  "ui.opt.EDGE_BANNER_STRENGTH": "각 블록의 전력",
  "ui.opt.FIGURES": "블록 대신 피규어 표시",
  "ui.opt.LEADER_NAMES": "지휘관 이름",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
  "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
- "ui.opt.EDGE_BANNERS": "보드 가장자리에 승리 깃발 표시(획득한 배마다 블록 하나)"
+ "ui.pieces.COUNTERS": "배마다 블록 하나",
+ "ui.opt.STRENGTH_ICONS": "배마다 블록 하나: 앞면의 숫자 대신 옆면에 블록 아이콘"
 }

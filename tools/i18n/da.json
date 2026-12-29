@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Kampvindue (terningesider)",
  "ui.opt.DICE_ON_BOARD": "Terninger kastet på slagmarken (i stedet for kampvinduet)",
  "ui.opt.DICE_PREVIEW": "Antal terninger på kampmål",
+ "ui.opt.EDGE_BANNERS": "Sejrsbannere langs brættets kant (en klods for hvert vundet skib)",
  "ui.opt.EDGE_BANNER_STRENGTH": "Styrken på hver klods",
  "ui.opt.FIGURES": "Vis figurer i stedet for klodser",
  "ui.opt.LEADER_NAMES": "Ledernavne",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Et tilbagetog går mod skibets egen side, aldrig ind på eller gennem andre skibe eller ufremkommelige felter",
  "why.terrain": "Bevægelse: intet skib må gå ind på det felt",
  "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele",
- "ui.opt.EDGE_BANNERS": "Sejrsbannere langs brættets kant (en klods for hvert vundet skib)"
+ "ui.pieces.COUNTERS": "Én klods pr. skib",
+ "ui.opt.STRENGTH_ICONS": "Én klods pr. skib: klodsikoner op ad siden, ikke et tal på forsiden"
 }

@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Fenêtre de combat (faces des dés)",
  "ui.opt.DICE_ON_BOARD": "Dés lancés sur le champ de bataille (au lieu de la fenêtre de combat)",
  "ui.opt.DICE_PREVIEW": "Nombre de dés sur les cibles de combat",
+ "ui.opt.EDGE_BANNERS": "Bannières de victoire le long du bord du plateau (un bloc par navire gagné)",
  "ui.opt.EDGE_BANNER_STRENGTH": "La force de chaque bloc",
  "ui.opt.FIGURES": "Afficher des figurines au lieu des blocs",
  "ui.opt.LEADER_NAMES": "Noms des chefs",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
  "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
- "ui.opt.EDGE_BANNERS": "Bannières de victoire le long du bord du plateau (un bloc par navire gagné)"
+ "ui.pieces.COUNTERS": "Un bloc par navire",
+ "ui.opt.STRENGTH_ICONS": "Un bloc par navire : des icônes de blocs sur son côté, pas un nombre sur sa face"
 }
