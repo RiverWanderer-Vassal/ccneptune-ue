@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.19 (29 Dec 2026) - Help menu
+- The Help menu no longer links to the Ancients pages on commandsandcolors.net and BoardGameGeek, and the scenario browser no longer offers an Ancients scenario page: neither site has Neptune pages yet.
 0.0.18 (29 Dec 2026) - Online in one step
 - New game › Where: Online hosts the battle in one step: Start connects you (the game server or Direct Connection, as chosen in Vassal), makes a room named for the battle and waits there for your opponent.
 - Join on the Start Screen: the Neptune games open online, yours first; Join goes in and offers you a seat, Watch looks on. On Direct Connection, type the host's address.

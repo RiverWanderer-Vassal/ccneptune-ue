@@ -55,9 +55,7 @@ public final class BattleNotes {
     if (sc.code.isEmpty()) return null;
     String page = Scenarios.page(sc.code);   // numbered scenarios: their real address (maps/<number>.html can be another page)
     if (page != null) return page;
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([A-Za-z]*[0-9]+)(_EPIC_.*)?$").matcher(sc.code);   // MF Epic files: the MF code
-    if (!m.matches()) return null;
-    return "https://www.commandsandcolors.net/ancients/maps/" + m.group(1) + ".html";
+    return null;   // no guessed address: the Ancients maps/<code>.html pages are not Neptune's (29 Dec 2026)
   }
   static JEditorPane pane(Scenario sc, Game g) {
     JEditorPane ep = new JEditorPane("text/html", html(sc, g)); ep.setEditable(false); ep.setCaretPosition(0);
