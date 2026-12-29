@@ -18,3 +18,5 @@ shots*/
 
 # Neptune scenarios come from the private art repo (tools/get-scenarios.sh)
 /engine/src/ccnepue/scenarios/
+/tools/i18n/scen/
+/engine/src/ccnepue/i18n/ccnepue_scen_*.properties

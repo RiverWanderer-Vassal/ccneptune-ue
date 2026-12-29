@@ -8,3 +8,8 @@ DIR=$(bash tools/get-art.sh | tail -1)
 mkdir -p engine/src/ccnepue/scenarios
 cp "$DIR"/scenarios/* engine/src/ccnepue/scenarios/
 echo "scenarios: $(ls engine/src/ccnepue/scenarios | wc -l) files from $DIR/scenarios"
+# The scenarios' text in the module's languages (art-gmt cc-neptune/art/i18n, checked by get-art.sh): built into
+# git-ignored bundles.
+rm -rf tools/i18n/scen; mkdir -p tools/i18n/scen
+if [ -d "$DIR/i18n" ]; then cp "$DIR"/i18n/*.scen.json tools/i18n/scen/ 2>/dev/null || true; fi
+python3 tools/i18n/scen.py write >/dev/null && echo "scenario text: $(ls tools/i18n/scen | grep -vc "^en\.") languages from $DIR/i18n"
