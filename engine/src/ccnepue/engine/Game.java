@@ -52,6 +52,10 @@ public final class Game {
   static final String SEEDED = "SEEDED";
   final Map<String, String> chainHeads = new TreeMap<>();
   public final List<Roll> rolls = new ArrayList<>(); // dice shown to the UI, newest last
+  /** The legal way each ship went this turn, hex by hex, as the engine found it when it moved (core standard "Moves along a
+   *  legal route", as CCA and CCN UE): from where it began the turn's moving to where its last move, ram or Diekplus ended.
+   *  A recording only, for the board's trails and animation: no rule reads it. */
+  public final Map<Integer, List<Board.Hex>> routes = new HashMap<>();
   public int turnRollStart, battleRollStart;
   /** Optional rules in force (travel with the START action). */
   final Set<String> options = new TreeSet<>();
@@ -822,6 +826,7 @@ public final class Game {
   void turnStart() {
     turnRollStart = battleRollStart = rolls.size();
     for (Piece p : pieces) p.resetTurn();
+    routes.clear();
     phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
     log("log.turn", active, turnLabel());
     campRaids();

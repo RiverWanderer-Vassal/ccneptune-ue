@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.24 (29 Dec 2026) - Moves shown hex by hex
+- The movement arrows follow the way each ship actually went, hex by hex, instead of one straight line from where it started to where it ended. A ram or a Diekplus is shown through the hexes it crossed, and a retreat afterwards carries the arrow on from there.
+- A ship's move is animated along the same legal route the game found when the move was made.
 0.0.23 (29 Dec 2026) - Rules notes
 - With a ship picked, point at a hex it may not move to or battle, and a "Rules note" says why: not ordered, too few movement points, the way blocked by ships or a shoal, a ship already there, out of range or out of sight, next to an enemy (close combat only), a card that allows only one kind of battle, a ship that moved too far to battle, or one that has already battled. Clicking there shows the same note. A retreating ship gets the retreat rule when a hex is not allowed.
 0.0.22 (29 Dec 2026) - Game logs named for the game
