@@ -1,2 +1,5 @@
 # Keys that look like { "key", "English" } pairs in the game Java but are not player text (one per line; * = prefix).
 ui.chooser.cancel          # a key in GamePanel.DECLINE_KEYS (a list of keys, not a key/English pair)
+ccnepue.vmod               # a system property name
+ui.story.bridge            # a key prefix in StoryReader.TURN_ARGS (the real keys are ui.story.bridge.*)
+ui.story.rep.bigTurn       # a key in StoryReader.TURN_ARGS (the real keys are ui.story.rep.bigTurn.1/.2)
