@@ -721,8 +721,7 @@ public final class BoardCanvas extends JComponent {
     if (!tour.isEmpty()) {
       for (Hex h : tour) {
         Path2D hp = hexPath(centre(h), R - 3);
-        g.setColor(new Color(255, 215, 60, 95)); g.fill(hp);
-        g.setColor(new Color(255, 200, 30)); g.setStroke(new BasicStroke(5f)); g.draw(hp);
+        ccue.ui.TourHighlight.light(g, hp);   // medium blue (core standard "Tour and tutorial highlights are medium blue")
       }
       return;
     }

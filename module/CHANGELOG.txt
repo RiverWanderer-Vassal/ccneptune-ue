@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.25 (29 Dec 2026) - Tour highlights in blue
+- The scenario tour lights its hexes in medium blue, the colour every Ultimate Edition module uses for tours and lessons, instead of gold.
 0.0.24 (29 Dec 2026) - Moves shown hex by hex
 - The movement arrows follow the way each ship actually went, hex by hex, instead of one straight line from where it started to where it ended. A ram or a Diekplus is shown through the hexes it crossed, and a retreat afterwards carries the arrow on from there.
 - A ship's move is animated along the same legal route the game found when the move was made.
