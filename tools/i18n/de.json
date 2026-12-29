@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Würfelprotokoll",
  "ui.dice.undone": "Von einer rückgängig gemachten Aktion verbraucht; die Wiederholung wurde neu gewürfelt",
  "ui.dice.undoneMany": "Von rückgängig gemachten Aktionen verbraucht; die Wiederholungen wurden neu gewürfelt",
+ "ui.diceTray.none": "Noch nicht gewürfelt. Der nächste Wurf erscheint hier und bleibt bis zum folgenden.",
+ "ui.diceTray.title": "Würfelschale",
  "ui.discord.checking": "Wird geprüft…",
  "ui.discord.failed": "Konnte gerade nicht prüfen ({0}).",
  "ui.discord.link": "Mit Discord anmelden",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Fahre mit der Maus über ein Schiff, um seine Karte zu sehen: was es würfelt und wie weit es fährt. Seine Blöcke sind seine Stärke.",
  "ui.tour.terrainStep": "{0|one:# Feld|other:# Felder} auf dem Schlachtfeld.",
  "ui.tour.unitStep": "{0}: {1|one:# Schiff|other:# Schiffe} auf dem Schlachtfeld, je {2|one:# Block|other:# Blöcke}",
+ "ui.track.banner": "Siegesbanner",
+ "ui.track.title": "{0}: Siegesbanner",
+ "ui.track.turn": "Zug {0}",
  "ui.turn.both": "Zug {0}",
  "ui.turn.bothOpening": "die Eröffnungszüge",
  "ui.turn.opening": "der Eröffnungszug der Armee {0}",
@@ -2066,5 +2071,8 @@
  "why.range": "Dieses Schiff schießt höchstens {0|one:# Feld|other:# Felder} weit",
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
- "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides"
+ "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
+ "ui.mapTip.diceTray": "Würfelschale: der letzte Wurf in einem eigenen Fenster",
+ "ui.track.click": "Klicke auf die Banner, um die Bannerleiste zu sehen",
+ "ui.track.heldNow": "Vorläufiges Siegesbanner: Es zählt, solange das Ziel gehalten wird"
 }

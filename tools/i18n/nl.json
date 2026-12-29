@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Dobbelregister",
  "ui.dice.undone": "Gebruikt door een actie die ongedaan is gemaakt; bij het overdoen is opnieuw gegooid",
  "ui.dice.undoneMany": "Gebruikt door acties die ongedaan zijn gemaakt; bij het overdoen is opnieuw gegooid",
+ "ui.diceTray.none": "Nog niet gegooid. De volgende worp verschijnt hier en blijft tot de worp daarna.",
+ "ui.diceTray.title": "Dobbelbak",
  "ui.discord.checking": "Bezig met controleren…",
  "ui.discord.failed": "Kon nu niet controleren ({0}).",
  "ui.discord.link": "Inloggen met Discord",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Wijs een schip aan voor zijn kaart: wat het gooit en hoe ver het vaart. Zijn blokken zijn zijn sterkte.",
  "ui.tour.terrainStep": "{0|one:# hex|other:# hexen} op het slagveld.",
  "ui.tour.unitStep": "{0}: {1|one:# schip|other:# schepen} op het slagveld, elk {2|one:# blok|other:# blokken}",
+ "ui.track.banner": "Overwinningsbanier",
+ "ui.track.title": "{0}: Overwinningsbanieren",
+ "ui.track.turn": "Beurt {0}",
  "ui.turn.both": "beurt {0}",
  "ui.turn.bothOpening": "de openingsbeurten",
  "ui.turn.opening": "de openingsbeurt van het leger {0}",
@@ -2066,5 +2071,8 @@
  "why.range": "Dit schip vuurt hoogstens {0|one:# hex|other:# hexen} ver",
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
- "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei"
+ "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
+ "ui.mapTip.diceTray": "Dobbelbak: de laatste worp in een eigen venster",
+ "ui.track.click": "klik op de banieren voor het banierspoor",
+ "ui.track.heldNow": "Tijdelijke overwinningsbanier: telt zolang het doel wordt vastgehouden"
 }

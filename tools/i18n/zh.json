@@ -1043,6 +1043,8 @@
  "ui.dice.title": "骰子记录",
  "ui.dice.undone": "被一个已撤销的行动使用；重做时重新掷骰",
  "ui.dice.undoneMany": "被已撤销的行动使用；重做时重新掷骰",
+ "ui.diceTray.none": "尚未掷骰。下一次掷骰会显示在这里，并保留到再下一次。",
+ "ui.diceTray.title": "骰盘",
  "ui.discord.checking": "正在检查…",
  "ui.discord.failed": "暂时无法检查（{0}）。",
  "ui.discord.link": "使用 Discord 登录",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "将鼠标悬停在舰船上查看其卡片：掷几颗骰子、能移动多远。它的方块就是其兵力。",
  "ui.tour.terrainStep": "战场上{0|other:#格}。",
  "ui.tour.unitStep": "{0}：战场上{1|other:#艘}，每艘{2|other:#个}方块",
+ "ui.track.banner": "胜利旗",
+ "ui.track.title": "{0}：胜利旗",
+ "ui.track.turn": "第{0}回合",
  "ui.turn.both": "第{0}回合",
  "ui.turn.bothOpening": "开局回合",
  "ui.turn.opening": "{0}军的开局回合",
@@ -2066,5 +2071,8 @@
  "why.range": "该舰射程最多{0|other:#格}",
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
- "why.transportMoved": "运输船每回合要么移动，要么战斗"
+ "why.transportMoved": "运输船每回合要么移动，要么战斗",
+ "ui.mapTip.diceTray": "骰盘：在单独窗口中显示最近一次掷骰",
+ "ui.track.click": "点击旗帜查看胜利旗帜轨道",
+ "ui.track.heldNow": "临时胜利旗帜：只要守住目标就计入"
 }

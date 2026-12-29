@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Registro dei dadi",
  "ui.dice.undone": "Usato da un'azione annullata; ripetendola si è tirato di nuovo",
  "ui.dice.undoneMany": "Usati da azioni annullate; ripetendole si è tirato di nuovo",
+ "ui.diceTray.none": "Nessun dado ancora tirato. Il prossimo tiro compare qui e resta fino a quello dopo.",
+ "ui.diceTray.title": "Vassoio dei dadi",
  "ui.discord.checking": "Verifica…",
  "ui.discord.failed": "Impossibile verificare ora ({0}).",
  "ui.discord.link": "Accedi con Discord",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Passa il mouse su una nave per vederne la carta: cosa tira e quanto muove. I suoi blocchi sono la sua forza.",
  "ui.tour.terrainStep": "{0|one:# esagono|other:# esagoni} sul campo.",
  "ui.tour.unitStep": "{0}: {1|one:# nave|other:# navi} sul campo di battaglia, {2|one:# blocco|other:# blocchi} ciascuna",
+ "ui.track.banner": "Stendardo della Vittoria",
+ "ui.track.title": "{0}: Stendardi della Vittoria",
+ "ui.track.turn": "Turno {0}",
  "ui.turn.both": "turno {0}",
  "ui.turn.bothOpening": "i turni d'apertura",
  "ui.turn.opening": "il turno d'apertura dell'esercito {0}",
@@ -2066,5 +2071,8 @@
  "why.range": "Questa nave tira al massimo a {0|one:# esagono|other:# esagoni}",
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
- "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose"
+ "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
+ "ui.mapTip.diceTray": "Vassoio dei dadi: l'ultimo tiro in una finestra a parte",
+ "ui.track.click": "fai clic sugli stendardi per il tracciato degli stendardi",
+ "ui.track.heldNow": "Stendardo della Vittoria temporaneo: conta finché l'obiettivo è tenuto"
 }

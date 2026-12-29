@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Rejestr kości",
  "ui.dice.undone": "Użyty przez akcję, którą cofnięto; przy powtórzeniu rzucono ponownie",
  "ui.dice.undoneMany": "Użyte przez akcje, które cofnięto; przy powtórzeniu rzucono ponownie",
+ "ui.diceTray.none": "Jeszcze nie rzucono kośćmi. Następny rzut pojawi się tutaj i zostanie do kolejnego.",
+ "ui.diceTray.title": "Tacka na kości",
  "ui.discord.checking": "Sprawdzanie…",
  "ui.discord.failed": "Nie udało się teraz sprawdzić ({0}).",
  "ui.discord.link": "Zaloguj się przez Discord",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Najedź na okręt, by zobaczyć jego kartę: czym rzuca i jak daleko płynie. Jego bloki to jego siła.",
  "ui.tour.terrainStep": "{0|one:# heks|few:# heksy|many:# heksów|other:# heksów} na polu bitwy.",
  "ui.tour.unitStep": "{0}: {1|one:# okręt|few:# okręty|many:# okrętów|other:# okrętu} na polu bitwy, każdy po {2|one:# bloku|few:# bloki|many:# bloków|other:# bloku}",
+ "ui.track.banner": "Sztandar Zwycięstwa",
+ "ui.track.title": "{0}: Sztandary Zwycięstwa",
+ "ui.track.turn": "Tura {0}",
  "ui.turn.both": "tura {0}",
  "ui.turn.bothOpening": "tury otwarcia",
  "ui.turn.opening": "tura otwarcia armii {0}",
@@ -2066,5 +2071,8 @@
  "why.range": "Ten okręt strzela najwyżej na {0|one:# heks|few:# heksy|many:# heksów|other:# heksu}",
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
- "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy"
+ "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
+ "ui.mapTip.diceTray": "Taca na kości: ostatni rzut w osobnym oknie",
+ "ui.track.click": "kliknij sztandary, aby zobaczyć tor sztandarów",
+ "ui.track.heldNow": "Tymczasowy Sztandar Zwycięstwa: liczy się, dopóki cel jest utrzymany"
 }

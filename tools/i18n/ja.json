@@ -1043,6 +1043,8 @@
  "ui.dice.title": "ダイス記録",
  "ui.dice.undone": "取り消されたアクションが使用。やり直しで再度ロールしました",
  "ui.dice.undoneMany": "取り消されたアクションが使用。やり直しで再度ロールしました",
+ "ui.diceTray.none": "まだダイスは振られていません。次のダイスロールがここに表示され、その次まで残ります。",
+ "ui.diceTray.title": "ダイストレイ",
  "ui.discord.checking": "確認中…",
  "ui.discord.failed": "今は確認できませんでした（{0}）。",
  "ui.discord.link": "Discordでサインイン",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "艦にカーソルを合わせるとカードが表示されます：振るダイスと移動距離。ブロックがその戦力です。",
  "ui.tour.terrainStep": "戦場に{0|other:#ヘクス}。",
  "ui.tour.unitStep": "{0}：戦場に{1|other:#隻}、各{2|other:#ブロック}",
+ "ui.track.banner": "勝利バナー",
+ "ui.track.title": "{0}：勝利バナー",
+ "ui.track.turn": "ターン{0}",
  "ui.turn.both": "ターン{0}",
  "ui.turn.bothOpening": "序盤のターン",
  "ui.turn.opening": "{0}軍の最初のターン",
@@ -2066,5 +2071,8 @@
  "why.range": "この艦の射程は最大{0|other:#ヘクス}",
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
- "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う"
+ "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
+ "ui.mapTip.diceTray": "ダイストレイ：最後のロールを別ウィンドウで表示",
+ "ui.track.click": "旗をクリックすると勝利旗トラックを表示",
+ "ui.track.heldNow": "一時的な勝利旗：目標を確保している間だけ数えます"
 }

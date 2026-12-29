@@ -721,7 +721,24 @@ public final class BoardCanvas extends JComponent {
       g.setColor(losMode ? new Color(255, 214, 120, 235) : new Color(255, 250, 235, 215)); g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
       g.setColor(losMode ? new Color(0xb0402a) : new Color(0x8c7a52)); g.setStroke(new BasicStroke(losMode ? 2.2f : 1.5f)); g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
       LosThread.icon(g, r, losMode);
+      // the dice tray in a window of its own, lit while it is open (core DiceTrayWindow, as CCN UE)
+      Rectangle d = zoomButton(DICE_BUTTON); boolean on = panel.diceTray.isOpen();
+      g.setColor(on ? new Color(255, 214, 120, 235) : new Color(255, 250, 235, 215)); g.fillRoundRect(d.x, d.y, d.width, d.height, 8, 8);
+      g.setColor(on ? new Color(0xb0402a) : new Color(0x8c7a52)); g.setStroke(new BasicStroke(on ? 2.2f : 1.5f)); g.drawRoundRect(d.x, d.y, d.width, d.height, 8, 8);
+      diceIcon(g, d);
     }
+  }
+  static final int DICE_BUTTON = 5;
+  /** Two dice, drawn: the dice tray window's button (as CCN UE). */
+  static void diceIcon(Graphics2D g, Rectangle r) {
+    g.setStroke(new BasicStroke(1.4f));
+    int[][] d = { { r.x + 5, r.y + 11, 12 }, { r.x + 14, r.y + 6, 11 } };
+    for (int[] q : d) {
+      g.setColor(new Color(255, 250, 235)); g.fillRoundRect(q[0], q[1], q[2], q[2], 4, 4);
+      g.setColor(new Color(0x2a1d0a)); g.drawRoundRect(q[0], q[1], q[2], q[2], 4, 4);
+    }
+    g.fillOval(r.x + 7, r.y + 13, 3, 3); g.fillOval(r.x + 12, r.y + 18, 3, 3);   // the front die's two
+    g.fillOval(r.x + 18, r.y + 10, 3, 3);   // the back die's one
   }
 
   // ---------------------------------------------------------------- the line of sight thread (core LosThread, as CCA UE)
@@ -789,11 +806,13 @@ public final class BoardCanvas extends JComponent {
     if (zoomButton(2).contains(pt)) return I18n.t("ui.mapTip.fit");
     if (zoomButton(3).contains(pt)) return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.mapTip.windowBack" : "ui.mapTip.window");
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) return I18n.t(losMode ? "ui.mapTip.losOff" : "ui.mapTip.los");
+    if (panel != null && zoomButton(DICE_BUTTON).contains(pt)) return I18n.t("ui.mapTip.diceTray");
     return null;
   }
   boolean zoomClick(Point pt) {
     if (panel != null && ccue.ui.BoardButtons.hit(getWidth(), pt, false) == ccue.ui.BoardButtons.WINDOW) { Magnifier.hide(); panel.toggleBattleWindow(); return true; }
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) { Magnifier.hide(); setLosMode(!losMode); return true; }
+    if (panel != null && zoomButton(DICE_BUTTON).contains(pt)) { Magnifier.hide(); panel.toggleDiceTray(); return true; }
     for (int i = 0; i < 3; i++) if (zoomButton(i).contains(pt)) {
       closeUpCancel();
       if (i == 2) { userZoom = 1; panX = panY = 0; }
@@ -936,12 +955,10 @@ public final class BoardCanvas extends JComponent {
 
   void paintBoard(Graphics2D g) {
     Game gm = g(); Board b = gm.board;
-    for (Side sd : Side.values()) {   // side bands, named for the army whose baseline they border
+    for (Side sd : Side.values()) {   // army names on the board's edges (core EdgeBands, v0.127.0): the army whose baseline each band borders
       boolean top = (sd == Side.TOP) != flipped;
       double y = top ? 0 : boardH() - BAND;
-      g.setColor(sideColor(sd)); g.fill(new Rectangle2D.Double(0, y, boardW(), BAND));
-      g.setFont(new Font("Serif", Font.BOLD, 19)); g.setColor(new Color(255, 255, 255, 235));
-      drawCentred(g, I18n.side(gm, sd).toUpperCase(Locale.ROOT), boardW() / 2, y + BAND / 2 + 7, 0);
+      ccue.ui.EdgeBands.band(g, new Rectangle2D.Double(0, y, boardW(), BAND), I18n.side(gm, sd), sideColor(sd));
     }
     BufferedImage art = boardArt();
     if (art != null) {
@@ -1487,7 +1504,8 @@ public final class BoardCanvas extends JComponent {
       boolean settled = t >= end + 0.15;
       if (!settled) moving = true;
       if (settled && rings && r.hitFaces != null) {   // the dice that counted, ringed on the table round their base
-        int hitsLeft = r.hits < 0 ? Integer.MAX_VALUE : r.hits, flagsLeft = r.flags < 0 ? Integer.MAX_VALUE : r.flags;
+        int[] eff = effect(gm, r);   // only the dice that took effect (core DiceEffect, v0.125.0)
+        int hitsLeft = eff[0], flagsLeft = eff[1];
         for (Dice3D.Throw d : throwsL) {
           boolean hit = r.hitFaces.contains(d.face), flag = !hit && d.face == Face.FLAG;
           if (hit) { if (hitsLeft <= 0) continue; hitsLeft--; } else if (flag) { if (flagsLeft <= 0) continue; flagsLeft--; } else continue;
@@ -1593,6 +1611,12 @@ public final class BoardCanvas extends JComponent {
     }
     cwSpotKey = key; cwSpot = best;
     return best;
+  }
+  /** {hits, flags} of roll r that took effect (NepDiceEffect), or the roll's own counts if it is not in the game's list. */
+  static int[] effect(Game gm, Game.Roll r) {
+    int i = gm.rolls.indexOf(r);
+    if (i < 0) return new int[] { r.hits < 0 ? Integer.MAX_VALUE : r.hits, r.flags < 0 ? Integer.MAX_VALUE : r.flags };
+    try { return NepDiceEffect.of(gm, i); } catch (RuntimeException e) { return new int[] { r.hits < 0 ? Integer.MAX_VALUE : r.hits, r.flags < 0 ? Integer.MAX_VALUE : r.flags }; }
   }
   void paintRollBox(Graphics2D g, Game.Roll r, double x, double y, double w, double h, int dw) {
     RoundRectangle2D box = new RoundRectangle2D.Double(x, y, w, h, 16, 16);
