@@ -32,6 +32,7 @@ public final class Text {
   private Text(String lang) {
     this.lang = lang;
     load(props, "ccnepue/i18n/ccnepue_" + lang + ".properties");
+    if (!lang.equals("en")) load(props, "ccnepue/i18n/ccnepue_scen_" + lang + ".properties");   // scenario text (git-ignored, from art-gmt: tools/i18n/scen.py)
     if (overrideLoader != null) { try (InputStream in = overrideLoader.apply(lang)) { if (in != null) props.load(new InputStreamReader(in, StandardCharsets.UTF_8)); } catch (IOException ignored) { } }
     base = lang.equals("en") ? null : EN.props;
   }
