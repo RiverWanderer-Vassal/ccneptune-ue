@@ -46,6 +46,9 @@ public final class Game {
   final List<Msg> logMsgs = new ArrayList<>();      // rendered by each client in its own language
   /** For each log line: ' ' no randomness, 'S' from a secured roll or draw, 'U' from an unsecured one, 'R' a re-roll. */
   final List<Character> logMark = new ArrayList<>();
+  /** The history step that wrote each log line (-1: none), and the side whose action each step was (the Dice record). */
+  final List<Integer> logStep = new ArrayList<>();
+  final List<Side> stepActor = new ArrayList<>();
   static final String SEEDED = "SEEDED";
   final Map<String, String> chainHeads = new TreeMap<>();
   public final List<Roll> rolls = new ArrayList<>(); // dice shown to the UI, newest last
@@ -484,12 +487,12 @@ public final class Game {
         serviceReroll = n > last + 1;
       }
       if (hh != null) hh.begin(this, a);   // hidden hands: the service's deals checked, revealed cards turned up
-      int atTurn = turn; Phase atPhase = phase;
+      int atTurn = turn; Phase atPhase = phase; Side actor = actorOf(a);
       dispatch(a);
       pump();
       if (dynamicBanners() && phase != Phase.OVER) { checkVictory(); if (phase == Phase.OVER) pump(); }   // held objectives count at once
       if (hh != null) { hh.end(this); if (hh.unusedNow > 0) log("log.handsUnused", hh.unusedNow); hh.moved(a); }   // hidden hands: every deal used, every card that left its owner's hand shown
-      history.add(a); stepTurn.add(atTurn); stepPhase.add(atPhase);
+      history.add(a); stepActor.add(actor); stepTurn.add(atTurn); stepPhase.add(atPhase);
     } catch (RuntimeException ex) {
       restore(before);
       throw ex instanceof IllegalArgumentException ? ex : new IllegalArgumentException(ex.toString(), ex);
@@ -540,11 +543,25 @@ public final class Game {
 
   void log(String key, Object... args) { log(new Msg(key, args)); }
   void log(Msg m) {
-    String s = Text.EN.render(this, m); logMsgs.add(m); log.add(s);
+    String s = Text.EN.render(this, m); logMsgs.add(m); log.add(s); logStep.add(current != null ? history.size() : -1);
     logMark.add(current != null && current.drew ? (current.secured() ? (serviceReroll ? 'R' : 'S') : 'U') : ' ');
     if (logListener != null) logListener.accept(s);
   }
   public char logMark(int i) { return i < logMark.size() ? logMark.get(i) : ' '; }
+  /** The history step that wrote log line i, or -1. */
+  public int logStep(int i) { return i < logStep.size() ? logStep.get(i) : -1; }
+  /** The side whose action a history step was, or null. */
+  public Side stepActor(int step) { return step >= 0 && step < stepActor.size() ? stepActor.get(step) : null; }
+  Side actorOf(Action a) {
+    if (a.type == Action.Type.OVERRIDE && !a.args.isEmpty()) { try { return Side.valueOf(a.arg(0)); } catch (RuntimeException e) { } }
+    return decision != null ? decision.side : null;
+  }
+  /** A history step's index as the Dice record shows it ("t4.57": turn 4, step 57; core standards "Dice record"), or null. */
+  public String stepIndex(int step) { return step < 0 || step >= stepTurn.size() ? null : "t" + stepTurn.get(step) + "." + step; }
+  /** The Fair Play service's roll number of a history step, or 0. */
+  public int serviceNAt(int step) { if (step < 0 || step >= history.size()) return 0; Action a = history.get(step); return a.prov == 'S' ? a.serviceN() : 0; }
+  /** How a history step's dice or draw were secured: ' ' none rolled or drawn, 'S' secured, 'L' not secured. */
+  public char randomAt(int step) { if (!stepRevealed(step)) return ' '; return history.get(step).secured() ? 'S' : 'L'; }
   public boolean secureGame() { for (Action a : history) if (a.secured()) return true; return false; }
   public String en(Msg m) { return Text.EN.render(this, m); }
   Decision dec(Kind k, Side s, String key, Object... args) { Msg m = new Msg(key, args); return new Decision(k, s, m, en(m)); }

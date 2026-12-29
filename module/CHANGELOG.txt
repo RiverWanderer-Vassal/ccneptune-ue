@@ -1,5 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.15 (29 Dec 2026) - Up to the core standards, part 1
+- The game's questions are hard to miss: a gold edge round the prompt while the game waits for your answer (Settings: Draw my eye to the game's questions).
+- Dice record (More…): every roll and draw of the game, how it was secured, and its line in the battle log.
+- Keys from any of the module's windows: F1 the player aids, F4 the chat, F12 the phase's finish button, Esc the player aids, Undo and Redo, F8 a comment.
+- The chat sits where you choose: below the game, beside it, in its own window or folded to its typing line (More…).
+- Make video from a log uses the computer's own file chooser.
+- The scenario browser no longer shows the Ancients-only solo card and Epic controls.
+- A stalled screen writes a note to the logs folder for the test report.
 0.0.14 (28 Dec 2026) - Hidden hands, made safe
 - An independent review found that someone who knew how could ask the online service to show them a hidden card, take over the other player's hand, or look at their next card early. The service now answers only the players of the game, gives a hand only to the player it belongs to, and ties every draw to its place in the game. Both players are told of a draw that was asked for and not used, and you are warned if your opponent's computer has one of your cards shown without a reason in the game.
 - Games started with 0.0.13 can be finished, with hidden hands as they were. A new game started with 0.0.13 now shows both hands: both players should update to use hidden hands.

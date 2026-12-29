@@ -27,7 +27,30 @@ public final class GamePanel extends JPanel {
   final BoardCanvas board;
   final StatusBar leftBar = new StatusBar(), rightBar = new StatusBar();
   { rightBar.mirror = true; }   // the right-hand bar mirrors the left: emblem at the outer edge
-  final JPanel prompt = new JPanel(new BorderLayout(8, 0));
+  final JPanel prompt = new JPanel(new BorderLayout(8, 0)) {
+    // the gold edge while the game waits for this screen's answer (core v0.112.0 PromptAttention; Mark, 22 Dec 2026)
+    @Override public void paint(Graphics g) { super.paint(g); if (attention != null) attention.paint(g); }
+  };
+  /** The prompt strip's gold edge while the game waits for this screen's answer (core standard "The game's question is hard
+   *  to miss"). Painted only: the strip never changes size. */
+  final ccue.ui.PromptAttention attention = new ccue.ui.PromptAttention(prompt, "CCNep");
+  /** The questions the gold edge is for: the game stops for an answer the player was not already on with. */
+  static final java.util.EnumSet<Kind> ASK_KINDS = java.util.EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.RETREAT,
+      Kind.EVADE, Kind.LEADER_RETREAT, Kind.LEADER_CHECK, Kind.ADVANCE, Kind.BONUS_ATTACK);
+  /** F8 (a comment on the last action), set by the module. */
+  public static Runnable comment;
+  java.awt.KeyEventDispatcher undoKeys;
+  ccue.ui.KeyRouter fnKeys;
+  /** The game's own windows: the main one and any window it owns that is not a modal dialog (the hand's, the log's). */
+  static boolean gameWindow(Window active, Window main) { return ccue.ui.KeyRouter.ownedBy(active, main); }
+  /** F12: the phase's finish button, as if clicked (the prompt's Go button when it is the only one). */
+  void finishKey() {
+    JButton only = null; int n = 0;
+    for (Component x : promptButtons.getComponents()) if (x instanceof JButton && x.isVisible() && x.isEnabled() && ccue.ui.PromptKit.role((JButton) x) == ccue.ui.PromptKit.Role.GO) { only = (JButton) x; n++; }
+    if (n == 1) only.doClick();
+  }
+  @Override public void addNotify() { super.addNotify(); if (fnKeys != null) fnKeys.start(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
+  @Override public void removeNotify() { if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
   final JLabel promptText = new JLabel();
   final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0));
   /** YOUR MOVE / YOUR CHOICE / WAITING, or the side's name when one screen holds both sides (core standard "The step tag"). */
@@ -115,7 +138,10 @@ public final class GamePanel extends JPanel {
     });
     placeHands();
     ViewOptions.addListener(() -> SwingUtilities.invokeLater(this::refresh));
-    new javax.swing.Timer(400, e -> { if (flashText != null && System.currentTimeMillis() > flashUntil) { flashText = null; if (c.game() != null) refreshPrompt(); } }).start();
+    new javax.swing.Timer(400, e -> {
+      if (flashText != null && System.currentTimeMillis() > flashUntil) { flashText = null; if (c.game() != null) refreshPrompt(); }
+      if (askLater && !board.busy() && c.game() != null) stepTag();
+    }).start();
   }
 
   JPanel toolStrip() {
@@ -133,6 +159,15 @@ public final class GamePanel extends JPanel {
       public void requestRedo() { c.requestRedo(); }
     }, I18n::t);
     undo = undoRedo.undo; redo = undoRedo.redo;
+    // Undo, Redo and F8 from any of the module's windows (core UndoRedo.keys; the keyboard standard)
+    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0, w -> w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
+    // Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"): F1 the
+    // player aids, F4 the chat's typing line, F12 the phase's finish button; Esc the player aids (a picked card first)
+    fnKeys = new ccue.ui.KeyRouter(this, () -> c.game() != null, GamePanel::gameWindow)
+        .bind(KeyEvent.VK_F1, ccue.ui.KeyRouter.Scope.MODULE, () -> PlayerAids.toggle(this))
+        .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
+        .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (selectedCard != null) { selectedCard = null; refresh(); return; } PlayerAids.escape(GamePanel.this); });
     reset.setMargin(new Insets(2, 4, 2, 4)); reset.setFocusable(false); reset.addActionListener(e -> resetPhase());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
     JButton banner = new ccue.ui.ReadableButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
@@ -147,6 +182,9 @@ public final class GamePanel extends JPanel {
     more.setMargin(new Insets(2, 3, 2, 3));
     more.addActionListener(e -> {
       JPopupMenu m = new JPopupMenu();
+      if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(I18n.t("ui.comment.menuTip")); ci.addActionListener(ev -> comment.run()); m.add(ci); }
+      if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
+      if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(I18n.t("ui.module.seatsTip")); si.addActionListener(ev -> c.seats()); m.add(si); }
       if (CommandersGuide.applies(c.game())) { JMenuItem gi = new JMenuItem(I18n.t("ui.panel.commandersGuide")); gi.addActionListener(ev -> CommandersGuide.show(this, c)); m.add(gi); }
@@ -434,15 +472,62 @@ public final class GamePanel extends JPanel {
   /** The last action's entries are highlighted; the tag of that highlight. */
   Object lastHighlight; int lastHistory = -1;
   static final javax.swing.text.Highlighter.HighlightPainter LAST = new javax.swing.text.DefaultHighlighter.DefaultHighlightPainter(new Color(0xffe9a8));
+  /** Each log line's place in the pane: {offset, message index}. */
+  final List<int[]> logSpans = new ArrayList<>();
+  /** Shows battle log line i (the Dice record's rows): scrolled to and highlighted for a moment. */
+  public void showLogLine(int i) {
+    for (int k = 0; k < logSpans.size(); k++) {
+      if (logSpans.get(k)[1] != i) continue;
+      int from = logSpans.get(k)[0], to = k + 1 < logSpans.size() ? logSpans.get(k + 1)[0] : log.getDocument().getLength();
+      if (logWin != null && !logWin.isVisible()) logWin.setVisible(true);
+      try {
+        java.awt.geom.Rectangle2D r = log.modelToView2D(from);
+        if (r != null) log.scrollRectToVisible(r.getBounds());
+        Object h = log.getHighlighter().addHighlight(from, Math.max(from, to - 1), new javax.swing.text.DefaultHighlighter.DefaultHighlightPainter(new Color(0xbfe0ff)));
+        javax.swing.Timer t = new javax.swing.Timer(2500, e -> log.getHighlighter().removeHighlight(h)); t.setRepeats(false); t.start();
+      } catch (BadLocationException ignored) { }
+      return;
+    }
+  }
+  /** The Dice record (core DiceRecord; standards "Dice record"): one row for every action that rolled or drew. */
+  public void diceRecord() {
+    Game g = c.game(); if (g == null) return;
+    ccue.ui.DiceRecord.open(SwingUtilities.getWindowAncestor(this), DICE_KEY, I18n::t, () -> diceRows(c.game()), this::showLogLine, null);
+  }
+  static final String DICE_KEY = "ccnep.diceRecord";
+  /** The Dice record's rows, from the history and the log, numbers used by undone actions as rows of their own. */
+  static List<ccue.ui.DiceRecord.Row> diceRows(Game g) {
+    List<ccue.ui.DiceRecord.Row> out = new ArrayList<>(); if (g == null) return out;
+    List<Msg> lm = g.logMsgs();
+    Map<Integer, List<Integer>> lines = new HashMap<>();
+    for (int i = 0; i < lm.size(); i++) if (!lm.get(i).key.equals("log.turn")) lines.computeIfAbsent(g.logStep(i), k -> new ArrayList<>()).add(i);
+    for (int step = 0; step < g.historySize(); step++) {
+      char how = g.randomAt(step); if (how == ' ') continue;
+      List<Integer> ls = lines.getOrDefault(step, Collections.emptyList());
+      int line = ls.isEmpty() ? -1 : ls.get(0);
+      StringBuilder what = new StringBuilder();
+      for (int j : ls) if (g.logMark(j) != ' ' || hasDice(lm.get(j))) { if (what.length() > 0) what.append("  \u00b7  "); what.append(plainLine(g, lm.get(j))); }
+      if (what.length() == 0 && step == 0) what.append(I18n.t("ui.dice.deal"));
+      if (what.length() == 0) for (int j : ls) { if (what.length() > 0) what.append("  \u00b7  "); what.append(plainLine(g, lm.get(j))); }
+      if (what.length() == 0) { what.append(I18n.t("ui.dice.hiddenDraw")); for (int i = 0; i < lm.size() && g.logStep(i) <= step; i++) if (g.logStep(i) >= 0) line = i; }
+      int n = g.serviceNAt(step);
+      ccue.ui.DiceRecord.Status st = how == 'L' ? ccue.ui.DiceRecord.Status.LOCAL : n > 0 ? ccue.ui.DiceRecord.Status.SERVICE : ccue.ui.DiceRecord.Status.BOTH;
+      Side s = g.stepActor(step);
+      out.add(new ccue.ui.DiceRecord.Row(n, n, line, st, s == null ? "" : I18n.side(g, s), g.stepIndex(step), what.toString()));
+    }
+    return ccue.ui.DiceRecord.withGaps(out, I18n::t);
+  }
+  static String plainLine(Game g, Msg m) { return I18n.r(g, m).replaceAll("[\u0001-\u0004]", ""); }
   void appendLog(Game g) {
     List<Msg> l = g.logMsgs();
     boolean sec = g.secureGame();
-    if (l.size() < logShown || sec != logSecure) { log.setText(""); logShown = 0; logSecure = sec; lastHighlight = null; }
+    if (l.size() < logShown || sec != logSecure) { log.setText(""); logShown = 0; logSecure = sec; lastHighlight = null; logSpans.clear(); }
     StyledDocument doc = log.getStyledDocument();
     int start = doc.getLength();
     for (int i = logShown; i < l.size(); i++) {
       Msg m = l.get(i);
       String k = m.key;
+      logSpans.add(new int[] { doc.getLength(), i });
       try {
         if (k.equals("log.turn")) {   // the turn divider: a bar in the side's colour
           Side sd = LogIcons.arg(m, Side.class);
@@ -794,19 +879,29 @@ public final class GamePanel extends JPanel {
     return declines;
   }
   /** Go first, then Decline and Costly, Optional last; and the tag before the sentence (core standard "The step tag"). */
+  /** A question waits for the board to finish showing what came before it (the gold edge then follows). */
+  boolean askLater;
   void stepTag() {
     java.util.List<JButton> bs = new ArrayList<>(); java.util.List<Component> rest = new ArrayList<>();
     for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x); else rest.add(x);
     if (!bs.isEmpty()) { promptButtons.removeAll(); for (JButton b : ccue.ui.PromptKit.ordered(bs)) promptButtons.add(b); for (Component x : rest) promptButtons.add(x); }
     Game g = c.game(); Decision d = g == null ? null : g.decision();
-    if (g == null || d == null || g.historySize() == 0 || tourStep >= 0 || d.kind == Kind.GAME_OVER || flashText != null || c.isObserver()) { promptTag.set(null, null, null); return; }
-    if (!c.canActOn(d)) { promptTag.set(ccue.ui.PromptKit.Step.WAITING, I18n.t("ui.tag.waiting"), null); return; }
+    if (g == null || d == null || g.historySize() == 0 || tourStep >= 0 || d.kind == Kind.GAME_OVER || flashText != null || c.isObserver()) { promptTag.set(null, null, null); attention.waiting(null); return; }
+    ccue.ui.PromptAttention.gameStarted("CCNep", Integer.toHexString(String.valueOf(g.firstAction()).hashCode()));
+    if (!c.canActOn(d)) { promptTag.set(ccue.ui.PromptKit.Step.WAITING, I18n.t("ui.tag.waiting"), null); attention.waiting(null); return; }
     boolean choice = d.side != g.active();
     for (JButton b : bs) choice |= ccue.ui.PromptKit.role(b) == ccue.ui.PromptKit.Role.DECLINE;
     ccue.ui.PromptKit.Step st = choice ? ccue.ui.PromptKit.Step.CHOICE : ccue.ui.PromptKit.Step.MOVE;
     boolean both = c.canAct(Side.TOP) && c.canAct(Side.BOTTOM);
     if (both) promptTag.set(st, I18n.t(choice ? "ui.tag.sideChoice" : "ui.tag.sideMove", I18n.side(g, d.side)), board.sideColor(d.side));
     else promptTag.set(st, I18n.t(choice ? "ui.tag.yourChoice" : "ui.tag.yourMove"), null);
+    // the gold edge: a question for this screen once the board has shown what came before it; a new turn passed over
+    // from the other player counts too, but not one's own next step
+    Object ask = null;
+    boolean asks = ASK_KINDS.contains(d.kind) || (d.kind == Kind.PLAY_CARD && !both);
+    askLater = asks && board.busy();   // shown once the board has caught up (the 400 ms timer)
+    if (asks && !askLater) ask = g.historySize() + ":" + d.kind + ":" + d.side;
+    attention.waiting(ask);
     // the tag names the step's owner, so the sentence no longer starts with the side's name
     String t = promptText.getText(), side = I18n.side(g, d.side);
     if (t != null && t.startsWith(side + ": ")) promptText.setText(t.substring(side.length() + 2));

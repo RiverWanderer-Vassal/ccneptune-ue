@@ -32,6 +32,16 @@ public final class PlayerAids {
   /** The game whose Battle Notes head the aids (set by the host). */
   public static java.util.function.Supplier<ccnepue.engine.Game> game = () -> null;
   private static Object shownFor;
+  /** F1: the aids opened, or closed when they are in front (core standards, "Function keys work wherever the focus is"). */
+  public static void toggle(Component near) {
+    if (frame != null && frame.isDisplayable() && frame.isVisible() && frame.isActive()) { frame.setVisible(false); return; }
+    show(near);
+  }
+  /** Esc in the game: the aids closed when they are open, else opened (Mark, 22 Nov 2026). */
+  public static void escape(Component near) {
+    if (frame != null && frame.isDisplayable() && frame.isVisible()) { frame.setVisible(false); return; }
+    show(near);
+  }
   public static void show(Component near) {
     ccnepue.engine.Game cur = game.get(); Object key = cur == null ? "" : cur.scenario;
     if (frame != null && frame.isDisplayable() && shownFor == key) { frame.setState(java.awt.Frame.NORMAL); frame.setVisible(true); frame.toFront(); return; }   // already open: bring it forward
