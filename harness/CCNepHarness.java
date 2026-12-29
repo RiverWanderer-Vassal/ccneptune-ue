@@ -395,6 +395,8 @@ public class CCNepHarness {
     boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
     if (Boolean.getBoolean("concede")) SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (IllegalArgumentException e) { log.println("CONCEDE refused " + e.getMessage()); } });   // the game-over window after a concession
     for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+    idle(); Thread.sleep(1500); idle();
+    { ccnepue.ui.GamePanel gp0 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class); if (gp0 != null) trackCheck(gp0, m, out + "/8_banner_track_end.png", "banner track at the end"); }
     SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
     ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
     java.util.Map<String, String> left = ccue.vassal.RosterScrub.passwords((File) cur.get(null));
@@ -557,7 +559,11 @@ public class CCNepHarness {
       } catch (Exception e) { e.printStackTrace(log); }
     });
     log.println("RESULT dice tray: " + (open[0] && !open[1] && shown[0] > 0 ? "OK" : "FAIL") + " (opened " + open[0] + ", rolls shown " + shown[0] + ", shut again " + !open[1] + ")");
-    // the banner track: the side with more banners
+    trackCheck(gp, m, out + "/7_banner_track.png", "banner track");
+  }
+  /** The banner track of the side with more banners: opened from the bar's code path, drawn, shut. */
+  static void trackCheck(ccnepue.ui.GamePanel gp, CCNepUEModule m, String file, String what) throws Exception {
+    Game g = m.game();
     ccue.engine.Side s = g.banners(ccue.engine.Side.TOP) >= g.banners(ccue.engine.Side.BOTTOM) ? ccue.engine.Side.TOP : ccue.engine.Side.BOTTOM;
     Class<?> nt = Class.forName("ccnepue.ui.NepBannerTrack");
     java.lang.reflect.Method tg = nt.getDeclaredMethod("toggle", Component.class, ccnepue.ui.GamePanel.class, ccue.engine.Side.class); tg.setAccessible(true);
@@ -568,9 +574,9 @@ public class CCNepHarness {
       ccue.ui.BannerTrack bt = new ccue.ui.BannerTrack(h); bt.setSize(560, 168);
       java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(560, 168, java.awt.image.BufferedImage.TYPE_INT_RGB);
       Graphics2D g2 = im.createGraphics(); bt.paint(g2); g2.dispose();
-      javax.imageio.ImageIO.write(im, "png", new java.io.File(out + "/7_banner_track.png"));
+      javax.imageio.ImageIO.write(im, "png", new java.io.File(file));
       tg.invoke(null, gp, gp, s); tOpen[1] = ccue.ui.BannerTrack.isOpen(s); } catch (Exception e) { e.printStackTrace(log); } });
-    log.println("RESULT banner track: " + (tOpen[0] && !tOpen[1] && won[1] == g.banners(s) ? "OK" : "FAIL") + " (opened " + tOpen[0] + ", banners " + won[0] + " won + held = " + won[1] + " of " + g.banners(s) + ", shut again " + !tOpen[1] + ")");
+    log.println("RESULT " + what + ": " + (tOpen[0] && !tOpen[1] && won[1] == g.banners(s) ? "OK" : "FAIL") + " (opened " + tOpen[0] + ", banners " + won[0] + " won + held = " + won[1] + " of " + g.banners(s) + ", shut again " + !tOpen[1] + ")");
   }
   static Object field(Object o, String name) throws Exception {
     for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) try { java.lang.reflect.Field f = k.getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { }
@@ -600,6 +606,7 @@ public class CCNepHarness {
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
+            if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
