@@ -106,7 +106,8 @@ public final class BoardCanvas extends JComponent {
   final javax.swing.Timer moveTimer = new javax.swing.Timer(30, e -> {
     long now = ccue.show.Clock.now();
     moving.values().removeIf(m -> now - (Long) m[1] > (long) HEX_MS * (((List<?>) m[0]).size() - 1));
-    if (moving.isEmpty()) ((javax.swing.Timer) e.getSource()).stop();
+    follow();
+    if (moving.isEmpty()) { followId = null; ((javax.swing.Timer) e.getSource()).stop(); }
     repaint();
   });
   // ---------------------------------------------------------------- lost blocks lift away and fade
@@ -164,12 +165,15 @@ public final class BoardCanvas extends JComponent {
     boolean small = lastPosHistory >= 0 && hs > lastPosHistory && hs - lastPosHistory <= 3;
     noteLosses(gm, small);
     if (small && ViewOptions.on(Opt.MOVE_ANIM)) {
+      Integer mover = null; long moveStart = ccue.show.Clock.now();
       for (Piece p : gm.pieces()) {
         Hex was = lastPos.get(p.id);
         if (p.gone || p.hex == null || was == null || was.equals(p.hex)) continue;
         List<Point2D> pts = new ArrayList<>(); for (Hex h : animHexes(gm, p, was)) pts.add(centre(h));   // along the legal route the engine recorded
-        moving.put(p.id, new Object[] { pts, ccue.show.Clock.now() });
+        moving.put(p.id, new Object[] { pts, moveStart });
+        if (mover == null || !p.isLeader()) mover = p.id;
       }
+      if (mover != null && camera.active()) closeUpRetreat(mover, moveStart);   // the zoom back starts with the retreat
       if (!moving.isEmpty()) moveTimer.start();
     }
     lastPos.clear(); for (Piece p : gm.pieces()) if (!p.gone && p.hex != null) lastPos.put(p.id, p.hex);
@@ -246,19 +250,26 @@ public final class BoardCanvas extends JComponent {
     moving.values().removeIf(m -> now - (Long) m[1] > (long) HEX_MS * (((List<?>) m[0]).size() - 1));
     losses.removeIf(o -> now - (Long) o[3] > LOSS_MS + 400);
     anims.removeIf(CombatAnim::done);
-    return busy() || diceRolling;
+    follow(); if (moving.isEmpty()) followId = null;
+    if (camera.active()) { camera.timer().stop(); camera.tick(); }
+    return busy() || diceRolling || camera.active();
   }
   /** A film jumps ahead (an interlude): nothing of the steps before is still animated. */
-  public void forgetShown() { moving.clear(); losses.clear(); anims.clear(); diceRolling = false; }
+  public void forgetShown() { moving.clear(); losses.clear(); anims.clear(); diceRolling = false; closeUpCancel(); followId = null; }
   public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
 
   void animateNewRolls() {
     Game gm = g(); if (gm == null) return;
     int n = gm.rolls.size();
-    if (gm != rollsGame || rollsSeen < 0 || n < rollsSeen || n - rollsSeen > 6 || !ViewOptions.on(Opt.ANIMATION)) { rollsGame = gm; rollsSeen = n; return; }
-    long delay = 0;
+    if (gm != rollsGame || rollsSeen < 0 || n < rollsSeen || n - rollsSeen > 6 || !ViewOptions.on(Opt.ANIMATION) && !ViewOptions.on(Opt.BATTLE_CLOSEUP)) { rollsGame = gm; rollsSeen = n; return; }
+    long delay = 0; boolean cuAsked = false;
     for (int i = rollsSeen; i < n; i++) {
-      CombatAnim a = CombatAnim.of(gm, gm.rolls.get(i), this::centre);
+      Point2D[] ends = CombatAnim.ends(gm, gm.rolls.get(i), this::centre);
+      if (ends != null && !cuAsked) {   // the battle close-up (core "Combat zoom", as CCN): the battlefield zooms in on it, then the fire begins
+        cuAsked = true; boolean was = !camera.active(); closeUpStart(ends[0], ends[1]);
+        if (was && camera.zoomingIn()) delay = CU_IN;
+      }
+      CombatAnim a = ViewOptions.on(Opt.ANIMATION) ? CombatAnim.of(gm, gm.rolls.get(i), this::centre) : null;
       if (a == null) continue;
       if (delay == 0) anims.add(a);
       else { pendingAnims++; ccue.show.Clock.later((int) delay, () -> { pendingAnims--; anims.add(a.again()); animTimer.start(); }); }   // the film clock in a film
@@ -403,9 +414,10 @@ public final class BoardCanvas extends JComponent {
         }
         if (!(e.isControlDown() || e.isMetaDown())) {
           double d = e.getPreciseWheelRotation() * 36;
-          if (e.isShiftDown()) panX -= d; else panY -= d;
+          closeUpCancel(); if (e.isShiftDown()) panX -= d; else panY -= d;
           layoutView(); Magnifier.hide(); repaint(); return;
         }
+        closeUpCancel();
         double old = scale, z = Math.max(1, Math.min(4, userZoom * Math.pow(1.12, -e.getPreciseWheelRotation())));
         if (z == userZoom) return;
         double bx = (e.getX() - ox) / old, by = (e.getY() - oy) / old;
@@ -430,7 +442,7 @@ public final class BoardCanvas extends JComponent {
         if (drag == null) return;
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !dragged) {
           if (pressAt == null || pressAt.distance(e.getPoint()) < 6) return;
-          dragged = true; Magnifier.hide(); setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+          dragged = true; closeUpCancel(); Magnifier.hide(); setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         }
         panX += e.getX() - drag.x; panY += e.getY() - drag.y; drag = e.getPoint(); layoutView(); repaint();
       }
@@ -440,7 +452,7 @@ public final class BoardCanvas extends JComponent {
     for (int mask : new int[] { InputEvent.CTRL_DOWN_MASK, InputEvent.META_DOWN_MASK })
       getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_0, mask), "ccnepuefit");
     getActionMap().put("ccnepuefit", new AbstractAction() {
-      @Override public void actionPerformed(ActionEvent e) { userZoom = 1; panX = panY = 0; layoutView(); repaint(); }
+      @Override public void actionPerformed(ActionEvent e) { closeUpCancel(); userZoom = 1; panX = panY = 0; layoutView(); repaint(); }
     });
     hoverTimer.setRepeats(false);
   }
@@ -452,14 +464,58 @@ public final class BoardCanvas extends JComponent {
   Point pressAt; boolean dragged;
   /** Fit the board to the window, apply the wheel zoom and keep the board in view when zoomed. */
   void layoutView() {
-    if (!ViewOptions.on(Opt.WHEEL_ZOOM)) { userZoom = 1; panX = panY = 0; }
+    if (!ViewOptions.on(Opt.WHEEL_ZOOM) && !camera.active()) { userZoom = 1; panX = panY = 0; }
     int sh = shelfH();
     double fit = Math.min(getWidth() / viewW(), (getHeight() - sh) / viewH());
     scale = fit * userZoom;
     double w = viewW() * scale, h = viewH() * scale;
     double cx = (getWidth() - w) / 2, cy = sh > 0 ? getHeight() - sh - h : (getHeight() - h) / 2;   // Epic: the board sits on its card shelf
     panX = clampPan(panX, cx, w, getWidth()); panY = clampPan(panY, cy, h, getHeight());
+    if (camera.active()) { panX = cover(panX, cx, w, getWidth()); panY = cover(panY, cy, h, getHeight() - sh); }   // a close-up by an edge: no empty sea beyond the battlefield
     ox = cx + panX; oy = cy + panY;
+  }
+  // ---------------------------------------------------------------- the battle close-up (core CloseUpCamera, as CCN UE)
+  /**
+   * The battle close-up (core standard "Combat zoom"; option BATTLE_CLOSEUP, always in films): for each attack the
+   * battlefield zooms in on the two ships, holds while the dice and hits play, then eases back to the player's own view.
+   * A ship that retreats out of it starts the zoom back as it moves, and the map keeps it in sight. A wheel zoom, a drag
+   * or a zoom button meanwhile puts the player's own view back at once. Not while the battlefield is tilted.
+   */
+  final ccue.ui.CloseUpCamera camera = new ccue.ui.CloseUpCamera(new ccue.ui.CloseUpCamera.View() {
+    @Override public double zoom() { return userZoom; }
+    @Override public double panX() { return panX; }
+    @Override public double panY() { return panY; }
+    @Override public void set(double z, double px, double py) { userZoom = z; panX = px; panY = py; layoutView(); }
+    @Override public int width() { return getWidth(); }
+    @Override public int height() { return getHeight() - shelfH(); }
+    @Override public double boardW() { return BoardCanvas.this.boardW(); }
+    @Override public double boardH() { return BoardCanvas.this.boardH(); }
+    @Override public double hexR() { return R; }
+    @Override public void repaint() { BoardCanvas.this.repaint(); }
+  }, () -> !anims.isEmpty() || pendingAnims > 0 || (BoardCanvas.this.film ? !losses.isEmpty() : lossTimer.isRunning()));
+  static final int CU_IN = ccue.ui.CloseUpCamera.IN_MS;
+  boolean closeUp() { return camera.active(); }
+  /** The close-up's phase, for the harness: 0 none, 1 zooming in, 2 holding, 3 zooming out. */
+  int cuPhase() { return camera.zoomingIn() ? 1 : camera.closing() ? 2 : camera.returning() ? 3 : 0; }
+  void closeUpStart(Point2D a, Point2D b) {
+    if (!ViewOptions.on(Opt.BATTLE_CLOSEUP) || tilting() || getWidth() <= 0 || getHeight() <= 0 || a == null || b == null) return;
+    camera.start(a, b, CombatAnim.DUR);
+    Magnifier.hide();
+  }
+  void closeUpRetreat(int id, long moveStart) { followId = id; camera.retreat(moveStart); }
+  /** The ship the map follows while it moves (a retreat out of a close-up), or null. */
+  Integer followId;
+  /** Keeps the followed ship in sight: when it nears the edge of the view the map moves with it, at the player's zoom. */
+  void follow() {
+    if (followId == null) return;
+    Point2D b = movingAt(followId); if (b == null) return;
+    camera.follow(new Point2D.Double(ox + b.getX() * scale, oy + b.getY() * scale), R * scale);
+  }
+  void closeUpCancel() { camera.cancel(); }
+
+  /** A pan that keeps the battlefield over the whole view along one axis, where it is bigger than the view. */
+  static double cover(double pan, double centred, double size, double view) {
+    return size < view ? pan : Math.max(view - size - centred, Math.min(-centred, pan));
   }
   static double clampPan(double pan, double centred, double size, double view) {
     double keep = Math.min(size, view) / 3;
@@ -731,6 +787,7 @@ public final class BoardCanvas extends JComponent {
     if (panel != null && ccue.ui.BoardButtons.hit(getWidth(), pt, false) == ccue.ui.BoardButtons.WINDOW) { Magnifier.hide(); panel.toggleBattleWindow(); return true; }
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) { Magnifier.hide(); setLosMode(!losMode); return true; }
     for (int i = 0; i < 3; i++) if (zoomButton(i).contains(pt)) {
+      closeUpCancel();
       if (i == 2) { userZoom = 1; panX = panY = 0; }
       else {
         double old = scale, z = Math.max(1, Math.min(4, userZoom * (i == 0 ? 1.25 : 0.8)));

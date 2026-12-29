@@ -1330,6 +1330,7 @@
  "ui.opt.ANIMATION": "Animación de combate",
  "ui.opt.ARROWS": "Flechas de movimiento del turno actual",
  "ui.opt.AUTO_LOG": "Registrar cada partida automáticamente (Documentos/C&C Ultimate Edition for Vassal/Neptune)",
+ "ui.opt.BATTLE_CLOSEUP": "Primer plano del combate: el campo de batalla se acerca a cada ataque y luego vuelve",
  "ui.opt.CARD_ZOOM": "Al pasar el ratón: cartas ampliadas",
  "ui.opt.CLICK_TO_ROLL": "Clic para tirar: ver los dados y los símbolos que impactan antes de tirar cada uno de tus ataques",
  "ui.opt.COMBAT_WINDOW": "Ventana de combate (caras de los dados)",
