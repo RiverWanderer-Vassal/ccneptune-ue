@@ -441,7 +441,7 @@ public final class ScenarioBrowser extends JPanel {
   void select(Scenario s) {
     selected = s; start.setEnabled(s.ready()); soloEnable(); seatsEnable(); optionalEnable();
     start.setToolTipText(s.ready() ? null : I18n.t("ui.browser.notReadyStart"));
-    online.setEnabled(BattleNotes.scenarioUrl(s) != null);
+    online.setVisible(BattleNotes.scenarioUrl(s) != null);   // only a real page (none for Neptune yet)
     for (Map.Entry<String, JRadioButton> e : sideButtons.entrySet()) e.getValue().setText(sideText(e.getKey(), s));
     preview.setImage(previewImage(s));
     StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");

@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.18";
+  public static final String VERSION = "0.0.19";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -391,23 +391,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void addHelpMenu() {
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
-    // as CCN UE (Mark, 4 Nov 2026): commandsandcolors.net, then under it this scenario's page first and the rules FAQ, then BGG
-    for (String[] l : new String[][] { { "commandsandcolors.net", "https://www.commandsandcolors.net/ancients" }, { null, null },
-        { "- Rules FAQ", "https://www.commandsandcolors.net/ancients/the-game/main/faqs.html" },
-        { "BGG Game Page", "https://boardgamegeek.com/boardgame/14105/commands-colors-ancients/forums/66" } }) {
-      if (l[0] == null) {
-        mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuScenarioPage")) {
-          @Override public void actionPerformed(java.awt.event.ActionEvent e) {
-            String u = game == null ? null : BattleNotes.scenarioUrl(game.scenario);
-            VASSAL.tools.BrowserSupport.openURL(u != null ? u : "https://www.commandsandcolors.net/ancients");
-          }
-        }));
-        continue;
-      }
-      mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(l[0]) {
-        @Override public void actionPerformed(java.awt.event.ActionEvent e) { VASSAL.tools.BrowserSupport.openURL(l[1]); }
-      }));
-    }
+    // (no web links: commandsandcolors.net and BoardGameGeek have no Neptune pages, so the inherited Ancients links are gone; 29 Dec 2026)
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
