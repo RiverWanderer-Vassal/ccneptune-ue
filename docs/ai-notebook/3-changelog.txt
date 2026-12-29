@@ -2,6 +2,11 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.57 (29 Dec 2026) - Map buttons in the scenario chooser
+- A column of buttons on the battlefield preview, under the zoom buttons, as in Napoleonics: swap the view so the other fleet is at the bottom, tilted or flat, Terrain only (hides the ships and Leaders), the Game pieces list, saving that list as a text file, and the battlefield in a window of its own.
+- The Game pieces list shows what to set out for each side, counted by ship class with each class's block, the Leaders (named when you point at them) and the islands and shoals. Its own buttons zoom it in and out or fit it to the pane.
+- The row of tour buttons under the preview is labelled Tours again (it showed an internal name).
+
 0.0.56 (29 Dec 2026) - Sharp player aids
 - The Naval Unit Chart and the Crew & Weapons sheet are now made from the designer's own documents, three times sharper, each on its own tab in Player Aids.
 - Each sheet opens whole: the mouse wheel zooms where the pointer is, a drag moves the sheet, double-click shows the whole sheet again, and buttons zoom out, zoom in, show the whole sheet or fit its width.
