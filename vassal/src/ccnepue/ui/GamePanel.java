@@ -75,7 +75,7 @@ public final class GamePanel extends JPanel {
     if (n == 1) only.doClick();
   }
   @Override public void addNotify() { super.addNotify(); if (fnKeys != null) fnKeys.start(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
-  @Override public void removeNotify() { if (ccue.ui.BattlefieldWindow.holds(centre)) ccue.ui.BattlefieldWindow.close(false); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
+  @Override public void removeNotify() { if (ccue.ui.BattlefieldWindow.holds(centre)) ccue.ui.BattlefieldWindow.close(false); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); if (handOver != null) handOver.dispose(); super.removeNotify(); }
   final JLabel promptText = new JLabel();
   final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0));
   /** YOUR MOVE / YOUR CHOICE / WAITING, or the side's name when one screen holds both sides (core standard "The step tag"). */
@@ -109,6 +109,17 @@ public final class GamePanel extends JPanel {
     super(new BorderLayout());
     this.c = c;
     board = new BoardCanvas(this, c);
+    // the pointer (core Pointer, as CCA UE): Alt / Option + click; it goes by the battlefield
+    ccue.ui.Pointer.board = new ccue.ui.Pointer.Board() {
+      public JComponent component() { return board; }
+      public double[] toFraction(Point p) { return board.toBoardFraction(p); }
+      public Point fromFraction(double fx, double fy) { return board.fromBoardFraction(fx, fy); }
+    };
+    ccue.ui.Pointer.mainPanel = GamePanel.class; ccue.ui.Pointer.ownPackages = new String[] { "ccnepue.ui.", "ccue.ui." };
+    ccue.ui.Pointer.onToggle = on -> note(I18n.t(on ? "ui.pointer.on" : "ui.pointer.off"));
+    ccue.ui.Pointer.colourOf = who -> { Side s = c.sideOfPlayer(who); return s == null ? null : board.sideColor(s); };   // in the player's side's colour
+    ccue.ui.Pointer.fromTop = who -> { Side s = c.sideOfPlayer(who); return s != null && (s == Side.TOP) != board.flipped; };   // reaching in from the player's own edge
+    ccue.ui.Pointer.onPointing = (who, kind) -> SwingUtilities.invokeLater(() -> { if (c.game() != null) refreshPrompt(); });
     setBackground(DARK);
 
     promptText.setFont(new Font("SansSerif", Font.BOLD, 15)); promptText.setForeground(new Color(0x2a1d0a));
@@ -188,7 +199,7 @@ public final class GamePanel extends JPanel {
     undo = undoRedo.undo; redo = undoRedo.redo;
     // Undo, Redo and F8 from any of the module's windows (core UndoRedo.keys; the keyboard standard)
     ccue.engine.RulesNote.prefix = I18n.t("ui.rulesNote.prefix");   // core rules notes in the game's words
-    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0, w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
+    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0 || (handOver != null && handOver.covered()), w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
     // Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"): F1 the
     // player aids, F4 the chat's typing line, F12 the phase's finish button; Esc the player aids (a picked card first)
     fnKeys = new ccue.ui.KeyRouter(this, () -> c.game() != null, GamePanel::gameWindow)
@@ -472,6 +483,9 @@ public final class GamePanel extends JPanel {
     if (g.turn() != turnSeen) { turnSeen = g.turn(); board.trackTurn(); selectedCard = null; }
     // solo and hot-seat: the side to play always has its baseline at the bottom
     if (c.isHotSeat() && g.historySize() > 0 && board.flipped != (g.active() == Side.TOP)) scheduleFlip();
+    if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
+    passPlaySeen = g.historySize();
+    handOver().refresh();
     flip.setEnabled(c.isObserver());
     flip.setToolTipText(I18n.t(c.isObserver() ? "ui.panel.flipTip" : "ui.panel.flipPlayers"));
     // the left-hand bar is the side whose baseline is at the bottom of the screen
@@ -754,6 +768,12 @@ public final class GamePanel extends JPanel {
     }
     promptText.setText(text);
     visitButton(g, d);
+    // another player pointing: a note on the prompt bar whose click brings that window forward (core Pointer)
+    for (java.util.Map.Entry<String, String> pe : ccue.ui.Pointer.pointing().entrySet()) {
+      String k = pe.getValue(), where = I18n.has("ui.pointer.at." + k) ? I18n.t("ui.pointer.at." + k) : I18n.t("ui.pointer.at.other");
+      String who = pe.getKey();
+      button("\u261B " + I18n.t("ui.pointer.pointing", who, where), () -> ccue.ui.Pointer.bringForward(who), false);
+    }
     if (mine) switch (d.kind) {
       case PLAY_CARD:
         if (flashText == null) promptText.setText(I18n.t("ui.panel.clickCard", dp));
@@ -1446,6 +1466,7 @@ public final class GamePanel extends JPanel {
    */
   boolean faceUp(Side s, Card cd) {
     Game g = c.game(); if (g == null || !c.canAct(s) || !c.canSeeHand(s)) return false;   // team play: the Overall Commander's hand is his alone
+    if (passPlay()) return handOver().mayShow(s.name());   // pass and play: the side whose player pressed sees its whole hand, nobody else any
     if (!(c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))) return true;   // not solo: your own hand
     if (ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS)) return true;
     Decision d = g.decision();
@@ -1453,6 +1474,41 @@ public final class GamePanel extends JPanel {
     if (g.active() == s && (d == null || d.side == null || d.side == s)) return true;
     return d != null && d.side == s && ((cd == Card.ARCHERS && d.options.contains("ARCHERS")) || (cd == Card.REINFORCED_RAMS && d.options.contains("RRAMS")));
   }
+
+  // ------------------------------------------------------------------ pass and play (core HandOver, as CCA UE)
+
+  /** Pass and play (as CCA UE; Mark 6 Dec 2026): two people, both sides, this one screen. When the decision passes to the
+   *  other side every window is covered until that side's player presses, and only that side's hand is shown face up.
+   *  Off by default: solo sees no change. */
+  ccue.ui.HandOver handOver;
+  private int passPlaySeen = Integer.MAX_VALUE;
+  ccue.ui.HandOver handOver() {
+    if (handOver == null) {
+      handOver = new ccue.ui.HandOver(new ccue.ui.HandOver.Host() {
+        public boolean on() {
+          Game g = c.game();
+          return g != null && ViewOptions.on(ViewOptions.Opt.PASS_AND_PLAY) && c.isHotSeat() && !c.isObserver()
+              && c.canAct(Side.TOP) && c.canAct(Side.BOTTOM) && g.solo == null && g.phase() != Game.Phase.OVER && isShowing();   // never the card-driven solo system
+        }
+        public String deciding() {
+          Game g = c.game(); if (g == null) return null;
+          Decision d = g.decision();
+          if (d != null && d.side != null) return d.side.name();
+          return d == null && g.active() != null && g.historySize() == 0 ? g.active().name() : null;
+        }
+        public String sideName(String side) { Game g = c.game(); return g == null ? side : I18n.side(g, Side.valueOf(side)); }
+        public Color sideColour(String side) { return board.sideColor(Side.valueOf(side)); }
+        public boolean busy() { return board.busy(); }
+        public void revealed(String side) { GamePanel.this.refresh(); repaintAll(); }
+        public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
+      });
+      ViewOptions.addListener(() -> SwingUtilities.invokeLater(() -> { if (handOver != null) { handOver.refresh(); repaintAll(); } }));   // ticked or unticked mid-game
+    }
+    return handOver;
+  }
+  /** Is pass and play on now? */
+  boolean passPlay() { return handOver().active(); }
+  private void repaintAll() { repaint(); for (Window w : Window.getWindows()) if (w.isShowing()) w.repaint(); }
 
   // ------------------------------------------------------------------ card table
 

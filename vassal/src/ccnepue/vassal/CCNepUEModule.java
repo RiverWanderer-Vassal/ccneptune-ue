@@ -41,7 +41,9 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.26";
+  /** The pointer (core Pointer, as CCA UE), live: who, where, x, y, flashing, on; never logged. Its flashes in the log. */
+  static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
+  public static final String VERSION = "0.0.27";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -543,6 +545,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + s.scenario + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
+    if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
+    if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.live ? 1 : 0); }
     return null;
   }
 
@@ -555,6 +559,62 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     if (s.startsWith(P_REQUEST)) { String[] p = s.substring(P_REQUEST.length()).split("\t", 4); return new RequestCmd(p[0], p[1], p[2], p.length > 3 ? p[3] : ""); }
     if (s.startsWith(P_REPLY)) { String[] p = s.substring(P_REPLY.length()).split("\t", 2); return new ReplyCmd(p[0], Boolean.parseBoolean(p[1])); }
+    if (s.startsWith(P_POINTER)) { String[] p = s.substring(P_POINTER.length()).split("\t", -1); if (p.length < 6) return null;
+      try { return new PointerCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), p[4].equals("1"), p[5].equals("1")); } catch (NumberFormatException e) { return null; } }
+    if (s.startsWith(P_POINTMARK)) { String[] p = s.substring(P_POINTMARK.length()).split("\t", -1); if (p.length < 5) return null;
+      try { return new PointMarkCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), p[4].equals("1")); } catch (NumberFormatException e) { return null; } }
+    return null;
+  }
+
+  /** Another player's pointer (P_POINTER): shown here as a pointing finger. Never logged. */
+  public static final class PointerCmd extends Command {
+    final String who, where; final double x, y; final boolean flash, on;
+    PointerCmd(String who, String where, double x, double y, boolean flash, boolean on) { this.who = who; this.where = where; this.x = x; this.y = y; this.flash = flash; this.on = on; }
+    @Override protected void executeCommand() { if (instance != null && !instance.replayingLog()) ccue.ui.Pointer.show(who, where, x, y, flash, on); }
+    @Override protected Command myUndoCommand() { return null; }
+    @Override public boolean isLoggable() { return false; }
+  }
+  /** A pointer flash in the log (P_POINTMARK): shown while the log is stepped through, when the display option is on. */
+  public static final class PointMarkCmd extends Command {
+    final String who, where; final double x, y;
+    /** Made with another player at the table, live (not by email). */
+    final boolean live;
+    PointMarkCmd(String who, String where, double x, double y, boolean live) { this.who = who; this.where = where; this.x = x; this.y = y; this.live = live; }
+    @Override protected void executeCommand() { if (instance != null && instance.replayingLog() && ViewOptions.on(live ? ViewOptions.Opt.LOG_POINTERS : ViewOptions.Opt.LOG_POINTERS_EMAIL)) ccue.ui.Pointer.markFromLog(who, where, x, y); }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  /** The pointer (core Pointer, as CCA UE): live to the other players online, and its flashes into the log. */
+  void installPointer() {
+    ccue.ui.Pointer.install(new ccue.ui.Pointer.Link() {
+      public void send(String where, double x, double y, boolean flash, boolean on) {
+        try { VASSAL.build.module.ServerConnection sv = GameModule.getGameModule().getServer(); if (sv != null && sv.isConnected()) sv.sendToOthers(new PointerCmd(me(), where, x, y, flash, on)); } catch (RuntimeException e) { }
+      }
+      public void mark(String where, double x, double y) {
+        if (game == null || game.historySize() == 0 || replayingLog() || observer()) return;
+        try { GameModule.getGameModule().sendAndLog(new PointMarkCmd(me(), where, x, y, livePlayersHere())); } catch (RuntimeException e) { }
+      }
+      public String me() { return myName(); }
+    });
+  }
+  /** Another player who holds a side is connected here now: the game is played live, not by email (pointer flashes in
+   *  its log are hidden on playback unless chosen, as CCA UE). */
+  boolean livePlayersHere() {
+    try {
+      if (GameModule.getGameModule().getServer() == null || !GameModule.getGameModule().getServer().isConnected()) return false;
+      String me = myName();
+      for (PlayerRoster pr : GameModule.getGameModule().getComponentsOf(PlayerRoster.class))
+        for (PlayerRoster.PlayerInfo pi : pr.getPlayers())
+          if (pi.playerName != null && !pi.playerName.equals(me) && sideOfRoster(pi.getSide()) != null) return true;
+    } catch (RuntimeException e) { }
+    return false;
+  }
+  /** The side a player at the table holds, by name (the pointer's colour and edge). */
+  @Override public Side sideOfPlayer(String who) {
+    if (who == null) return null;
+    try {
+      for (PlayerRoster pr : GameModule.getGameModule().getComponentsOf(PlayerRoster.class))
+        for (PlayerRoster.PlayerInfo pi : pr.getPlayers()) if (who.equals(pi.playerName)) return sideOfRoster(pi.getSide());
+    } catch (RuntimeException e) { }
     return null;
   }
 
@@ -1088,7 +1148,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   void showGame() {
     if (game == null) return;
-    if (panel == null) { panel = new GamePanel(this); holder.add(panel, "game"); }
+    if (panel == null) { panel = new GamePanel(this); holder.add(panel, "game"); installPointer(); }
     Side mine = mySide();
     panel.board().setFlipped(mine == Side.TOP);
     panel.refresh();

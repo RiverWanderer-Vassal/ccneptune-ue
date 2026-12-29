@@ -110,6 +110,8 @@ public class CCNepHarness {
     log.println("STARTED: decision " + m.game().decision() + " players " + Seats.players(m.game()) + " seats TOP " + m.seats(Side.TOP) + " BOTTOM " + m.seats(Side.BOTTOM) + " label " + m.sideLabel());
     snap(gm, out + "/3_opening.png");
     if (Boolean.getBoolean("armyTest")) armyTest(m, gm, out);
+    if (Boolean.getBoolean("passPlay")) passPlayTest(m, gm, out);
+    pointerTest(m, gm, out);
     Random r = new Random(Long.getLong("seed", 42)); RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false;
     boolean vsComputer = Boolean.getBoolean("computer");
@@ -284,6 +286,71 @@ public class CCNepHarness {
   }
   static void listFiles(File d, List<String> out) { File[] k = d.listFiles(); if (k == null) return; for (File f : k) { if (f.isDirectory()) listFiles(f, out); else out.add(d.getName() + "/" + f.getName() + " (" + f.length() + " bytes)"); } }
   static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
+  /** Pass and play (core HandOver): the screen is covered for the side to decide, a press shows only that side's hand,
+   *  and when the decision passes to the other side the screen is covered again. */
+  static void passPlayTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) pf.get(m);
+    java.lang.reflect.Method ho = ccnepue.ui.GamePanel.class.getDeclaredMethod("handOver"); ho.setAccessible(true);
+    SwingUtilities.invokeAndWait(() -> { ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.PASS_AND_PLAY, true); gp.refresh(); });
+    ccue.ui.HandOver h = (ccue.ui.HandOver) ho.invoke(gp);
+    for (int i = 0; i < 40 && !h.covered(); i++) { Thread.sleep(150); idle(); }
+    boolean c1 = h.covered(); String first = m.game().decision() == null ? null : "" + m.game().decision().side;
+    boolean hidden1 = !h.mayShow("TOP") && !h.mayShow("BOTTOM");
+    snap(gm, out + "/3b_pass_and_play_cover.png");
+    press(gm); idle(); Thread.sleep(300); idle();
+    boolean open1 = !h.covered() && h.mayShow(first) && !h.mayShow(Side.valueOf(first).other().name());
+    snap(gm, out + "/3c_pass_and_play_shown.png");
+    Random r = new Random(7); RandomPlayer rp = new RandomPlayer(r);
+    boolean c2 = false;
+    for (int i = 0; i < 200 && m.game().phase() != Game.Phase.OVER; i++) {
+      Decision d = m.game().decision();
+      if (d != null && d.side != null && !d.side.name().equals(first)) {
+        for (int k = 0; k < 60 && !h.covered(); k++) { Thread.sleep(150); idle(); }
+        c2 = h.covered(); break;
+      }
+      SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+      idle();
+    }
+    if (c2) { press(gm); idle(); Thread.sleep(300); idle(); }
+    SwingUtilities.invokeAndWait(() -> { ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.PASS_AND_PLAY, false); gp.refresh(); });
+    idle();
+    boolean off = !h.covered();
+    boolean ok = c1 && hidden1 && open1 && c2 && off;
+    log.println("RESULT pass and play: " + (ok ? "OK" : "FAIL cover " + c1 + " hidden " + hidden1 + " shown " + open1 + " coverAgain " + c2 + " off " + off));
+  }
+  /** The pointer (core Pointer): another player's pointer, sent as the module's own command, shows on the battlefield
+   *  at the same place and puts a note on the prompt bar; turned off, it goes. */
+  static void pointerTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
+    java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) pf.get(m);
+    java.lang.reflect.Field bf = ccnepue.ui.GamePanel.class.getDeclaredField("board"); bf.setAccessible(true);
+    Object board = bf.get(gp);
+    java.lang.reflect.Method to = board.getClass().getDeclaredMethod("toBoardFraction", Point.class), from = board.getClass().getDeclaredMethod("fromBoardFraction", double.class, double.class);
+    to.setAccessible(true); from.setAccessible(true);
+    final boolean[] round = { false };
+    SwingUtilities.invokeAndWait(() -> { try { Point p = (Point) from.invoke(board, 0.3, 0.6); double[] f = (double[]) to.invoke(board, p); round[0] = Math.abs(f[0] - 0.3) < 0.01 && Math.abs(f[1] - 0.6) < 0.01; } catch (Exception e) { throw new RuntimeException(e); } });
+    String enc = m.encode(m.decode("CCNEPUEX\tAgrippa\tB\t0.5\t0.4\t1\t1"));
+    VASSAL.command.Command c = m.decode(enc);
+    SwingUtilities.invokeAndWait(c::execute);
+    idle(); Thread.sleep(500); idle();
+    SwingUtilities.invokeAndWait(gp::refresh); idle();
+    boolean shown = "GamePanel".equals(ccue.ui.Pointer.pointing().get("Agrippa"));
+    final boolean[] note = { false };
+    SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) if (w.isShowing() && hasText(w, "Agrippa is pointing")) note[0] = true; });
+    snap(gm, out + "/3d_pointer.png");
+    SwingUtilities.invokeAndWait(m.decode("CCNEPUEX\tAgrippa\tB\t0.5\t0.4\t0\t0")::execute);
+    idle(); Thread.sleep(400); idle();
+    boolean gone = !ccue.ui.Pointer.pointing().containsKey("Agrippa");
+    boolean ok = round[0] && enc != null && shown && note[0] && gone;
+    log.println("RESULT pointer: " + (ok ? "OK" : "FAIL round " + round[0] + " enc " + enc + " shown " + shown + " note " + note[0] + " gone " + gone));
+  }
+  static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
+  static void press(GameModule gm) throws Exception {
+    SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) { Component cv = w instanceof RootPaneContainer ? findComp(((RootPaneContainer) w).getLayeredPane(), "Cover") : null;
+      AbstractButton b = cv == null ? null : firstButton((Container) cv); if (b != null) { b.doClick(); return; } } });
+  }
+  static AbstractButton firstButton(Container c) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton) return (AbstractButton) k; if (k instanceof Container) { AbstractButton b = firstButton((Container) k); if (b != null) return b; } } return null; }
   static Component findComp(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return k; if (k instanceof Container) { Component r = findComp((Container) k, cls); if (r != null) return r; } } return null; }
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
   static void snapWindow(java.awt.Window x, String f) throws Exception {
