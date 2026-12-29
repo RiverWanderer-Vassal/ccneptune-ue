@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "战斗窗口（骰面）",
  "ui.opt.DICE_ON_BOARD": "骰子掷到战场上（替代战斗窗口）",
  "ui.opt.DICE_PREVIEW": "在战斗目标上显示骰子数",
+ "ui.opt.EDGE_BANNER_STRENGTH": "每个木块的兵力",
  "ui.opt.FIGURES": "以兵人代替方块显示",
  "ui.opt.LEADER_NAMES": "将领姓名",
  "ui.opt.LOG_POINTERS": "逐步查看实时游戏日志时显示指针闪烁",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "更换阵营…",
  "ui.panel.clickArmy": "点击显示该军队的手牌",
  "ui.panel.clickCard": "{0} — 点击手中的一张卡（双击即打出）",
+ "ui.panel.cnt.cmd": "手牌中的命令卡：{0}",
  "ui.panel.combatHint": "{0} — 为{1}点击红色目标（显示骰子数）",
  "ui.panel.commandCards": "命令卡",
  "ui.panel.commandersGuide": "指挥官指南",
@@ -2098,5 +2100,6 @@
  "why.range": "该舰射程最多{0|other:#格}",
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
- "why.transportMoved": "运输船每回合要么移动，要么战斗"
+ "why.transportMoved": "运输船每回合要么移动，要么战斗",
+ "ui.opt.EDGE_BANNERS": "沿棋盘边缘显示胜利旗帜(每艘获得的船一个方块)"
 }

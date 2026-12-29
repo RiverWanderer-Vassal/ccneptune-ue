@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Fenêtre de combat (faces des dés)",
  "ui.opt.DICE_ON_BOARD": "Dés lancés sur le champ de bataille (au lieu de la fenêtre de combat)",
  "ui.opt.DICE_PREVIEW": "Nombre de dés sur les cibles de combat",
+ "ui.opt.EDGE_BANNER_STRENGTH": "La force de chaque bloc",
  "ui.opt.FIGURES": "Afficher des figurines au lieu des blocs",
  "ui.opt.LEADER_NAMES": "Noms des chefs",
  "ui.opt.LOG_POINTERS": "Montrer des éclairs de pointeur en parcourant le journal d'une partie en direct",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Changer de camp…",
  "ui.panel.clickArmy": "Cliquez pour afficher la main de cette armée",
  "ui.panel.clickCard": "{0} — cliquez sur une carte de votre main (un double-clic la joue)",
+ "ui.panel.cnt.cmd": "Cartes de commandement en main : {0}",
  "ui.panel.combatHint": "{0} — cliquez sur une cible rouge (dés indiqués) pour {1}",
  "ui.panel.commandCards": "Cartes de commandement",
  "ui.panel.commandersGuide": "Guide du commandant",
@@ -2098,5 +2100,6 @@
  "why.range": "Ce navire tire à {0|one:# hex|other:# hex} au plus",
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
- "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux"
+ "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
+ "ui.opt.EDGE_BANNERS": "Bannières de victoire le long du bord du plateau (un bloc par navire gagné)"
 }

@@ -841,6 +841,7 @@ public final class BoardCanvas extends JComponent {
     g.translate(ox, oy); g.scale(scale, scale);
     if (tilting()) { paintTilted(g); g.dispose(); paintScreenLayer(g0); return; }
     paintBoard(g);
+    if (ViewOptions.on(Opt.EDGE_BANNERS)) paintEdgeBanners(g);
     paintHighlights(g);
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
     paintPieces(g);
@@ -904,7 +905,7 @@ public final class BoardCanvas extends JComponent {
   Object layerKey() {
     Game gm = g(); int ramp = 0;
     for (Hex h : gm.board.allHexes()) if (gm.board.hasRamparts(h)) ramp = ramp * 31 + h.hashCode();
-    return Arrays.asList(System.identityHashCode(gm.scenario), flipped, boardW(), boardH(), ramp, boardArt() == null);
+    return Arrays.asList(System.identityHashCode(gm.scenario), flipped, boardW(), boardH(), ramp, boardArt() == null, ViewOptions.on(Opt.EDGE_BANNERS));
   }
   /**
    * The battlefield tilted (as CCA UE): g is in tilt units. The board picture comes warped from TiltView; what lies on the
@@ -917,6 +918,7 @@ public final class BoardCanvas extends JComponent {
     tilt.paintBoard(g, layerKey(), this::paintBoard, -R, -R, boardW() + R, boardH() + R, view, this::repaint);
     ccue.ui.ProjectingGraphics pg = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.PLANE);
     try {
+      if (ViewOptions.on(Opt.EDGE_BANNERS)) paintEdgeBanners(pg);
       paintHighlights(pg);
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
@@ -958,7 +960,11 @@ public final class BoardCanvas extends JComponent {
     for (Side sd : Side.values()) {   // army names on the board's edges (core EdgeBands, v0.127.0): the army whose baseline each band borders
       boolean top = (sd == Side.TOP) != flipped;
       double y = top ? 0 : boardH() - BAND;
-      ccue.ui.EdgeBands.band(g, new Rectangle2D.Double(0, y, boardW(), BAND), I18n.side(gm, sd), sideColor(sd));
+      if (!ViewOptions.on(Opt.EDGE_BANNERS)) ccue.ui.EdgeBands.band(g, new Rectangle2D.Double(0, y, boardW(), BAND), I18n.side(gm, sd), sideColor(sd));
+      else {   // banners along the edge: the band tinted, the name on a plate at its left end (core EdgeBands.plate, as CCN UE)
+        ccue.ui.EdgeBands.band(g, new Rectangle2D.Double(0, y, boardW(), BAND), null, sideColor(sd));
+        ccue.ui.EdgeBands.plate(g, R * 0.12, y + BAND / 2, BAND * 0.78, I18n.side(gm, sd), sideColor(sd).darker(), false);
+      }
     }
     BufferedImage art = boardArt();
     if (art != null) {
@@ -983,6 +989,48 @@ public final class BoardCanvas extends JComponent {
       String[] ot = sc.tiles.get(h);
       if (ot != null && (!ot[0].startsWith("rampart") || b.hasRamparts(h))) tile(g, h, ot[0] + ".png", Integer.parseInt(ot[1]));   // a torn-down rampart is gone (223)
       else if (b.hasRamparts(h)) paintRampartSides(g, h);
+    }
+  }
+  /**
+   * Victory Banners along the board's edge (option; core EdgeBanners, standard "Victory Banners along the board's edge",
+   * as CCN UE): in the margin between each side's home row of hexes and the table's edge, in the notch after each hex, in
+   * the order won: the block of each enemy ship sunk (its strength in a badge, sub-option) or admiral lost, the side's
+   * banner for any other; then the objective banners held now, with the hourglass.
+   */
+  void paintEdgeBanners(Graphics2D g) {
+    Game gm = g(); if (gm == null) return;
+    double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+    for (Hex h : gm.board.allHexes()) { double y = centre(h).getY(); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    List<Double> topX = new ArrayList<>(), botX = new ArrayList<>();
+    for (Hex h : gm.board.allHexes()) { Point2D c = centre(h); if (Math.abs(c.getY() - minY) < 1) topX.add(c.getX()); if (Math.abs(c.getY() - maxY) < 1) botX.add(c.getX()); }
+    Collections.sort(topX); Collections.sort(botX);
+    for (Side sd : Side.values()) {
+      List<ccue.engine.Msg> won = gm.bannerLog(sd);
+      int held = Math.max(0, gm.banners(sd) - won.size());
+      if (won.isEmpty() && held == 0) continue;
+      boolean bottom = (sd == Side.BOTTOM) != flipped;
+      List<Double> ax = bottom ? botX : topX;
+      double apex = bottom ? maxY + R / 2 : minY - R / 2, edge = bottom ? boardH() : 0;
+      ccue.ui.EdgeBanners.Layout lay = ccue.ui.EdgeBanners.layout(ax, apex, edge, Math.max(gm.bannersNeeded(sd), won.size() + held), R);
+      if (lay == null) continue;
+      BufferedImage vb = bannerImage(gm, sd);
+      Font f = lay.badgeFont();
+      for (int i = 0; i < won.size() + held; i++) {
+        Rectangle2D r = lay.cell(i);
+        if (i >= won.size()) { ccue.ui.EdgeBanners.objective(g, null, vb, r, true); continue; }
+        ccue.engine.Msg m = won.get(i);
+        Piece p = null;
+        if (m != null && "banner.piece".equals(m.key) && m.args.length > 0 && m.args[0] instanceof ccue.engine.Msg.P) try { p = gm.piece(((ccue.engine.Msg.P) m.args[0]).id); } catch (RuntimeException e) { p = null; }
+        BufferedImage im = p == null ? vb : art(p);
+        if (im == null) continue;
+        double k = Math.min(r.getWidth() / im.getWidth(), r.getHeight() / im.getHeight()) * (p == null ? 0.62 : 1), w = im.getWidth() * k, h = im.getHeight() * k;
+        g.drawImage(im, (int) Math.round(r.getCenterX() - w / 2), (int) Math.round(r.getCenterY() - h / 2), (int) Math.round(w), (int) Math.round(h), null);
+        if (p != null && !p.isLeader() && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) {
+          double bx = r.getMaxX() - r.getWidth() * 0.18, by = r.getMaxY() - r.getHeight() * 0.18, br = r.getWidth() * 0.2;
+          g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(bx - br, by - br, 2 * br, 2 * br));
+          g.setFont(f); g.setColor(Color.WHITE); drawCentred(g, String.valueOf(p.startBlocks), bx, by + g.getFontMetrics().getAscent() * 0.36, 0);
+        }
+      }
     }
   }
   /** A terrain tile (130 × 150, pointy-topped) on a hex, turned k × 60° clockwise (half a turn more on a turned board). */

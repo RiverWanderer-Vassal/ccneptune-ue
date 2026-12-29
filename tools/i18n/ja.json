@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "戦闘ウィンドウ（ダイスの目）",
  "ui.opt.DICE_ON_BOARD": "ダイスを戦場に投げる（戦闘ウィンドウの代わり）",
  "ui.opt.DICE_PREVIEW": "戦闘目標にダイス数を表示",
+ "ui.opt.EDGE_BANNER_STRENGTH": "各ブロックの戦力",
  "ui.opt.FIGURES": "ブロックの代わりにフィギュアを表示",
  "ui.opt.LEADER_NAMES": "指揮官名",
  "ui.opt.LOG_POINTERS": "ライブゲームのログを順に見るとき、ポインターを点滅表示",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "陣営を変更…",
  "ui.panel.clickArmy": "クリックでこの軍の手札を表示",
  "ui.panel.clickCard": "{0} — 手札のカードをクリック（ダブルクリックでプレイ）",
+ "ui.panel.cnt.cmd": "手札の命令カード: {0}",
  "ui.panel.combatHint": "{0} — {1}の目標（赤、ダイス数表示）をクリック",
  "ui.panel.commandCards": "命令カード",
  "ui.panel.commandersGuide": "指揮官ガイド",
@@ -2098,5 +2100,6 @@
  "why.range": "この艦の射程は最大{0|other:#ヘクス}",
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
- "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う"
+ "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
+ "ui.opt.EDGE_BANNERS": "盤の端に勝利旗を表示(獲得した船ごとにブロック1個)"
 }

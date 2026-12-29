@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Gevechtsvenster (dobbelsteenzijden)",
  "ui.opt.DICE_ON_BOARD": "Dobbelstenen op het slagveld gegooid (in plaats van het gevechtsvenster)",
  "ui.opt.DICE_PREVIEW": "Aantal dobbelstenen op gevechtsdoelen",
+ "ui.opt.EDGE_BANNER_STRENGTH": "De sterkte van elk blok",
  "ui.opt.FIGURES": "Figuren tonen in plaats van blokken",
  "ui.opt.LEADER_NAMES": "Namen van aanvoerders",
  "ui.opt.LOG_POINTERS": "Aanwijsflitsen tonen bij het doorlopen van het verslag van een live spel",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Van kant wisselen…",
  "ui.panel.clickArmy": "Klik om de hand van dit leger te tonen",
  "ui.panel.clickCard": "{0} — klik op een kaart in je hand (dubbelklik speelt haar)",
+ "ui.panel.cnt.cmd": "Bevelkaarten in de hand: {0}",
  "ui.panel.combatHint": "{0} — klik op een rood doel (dobbelstenen getoond) voor {1}",
  "ui.panel.commandCards": "Bevelkaarten",
  "ui.panel.commandersGuide": "Gids voor commandanten",
@@ -2098,5 +2100,6 @@
  "why.range": "Dit schip vuurt hoogstens {0|one:# hex|other:# hexen} ver",
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
- "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei"
+ "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
+ "ui.opt.EDGE_BANNERS": "Overwinningsbanieren langs de bordrand (een blok voor elk gewonnen schip)"
 }

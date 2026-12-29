@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.44 (29 Dec 2026) - Victory Banners along the board edge
+- New Display option: the Victory Banners each side has won lie along its edge of the board, in the order won: the ship or leader taken (with each ship's strength, a sub-option), then any banners held for now, with an hourglass. With it on, the army's name moves to a small plate at the left.
+- The side bar shows the cards in hand as a card back with their number.
+
 0.0.43 (29 Dec 2026) - No question when the answer can only cost blocks
 - When retreating would cost a ship a block, it now ignores every flag it may without asking (the battle log says so); any flags left over are still retreated. New games only; games begun before keep asking.
 - Dice thrown on the battlefield land as in every Commands & Colors module now: beside the target, never near the middle of a hex in the fight (a ship's strength is never covered), all in view; the caption wraps and keeps off the fight's hexes.

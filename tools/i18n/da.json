@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Kampvindue (terningesider)",
  "ui.opt.DICE_ON_BOARD": "Terninger kastet på slagmarken (i stedet for kampvinduet)",
  "ui.opt.DICE_PREVIEW": "Antal terninger på kampmål",
+ "ui.opt.EDGE_BANNER_STRENGTH": "Styrken på hver klods",
  "ui.opt.FIGURES": "Vis figurer i stedet for klodser",
  "ui.opt.LEADER_NAMES": "Ledernavne",
  "ui.opt.LOG_POINTERS": "Vis markørglimt, når du går gennem loggen fra et direkte spil",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Skift side…",
  "ui.panel.clickArmy": "Klik for at vise denne hærs hånd",
  "ui.panel.clickCard": "{0} — klik på et kort på hånden (dobbeltklik spiller det)",
+ "ui.panel.cnt.cmd": "Kommandokort på hånden: {0}",
  "ui.panel.combatHint": "{0} — klik på et rødt mål (terninger vist) for {1}",
  "ui.panel.commandCards": "Kommandokort",
  "ui.panel.commandersGuide": "Vejledning for chefer",
@@ -2098,5 +2100,6 @@
  "why.range": "Dette skib skyder højst {0|one:# felt|other:# felter}",
  "why.retreatPath": "Et tilbagetog går mod skibets egen side, aldrig ind på eller gennem andre skibe eller ufremkommelige felter",
  "why.terrain": "Bevægelse: intet skib må gå ind på det felt",
- "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele"
+ "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele",
+ "ui.opt.EDGE_BANNERS": "Sejrsbannere langs brættets kant (en klods for hvert vundet skib)"
 }
