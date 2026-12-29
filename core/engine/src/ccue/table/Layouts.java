@@ -6,7 +6,7 @@ import java.util.*;
  * The Table window's quick layouts (spec "Quick layouts"): 1, 2, 3 or 4 players a side fill the table, first with those
  * who asked for a command, then in the order people joined. In each army the first player is the CiC; with two the
  * other holds every section (free-form); with three or more each other player holds one section and the CiC keeps the
- * sections left over, the middle ones first ("Alexander &amp; Centre"). Players beyond the layout watch. VarRobot's
+ * sections left over, the middle ones first ("Alexander &amp; Centre"). Players beyond the layout watch. Varrobot's
  * armies are left as they are.
  */
 public final class Layouts {

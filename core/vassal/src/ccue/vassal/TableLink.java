@@ -31,7 +31,7 @@ import javax.swing.*;
  *   <li>When the record changes the player's PlayerRoster side follows silently ({@link TableGame#vassalSide}; Solo
  *       for one player on both armies offline, Observer for none), the room's player list shows his seat names
  *       ({@code setUserInfo}; his Name preference is untouched), and VASSAL's Retire button and side step are hidden.</li>
- *   <li>Every seat, host, CiC and VarRobot change goes to the log ({@code UETE}, shown in each player's own language)
+ *   <li>Every seat, host, CiC and Varrobot change goes to the log ({@code UETE}, shown in each player's own language)
  *       and, on the deciding computer, to the game's .seats file ({@link #seatsFile}).</li>
  *   <li>{@link #broadcast} carries a game's own notes (CCA's Ask CiC notes) to the room ({@code UETN}).</li>
  * </ul>

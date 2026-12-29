@@ -41,6 +41,8 @@ public final class FlagIgnore {
    * for free), worked out by the game (CCA plays each answer out on a copy). Returns that k, 0 when there is nothing to
    * ignore, or {@link #ASK} when the player should choose (a card could change it, a classic log answers, or ignoring
    * saves nothing: a full retreat costs no more, so retreating or holding is their choice).
+   * lost[k] must count a route that stops on a lone friendly Leader as losing nothing: the retreat ends there (Mark, 29 Dec
+   * 2026: "it is one final way of preventing loss of blocks"), even short of the full distance.
    */
   public static int fewest(int[] lost, boolean cardCouldChange, boolean classicLog) {
     if (lost == null || lost.length <= 1) return 0;

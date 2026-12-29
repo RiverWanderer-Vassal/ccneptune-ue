@@ -353,7 +353,7 @@ public final class TableHost {
           if (!on) { rows.add(r); continue; }
           Set<String> h = new LinkedHashSet<>(r.holds); h.removeAll(all); rows.add(h.size() == r.holds.size() ? r : r.holds(h));
         }
-        if (on) rows.add(new SeatRecord.Row(rt, "VarRobot", all, true, true, "", ""));
+        if (on) rows.add(new SeatRecord.Row(rt, "Varrobot", all, true, true, "", ""));
         SeatRecord next = record.with(rows);
         grant(next, new TableEvent(TableEvent.Kind.ROBOT, next.version, a.name, on ? "1" : "0"));
         return;

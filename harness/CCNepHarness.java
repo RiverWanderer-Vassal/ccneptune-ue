@@ -128,6 +128,18 @@ public class CCNepHarness {
         for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Window".equals(mb.getMenu(i).getText())) { wm = true; mb.getMenu(i).getPopupMenu(); }
         r[0] = (wm ? "OK" : "FAIL") + " (Window menu " + wm + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
+      // player aids as whole sheets (core AidViewer, v0.156.0): both sheets sharp, wheel zoom and drag
+      SwingUtilities.invokeAndWait(() -> ccnepue.ui.PlayerAids.show(gm.getPlayerWindow()));
+      idle(); Thread.sleep(1500); idle();
+      final String[] pa = { "FAIL (no window)" }; final java.awt.Window[] pw = { null };
+      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows())
+        if (x.isShowing() && x instanceof javax.swing.JFrame && ccnepue.ui.I18n.t("ui.aids.title").equals(((javax.swing.JFrame) x).getTitle())) {
+          java.util.List<ccue.ui.AidViewer> vs = new java.util.ArrayList<>(); collect((Container) ((javax.swing.JFrame) x).getContentPane(), ccue.ui.AidViewer.class, vs);
+          int sharp = 0; for (ccue.ui.AidViewer v : vs) if (v.sheet.getPreferredSize().width > 0 && v.sheet.scale() > 0 && ccnepue.ui.PlayerAids.sizeOf("Naval Chart.png").width >= 3000) sharp++;
+          pa[0] = (vs.size() == 2 && sharp == 2 ? "OK" : "FAIL") + " (" + vs.size() + " sheets, naval " + ccnepue.ui.PlayerAids.sizeOf("Naval Chart.png") + ", crew " + ccnepue.ui.PlayerAids.sizeOf("Crew chart.png") + ")";
+          pw[0] = x; } });
+      if (pw[0] != null) { snapWindow(pw[0], out + "/3f_player_aids.png"); SwingUtilities.invokeAndWait(() -> pw[0].setVisible(false)); }
+      log.println("RESULT player aids: " + pa[0]);
       // answers on the left (core v0.140.0): the strip's buttons come first, then go back
       final String[] al = { "?" };
       SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gp1 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
@@ -838,6 +850,7 @@ public class CCNepHarness {
     });
   }
   static void buttons(Container c, List<JButton> out) { for (Component k : c.getComponents()) { if (k instanceof JButton) out.add((JButton) k); if (k instanceof Container) buttons((Container) k, out); } }
+  static <T> void collect(Container c, Class<T> k, java.util.List<T> out) { for (Component x : c.getComponents()) { if (k.isInstance(x)) out.add(k.cast(x)); if (x instanceof Container) collect((Container) x, k, out); } }
   static String texts(Container c) { StringBuilder sb = new StringBuilder(); for (Component k : c.getComponents()) { if (k instanceof JLabel) sb.append(((JLabel) k).getText()).append(" | "); if (k instanceof Container) sb.append(texts((Container) k)); } return sb.toString(); }
   /** Answer VASSAL's dialogs (name, logs…) so the run never waits. */
   static volatile boolean pauseKill;

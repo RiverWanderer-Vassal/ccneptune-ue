@@ -29,7 +29,7 @@ public interface QuickSetupGame {
   default boolean prefersV4Look() { return false; }
   /** Whether the game keeps a layout for each screen arrangement (ccue.ui.ScreenLayouts) and so asks Laptop or desktop. */
   default boolean offersScreen() { return false; }
-  /** Whether the computer player is in this build (the VarRobot answer). */
+  /** Whether the computer player is in this build (the Varrobot answer). */
   default boolean offersComputer() { return true; }
   /** Whether game results are sent yet (the tick shows only once the service runs). */
   default boolean offersResults() { return false; }

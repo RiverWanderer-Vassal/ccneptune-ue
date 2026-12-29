@@ -14,19 +14,19 @@ public final class PlayerAids {
   private static JFrame frame;
 
   static void add(JTabbedPane t, String title, Component c) { if (c != null) t.addTab(title, c); }
-  /** One printed page, fit to width, zoomable. */
+  /** One whole sheet in core's AidViewer (standards "Player aids are whole sheets", core v0.156.0): opens with the whole
+   *  sheet in view, wheel zooms at the pointer, drag moves, double-click fits; read from the art, held softly. */
   static Component page(String img) {
-    BufferedImage im = Art.get(img); if (im == null) return null;
-    Page pg = new Page(im); JScrollPane sp = new JScrollPane(pg);
-    sp.getVerticalScrollBar().setUnitIncrement(24); sp.getHorizontalScrollBar().setUnitIncrement(24);
-    sp.getViewport().addComponentListener(new ComponentAdapter() { @Override public void componentResized(ComponentEvent e) { pg.revalidate(); pg.repaint(); } });
-    return sp;
+    Dimension size = sizeOf(img); if (size == null) return null;
+    return new ccue.ui.AidViewer(size, () -> { try (java.io.InputStream in = Art.stream(img)) { return in == null ? null : javax.imageio.ImageIO.read(in); } catch (Exception e) { return null; } }, I18n::t);
   }
-  /** Several printed pages as sub-tabs (those present). */
-  static Component pages(String... imgs) {
-    JTabbedPane p = new JTabbedPane(); Component only = null; int n = 0;
-    for (int i = 0; i < imgs.length; i++) { Component c = page(imgs[i]); if (c != null) { p.addTab(I18n.t("ui.aids.page", i + 1), c); only = c; n++; } }
-    return n == 0 ? null : n == 1 ? only : p;
+  /** A sheet's size without decoding it. */
+  public static Dimension sizeOf(String img) {
+    try (java.io.InputStream in = Art.stream(img); javax.imageio.stream.ImageInputStream iis = in == null ? null : javax.imageio.ImageIO.createImageInputStream(in)) {
+      if (iis == null) return null;
+      java.util.Iterator<javax.imageio.ImageReader> rs = javax.imageio.ImageIO.getImageReaders(iis); if (!rs.hasNext()) return null;
+      javax.imageio.ImageReader r = rs.next(); try { r.setInput(iis); return new Dimension(r.getWidth(0), r.getHeight(0)); } finally { r.dispose(); }
+    } catch (Exception e) { return null; }
   }
 
   /** The game whose Battle Notes head the aids (set by the host). */
@@ -50,47 +50,15 @@ public final class PlayerAids {
     frame = new JFrame(I18n.t("ui.aids.title"));
     JTabbedPane tabs = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
     if (cur != null) { JScrollPane sp = new JScrollPane(BattleNotes.pane(cur.scenario, cur)); sp.getVerticalScrollBar().setUnitIncrement(20); tabs.addTab(I18n.t("ui.panel.battleNotes"), sp); }
-    add(tabs, I18n.t("ui.aids.reference"), pages("Naval Chart.png", "Crew chart.png"));
+    add(tabs, I18n.t("ui.aids.naval"), page("Naval Chart.png"));   // Mark McGilchrist's Naval Unit Chart, rendered sharp (29 Dec 2026)
+    add(tabs, I18n.t("ui.aids.crew"), page("Crew chart.png"));      // and his Crew & Weapons sheet
     if (cur != null) tabs.addTab(I18n.t("ui.aids.tabStats"), new GameStats(game));   // the game's figures, live (as CCA and CCN UE)
     if (tabs.getTabCount() == 0) tabs.addTab(I18n.t("ui.aids.tab"), new JLabel(I18n.t("ui.aids.missing"), SwingConstants.CENTER));
     frame.add(tabs);
-    JLabel hint = new JLabel("  " + I18n.t("ui.aids.hint"));
-    hint.setFont(hint.getFont().deriveFont(11f));
-    frame.add(hint, BorderLayout.SOUTH);
     Dimension sc = Toolkit.getDefaultToolkit().getScreenSize();
     frame.setSize(Math.min(1000, sc.width - 80), Math.min(1000, sc.height - 80));
     frame.setLocationRelativeTo(near);
     frame.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
     frame.setVisible(true);
-  }
-
-  static final class Page extends JComponent {
-    final BufferedImage im; double zoom = 0; // 0 = fit width
-    Page(BufferedImage im) {
-      this.im = im;
-      addMouseWheelListener(e -> {
-        if (!(e.isControlDown() || e.isMetaDown())) { Container sp = SwingUtilities.getAncestorOfClass(JScrollPane.class, this); if (sp != null) sp.dispatchEvent(SwingUtilities.convertMouseEvent(this, e, sp)); return; }
-        setZoom(cur() * Math.pow(1.12, -e.getPreciseWheelRotation()));
-      });
-      addMouseListener(new MouseAdapter() { @Override public void mouseClicked(MouseEvent e) { if (e.getClickCount() == 2) setZoom(0); } });
-      setFocusable(true);
-      addKeyListener(new KeyAdapter() {
-        @Override public void keyTyped(KeyEvent e) {
-          if (e.getKeyChar() == '+' || e.getKeyChar() == '=') setZoom(cur() * 1.2);
-          if (e.getKeyChar() == '-') setZoom(cur() / 1.2);
-        }
-      });
-    }
-    double fit() { Container v = getParent(); int w = v == null ? 900 : v.getWidth(); return Math.max(0.1, (w - 4) / (double) im.getWidth()); }
-    double cur() { return zoom > 0 ? zoom : fit(); }
-    void setZoom(double z) { zoom = z <= 0 ? 0 : Math.max(0.2, Math.min(3, z)); revalidate(); repaint(); }
-    @Override public Dimension getPreferredSize() { double z = cur(); return new Dimension((int) (im.getWidth() * z), (int) (im.getHeight() * z)); }
-    @Override protected void paintComponent(Graphics g0) {
-      Graphics2D g = (Graphics2D) g0.create();
-      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-      double z = cur();
-      g.drawImage(im, 0, 0, (int) (im.getWidth() * z), (int) (im.getHeight() * z), null);
-      g.dispose();
-    }
   }
 }

@@ -25,7 +25,7 @@ import javax.swing.*;
 public final class BotStepBar extends JPanel {
   /** What the bar needs from the game. Called on the display thread. */
   public interface Host {
-    /** The computer player's name (VarRobot, Bernabotte...). */
+    /** The computer player's name (Varrobot, Bernabotte...). */
     String botName();
     /** Has the computer a step to make now (its turn, or its answer in the person's turn)? */
     boolean botToPlay();

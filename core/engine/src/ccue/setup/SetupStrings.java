@@ -88,7 +88,7 @@ public final class SetupStrings {
       { "setup.opponent.head", "Who do you usually play against?" },
       { "setup.opponent.ONLINE", "A person online" }, { "setup.opponent.ONLINE.text", "New games open on Online." },
       { "setup.opponent.EMAIL", "A person by email" }, { "setup.opponent.EMAIL.text", "New games open on By email." },
-      { "setup.opponent.COMPUTER", "The computer (VarRobot)" }, { "setup.opponent.COMPUTER.text", "New games open with VarRobot on the other side." },
+      { "setup.opponent.COMPUTER", "The computer (Varrobot)" }, { "setup.opponent.COMPUTER.text", "New games open with Varrobot on the other side." },
       { "setup.opponent.SOLO", "Myself, both sides" }, { "setup.opponent.SOLO.text", "New games open as Solo." },
 
       { "setup.solo", "Solo play:" },

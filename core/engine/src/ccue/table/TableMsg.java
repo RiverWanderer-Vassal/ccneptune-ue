@@ -26,7 +26,7 @@ public final class TableMsg {
     // the host only
     SEAT,         // tag, keys...: the host seats a player on exactly these commands ("" keys: an observer)
     LAYOUT,       // per side (1-4), "1" if the host plays too: a quick layout
-    ROBOT,        // army, "1" or "0": VarRobot plays this whole army (phase 1)
+    ROBOT,        // army, "1" or "0": Varrobot plays this whole army (phase 1)
     START,        // the game starts
     HAND_HOST,    // tag: the host role passes to this player
     // the host to everyone
