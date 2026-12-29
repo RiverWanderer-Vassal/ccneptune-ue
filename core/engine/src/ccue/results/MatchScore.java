@@ -63,7 +63,8 @@ public final class MatchScore {
     /** Luck ratio of a side in this game alone (hits / expected), or NaN with nothing expected. */
     public double luck(int side) { return expected[side] > 0 ? hits[side] / expected[side] : Double.NaN; }
   }
-  static String round(double v) { return String.valueOf(Math.round(v * 100) / 100.0); }
+  /** A figure to two decimals, as the Match option and battle reports write it. */
+  public static String round(double v) { return String.valueOf(Math.round(v * 100) / 100.0); }
 
   /** The result of a Match, for player A and player B (A held side 0 in game 1). */
   public static final class Result {

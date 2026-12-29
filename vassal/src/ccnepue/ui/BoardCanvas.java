@@ -79,6 +79,8 @@ public final class BoardCanvas extends JComponent {
   }
 
   final GamePanel panel;
+  /** Command cards played, landing on the battlefield (core CardLanding). */
+  final CardPlays plays = new CardPlays(this);
   final Controller c;
   boolean flipped;
   public void setFlipped(boolean f) { flipped = f; repaint(); }
@@ -384,6 +386,7 @@ public final class BoardCanvas extends JComponent {
         hoverTimer.stop(); Magnifier.hide();
         if (panel != null && panel.selectedCard != null) { panel.selectedCard = null; panel.refresh(); return; }   // a card waiting for its section: a click elsewhere puts it back
         cwPress = null;
+        if (panel != null && !film && SwingUtilities.isLeftMouseButton(e) && !e.isAltDown()) { Point2D b = toBoard(e.getX(), e.getY()); if (plays.grab(b.getX(), b.getY(), e.getPoint())) { pressAt = null; return; } }   // a card played: clicked or dragged
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && cwHit(e.getPoint())) { cwPress = e.getPoint(); cwMoved = false; pressAt = null; return; }   // the combat window: drag it, or click to close
         Hex h = hexAt(e.getPoint());
         if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
@@ -394,6 +397,7 @@ public final class BoardCanvas extends JComponent {
         pressAt = e.getPoint(); dragged = false;   // a left press acts on release, unless the map was dragged meanwhile
       }
       @Override public void mouseReleased(MouseEvent e) {
+        if (plays.holding()) { plays.release(e.getPoint()); return; }
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
         if (pressAt == null || !SwingUtilities.isLeftMouseButton(e) || e.isAltDown()) { pressAt = null; return; }
@@ -429,11 +433,12 @@ public final class BoardCanvas extends JComponent {
         layoutView(); Magnifier.hide(); repaint();
       }
       @Override public void mousePressed(MouseEvent e) {
-        if (cwPress != null) return;
+        if (cwPress != null || plays.holding()) return;
         if (panButton(e) || SwingUtilities.isLeftMouseButton(e)) drag = e.getPoint();
         if (SwingUtilities.isMiddleMouseButton(e) && e.getClickCount() == 2) { userZoom = 1; panX = panY = 0; repaint(); }
       }
       @Override public void mouseDragged(MouseEvent e) {
+        if (plays.holding()) { Point2D b = toBoard(e.getX(), e.getY()); plays.drag(b.getX(), b.getY(), e.getPoint()); return; }
         if (cwPress != null && cwBounds != null) {   // move the combat window (it stays where it is put)
           if (!cwMoved && cwPress.distance(e.getPoint()) < 4) return;
           cwMoved = true; setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
@@ -827,6 +832,7 @@ public final class BoardCanvas extends JComponent {
     for (CombatAnim a : anims) a.paint(g, R);
     paintRetreatLabels(g);
     paintCombatWindow(g);
+    if (panel != null && !film) plays.paint(g);   // the cards played (core CardLanding)
     if (panel != null && !film) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
     g.dispose();
     paintScreenLayer(g0);
@@ -905,6 +911,7 @@ public final class BoardCanvas extends JComponent {
       for (CombatAnim a : anims) a.paint(ug, R);
       paintRetreatLabels(ug);
       paintCombatWindow(ug);
+      if (panel != null && !film) plays.paint(ug);
     } finally { ug.dispose(); }
     if (panel != null && !film) {   // uppermost, lying on the board (core standard "The line of sight on top")
       ccue.ui.ProjectingGraphics lg = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.PLANE);
