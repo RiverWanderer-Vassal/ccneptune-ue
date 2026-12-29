@@ -45,7 +45,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.50";
+  static final String P_CLOCKS = "CCNEPUEC\t";
+  public static final String VERSION = "0.0.51";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -216,6 +217,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // Vassal's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
     // folded to the typing line (core ChatPlace, standards "Where the chat sits"; Mark, 24 Nov 2026)
     gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccnepue", PREFS_TAB, I18n::t, holder), BorderLayout.CENTER);
+    ScreenLayoutsNep.install(gm);   // a layout for each set of screens (core ScreenLayouts, as CCA, CCM and CCN)
+    // the chat indexed with the game's position ([t3.2.57]) and saved beside the game's log (core ChatLog, as CCA, CCM and CCN)
+    ccue.vassal.ChatLog.position = () -> game == null || game.historySize() == 0 ? null : "t" + game.turn() + "." + game.phase().ordinal() + "." + (game.historySize() - 1);
+    if (gm.getChatter() != null) ccue.vassal.ChatLog.install(gm.getChatter());
     ccue.vassal.VassalHooks.guard("old settings", () -> migratePrefs(gm));   // the module's settings carried over from its old name (core v0.6.4 names)
     newInstall = gm.getPrefs().getStoredValue("ccnepue.QUICK_START") == null && gm.getPrefs().getStoredValue("ccnepue.QUICK_SETUP") == null;   // none of this module's settings yet: Quick setup first
     // display options in File > Preferences > CCA Ultimate Edition (persisted by VASSAL)
@@ -356,7 +361,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }));
     ccue.vassal.VassalHooks.guard("Help menu", this::addHelpMenu);   // optional start-up steps never stop the module loading
     JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids"));
-    aids.setToolTipText(I18n.t("ui.module.playerAidsTip"));
+    aids.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.playerAidsTip")));
     PlayerAids.game = () -> game;
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
     gm.getToolBar().add(aids);
@@ -413,7 +418,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       if (mb == null || mb.getMenuCount() == 0 || mb.getMenu(0) == null) return;
       JMenu file = mb.getMenu(0);
       for (int i = 0; i < file.getItemCount(); i++) if (file.getItem(i) != null && I18n.t("ui.film.fromLog").equals(file.getItem(i).getText())) return;
-      JMenuItem it = new JMenuItem(I18n.t("ui.film.fromLog")); it.setToolTipText(I18n.t("ui.film.fromLogTip"));
+      JMenuItem it = new JMenuItem(I18n.t("ui.film.fromLog")); it.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")));
       it.addActionListener(e -> videoFromLog());
       JMenuItem rep = new JMenuItem(I18n.t("ui.report.menu")); rep.setToolTipText(st("start.reportTip"));
       rep.addActionListener(e -> showReportDialog(null));
@@ -440,16 +445,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       JMenuItem front = new JMenuItem(st("start.title")); front.addActionListener(e -> showFront());
       JMenuItem signIn = new JMenuItem(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu")); signIn.setToolTipText(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"));
       signIn.addActionListener(e -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null));
-      JMenuItem turns = new JMenuItem(I18n.t("ui.server.menu")); turns.setToolTipText(I18n.t("ui.server.menuTip"));
+      JMenuItem turns = new JMenuItem(I18n.t("ui.server.menu")); turns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.server.menuTip")));
       turns.addActionListener(e -> server.choose(GameModule.getGameModule().getPlayerWindow()));
       JMenuItem claim = new JMenuItem(I18n.t("ui.server.claim")); claim.addActionListener(e -> server.claim(GameModule.getGameModule().getPlayerWindow()));
-      JMenuItem notes = new JMenuItem(I18n.t("ui.discord.notesMenu")); notes.setToolTipText(I18n.t("ui.discord.menuTip"));
+      JMenuItem notes = new JMenuItem(I18n.t("ui.discord.notesMenu")); notes.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.discord.menuTip")));
       notes.addActionListener(e -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
       tools.addMenuListener(new javax.swing.event.MenuListener() {
         @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setEnabled(server.mayClaim()); }
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
-      JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(I18n.t("ui.module.resyncTip")); rs.addActionListener(e -> resync());
+      JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.resyncTip"))); rs.addActionListener(e -> resync());
       tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(rs, at + 5);
       // Window: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0, as CCN UE)
       { String help = null; try { help = VASSAL.i18n.Resources.getString("General.help"); } catch (RuntimeException e) { }
@@ -613,7 +618,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (game == null) return new NullCommand();
     List<String> h = new ArrayList<>(game.encodedHistory());
     for (ActionCmd w : showQueue.pending()) h.add(w.action);
-    return new StateCmd(scenarioName, h);
+    Command c = new StateCmd(scenarioName, h);
+    if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too (core PlayerClocks)
+    return c;
   }
 
   // ---------------------------------------------------------------- encoding
@@ -624,6 +631,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
+    if (c instanceof ClocksCmd) { ClocksCmd k = (ClocksCmd) c; return P_CLOCKS + k.game.replace('\t', ' ') + "\t" + k.record + "\t" + (k.said ? "1" : "0"); }
     if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
     if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.live ? 1 : 0); }
     return null;
@@ -638,6 +646,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     if (s.startsWith(P_REQUEST)) { String[] p = s.substring(P_REQUEST.length()).split("\t", 4); return new RequestCmd(p[0], p[1], p[2], p.length > 3 ? p[3] : ""); }
     if (s.startsWith(P_REPLY)) { String[] p = s.substring(P_REPLY.length()).split("\t", 2); return new ReplyCmd(p[0], Boolean.parseBoolean(p[1])); }
+    if (s.startsWith(P_CLOCKS)) { String[] p = s.substring(P_CLOCKS.length()).split("\t", -1); return p.length < 3 ? null : new ClocksCmd(p[0], p[1], "1".equals(p[2])); }
     if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_POINTER)) { String[] p = s.substring(P_POINTER.length()).split("\t", -1); if (p.length < 6) return null;
       try { return new PointerCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), p[4].equals("1"), p[5].equals("1")); } catch (NumberFormatException e) { return null; } }
@@ -1463,7 +1472,55 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   final HiddenPlay hidden = new HiddenPlay(HiddenPlay.of(this));
   /** The game-over window and what follows it: Play again, Swap sides (Match), Save and exit (core GameOver). */
   final GameFlow flow = new GameFlow(this);
-  @Override public void afterRefresh() { flow.afterAction(); }
+  @Override public void afterRefresh() { tickClocks(); flow.afterAction(); }
+
+  // ---------------------------------------------------------------- player clocks (core PlayerClocks; standards "Player clocks", as CCA and CCM)
+  /** The clocks, or null: online games only, from their start (an email, file, hot-seat or solo game has none, nor one
+   *  that goes online part-way). They travel beside the record (ClocksCmd), never in it. */
+  ccue.engine.PlayerClocks clocks;
+  /** The game the clocks (or their absence) belong to: its first step; and the step they last saw. */
+  String clocksGame; int clocksStep = -1;
+  void tickClocks() {
+    if (game == null || game.historySize() == 0) return;
+    String key = game.scenario.code + "/" + game.encodedHistory().get(0);
+    if (!key.equals(clocksGame)) {   // a new game: clocks when it starts online
+      clocksGame = key; clocksStep = -1;
+      clocks = opponentPresent() && game.historySize() <= 3 ? new ccue.engine.PlayerClocks(Side.TOP.name(), Side.BOTTOM.name()) : null;
+    }
+    if (clocks == null) return;
+    long now = System.currentTimeMillis();
+    clocks.hold(game.phase() == Game.Phase.OVER || panel != null && panel.board().busy(), now);
+    if (game.historySize() != clocksStep) {   // a step: the clock flips to the side the game now waits on (and a pause ends)
+      clocksStep = game.historySize();
+      Decision d = game.decision();
+      clocks.waitOn(d == null || d.side == null ? null : d.side.name(), now);
+    }
+  }
+  @Override public void afterClockTick() { if (clocks != null && game != null) clocks.hold(game.phase() == Game.Phase.OVER || panel != null && panel.board().busy(), System.currentTimeMillis()); }
+  @Override public String clockText(Side s) { return clocks == null ? null : ccue.engine.PlayerClocks.format(clocks.ms(s.name(), System.currentTimeMillis())); }
+  @Override public boolean clocksPaused() { return clocks != null && clocks.paused(); }
+  @Override public String clocksPausedBy() { return clocks == null ? null : clocks.pausedBy(); }
+  @Override public void toggleClocks() {
+    if (clocks == null || observer()) return;
+    long now = System.currentTimeMillis();
+    if (clocks.paused()) { clocks.resume(now); panelFlash(I18n.t("ui.clock.resumedBy", myName())); } else { clocks.pause(myName(), now); panelFlash(I18n.t("ui.clock.pausedBy", myName())); }
+    GameModule gm = GameModule.getGameModule();
+    if (gm.getServer() != null && gm.getServer().isConnected()) gm.getServer().sendToOthers(new ClocksCmd(clocksGame, clocks.encode(now), true));   // the table pauses together
+  }
+  /** The clocks beside the game: in saves and logs (restore), and to the table on Pause / Resume. */
+  public static final class ClocksCmd extends Command {
+    final String game, record; final boolean said;
+    ClocksCmd(String game, String record, boolean said) { this.game = game; this.record = record; this.said = said; }
+    @Override protected void executeCommand() {
+      CCNepUEModule m = instance; if (m == null) return;
+      ccue.engine.PlayerClocks c = ccue.engine.PlayerClocks.decode(record, System.currentTimeMillis()); if (c == null) return;
+      boolean wasPaused = m.clocks != null && m.clocks.paused();
+      m.clocks = c; m.clocksGame = game; if (m.game != null) m.clocksStep = m.game.historySize();
+      if (said && c.paused() != wasPaused) m.panelFlash(I18n.t(c.paused() ? "ui.clock.pausedBy" : "ui.clock.resumedBy", c.pausedBy() == null || c.pausedBy().isEmpty() ? "?" : c.pausedBy()));
+      if (m.panel != null) m.panel.repaint();
+    }
+    @Override protected Command myUndoCommand() { return null; }
+  }
   @Override public void showGameOver() { flow.over.showOver(); }
   @Override public void beforeRefresh() { tableTurn(); if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 

@@ -68,7 +68,7 @@ public final class GamePanel extends JPanel {
     }
     if (changedSettings != null) {   // every setting away from its default, with Reset (core ChangedSettings, v0.128.0)
       opts.addSeparator();
-      JMenuItem ch = new JMenuItem(I18n.t("ui.changed.menu")); ch.setToolTipText(I18n.t("ui.changed.menuTip"));
+      JMenuItem ch = new JMenuItem(I18n.t("ui.changed.menu")); ch.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.changed.menuTip")));
       ch.addActionListener(ev -> changedSettings.accept(this)); opts.add(ch);
     }
     return opts;
@@ -96,8 +96,11 @@ public final class GamePanel extends JPanel {
     for (Component x : promptButtons.getComponents()) if (x instanceof JButton && x.isVisible() && x.isEnabled() && ccue.ui.PromptKit.role((JButton) x) == ccue.ui.PromptKit.Role.GO) { only = (JButton) x; n++; }
     if (n == 1) only.doClick();
   }
-  @Override public void addNotify() { super.addNotify(); if (fnKeys != null) fnKeys.start(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
-  @Override public void removeNotify() { if (ccue.ui.BattlefieldWindow.holds(centre)) ccue.ui.BattlefieldWindow.close(false); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); if (handOver != null) handOver.dispose(); super.removeNotify(); }
+  /** The clocks tick each second (online games only; core PlayerClocks). */
+  final javax.swing.Timer clockTimer = new javax.swing.Timer(1000, e -> clockTick());
+  void clockTick() { if (c.game() != null && c.clockText(Side.TOP) != null) { c.afterClockTick(); leftBar.repaint(); rightBar.repaint(); } }
+  @Override public void addNotify() { super.addNotify(); clockTimer.start(); if (fnKeys != null) fnKeys.start(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
+  @Override public void removeNotify() { clockTimer.stop(); if (ccue.ui.BattlefieldWindow.holds(centre)) ccue.ui.BattlefieldWindow.close(false); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); if (handOver != null) handOver.dispose(); super.removeNotify(); }
   final JLabel promptText = new JLabel();
   final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0));
   /** YOUR MOVE / YOUR CHOICE / WAITING, or the side's name when one screen holds both sides (core standard "The step tag"). */
@@ -261,19 +264,19 @@ public final class GamePanel extends JPanel {
     more.setMargin(new Insets(2, 3, 2, 3));
     more.addActionListener(e -> {
       JPopupMenu m = new JPopupMenu();
-      if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(I18n.t("ui.comment.menuTip")); ci.addActionListener(ev -> comment.run()); m.add(ci); }
+      if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.comment.menuTip"))); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
-      if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(I18n.t("ui.correct.tip")); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
+      if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)
-      else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(I18n.t("ui.module.seatsTip")); si.addActionListener(ev -> c.seats()); m.add(si); }
+      else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.seatsTip"))); si.addActionListener(ev -> c.seats()); m.add(si); }
       if (CommandersGuide.applies(c.game())) { JMenuItem gi = new JMenuItem(I18n.t("ui.panel.commandersGuide")); gi.addActionListener(ev -> CommandersGuide.show(this, c)); m.add(gi); }
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled()); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
       if (c.game() != null && c.game().phase() == Game.Phase.OVER) { JMenuItem sc = new JMenuItem(I18n.t("ui.flow.over.title") + "…"); sc.addActionListener(ev -> c.showGameOver()); m.add(sc); }   // core GameOver: the window again
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver()) m.add(manualMenu(c.game()));   // the Manual level
       m.add(displayMenu());
-      JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
+      JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.dblclickTip")));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
         JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.dblclick." + mode), mode.equals(ViewOptions.doubleClick()));
@@ -293,21 +296,21 @@ public final class GamePanel extends JPanel {
       if (gm != null && fr != null) {   // Record video: on and off as the game goes; the film follows the game's steps
         int n = gm.historySize(); boolean can = c.canMakeVideo();
         JCheckBoxMenuItem rec = new JCheckBoxMenuItem(I18n.t("ui.film.record"), fr.recording());
-        rec.setEnabled(can || fr.recording()); rec.setToolTipText(I18n.t(can ? "ui.film.recordTip" : "ui.film.noFfmpeg"));
+        rec.setEnabled(can || fr.recording()); rec.setToolTipText(ccue.ui.Tip.wrap(I18n.t(can ? "ui.film.recordTip" : "ui.film.noFfmpeg")));
         rec.addActionListener(ev -> {
           if (rec.isSelected()) { fr.start(gm.historySize()); flash(I18n.t("ui.film.started")); }
           else { fr.stop(gm.historySize()); flash(I18n.t("ui.film.stopped", fr.steps(gm.historySize()))); }
           board.repaint();
         });
         m.add(rec);
-        JMenuItem mk = new JMenuItem(I18n.t("ui.film.make", fr.steps(n))); mk.setToolTipText(I18n.t(can ? "ui.film.makeTip" : "ui.film.noFfmpeg"));
+        JMenuItem mk = new JMenuItem(I18n.t("ui.film.make", fr.steps(n))); mk.setToolTipText(ccue.ui.Tip.wrap(I18n.t(can ? "ui.film.makeTip" : "ui.film.noFfmpeg")));
         mk.setEnabled(can && fr.hasFilm(n)); mk.addActionListener(ev -> c.makeVideo()); m.add(mk);
-        JMenuItem fl = new JMenuItem(I18n.t("ui.film.fromLog")); fl.setToolTipText(I18n.t(can ? "ui.film.fromLogTip" : "ui.film.noFfmpeg"));
+        JMenuItem fl = new JMenuItem(I18n.t("ui.film.fromLog")); fl.setToolTipText(ccue.ui.Tip.wrap(I18n.t(can ? "ui.film.fromLogTip" : "ui.film.noFfmpeg")));
         fl.setEnabled(can); fl.addActionListener(ev -> c.videoFromLog()); m.add(fl);
       }
       if (gm != null && gm.diceGame() != null) { JMenuItem au = new JMenuItem(I18n.t("ui.panel.diceAudit")); au.addActionListener(ev -> c.openDiceAudit(gm.diceGame())); m.add(au); }
       if (gm != null) {   // for bug reports (as CCN UE 0.1.69): the decision in hand, the last log lines and the whole record
-        JMenuItem dbg = new JMenuItem(I18n.t("ui.panel.copyDebug")); dbg.setToolTipText(I18n.t("ui.panel.copyDebugTip"));
+        JMenuItem dbg = new JMenuItem(I18n.t("ui.panel.copyDebug")); dbg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.copyDebugTip")));
         dbg.addActionListener(ev -> { copyDebug(gm); flash(I18n.t("ui.panel.copiedDebug")); });
         m.add(dbg);
       }
@@ -458,7 +461,7 @@ public final class GamePanel extends JPanel {
     JPanel h = new JPanel(new BorderLayout()); h.setBackground(PARCH); h.setBorder(BorderFactory.createEmptyBorder(1, 6, 1, 2));
     JLabel t = new JLabel(I18n.t("ui.panel.battleLog")); t.setFont(t.getFont().deriveFont(Font.BOLD, 12f)); t.setForeground(new Color(0x5a4a2a));
     JButton b = new ccue.ui.ReadableButton("⧉"); b.setMargin(new Insets(0, 4, 0, 4)); b.setFocusable(false); b.setFont(b.getFont().deriveFont(13f));
-    b.setToolTipText(I18n.t("ui.log.detach"));
+    b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.log.detach")));
     b.addActionListener(e -> { if (logWin == null) detachLog(); else dockLog(); });
     h.add(t, BorderLayout.CENTER); h.add(b, BorderLayout.EAST);
     return h;
@@ -550,7 +553,7 @@ public final class GamePanel extends JPanel {
     passPlaySeen = g.historySize();
     handOver().refresh();
     flip.setEnabled(c.isObserver());
-    flip.setToolTipText(I18n.t(c.isObserver() ? "ui.panel.flipTip" : "ui.panel.flipPlayers"));
+    flip.setToolTipText(ccue.ui.Tip.wrap(I18n.t(c.isObserver() ? "ui.panel.flipTip" : "ui.panel.flipPlayers")));
     // the left-hand bar is the side whose baseline is at the bottom of the screen
     Side near = board.flipped ? Side.TOP : Side.BOTTOM;
     leftBar.set(g, near); rightBar.set(g, near.other());
@@ -558,7 +561,7 @@ public final class GamePanel extends JPanel {
     Side deciding = g.phase() == Game.Phase.OVER || g.historySize() == 0 ? null : dd != null && dd.side != null ? dd.side : g.active();
     boolean lc = deciding != null && deciding != near, rc = deciding != null && deciding == near;
     if (lc != leftBar.compact || rc != rightBar.compact) { leftBar.compact = lc; rightBar.compact = rc; leftBar.getParent().revalidate(); leftBar.getParent().doLayout(); }
-    sideButton.setToolTipText(I18n.t("ui.panel.youArePlaying", c.sideLabel()));
+    sideButton.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.youArePlaying", c.sideLabel())));
     boolean revealed = g.lastStepRevealed();
     undoRedo.refresh(g.historySize(), lastStepText(g)); refreshReset(g);
     refreshPrompt();
@@ -679,6 +682,7 @@ public final class GamePanel extends JPanel {
         else if (k.equals("log.banner") || k.equals("log.wins") || k.equals("log.draw")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x1a5a1a)); }
         else if (k.equals("log.eliminated") || k.equals("log.leaderEliminated")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x8a1a1a)); }
         else if (k.equals("log.plays") || k.equals("log.epicField") || k.equals("log.epicInspired") || k.equals("log.epicArmy")) StyleConstants.setBold(a, true);
+        if (LogBands.significant(k)) StyleConstants.setBold(a, true);   // cards played, banners, losses: bold for good (CCN UE #183)
         if (hasDice(m)) {   // dice as die faces; the text between them as it is
           String[] parts = I18n.r(g, withDiceMarks(m)).split("\u0001", -1);
           for (int j2 = 0; j2 < parts.length; j2++) {
@@ -698,7 +702,13 @@ public final class GamePanel extends JPanel {
       lastHistory = g.historySize();
     }
     log.setCaretPosition(doc.getLength());
+    // what happened since your last action sits on a band that fades over your next action or two (CCN UE #183, as CCA
+    // and CCM); until you have acted, and for observers, the last action stays highlighted as before
+    Side viewer = LogBands.viewer(c, g);
+    if (LogBands.hasActed(g, viewer)) { if (lastHighlight != null) { log.getHighlighter().removeHighlight(lastHighlight); lastHighlight = null; } logBands.apply(g, viewer, logSpans); }
+    else logBands.apply(g, null, logSpans);
   }
+  final LogBands logBands = new LogBands(log);
   static void icon(StyledDocument doc, Icon ic) throws BadLocationException {
     SimpleAttributeSet a = new SimpleAttributeSet(); StyleConstants.setIcon(a, ic);
     doc.insertString(doc.getLength(), " ", a);
@@ -892,7 +902,7 @@ public final class GamePanel extends JPanel {
         break;
       case ORDER: {
         int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
-        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), true).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
+        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.doneOrderingTip")));
         else readyButton(g, d);
         Set<String> called = new HashSet<>();
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null && r.reserve != null && called.add(r.reserve)) button(I18n.t("ui.panel.callReserve", r.reserve), () -> act(new Action(Action.Type.ORDER, String.valueOf(id))), false); }
@@ -900,7 +910,7 @@ public final class GamePanel extends JPanel {
       }
       case MOVE:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
-        if (c.canFinish(d)) button(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, true).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
+        if (c.canFinish(d)) button(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.finishMovementTip")));
         else readyButton(g, d);
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, false); }
         if (d.canDecline) button(I18n.t("ui.panel.halt"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);   // after a Diekplus
@@ -933,8 +943,8 @@ public final class GamePanel extends JPanel {
         }
         for (String o : d.options) if (!(hideFs && o.equals("ARCHERS"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("STAND"));
         if (!solo && onlyHidden) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
-          button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(I18n.t("ui.panel.skipTip"));
-          button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(I18n.t("ui.panel.skipTip"));
+          button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
+          button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
         }
         break;
       }
@@ -983,7 +993,7 @@ public final class GamePanel extends JPanel {
       if (pick == null) return;
       act(new Action(Action.Type.NOTE, "VISIT", s.name(), String.valueOf(pos.get(labels.indexOf(pick.toString())))));
     }, false);
-    b.setToolTipText(I18n.t("ui.panel.visitTip"));
+    b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.visitTip")));
   }
   /** Reactions skipped: for one turn ("turn:side"), or until further notice (More... turns it off again). */
   String skipReactionsTurn; boolean skipReactionsAlways; int autoStandAt = -1;
@@ -1000,7 +1010,7 @@ public final class GamePanel extends JPanel {
   void readyButton(Game g, Decision d) {
     char pos = c.position(d.side);
     if (pos == 0 || pos == 'O') return;
-    button(I18n.t("ui.panel.seatReady"), () -> act(new Action(Action.Type.NOTE, "READY", d.side.name(), String.valueOf(pos))), true).setToolTipText(I18n.t("ui.panel.seatReadyTip"));
+    button(I18n.t("ui.panel.seatReady"), () -> act(new Action(Action.Type.NOTE, "READY", d.side.name(), String.valueOf(pos))), true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.seatReadyTip")));
   }
   /** Team play: the Overall Commander shares an Army Command's orders among his Field Generals. */
   void allotDialog(Game g, Decision d) {
@@ -1174,14 +1184,14 @@ public final class GamePanel extends JPanel {
     JMenu mm = new JMenu(I18n.t(g.anyManual() ? "ui.manual.tools" : "ui.manual.menu"));
     List<Side> mine = mySides();
     if (!g.anyManual()) {
-      if (!mine.isEmpty()) { JMenuItem pi = item(I18n.t("ui.manual.playInAll"), this::playInManual); pi.setToolTipText(I18n.t("ui.manual.playInTip")); mm.add(pi); }
+      if (!mine.isEmpty()) { JMenuItem pi = item(I18n.t("ui.manual.playInAll"), this::playInManual); pi.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manual.playInTip"))); mm.add(pi); }
       else { JMenuItem none = new JMenuItem(I18n.t("ui.manual.noSide")); none.setEnabled(false); mm.add(none); }
       return mm;
     }
-    JMenuItem back = item(I18n.t("ui.manual.backPlain"), this::offerRulesBack); back.setToolTipText(I18n.t("ui.manual.backPlainTip")); back.setEnabled(canTurnRulesOn(g)); mm.add(back);
+    JMenuItem back = item(I18n.t("ui.manual.backPlain"), this::offerRulesBack); back.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manual.backPlainTip"))); back.setEnabled(canTurnRulesOn(g)); mm.add(back);
     mm.addSeparator();
     JCheckBoxMenuItem ob = new JCheckBoxMenuItem(I18n.t("ui.rulesOff.offBoard"), OffBoardWindow.isOpen());
-    ob.setToolTipText(I18n.t("ui.rulesOff.offBoardTip")); ob.addActionListener(ev -> OffBoardWindow.toggle(this)); mm.add(ob);
+    ob.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.rulesOff.offBoardTip"))); ob.addActionListener(ev -> OffBoardWindow.toggle(this)); mm.add(ob);
     Side ms = null; for (Side s : Side.values()) if (c.canCorrect(s)) { ms = s; break; }
     final Side tool = ms;
     mm.addSeparator();
@@ -1245,7 +1255,7 @@ public final class GamePanel extends JPanel {
   /** Play in Manual…: the reason (and Supervised); online the other player is asked to agree. */
   void playInManual() {
     JTextField why = new JTextField(30); JCheckBox sup = new JCheckBox(I18n.t("ui.manual.supervisedTick"));
-    sup.setToolTipText(I18n.t("ui.manual.supervisedTip"));
+    sup.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manual.supervisedTip")));
     JPanel p = new JPanel(new BorderLayout(4, 6)); p.add(new JLabel("<html><body style='width:340px'>" + I18n.t("ui.manual.whyAll") + "</body></html>"), BorderLayout.NORTH); p.add(why, BorderLayout.CENTER); p.add(sup, BorderLayout.SOUTH);
     int k = JOptionPane.showConfirmDialog(this, p, I18n.t("ui.manual.menu"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
     if (k != JOptionPane.OK_OPTION || why.getText().trim().isEmpty()) return;
@@ -1300,11 +1310,14 @@ public final class GamePanel extends JPanel {
     boolean mirror;
     /** Where the Victory Banners are drawn: a click there opens the banner track. */
     final Rectangle vbArea = new Rectangle();
+    /** Where this bar's clock is drawn (a click pauses or resumes both clocks), or null. */
+    Rectangle clockArea;
     StatusBar() {
       setPreferredSize(new Dimension(400, H));
       addMouseListener(new MouseAdapter() {
         @Override public void mousePressed(MouseEvent e) {   // show (or stop showing) this side's hand
           if (g == null) return;
+          if (clockArea != null && clockArea.contains(e.getPoint())) { c.toggleClocks(); leftBar.repaint(); rightBar.repaint(); return; }   // Pause / Resume
           if (vbArea.contains(e.getPoint())) { NepBannerTrack.toggle(StatusBar.this, GamePanel.this, s); return; }   // the banner track (core v0.124.0)
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
@@ -1333,7 +1346,10 @@ public final class GamePanel extends JPanel {
       String cmd = g.scenario.commander.get(s);
       String name = I18n.side(g, s) + (cmd != null && !cmd.trim().isEmpty() && !cmd.equalsIgnoreCase("unknown") ? " — " + cmd : "");
       String pl = c.playerName(s);
-      String sub = (pl != null ? pl + " · " : "") + (active ? I18n.t("ui.panel.toPlay", phaseText(g)) : g.historySize() == 0 ? (g.scenario.first == s ? I18n.t("ui.panel.movesFirst") : "") : I18n.t("ui.panel.waiting"));
+      String clock = c.clockText(s);   // the side's thinking time (online games): after the player, before the state
+      String clockShown = clock == null ? null : c.clocksPaused() ? I18n.t("ui.clock.paused", clock) : clock;
+      String pre = (pl != null ? pl + " · " : "");
+      String sub = pre + (clockShown != null ? clockShown + " · " : "") + (active ? I18n.t("ui.panel.toPlay", phaseText(g)) : g.historySize() == 0 ? (g.scenario.first == s ? I18n.t("ui.panel.movesFirst") : "") : I18n.t("ui.panel.waiting"));
       int need = g.bannersNeeded(s), have = g.banners(s);
       int iw = compact ? 18 : 24, ih = iw, step0 = iw + (compact ? 2 : 4);
       int markers = Math.min(need, 12) * step0 + 20;
@@ -1350,6 +1366,16 @@ public final class GamePanel extends JPanel {
       int nw = gr.getFontMetrics(nf).stringWidth(shown), sw = gr.getFontMetrics(subF).stringWidth(subShown), textW = Math.max(nw, sw);
       gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(shown, mirror ? textEdge - nw : textEdge, compact ? 22 : 24);
       gr.setFont(subF); gr.setColor(new Color(255, 255, 255, 215)); gr.drawString(subShown, mirror ? textEdge - sw : textEdge, compact ? 38 : 42);
+      clockArea = null;
+      if (clockShown != null) {
+        int ci = subShown.indexOf(clockShown);
+        if (ci >= 0) {
+          FontMetrics sfm = gr.getFontMetrics(subF);
+          int cx = (mirror ? textEdge - sw : textEdge) + sfm.stringWidth(subShown.substring(0, ci)), cw = sfm.stringWidth(clockShown), base = compact ? 38 : 42;
+          clockArea = new Rectangle(cx - 3, base - sfm.getAscent() - 2, cw + 6, sfm.getHeight() + 4);
+          if (c.clocksPaused()) { gr.setColor(new Color(255, 255, 255, 120)); gr.drawRoundRect(clockArea.x, clockArea.y, clockArea.width, clockArea.height, 6, 6); }
+        }
+      }
       // Victory Banners: a slot for each banner needed, filled with the army's banner block as they are won
       int gap = compact ? 12 : 20;
       int avail = mirror ? textEdge - textW - gap - 8 : getWidth() - (textEdge + textW + gap) - 8;
@@ -1377,6 +1403,7 @@ public final class GamePanel extends JPanel {
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", g.hand(s).size()));
+      if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("; ").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
@@ -1385,6 +1412,15 @@ public final class GamePanel extends JPanel {
       while (gr.getFontMetrics(f).stringWidth(t) > w && f.getSize2D() > min) f = f.deriveFont(f.getSize2D() - 0.5f);
       return f;
     }
+  }
+  /** A card as core HandOrder sees it: a Section card for one section (with its orders), one for several, or a Tactic card. */
+  static ccue.engine.HandOrder.Card handCard(Card c) {
+    String name = I18n.card(c);
+    if (c.group != Card.Group.SECTION) return ccue.engine.HandOrder.Card.tactic(name);
+    Board.Flank f = c.namedFlank();
+    if (f == null) return ccue.engine.HandOrder.Card.multi(name);
+    ccue.engine.HandOrder.Section sec = f == Board.Flank.LEFT ? ccue.engine.HandOrder.Section.LEFT : f == Board.Flank.CENTER ? ccue.engine.HandOrder.Section.CENTER : ccue.engine.HandOrder.Section.RIGHT;
+    return ccue.engine.HandOrder.Card.section(sec, c.orders(f), name);
   }
   public static String phaseText(Game g) {
     switch (g.phase()) { case CARD: case ORDER: case MOVE: case COMBAT: case MOVE2: case END: return I18n.t("ui.panel.phase." + g.phase().name()); default: return ""; }
@@ -1475,6 +1511,20 @@ public final class GamePanel extends JPanel {
       else if (d.kind == Kind.RESPOND && cd == Card.REINFORCED_RAMS && d.options.contains("RRAMS") && d.side == handSide()) act(new Action(Action.Type.RESPOND, "RRAMS"));
     }
     /** The lifted card: the copy clicked (by its place in the hand), or the first copy when the place is not known. */
+    /** Where each card shown sits in the hand itself (the hand is shown in core HandOrder's order). */
+    int[] orig = new int[0];
+    /** The hand as shown (core HandOrder, Mark 22 Nov 2026, as CCA): section cards left, centre, right, each by orders then
+     *  name; then cards for more than one section by name; then tactic cards by name. The solo modes whose cards lie in
+     *  dealt places keep the hand's own order. {@link #orig} says where each sits in the hand. */
+    List<Card> shown(Game g, List<Card> h) {
+      orig = new int[h.size()];
+      if (g.solo != null && (g.solo.mode == Solo.Mode.PO3 || g.solo.mode == Solo.Mode.CDG)) { for (int i = 0; i < orig.length; i++) orig[i] = i; return h; }
+      List<Integer> idx = new ArrayList<>(); for (int i = 0; i < h.size(); i++) idx.add(i);
+      List<Integer> sorted = ccue.engine.HandOrder.sort(idx, i -> handCard(h.get(i)));
+      List<Card> l = new ArrayList<>();
+      for (int k = 0; k < sorted.size(); k++) { orig[k] = sorted.get(k); l.add(h.get(sorted.get(k))); }
+      return l;
+    }
     boolean lifted(Card cd, int k) {
       if (cd != selectedCard || selectedCard == null) return false;
       if (selectedAt >= 0 && selectedAt < c.game().hand(handSide()).size() && c.game().hand(handSide()).get(selectedAt) == selectedCard) return k == selectedAt;
@@ -1599,7 +1649,7 @@ public final class GamePanel extends JPanel {
       Game g = c.game(); if (g == null) { gr.dispose(); return; }
       Side s = handSide();
       if (g.solo != null && g.solo.mode == Solo.Mode.CDG && g.solo.display.get(s) != null) { paintDisplay(gr, g, s); gr.dispose(); return; }
-      List<Card> h = g.hand(s);
+      List<Card> h = shown(g, g.hand(s));
       Decision d = g.decision();
       boolean playable = d != null && (d.kind == Kind.PLAY_CARD || d.kind == Kind.EPIC_PLAY) && d.side == s && c.canActOn(d);
       if (horizontal) { paintRow(gr, g, s, h, d, playable); gr.dispose(); return; }
@@ -1624,7 +1674,7 @@ public final class GamePanel extends JPanel {
       for (int k = 0; k < n; k++) {
         Card cd = h.get(k);
         int cy = fromBottom ? H - 42 - CH - k * step : y + k * step;
-        pos.add(new Rectangle(x + (lifted(cd, k) ? 6 : 0), cy, CW, CH));
+        pos.add(new Rectangle(x + (lifted(cd, orig[k]) ? 6 : 0), cy, CW, CH));
       }
       for (int j = 0; j < n; j++) {
         int k = fromBottom ? n - 1 - j : j;
@@ -1632,11 +1682,11 @@ public final class GamePanel extends JPanel {
         boolean hot = playable && d.cards.contains(cd);
         boolean up = faceUp(s, cd);
         if (g.solo != null && g.solo.mode == Solo.Mode.PO3 && c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))   // Power of Three: unseen cards stay down
-          up = Boolean.TRUE.equals(g.solo.seen.get(s)) || (k == 0 && g.solo.kept.get(s) == cd) || ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS);
-        drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, lifted(cd, k));
+          up = Boolean.TRUE.equals(g.solo.seen.get(s)) || (orig[k] == 0 && g.solo.kept.get(s) == cd) || ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS);
+        drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, lifted(cd, orig[k]));
         slotOf.add(-1); upOf.add(up);
         if (playable && !d.cards.contains(cd)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, r.width, r.height, 7, 7); }
-        rects.add(r); cards.add(cd); handIdx.add(k);
+        rects.add(r); cards.add(cd); handIdx.add(orig[k]);
       }
       playButtons.clear();
       for (int j = 0; j < cards.size(); j++) if (lifted(cards.get(j), handIdx.get(j))) paintPlayButtons(gr, g, rects.get(j));

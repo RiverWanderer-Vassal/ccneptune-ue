@@ -14,6 +14,14 @@ public interface Controller {
   default void beforeRefresh() { }
   /** After each refresh (the game-over window, core GameOver). */
   default void afterRefresh() { }
+  /** Player clocks (core PlayerClocks; standards "Player clocks"): a side's thinking time, or null (no clocks in this game). */
+  default String clockText(ccue.engine.Side s) { return null; }
+  default boolean clocksPaused() { return false; }
+  default String clocksPausedBy() { return null; }
+  /** Pause or resume both clocks (a click on a clock). */
+  default void toggleClocks() { }
+  /** Each second while a game shows, and after every refresh: the clocks follow the game. */
+  default void afterClockTick() { }
   /** A log being stepped through (no card lands for its steps). */
   default boolean replayingLog() { return false; }
   /** Show the game-over window again (More… › Game over…). */

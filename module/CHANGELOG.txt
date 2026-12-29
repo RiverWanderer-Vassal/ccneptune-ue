@@ -1,5 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.51 (29 Dec 2026) - Clocks, your hand in order, what's new in the log
+- Online games now have a thinking-time clock for each side, beside the player's name. A click on a clock pauses both for a break, and the clocks are kept in saves and logs.
+- Your hand is shown in order: Section cards left, centre, then right, each by orders; then cards for more than one section; then Tactic cards.
+- The battle log puts what happened since your last action on a soft band, which fades over your next action or two. Cards played, Victory Banners and ships lost are in bold.
+- The chat is saved beside the game's log, each line marked with where the game stood.
+- The module remembers where its windows were for each set of screens (laptop alone, or with a second screen) and puts them back.
+- Long tooltips wrap onto two lines.
+
 0.0.50 (29 Dec 2026) - Manual play, Ask AI
 - New: More… › Manual › Play in Manual…. The rules are switched off and both sides play by hand, as at a real table: drag a ship (with Shift, its Leader) to any hex, right-click a ship to take or recover a hit, order it, move it, attack with it or eliminate it, and use More… › Manual tools to roll dice, draw, discard or take back cards and change Victory Banners. Every change is written in the battle log, and a red RULES OFF strip shows across the battlefield. Online, your opponent is asked to agree first. Tick Supervised and the log also says, for each move and roll, whether the rules allow it.
 - More… › Manual tools › Off the battlefield… lists the ships and Leaders that have left the battlefield: drag one onto a hex to bring it back.
