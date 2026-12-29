@@ -68,6 +68,25 @@ final class Combat {
     }
     return l;
   }
+  /**
+   * Why the rules refuse this ship a battle against the enemy in the hex (core RulesNote, as CCA UE's whyNoAttack): a
+   * "why.<key>[:n]" text read as targets() reads it (NEP.R.BATTLE), or null where the rules allow it or give no reason.
+   */
+  static String whyNoAttack(Game g, Piece p, Hex h) {
+    if (p == null || h == null || p.hex == null || h.equals(p.hex) || p.isLeader() || p.gone || p.side != g.active) return null;
+    Piece e = enemyAt(g, h, p.side); if (e == null) return null;
+    if (!p.ordered) return "why.notOrdered";
+    if (p.noBattle) return p.kind.moveBattle == 0 ? "why.transportMoved" : p.moved > Moves.battleAllowance(g, p) ? "why.movedFar:" + Moves.battleAllowance(g, p) : null;   // NEP.Q8
+    if (!canBattle(g, p)) return p.battled ? "why.battled" : null;
+    int d = Board.distance(p.hex, h);
+    if (d == 1) return closeAllowed(g, p) ? null : "why.noCloseCard";
+    if (g.adjacentEnemyUnit(p.hex, p.side)) return "why.adjFire";
+    if (!p.missile()) return "why.noMissile";
+    if (!rangedAllowed(g, p)) return "why.noFireCard";
+    if (d > p.range()) return "why.range:" + p.range();
+    if (!los(g, p.hex, h)) return "why.los";
+    return null;
+  }
   /** The enemy piece a battle in this hex would strike: a unit, or a lone leader. */
   static Piece enemyAt(Game g, Hex h, Side s) {
     Piece u = g.unitAt(h); if (u != null) return u.side != s ? u : null;

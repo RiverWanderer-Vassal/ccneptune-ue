@@ -182,6 +182,25 @@ final class Moves {
     return out;
   }
 
+  /**
+   * Why the rules refuse this ship the empty hex (core RulesNote, as CCA UE's whyNot): a "why.<key>[:n]" text read as
+   * destinations() reads the move (NEP.R.MOVE), or null where the rules allow it or give no reason. Display only.
+   */
+  static String whyNot(Game g, Piece p, Hex h) {
+    if (p == null || h == null || p.hex == null || h.equals(p.hex) || !g.board.onBoard(h)) return null;
+    if (p.isLeader()) return "why.flagship";   // leaders are flagships (NEP.Q9)
+    if (!p.ordered) return "why.notOrdered";
+    if (!g.oneUnit(p) && g.cardOf(p) == Card.BOARDING) return "why.boardingNoMove";   // NEP.U2
+    if (!canMove(g, p)) return null;
+    if (!enterable(g, p, h)) return "why.terrain";
+    if (g.unitAt(h) != null || g.leaderAt(h) != null && g.leaderAt(h).side != p.side) return "why.occupied";
+    int max = p.cont >= 0 ? p.cont : allowance(g, p);
+    Integer d = destinations(g, p, 99).get(h);
+    if (d == null) return "why.blocked";
+    if (d > max) return "why.far:" + max;
+    return null;
+  }
+
   /** Scenario exits: the unit may leave the battlefield over the enemy baseline (in the sections named) for banners. */
   static Scenario.Exit exitRule(Game g, Piece p) {
     for (Scenario.Exit x : g.scenario.exits) {

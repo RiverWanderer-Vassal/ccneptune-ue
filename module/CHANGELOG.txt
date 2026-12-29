@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.23 (29 Dec 2026) - Rules notes
+- With a ship picked, point at a hex it may not move to or battle, and a "Rules note" says why: not ordered, too few movement points, the way blocked by ships or a shoal, a ship already there, out of range or out of sight, next to an enemy (close combat only), a card that allows only one kind of battle, a ship that moved too far to battle, or one that has already battled. Clicking there shows the same note. A retreating ship gets the retreat rule when a hex is not allowed.
 0.0.22 (29 Dec 2026) - Game logs named for the game
 - Each game's log now goes in a folder named for the battle, the players and the game, for example "CCNepN01-AnnVsBob-1a2b3c", the same name on both players' computers. A later session of the same game is saved beside it as "-2", "-3" and so on. A seat still open when the log began takes the player's name once they sit down. Earlier logs keep their names.
 - The log is saved once play pauses, in the background, so a long game no longer slows the screen. The end of the game, a save and closing the game still save it at once.

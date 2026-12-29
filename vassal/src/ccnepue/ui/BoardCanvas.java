@@ -268,6 +268,7 @@ public final class BoardCanvas extends JComponent {
         if (bt != null) { if (hover != null) { hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); } return; }
         if (shelfHover(e.getPoint())) return;
         Hex h = hexAt(e.getPoint());
+        if (panel != null && !film) setToolTipText(ruleNoteAt(h));   // a picked ship over a hex the rules refuse it: why not (core RulesNote)
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
       }
       @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
@@ -506,6 +507,17 @@ public final class BoardCanvas extends JComponent {
     g.setColor(new Color(0, 0, 0, 150)); g.fillRoundRect(10, 10, w, 24, 12, 12);
     g.setColor(new Color(0xe53935)); g.fillOval(18, 16, 12, 12);
     g.setColor(Color.WHITE); g.drawString(t, 36, 10 + (24 + fm.getAscent() - fm.getDescent()) / 2);
+  }
+  /** The rules note for the hex under the pointer: the picked ship's move or battle, or the retreating ship's step, that
+   *  the rules refuse there (core RulesNote, cached while the pointer stays on the hex); null otherwise. */
+  final ccue.engine.RulesNote.Hover<Game, Piece, Hex> ruleHover = new ccue.engine.RulesNote.Hover<>(RuleNotes.SOURCE);
+  String ruleNoteAt(Hex h) {
+    Game gm = g(); if (gm == null || h == null || film) return null;
+    Decision d = gm.decision(); if (d == null) return null;
+    Piece p = null;
+    if (d.kind == Kind.RETREAT || d.kind == Kind.EVADE) { if (d.subject > 0 && !d.hexes.contains(h)) p = gm.piece(d.subject); }
+    else if (selected != null) { p = gm.piece(selected); Piece there = gm.unitAt(h); if (d.kind == Kind.MOVE && (there != null || gm.leaderAt(h) != null)) p = null; if (d.kind == Kind.COMBAT && (there == null || there.side == p.side)) p = null; }
+    return p == null ? null : ruleHover.at(gm, p, RuleNotes.kindNow(gm), h, gm.historySize());
   }
   Rectangle zoomButton(int i) { return new Rectangle(getWidth() - 40, 10 + i * 36, 30, 30); }
   /** Zoom in, out, whole battlefield and the battlefield's own window (core BoardButtons, as CCA and CCN UE). */
@@ -1345,6 +1357,7 @@ public final class BoardCanvas extends JComponent {
           if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(id) && !g().destinations(g().piece(id)).isEmpty()) selected = id;
           repaint(); return;
         }
+        if (selected != null && u == null && l == null) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.MOVE, h); if (rn != null) panel.flash(rn); }   // why not (core RulesNote)
         Integer pick = null;
         if (leaderClick && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
         else if (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u))) pick = u.id;
@@ -1355,6 +1368,7 @@ public final class BoardCanvas extends JComponent {
       }
       case COMBAT: {
         if (selected != null && gm.targets(gm.piece(selected)).contains(h)) { attack(selected, h); return; }
+        if (selected != null && (u != null || l != null)) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.ATTACK, h); if (rn != null) panel.flash(rn); }   // why not (core RulesNote)
         selected = (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u)) && !Objects.equals(selected, u.id)) ? u.id : null;   // an ordered unit may be picked to take its order back
         if (selected != null && !c.canActPiece(d, u)) { panel.flash(I18n.t("ui.panel.notYourSection")); selected = null; }
         repaint(); panel.refresh(); return;
@@ -1376,7 +1390,7 @@ public final class BoardCanvas extends JComponent {
         m.show(this, e.getX(), e.getY()); return;
       }
       case IGNORE_FLAGS: if (u != null && u.id == d.subject) ignoreMenu(d, e); return;
-      case RETREAT: case EVADE: if (d.hexes.contains(h)) act(new Action(Action.Type.RETREAT, h.toString())); return;
+      case RETREAT: case EVADE: if (d.hexes.contains(h)) act(new Action(Action.Type.RETREAT, h.toString())); else if (d.subject > 0) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(d.subject), ccue.engine.RulesNote.Kind.RETREAT, h); if (rn != null) panel.flash(rn); } return;
       case LEADER_RETREAT: if (d.hexes.contains(h)) act(new Action(Action.Type.LEADER_RETREAT, h.toString())); return;
       case PLACE_LEADER: if (d.hexes.contains(h)) act(new Action(Action.Type.SELECT_HEX, h.toString())); return;
       case ADVANCE: if (d.hexes.contains(h)) act(new Action(Action.Type.ADVANCE, h.toString())); return;
