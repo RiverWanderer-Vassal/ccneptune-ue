@@ -939,6 +939,8 @@
  "ui.browser.side.bottom": "Esercito in basso",
  "ui.browser.side.bottomArmy": "In basso: {0}",
  "ui.browser.side.observer": "Osservatore",
+ "ui.browser.side.random": "Schieramento a caso",
+ "ui.browser.side.randomTip": "La tua parte viene sorteggiata quando inizi la battaglia.",
  "ui.browser.side.solo": "Entrambe le parti (solitario / stesso computer)",
  "ui.browser.side.top": "Esercito in alto",
  "ui.browser.side.topArmy": "In alto: {0}",
@@ -1467,6 +1469,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solitario: mostra entrambe le mani scoperte",
  "ui.opt.SOUND": "Effetti sonori",
  "ui.opt.STRENGTH": "Numero di blocchi sulle unità",
+ "ui.opt.STRENGTH_ICONS": "Un blocco per nave: icone di blocchi sul lato, non un numero sulla faccia",
  "ui.opt.TEST_REPORTS": "Test alpha: offri un rapporto di test (registri e commenti, al registro dei problemi) quando una partita viene chiusa o si blocca",
  "ui.opt.TILT": "Campo di battaglia 3D inclinato (visto dalla tua sedia al tavolo; le navi stanno in piedi). Alt/Opzione + rotella ruota la telecamera",
  "ui.opt.TOOLTIPS": "Passaggio del mouse: pezzo ingrandito e dettagli",
@@ -1595,6 +1598,7 @@
  "ui.panel.youArePlaying": "Stai giocando: {0}",
  "ui.pieces": "Pezzi",
  "ui.pieces.BLOCKS": "Blocchi",
+ "ui.pieces.COUNTERS": "Un blocco per nave",
  "ui.pieces.LABELS": "Segnalini con etichetta (tipo di nave e forza)",
  "ui.pointer.at.BattleNotes": "le Note di battaglia",
  "ui.pointer.at.GamePanel": "il campo di battaglia",
@@ -2066,6 +2070,8 @@
  "ui.undo.takesBack": "Annulla il tuo ultimo passo: {0}",
  "ui.undo.touchMove": "Pezzo toccato: non si può annullare nulla.",
  "ui.undo.watching": "Stai guardando: solo i giocatori possono annullare.",
+ "ui.window.menu": "Finestra",
+ "ui.window.none": "Nessuna finestra aperta",
  "unit.named": "unità di {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "La v{0} è salvata come {1}. Chiudi questo modulo, poi nella libreria di Vassal scegli File › Aggiungi modulo… e seleziona quel file.",
@@ -2102,6 +2108,6 @@
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
  "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
- "ui.pieces.COUNTERS": "Un blocco per nave",
- "ui.opt.STRENGTH_ICONS": "Un blocco per nave: icone di blocchi sul lato, non un numero sulla faccia"
+ "ui.answersLeft": "Pulsanti di risposta a sinistra della striscia delle domande (prima quello per proseguire)",
+ "ui.opt.CHOICE_BUBBLE": "Scelte accanto alla nave (resistere o eludere, bandiere, avanzata, attacco bonus)"
 }

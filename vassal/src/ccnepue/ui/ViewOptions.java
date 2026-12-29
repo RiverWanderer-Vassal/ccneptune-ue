@@ -20,6 +20,9 @@ public final class ViewOptions {
     CLICK_TO_ROLL(false),
     /** Movement signs (core MoveSigns, as CCA): Stop and No Battle on the hexes a picked ship may reach. */
     MOVE_SIGNS(true),
+    /** Choices beside the unit (core ChoiceBubble, v0.140.0, as CCN UE): a ship's answers (stand or evade, flags, momentum
+     *  advance, bonus attack) in a bubble beside it instead of the question strip; off by default. */
+    CHOICE_BUBBLE(false),
     COMBAT_WINDOW(true),
     DICE_ON_BOARD(true),
     RING_DICE(false),

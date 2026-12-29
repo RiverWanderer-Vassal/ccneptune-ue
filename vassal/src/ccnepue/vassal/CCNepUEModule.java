@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.46";
+  public static final String VERSION = "0.0.47";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -190,6 +190,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ccue.ui.WindowRules.install();   // no window of the module ever stays above another program's (core v0.31.0; Mark, 21 Nov 2026)
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
     ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
+    ccue.ui.GraphicsCards.start();   // the graphics card, read in the background for reports (core v0.141.0)
     GameModule gm = GameModule.getGameModule();
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
@@ -235,6 +236,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> { ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())); lightPrefs(optCfgs); });
     }
+    // ---- Answer buttons on the left or right (core standard, v0.140.0, as CCN UE): right by default
+    { VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccnepue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), Boolean.FALSE);
+      option(gm, PREFS_TAB, al, Boolean.FALSE);
+      ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()));
+      al.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()))); }
     // ---- Pieces and Hover over pieces (core PieceLook, standard "Piece display options", v0.130.0)
     { final ccue.ui.PieceLook.Style[] ps = ViewOptions.PIECE_STYLES; final String[] pn = new String[ps.length];
       for (int i = 0; i < ps.length; i++) pn[i] = I18n.t("ui.pieces." + ps[i].name());
@@ -442,6 +448,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
       JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(I18n.t("ui.module.resyncTip")); rs.addActionListener(e -> resync());
       tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(rs, at + 5);
+      // Window: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0, as CCN UE)
+      { String help = null; try { help = VASSAL.i18n.Resources.getString("General.help"); } catch (RuntimeException e) { }
+        ccue.vassal.WindowMenu.install(mb, I18n.t("ui.window.menu"), I18n.t("ui.window.none"), help); }
     } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
   }
 

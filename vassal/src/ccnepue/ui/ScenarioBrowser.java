@@ -20,6 +20,8 @@ import javax.swing.tree.*;
 public final class ScenarioBrowser extends JPanel {
   /** Side choices. The values are protocol strings (compared and saved by the host): display them with {@link #sideText}. */
   public static final String TOP = "Top", BOTTOM = "Bottom", SOLO = "Solo", OBSERVER = "Observer";
+  /** Random side (core PlayFlow.randomSide, standard "Random side", v0.143.0): drawn when the game starts, from the sides still free. */
+  public static final String RANDOM = "Random side";
   /** A side choice in the UI language, with the army of the scenario if one is given. */
   public static String sideText(String sd, Scenario s) {
     if (sd != null && (sd.startsWith(TOP + " ") || sd.startsWith(BOTTOM + " "))) {   // a Field General's seat (Epic team play)
@@ -30,6 +32,7 @@ public final class ScenarioBrowser extends JPanel {
     if (BOTTOM.equals(sd)) return s == null ? I18n.t("ui.browser.side.bottom") : I18n.t("ui.browser.side.bottomArmy", army(s, Side.BOTTOM));
     if (SOLO.equals(sd)) return I18n.t("ui.browser.side.solo");
     if (OBSERVER.equals(sd)) return I18n.t("ui.browser.side.observer");
+    if (RANDOM.equals(sd)) return I18n.t("ui.browser.side.random");
     return sd;
   }
   /** Team play: the seat suffixes of the roster sides ("Top Left"...) and the position letters (Seats). */
@@ -317,9 +320,10 @@ public final class ScenarioBrowser extends JPanel {
     JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
     JPanel sides = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); sides.setOpaque(false);
     sides.add(new JLabel(I18n.t("ui.browser.playAs")));
-    for (String sd : new String[] { TOP, BOTTOM, SOLO, OBSERVER }) {
+    for (String sd : new String[] { TOP, BOTTOM, RANDOM, SOLO, OBSERVER }) {
       JRadioButton rb = new JRadioButton(sideText(sd, null)); rb.setOpaque(false);
       if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(I18n.t("ui.browser.taken")); }
+      if (RANDOM.equals(sd)) { boolean free = !takenSides.contains(TOP) || !takenSides.contains(BOTTOM); rb.setEnabled(free); rb.setToolTipText(I18n.t(free ? "ui.browser.side.randomTip" : "ui.browser.taken")); }
       sideGroup.add(rb); sideButtons.put(sd, rb); sides.add(rb);
     }
     JRadioButton cur = sideButtons.get(currentSide == null ? SOLO : currentSide);
@@ -375,6 +379,10 @@ public final class ScenarioBrowser extends JPanel {
       if (selected == null || !selected.ready()) return;
       String side = SOLO;
       for (Map.Entry<String, JRadioButton> en : sideButtons.entrySet()) if (en.getValue().isSelected()) side = en.getKey();
+      if (RANDOM.equals(side)) {   // drawn now, from the sides still free
+        List<String> free = new ArrayList<>(); for (String sd : new String[] { TOP, BOTTOM }) if (!takenSides.contains(sd)) free.add(sd);
+        side = ccue.engine.PlayFlow.randomSide(free, OBSERVER, new java.security.SecureRandom());
+      }
       if (seat.isEnabled() && seat.getSelectedIndex() >= 0) side = seatChoice(side, Seats.positions(playerCount()).charAt(seat.getSelectedIndex()));
       onStart.accept(selected.code, side);
     });
