@@ -230,6 +230,7 @@ public class CCNepHarness {
           hc[0] = (n1 == n0 + 1 && last.contains("hand correction") ? "OK" : "FAIL") + " (hand " + n0 + " -> " + n1 + "; log: " + last + ")"; } catch (RuntimeException e) { hc[0] = "FAIL " + e; } });
       log.println("RESULT hand corrections: " + hc[0]);
     }
+    manualTest(gm, m, out);
     if (statesSeen[0] == 0) log.println("RESULT unit states: FAIL (no ordered ship went grey while another was still lit)");
     lookTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);
@@ -673,6 +674,66 @@ public class CCNepHarness {
     trackCheck(gp, m, out + "/7_banner_track.png", "banner track");
   }
   /** Pieces: labelled counters (core PieceLook); What I've changed lists it, and Reset all puts it back (core ChangedSettings). */
+  /** The Manual level (core RulesOff, OffBoardPalette): the table goes into Manual, a ship is dragged with the mouse to an
+   *  empty hex, Off the battlefield opens, the Manual menu offers Back to the rules, and the rules come back on. */
+  static void manualTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
+    final String[] r = { null }; final Object[] ctx = new Object[4];
+    SwingUtilities.invokeAndWait(() -> { try {
+      Game g = m.game(); if (g == null || g.phase() == Game.Phase.OVER) { r[0] = "SKIP (game over)"; return; }
+      m.act(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", "1", "harness check"));
+      if (!m.game().allManual()) { r[0] = "FAIL (not in Manual)"; return; }
+      java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+      Object panel = pf.get(m); Object board = panel.getClass().getMethod("board").invoke(panel);
+      ctx[0] = panel; ctx[1] = board;
+    } catch (Exception e) { r[0] = "FAIL " + e; e.printStackTrace(log); } });
+    if (r[0] != null) { log.println("RESULT manual: " + r[0]); return; }
+    idle(); Thread.sleep(600); idle(); snap(gm, out + "/9_manual.png");
+    Object panel = ctx[0]; java.awt.Component board = (java.awt.Component) ctx[1];
+    final int[] moved = { -1 }; final String[] where = { "" };
+    SwingUtilities.invokeAndWait(() -> { try {
+      Game g = m.game();
+      java.lang.reflect.Method centre = board.getClass().getDeclaredMethod("centre", Board.Hex.class); centre.setAccessible(true);
+      java.lang.reflect.Method ts = board.getClass().getDeclaredMethod("toScreen", double.class, double.class); ts.setAccessible(true);
+      Piece ship = null; Board.Hex to = null;
+      for (Piece p : g.pieces()) if (!p.gone && !p.isLeader() && p.hex != null && g.leaderAt(p.hex) == null) {
+        for (Board.Hex h : g.board.allHexes()) if (!g.occupied(h) && Board.distance(h, p.hex) == 2) { to = h; break; }
+        if (to != null) { ship = p; break; }
+      }
+      if (ship == null) { where[0] = "no ship with room"; return; }
+      java.awt.geom.Point2D a = (java.awt.geom.Point2D) centre.invoke(board, ship.hex), b = (java.awt.geom.Point2D) centre.invoke(board, to);
+      a = (java.awt.geom.Point2D) ts.invoke(board, a.getX(), a.getY()); b = (java.awt.geom.Point2D) ts.invoke(board, b.getX(), b.getY());
+      long t = System.currentTimeMillis();
+      board.dispatchEvent(new java.awt.event.MouseEvent(board, java.awt.event.MouseEvent.MOUSE_PRESSED, t, java.awt.event.InputEvent.BUTTON1_DOWN_MASK, (int) a.getX(), (int) a.getY(), 1, false, java.awt.event.MouseEvent.BUTTON1));
+      for (int i = 1; i <= 8; i++) { int x = (int) (a.getX() + (b.getX() - a.getX()) * i / 8), y = (int) (a.getY() + (b.getY() - a.getY()) * i / 8);
+        board.dispatchEvent(new java.awt.event.MouseEvent(board, java.awt.event.MouseEvent.MOUSE_DRAGGED, t + i * 20, java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false, java.awt.event.MouseEvent.BUTTON1)); }
+      board.dispatchEvent(new java.awt.event.MouseEvent(board, java.awt.event.MouseEvent.MOUSE_RELEASED, t + 200, 0, (int) b.getX(), (int) b.getY(), 1, false, java.awt.event.MouseEvent.BUTTON1));
+      moved[0] = ship.id; where[0] = ship.hex + " -> " + to; ctx[2] = to;
+    } catch (Exception e) { where[0] = "error " + e; e.printStackTrace(log); } });
+    idle(); Thread.sleep(400); idle();
+    boolean dragOk = moved[0] >= 0 && ctx[2] != null && ctx[2].equals(m.game().piece(moved[0]).hex);
+    snap(gm, out + "/9b_manual_drag.png");
+    final String[] menu = { "" }; final boolean[] offOpen = { false };
+    SwingUtilities.invokeAndWait(() -> { try {
+      java.lang.reflect.Method mm = panel.getClass().getDeclaredMethod("manualMenu", Game.class); mm.setAccessible(true);
+      javax.swing.JMenu jm = (javax.swing.JMenu) mm.invoke(panel, m.game());
+      for (int i = 0; i < jm.getItemCount(); i++) if (jm.getItem(i) != null) menu[0] += jm.getItem(i).getText() + (jm.getItem(i).isEnabled() ? "" : " (off)") + "; ";
+      Class<?> ob = Class.forName("ccnepue.ui.OffBoardWindow"); java.lang.reflect.Method tg = ob.getDeclaredMethod("toggle", panel.getClass()); tg.setAccessible(true);
+      tg.invoke(null, panel);
+    } catch (Exception e) { menu[0] += "error " + e; e.printStackTrace(log); } });
+    idle(); Thread.sleep(500); idle();
+    SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method io = Class.forName("ccnepue.ui.OffBoardWindow").getDeclaredMethod("isOpen"); io.setAccessible(true); offOpen[0] = (Boolean) io.invoke(null); } catch (Exception e) { e.printStackTrace(log); } });
+    snap(gm, out + "/9c_off_board.png");
+    final String[] back = { "" };
+    SwingUtilities.invokeAndWait(() -> { try {
+      Class<?> ob = Class.forName("ccnepue.ui.OffBoardWindow"); java.lang.reflect.Method tg = ob.getDeclaredMethod("toggle", panel.getClass()); tg.setAccessible(true); tg.invoke(null, panel);
+      Game g = m.game(); String at = g.halfFought() ? "TURN:" + g.active().name() : "STAND";
+      m.act(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", "0", "-", at));
+      back[0] = m.game().anyManual() ? "still Manual" : "rules on (" + at + ", " + m.game().decision().kind + ")";
+    } catch (Exception e) { back[0] = "error " + e; e.printStackTrace(log); } });
+    idle();
+    boolean ok = dragOk && menu[0].contains(ccnepue.ui.I18n.t("ui.manual.backPlain")) && back[0].startsWith("rules on");
+    log.println("RESULT manual: " + (ok ? "OK" : "FAIL") + " (drag " + where[0] + (dragOk ? " moved" : " NOT moved") + "; off the battlefield window " + (offOpen[0] ? "open" : "not found") + "; menu: " + menu[0] + "back: " + back[0] + ")");
+  }
   static void lookTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
     final Object[] r = new Object[4];
     SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setPieces(ccue.ui.PieceLook.Style.LABELS, true));

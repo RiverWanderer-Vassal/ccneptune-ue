@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.49";
+  public static final String VERSION = "0.0.50";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -462,6 +462,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
     // (no web links: commandsandcolors.net and BoardGameGeek have no Neptune pages, so the inherited Ancients links are gone; 29 Dec 2026)
+    // Help › Ask AI (core AiNotebooks, standards "Ask AI", as CCA, CCM and CCN): the AI notebook for the rules and for using
+    // the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("nep").
+    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
@@ -1701,6 +1704,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ccue.vassal.UeDiscordStatus.changed();
     TestReports.acted(this);   // played here: its report is offered at its close or after a crash (core standard, Mark 6 Dec 2026)
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
+  }
+
+  static final ccue.vassal.AiNotebooks AI_NOTEBOOKS = new ccue.vassal.AiNotebooks("nep", java.util.Map.of()).refresh();
+  /** The line copied for Ask AI: the scenario, whose turn and the phase. */
+  String aiContext() {
+    Game g = game;
+    if (g == null || g.scenario == null) return I18n.t("ui.askNb.contextNone");
+    if (g.phase() == Game.Phase.OVER) return I18n.t("ui.askNb.contextOver", g.scenario.name);
+    String side = I18n.side(g, g.active());
+    return I18n.t("ui.askNb.context", g.scenario.name, side == null ? "" : side, g.turn(), ccnepue.ui.GamePanel.phaseText(g));
   }
 
   @Override public boolean opponentPresent() {

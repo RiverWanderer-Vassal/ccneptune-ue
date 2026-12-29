@@ -1386,7 +1386,7 @@ public final class GamePanel extends JPanel {
       return f;
     }
   }
-  static String phaseText(Game g) {
+  public static String phaseText(Game g) {
     switch (g.phase()) { case CARD: case ORDER: case MOVE: case COMBAT: case MOVE2: case END: return I18n.t("ui.panel.phase." + g.phase().name()); default: return ""; }
   }
 
