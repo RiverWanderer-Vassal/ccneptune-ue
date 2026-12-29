@@ -382,6 +382,94 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     l.add(new String[] { "B", "Commands & Colors: Neptune Ultimate Edition " + ccnepue.vassal.CCNepUEModule.VERSION });
     return l;
   }
+  // ---------------------------------------------------------------- for Report a game (GameReport, StoryReader; as CCA UE's)
+  /** Marks at the head of a commentary line: a roll far out of the ordinary, good or bad; a log's slip (none in Neptune,
+   *  which imports no classic logs). */
+  static final String LUCKY = "\u0001", UNLUCKY = "\u0002", SLIP = "\u0003";
+  static String unmarked(String l) { return l.replace(LUCKY, "").replace(UNLUCKY, "").replace(SLIP, ""); }
+  /** A ship put where an imported log has it: never (no classic log import in Neptune). */
+  static Board.Hex[] slipPlace(Game g, Action a) { return null; }
+  static boolean placesBack(Action a) { return false; }
+  /** A battle roll far out of the ordinary (1 in 12 or rarer), as a commentary line marked LUCKY or UNLUCKY, or null. */
+  static String luck(Game g, Game.Roll r) {
+    if (r.hitFaces == null || r.hits < 0 || r.faces.isEmpty()) return null;
+    int n = r.faces.size(), hits = r.hits; double p = r.hitFaces.size() / 6.0;
+    if (p <= 0 || p >= 1) return null;
+    double atLeast = 0, atMost = 0;
+    for (int k = 0; k <= n; k++) { double pk = binom(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k); if (k >= hits) atLeast += pk; if (k <= hits) atMost += pk; }
+    String who = I18n.side(g, r.side);
+    if (hits >= 2 && atLeast <= 1 / 12.0) return LUCKY + (hits == n ? I18n.t(n == 2 ? "ui.film.luckyBoth" : "ui.film.luckyAll", who, hits, n, Math.round(1 / atLeast)) : I18n.t("ui.film.lucky", who, hits, n, Math.round(1 / atLeast)));
+    if (n >= 3 && atMost <= 1 / 12.0) return UNLUCKY + I18n.t("ui.film.unlucky", who, hits, n, String.format(Locale.ROOT, "%.1f", n * p));
+    return null;
+  }
+  static double binom(int n, int k) { double b = 1; for (int i = 1; i <= k; i++) b = b * (n - k + i) / i; return b; }
+  /** The banners to win, said once ("First to 6 Victory Banners"), or per side when they differ. */
+  static String victoryLine(Game g, Side a, Side b) {
+    int na = g.bannersNeeded(a), nb = g.bannersNeeded(b);
+    if (na <= 0 && nb <= 0) return null;
+    return na == nb ? I18n.t("ui.film.target", na) : I18n.t("ui.film.targets", I18n.side(g, a), na, I18n.side(g, b), nb);
+  }
+  /** The battle in figures: each side's banners and ships sunk, and the turns. */
+  static List<String> figures(Game g) {
+    List<String> l = new ArrayList<>();
+    for (Side sd : new Side[] { Side.TOP, Side.BOTTOM }) {
+      int sunk = 0; for (Piece pc : g.pieces()) if (pc.side == sd && !pc.isLeader() && pc.gone) sunk++;
+      l.add(I18n.t("ui.film.sideFigures", I18n.side(g, sd), g.banners(sd), sunk));
+    }
+    l.add(I18n.t("ui.film.turns", g.turn()));
+    return l;
+  }
+  public static ccue.results.GameLog read(Path f) throws IOException { return GameLog.read(f, "CCNEPUES", "CCNEPUEA"); }
+  /** The steps as played (CCA's drops a classic import's repeats; Neptune's logs are all its own). */
+  public static List<String> asPlayed(List<String> history, Scenario sc, int[] dropped) { return new ArrayList<>(history); }
+  /** Who played each side: -Dplayers=TOP=..|BOTTOM=.., else the names the game recorded (by email). */
+  public static Map<Side, String> players(Game g) {
+    Map<Side, String> out = new EnumMap<>(Side.class);
+    String given = System.getProperty("players");
+    if (given != null) for (String kv : given.split("\\|")) {
+      int eq = kv.indexOf('='); if (eq <= 0) continue;
+      try { String v = kv.substring(eq + 1).trim(); if (!v.isEmpty() && !v.equals("Open")) out.put(Side.valueOf(kv.substring(0, eq).trim()), v); } catch (IllegalArgumentException e) { }
+    }
+    for (Side s : Side.values()) if (!out.containsKey(s))
+      for (String o : g.options()) if (o.startsWith("BY:" + s.name() + ":")) { String[] f = o.split(":", 4); if (f.length == 4 && !f[3].trim().isEmpty()) out.put(s, f[3].trim()); }
+    return out;
+  }
+  /** When the game was played: -Dplayed (ms), else the file's date. */
+  public static long playedAt(File game) {
+    try { String p = System.getProperty("played"); if (p != null) return Long.parseLong(p.trim()); } catch (NumberFormatException e) { }
+    return game != null && game.isFile() ? game.lastModified() : 0;
+  }
+  /** The battlefield as the game ended, as a JPEG {@code width} wide. */
+  static void endPicture(Scenario sc, List<String> hist, File to) throws Exception { still(sc, hist, hist.size(), to); }
+  /** The battlefield after the first {@code steps} steps, as a JPEG. */
+  static void still(Scenario sc, List<String> hist, int steps, File to) throws Exception {
+    Game g = new Game(sc, new Random(0)); int r0 = 0;
+    for (int i = 0; i < steps && i < hist.size(); i++) { if (i == steps - 1) r0 = g.rolls.size(); g.applyRecorded(Action.decode(hist.get(i))); }
+    // the moment's fight outlined: the ships that rolled at each other in its last step (still afloat)
+    List<Board.Hex> lit = new ArrayList<>();
+    if (steps < hist.size()) for (int r = r0; r < g.rolls.size(); r++) {
+      Game.Roll rr = g.rolls.get(r);
+      if (rr.title == null || rr.title.args.length < 1 || !(rr.title.args[0] instanceof ccue.engine.Msg.P) || rr.targetId <= 0) continue;
+      try {
+        for (Piece pc : new Piece[] { g.piece(((ccue.engine.Msg.P) rr.title.args[0]).id), g.piece(rr.targetId) })
+          if (pc != null && !pc.gone && pc.hex != null && !lit.contains(pc.hex)) lit.add(pc.hex);
+      } catch (RuntimeException e) { }
+    }
+    final BufferedImage[] im = new BufferedImage[1];
+    SwingUtilities.invokeAndWait(() -> im[0] = lit.isEmpty() ? BoardCanvas.preview(g, 1600) : BoardCanvas.previewLit(g, 1600, false, lit, null, true, null));
+    BufferedImage rgb = new BufferedImage(im[0].getWidth(), im[0].getHeight(), BufferedImage.TYPE_INT_RGB);
+    Graphics2D gr = rgb.createGraphics(); gr.setColor(new Color(0x1d1c22)); gr.fillRect(0, 0, rgb.getWidth(), rgb.getHeight()); gr.drawImage(im[0], 0, 0, null); gr.dispose();
+    to.getAbsoluteFile().getParentFile().mkdirs();
+    javax.imageio.ImageIO.write(rgb, "jpg", to);
+  }
+  public static String ffmpegPath() { return ffmpeg(); }
+  public static List<String> niced(List<String> cmd) { return ccue.engine.Workers.niced(cmd); }
+  static String spec(List<int[]> segs) { StringBuilder b = new StringBuilder(); for (int[] x : segs) b.append(b.length() == 0 ? "" : ",").append(x[0]).append('-').append(x[1]); return b.toString(); }
+  static void deleteTree(Path p) throws IOException {
+    if (!Files.exists(p)) return;
+    try (java.util.stream.Stream<Path> w = Files.walk(p)) { for (Path x : (Iterable<Path>) w.sorted(Comparator.reverseOrder())::iterator) Files.deleteIfExists(x); }
+  }
+
   // ---------------------------------------------------------------- music (as CCA's and CCN's films). The pieces are CCA UE's
   // own (tools/make_film_music.py and make_martial_music.py there: made from nothing, nobody's rights, so a film can go
   // on YouTube), as MP3s in the art: film_intro_<piece>.mp3 (18 s, the titles and their fade) and film_end.mp3.

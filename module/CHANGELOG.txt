@@ -1,8 +1,14 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.36 (29 Dec 2026) - Report a game
+- File › Report a game… (also on the Start Screen) writes a report of a game: the open game, a saved game or log, or two games of a match. Pick a level: Overview, Extended or Full.
+- The report tells the battle's story in naval words (rams, ships sunk, Archers, Neptune's Wrath, the big turn and the ship class of the day), with pictures of the key moments, the battle at the end, the figures and how the dice fell. It opens as a page, and the text is copied, ready to paste.
+- Tick Video to have it make a film of the same length as the report alongside it. Reports go in the Reports folder of the module's log folder.
+- In all 11 languages.
+
 0.0.35 (29 Dec 2026) - Films, part 4: music and battle close-ups
 - Videos have music: a period piece under the title card that suits the fleets (Greek, Roman, Carthaginian, Persian or the Successors'), another under the battlefield tour, and a closing chord as the result comes up. The pieces are the Ancients Ultimate Edition's own, made for these films (Make video: -Dmusic=none for none).
-- Battle close-ups: for each attack, ram or First Strike the battlefield zooms in on the two ships, holds while the dice and hits play, then eases back; a ship that retreats out of it is followed. Always in videos (-Dcloseup=0 for none); in the game it is a new option, Battle close-up, off until you tick it. A wheel zoom, a drag or a zoom button puts your own view back at once. Not while the battlefield is tilted.
+- Battle close-ups: for each attack, ram or Archers battle the battlefield zooms in on the two ships, holds while the dice and hits play, then eases back; a ship that retreats out of it is followed. Always in videos (-Dcloseup=0 for none); in the game it is a new option, Battle close-up, off until you tick it. A wheel zoom, a drag or a zoom button puts your own view back at once. Not while the battlefield is tilted.
 
 0.0.34 (29 Dec 2026) - Films, part 3: the battlefield tour and callouts
 - After the title card a video tours the battlefield: the objectives, then each special rule, lit on the battlefield in the tour's blue, with the rule rising in the panel below (Make video: -Dtour=0 leaves it out).

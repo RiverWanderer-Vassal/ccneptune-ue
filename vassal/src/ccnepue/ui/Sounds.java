@@ -47,7 +47,10 @@ public final class Sounds {
   public static boolean pending() { return System.currentTimeMillis() < pendingUntil; }
   /** While a film is made (GameFilm): every sound is noted here on the film clock, {time, name, gain dB}, instead of played. */
   static volatile List<Object[]> film;
+  /** No sound at all (a report made in a JVM of its own). */
+  static volatile boolean muted;
   public static void play(String name, int delayMs) {
+    if (muted) return;
     List<Object[]> f = film;
     if (f != null && ccue.show.Clock.filming()) { f.add(new Object[] { ccue.show.Clock.now() + Math.max(0, delayMs), name, -6f }); return; }
     pendingUntil = Math.max(pendingUntil, System.currentTimeMillis() + Math.max(0, delayMs) + 150);

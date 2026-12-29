@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.35";
+  public static final String VERSION = "0.0.36";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -357,9 +357,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       for (int i = 0; i < file.getItemCount(); i++) if (file.getItem(i) != null && I18n.t("ui.film.fromLog").equals(file.getItem(i).getText())) return;
       JMenuItem it = new JMenuItem(I18n.t("ui.film.fromLog")); it.setToolTipText(I18n.t("ui.film.fromLogTip"));
       it.addActionListener(e -> videoFromLog());
+      JMenuItem rep = new JMenuItem(I18n.t("ui.report.menu")); rep.setToolTipText(st("start.reportTip"));
+      rep.addActionListener(e -> showReportDialog(null));
       int at = file.getItemCount();
       for (int i = file.getItemCount() - 1; i > 0; i--) if (file.getMenuComponent(i) instanceof JSeparator) { at = i; break; }
-      file.insert(it, at);
+      file.insert(rep, at); file.insert(it, at);
     } catch (RuntimeException e) { /* the More… menu has it too */ }
     addToolsMenu();
   }
@@ -915,6 +917,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (!busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), this::joinGame));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), () -> Lobby.showOpen(holder, AutoLog.folder("x").getParentFile())));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.panel.playerAids"), I18n.t("ui.front.aidsTip"), () -> PlayerAids.show(gm.getPlayerWindow())).always());
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.report"), st("start.reportTip"), () -> showReportDialog(null)).always());
     s.defaultVerb = 0;   // Back to the game, else New game; Enter presses it
     s.buttons.add(ccue.ui.QuickSetup.aboutButton(I18n::t, this::openQuickSetup));
     s.buttons.add(ccue.ui.FrontDoor.Action.staying(st("start.about"), st("start.aboutTip"), this::showAbout));
@@ -1164,6 +1167,114 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         if (ch == 0) try { java.awt.Desktop.getDesktop().open(vf.getParentFile()); } catch (Exception ex) { /* the path is in the message */ }
       });
     }, "CCNepUE video"); t.setDaemon(true); t.start();
+  }
+
+  // ---------------------------------------------------------------- Report a game (core ReportDialog; GameReport, as CCA UE)
+  /** Report a game (core standard "Report a game"; from CCA UE): the open game, one file, several logs of one game joined
+   *  in play order, or a match; the level (Overview, Extended, Full) and Video. Then GameReport in a JVM of its own. */
+  void showReportDialog(ccue.ui.ReportDialog.Source pre) {
+    if (ccue.ui.OneWindow.front("ccnepue.report")) return;   // a report is being made: its window comes to the front
+    ccue.ui.ReportDialog.Spec s = new ccue.ui.ReportDialog.Spec();
+    s.t = (k, x) -> I18n.has(k) ? I18n.t(k, x) : null;
+    s.openGame = game == null ? null : logName();
+    s.folder = AutoLog.current != null && AutoLog.current.getParentFile() != null ? AutoLog.current.getParentFile() : AutoLog.folder("x").getParentFile();
+    s.source = pre != null ? pre : game != null ? ccue.ui.ReportDialog.Source.OPEN : ccue.ui.ReportDialog.Source.ONE;
+    s.make = this::makeReport;
+    ccue.ui.ReportDialog.show(GameModule.getGameModule().getPlayerWindow(), s);
+  }
+  void makeReport(ccue.ui.ReportDialog.Request r) {
+    String level = r.level.name().toLowerCase(java.util.Locale.ROOT);
+    try {
+      switch (r.source) {
+        case OPEN: {
+          if (game == null) return;
+          File tmp = File.createTempFile("ccnepue-report", ".game");
+          java.nio.file.Files.write(tmp.toPath(), (P_STATE + scenarioName + "\t" + String.join("\u0001", game.encodedHistory())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+          report(tmp, AutoLog.current, logName(), true, level, r.video, null, null); return;
+        }
+        case MATCH: {
+          File f = r.game.toFile(), ret = r.returnGame == null ? null : r.returnGame.toFile();
+          report(f, f, f.getName().replaceAll("\\.(vlog|vsav)$", ""), false, level, r.video, ret, null); return;
+        }
+        case ONE: { File f = r.game.toFile(); report(f, f, f.getName().replaceAll("\\.(vlog|vsav)$", ""), false, level, r.video, null, null); return; }
+        case CHAIN: {
+          File first = r.logs.get(0).toFile();
+          String base = first.getName().replaceAll("\\.(vlog|vsav)$", "") + " " + st("report.joinedName");
+          if (r.saveJoined) {   // the joined log beside the first, to replay the whole game in one file
+            File j = new File(first.getAbsoluteFile().getParentFile(), base + ".vlog");
+            for (int n = 2; j.exists(); n++) j = new File(first.getAbsoluteFile().getParentFile(), base + " (" + n + ").vlog");
+            java.nio.file.Files.copy(r.game, j.toPath());
+            report(j, j, j.getName().replaceAll("\\.vlog$", ""), false, level, r.video, null, null);
+          } else report(r.game.toFile(), r.game.toFile(), base, true, level, r.video, null, first.getAbsoluteFile().getParentFile());
+          return;
+        }
+      }
+    } catch (IOException e) { JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.report.failed", e.getMessage())); }
+  }
+  /** GameReport in a JVM of its own, with a progress window and a Stop button; the report set (Report.html, Report.txt,
+   *  Report.mp4, the pictures and the logs) goes to a folder of its own under the log's folder's Reports, and the text
+   *  report onto the clipboard. */
+  void report(File gameFile, File log, String name, boolean deleteAfter, String level, boolean video, File ret, File into) {
+    java.awt.Component owner = panel != null && panel.isShowing() ? panel : GameModule.getGameModule().getPlayerWindow();
+    if (filming != null && filming.isAlive()) { JOptionPane.showMessageDialog(owner, I18n.t("ui.report.busy"), I18n.t("ui.report.gameTitle"), JOptionPane.INFORMATION_MESSAGE); if (deleteAfter) gameFile.delete(); return; }
+    if (video && !GameFilm.available()) { JOptionPane.showMessageDialog(owner, I18n.t("ui.film.noFfmpeg"), I18n.t("ui.report.gameTitle"), JOptionPane.INFORMATION_MESSAGE); video = false; }
+    File logDir = into != null ? into : log != null && log.getAbsoluteFile().getParentFile() != null ? log.getAbsoluteFile().getParentFile() : AutoLog.folder(name.replaceAll(" Game \\d+$", ""));
+    String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd HH.mm").format(new java.util.Date());
+    File dir = new File(new File(logDir, "Reports"), (name + " " + I18n.t("ui.report.level." + level) + " " + stamp).replaceAll("[\\\\/:*?\"<>|]", "-"));
+    String vmod = GameModule.getGameModule().getDataArchive().getName();
+    List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(),
+        "-Xmx2500m", "-Djava.awt.headless=true", "-Dccnepue.vmod=" + vmod, "-Dreport=" + level, "-Dvideo=" + (video ? level : "none")));
+    if (deleteAfter && game != null) cmd.add("-Dplayers=TOP=" + logPlayer(Side.TOP) + "|BOTTOM=" + logPlayer(Side.BOTTOM));
+    if (log != null && log.isFile()) { cmd.add("-Dvlog=" + log.getPath()); cmd.add("-Dplayed=" + log.lastModified()); }
+    if (ret != null) cmd.add("-Dreturn=" + ret.getPath());
+    cmd.addAll(Arrays.asList("-cp", System.getProperty("java.class.path") + File.pathSeparator + vmod, "ccnepue.ui.GameReport", gameFile.getPath(), dir.getPath()));
+    JProgressBar bar = new JProgressBar(0, 1); bar.setStringPainted(true); bar.setIndeterminate(true); bar.setString(I18n.t("ui.report.starting"));
+    JButton stop = new ccue.ui.ReadableButton(I18n.t("ui.film.cancel"));
+    JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(owner), I18n.t("ui.report.gameTitle"), java.awt.Dialog.ModalityType.MODELESS); ccue.ui.OneWindow.track("ccnepue.report", dlg); dlg.getRootPane().putClientProperty("ccnepue.keep", true);
+    JPanel pp = new JPanel(new BorderLayout(8, 8)); pp.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+    bar.setPreferredSize(new Dimension(360, 24)); pp.add(bar, BorderLayout.CENTER); pp.add(stop, BorderLayout.EAST);
+    JLabel where = new JLabel("<html><div style='width:420px'>" + I18n.t("ui.report.where", dir.getPath()).replace("&", "&amp;").replace("<", "&lt;") + "</div></html>");
+    where.setFont(where.getFont().deriveFont(11.5f)); pp.add(where, BorderLayout.SOUTH);
+    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner); dlg.setVisible(true);
+    Thread t = new Thread(() -> {
+      String folder = null, error = null, report = null, page = null, video0 = null;
+      try {
+        filming = new ProcessBuilder(GameFilm.niced(cmd)).redirectErrorStream(true).start();
+        stop.addActionListener(e -> filming.destroy());
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(filming.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+          String l;
+          while ((l = r.readLine()) != null) {
+            if (l.startsWith("PROGRESS ")) { String[] p = l.split(" "); int d = Integer.parseInt(p[1]), n = Integer.parseInt(p[2]);
+              SwingUtilities.invokeLater(() -> { if (d >= n) { bar.setIndeterminate(true); bar.setString(I18n.t("ui.report.finishing")); return; } bar.setIndeterminate(false); bar.setMaximum(Math.max(1, n)); bar.setValue(d); bar.setString(I18n.t("ui.film.making", d, n)); }); }
+            else if (l.startsWith("FOLDER ")) folder = l.substring(7);
+            else if (l.startsWith("REPORT ")) report = l.substring(7);
+            else if (l.startsWith("PAGE ")) page = l.substring(5);
+            else if (l.startsWith("VIDEO ")) video0 = l.substring(6);
+            else if (l.startsWith("ERROR ")) error = l.substring(6);
+            else if (l.contains("Exception") && error == null) error = l;
+          }
+        }
+        filming.waitFor();
+      } catch (Exception e) { error = String.valueOf(e.getMessage()); }
+      finally { if (deleteAfter) gameFile.delete(); }
+      final String fo = folder, err = error, rep = report, pg = page;
+      SwingUtilities.invokeLater(() -> {
+        dlg.dispose();
+        if (fo == null || rep == null) { if (err != null) JOptionPane.showMessageDialog(owner, I18n.t("ui.report.failed", err), I18n.t("ui.report.gameTitle"), JOptionPane.WARNING_MESSAGE); return; }
+        String msg = I18n.t("ui.report.done", new File(fo).getName());
+        try {
+          String text = new String(java.nio.file.Files.readAllBytes(new File(rep).toPath()), java.nio.charset.StandardCharsets.UTF_8);
+          java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
+          msg += "\n" + I18n.t("ui.report.copied");
+        } catch (Exception | Error ignored) { }
+        Object[] opts = { I18n.t("ui.report.openPage"), I18n.t("ui.film.show"), I18n.t("ui.bug.close") };
+        int ch = JOptionPane.showOptionDialog(owner, msg, I18n.t("ui.report.gameTitle"), JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
+        try {
+          if (ch == 0 && pg != null) java.awt.Desktop.getDesktop().open(new File(pg));
+          else if (ch == 1) java.awt.Desktop.getDesktop().open(new File(fo));
+        } catch (Exception ex) { /* the folder is named in the message */ }
+      });
+    }, "CCNepUE report"); t.setDaemon(true); t.start();
   }
 
   @Override public void openDiceAudit(String g) { VASSAL.tools.BrowserSupport.openURL(DiceService.auditUrl(g)); }
