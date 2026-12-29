@@ -43,7 +43,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
   /** The pointer (core Pointer, as CCA UE), live: who, where, x, y, flashing, on; never logged. Its flashes in the log. */
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
-  public static final String VERSION = "0.0.27";
+  public static final String VERSION = "0.0.28";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
