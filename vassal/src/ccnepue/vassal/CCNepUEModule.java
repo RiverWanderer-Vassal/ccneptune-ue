@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.14";
+  public static final String VERSION = "0.0.15";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -50,7 +50,6 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   Game game;
   GamePanel panel;
   JPanel holder;
-  JSplitPane chatSplit;   // the game above VASSAL's chat
   JPanel startCard;
   int requestSeq;
   /** This session's prefix for request ids: random, never GameModule.getUserId(), which is the player's VASSAL password
@@ -162,6 +161,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     instance = this;
     AutoLog.onBegin = this::timelineBegan;
     BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
+    ccue.ui.ClickLatency.install();   // every click and key timed to the screen's answer, by control (core v0.34.0; shown in test reports)
+    ccue.ui.WindowRules.install();   // no window of the module ever stays above another program's (core v0.31.0; Mark, 21 Nov 2026)
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
     ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
     GameModule gm = GameModule.getGameModule();
@@ -176,23 +177,20 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     PREFS_TAB = I18n.t("ui.prefs.tab");
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
-    Art.setLoader(name -> { try { return gm.getDataArchive().getInputStream("images/" + name); } catch (IOException e) { return null; } });
+    Art.setLoader(name -> {   // sounds in sounds/, pictures in art/ (core standards, "Art outside images/"); images/ last, the older layout
+      String first = name.matches("(?i).*\\.(wav|mp3|ogg)$") ? "sounds/" : "art/";
+      for (String dir : new String[] { first, "images/" })
+        try { return gm.getDataArchive().getInputStream(dir + name); } catch (IOException e) { }
+      return null;
+    });
     holder = new JPanel(new CardLayout());
-    // F8: a comment on the last action, into the chat, the log and the test report (core CommentWindow, as CCA and CCN)
-    holder.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0), "ccnepComment");
-    holder.getActionMap().put("ccnepComment", new AbstractAction() { @Override public void actionPerformed(java.awt.event.ActionEvent e) { TestReports.comment(CCNepUEModule.this); } });
+    ccnepue.ui.GamePanel.comment = () -> TestReports.comment(this);   // F8 and More… (core UndoRedo.keys: from any of the module's windows)
     holder.setMinimumSize(new Dimension(300, 200));
     holder.add(new JPanel(), "empty");
-    // the game above, VASSAL's chat (server play, PBEM messages) below it: a slim strip until playing online
-    JComponent chat = gm.getChatter();
-    if (chat != null) {
-      if (chat.getParent() != null) chat.getParent().remove(chat);
-      chat.setPreferredSize(new Dimension(300, CHAT_SLIM)); chat.setMinimumSize(new Dimension(100, 0));
-      JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, holder, chat); chatSplit = split;
-      split.setResizeWeight(1.0); split.setOneTouchExpandable(true); split.setBorder(null); split.setMinimumSize(new Dimension(300, 200));
-      gm.getPlayerWindow().getControlPanel().add(split, BorderLayout.CENTER);
-    } else gm.getPlayerWindow().getControlPanel().add(holder, BorderLayout.CENTER);
-    migratePrefs(gm);   // the module's settings carried over from its old name (core v0.6.4 names)
+    // Vassal's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
+    // folded to the typing line (core ChatPlace, standards "Where the chat sits"; Mark, 24 Nov 2026)
+    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccnepue", PREFS_TAB, I18n::t, holder), BorderLayout.CENTER);
+    ccue.vassal.VassalHooks.guard("old settings", () -> migratePrefs(gm));   // the module's settings carried over from its old name (core v0.6.4 names)
     newInstall = gm.getPrefs().getStoredValue("ccnepue.QUICK_START") == null && gm.getPrefs().getStoredValue("ccnepue.QUICK_SETUP") == null;   // none of this module's settings yet: Quick setup first
     // display options in File > Preferences > CCA Ultimate Edition (persisted by VASSAL)
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
@@ -240,15 +238,26 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
       ViewOptions.setDoubleClickSaver(m -> { for (int i = 0; i < modes.length; i++) if (modes[i].equals(m)) { dc.setValue(labels[i]); try { gm.getPrefs().save(); } catch (IOException ignored) { } } });
     }
+    // ---- The game's question is hard to miss (core v0.112.0 PromptAttention; Mark, 22 Dec 2026): the prompt strip's gold
+    // edge while the game waits for this screen's answer, strongly in the first games / always / never
+    { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
+      for (int i = 0; i < 3; i++) an[i] = I18n.t("ui.attention." + ak[i]);
+      VASSAL.configure.StringEnumConfigurer ac = new VASSAL.configure.StringEnumConfigurer("ccnepue.PROMPT_ATTENTION", I18n.t("ui.attention.pref"), an);
+      ac.setValue(an[0]); gm.getPrefs().addOption(PREFS_TAB, ac);
+      Runnable ap = () -> ccue.ui.PromptAttention.setMode(ccue.ui.PromptAttention.Mode.valueOf(ak[Math.max(0, java.util.Arrays.asList(an).indexOf(ac.getValueString()))]));
+      ap.run(); ac.addPropertyChangeListener(e -> ap.run());
+    }
+    ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
+    ccue.vassal.HangWatch.start("CCNep UE " + VERSION, () -> AutoLog.folder("x").getParentFile());   // a stalled screen writes "hang <time>.txt" to the logs folder
     computerSeatSetUp(gm);   // play against the computer (core v0.7.0 computer seat), when a computer player is here
     AutoLog.quietPrompts();   // games are logged automatically: no "Start new logfile?" question
-    quickStart(gm);
-    SwingUtilities.invokeLater(() -> {
+    ccue.vassal.VassalHooks.guard("quick start", () -> quickStart(gm));
+    SwingUtilities.invokeLater(() -> ccue.vassal.VassalHooks.guard("server hooks", () -> {
       VASSAL.build.module.ServerConnection sv = gm.getServer();
-      if (sv != null) sv.addPropertyChangeListener(VASSAL.build.module.ServerConnection.CONNECTED, ev -> SwingUtilities.invokeLater(this::updateRetire));
+      if (sv != null) sv.addPropertyChangeListener(VASSAL.build.module.ServerConnection.CONNECTED, ev -> SwingUtilities.invokeLater(() -> { updateRetire(); if (Boolean.TRUE.equals(ev.getNewValue())) openChat(CHAT_ONLINE); }));   // online: a chat strip below opens to a readable height
       updateRetire();
-    });
-    addHelpMenu();
+    }));
+    ccue.vassal.VassalHooks.guard("Help menu", this::addHelpMenu);   // optional start-up steps never stop the module loading
     JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids"));
     aids.setToolTipText(I18n.t("ui.module.playerAidsTip"));
     PlayerAids.game = () -> game;
@@ -266,12 +275,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
 
   static final int CHAT_SLIM = 58, CHAT_ONLINE = 130;
-  void openChat(int h) {
-    if (chatSplit == null) return;
-    int want = chatSplit.getHeight() - chatSplit.getDividerSize() - h;
-    if (chatSplit.getDividerLocation() > want && want > 200) chatSplit.setDividerLocation(want);
-  }
-
+  /** Open a chat strip below the game to at least h pixels (core ChatPlace: a column, window or folded line stays). */
+  void openChat(int h) { ccue.ui.ChatPlace.openAtLeast(h); }
   /** One button for online play: shows VASSAL's server panel beside the game, connects, and says what to do next. */
   void playOnline() {
     GameModule gm = GameModule.getGameModule();
@@ -920,11 +925,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** Make a video from a game log (File menu, More…): any CCNep UE .vlog or .vsav, the whole game. */
   @Override public void videoFromLog() {
     if (!GameFilm.available()) { JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.film.noFfmpeg"), I18n.t("ui.film.title"), JOptionPane.INFORMATION_MESSAGE); return; }
-    JFileChooser ch = new JFileChooser(AutoLog.folder("x").getParentFile());   // starts at the game in hand's log (Mark, 12 Nov 2026)
-    ch.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter(I18n.t("ui.film.logFiles"), "vlog", "vsav"));
-    if (AutoLog.current != null && AutoLog.current.exists()) { ch.setCurrentDirectory(AutoLog.current.getParentFile()); ch.setSelectedFile(AutoLog.current); }
-    if (ch.showOpenDialog(GameModule.getGameModule().getPlayerWindow()) != JFileChooser.APPROVE_OPTION) return;
-    File f = ch.getSelectedFile();
+    // the computer's own file chooser (core FilePicker, standards "File choosers are the computer's own"), at the game in hand's log
+    File dir = AutoLog.current != null && AutoLog.current.exists() ? AutoLog.current.getParentFile() : AutoLog.folder("x").getParentFile();
+    File f = ccue.ui.FilePicker.openOne(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.film.logFiles"), dir, I18n.t("ui.film.logFiles"), "vlog", "vsav");
+    if (f == null) return;
     String name = (f.getParentFile() == null ? "" : f.getParentFile().getName() + " ") + f.getName().replaceAll("\\.(vlog|vsav)$", "");
     film(f, "", 0, name, false);
   }

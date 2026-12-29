@@ -303,10 +303,8 @@ public final class ScenarioBrowser extends JPanel {
       secureDice.addActionListener(e -> hiddenHands.setEnabled(secureDice.isSelected() && secureDice.isEnabled()));
       opts.add(hiddenHands);
     }
-    opts.add(new JLabel("   " + I18n.t("ui.browser.solo.label")));
-    soloSystem.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.tip") + "</body></html>");
-    fsFog.setOpaque(false); fsFog.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.solo.fogTip") + "</body></html>");
-    opts.add(soloSystem); opts.add(fsFog);
+    // (no solo card systems in Neptune: the Ancients ones are inherited and dormant, so not offered)
+    soloSystem.setSelectedIndex(0);
     optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
     JPanel teamRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); teamRow.setOpaque(false);
     teamRow.add(new JLabel(I18n.t("ui.browser.players")));
@@ -327,7 +325,8 @@ public final class ScenarioBrowser extends JPanel {
     soloSystem.addActionListener(e -> soloEnable());
     players.addActionListener(e -> { seatsEnable(); opponentEnable(); refreshPreview(); });
     soloEnable(); seatsEnable(); opponentEnable();
-    JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts); mid.add(teamRow);
+    // (no Epic battles in Neptune: no players count, seats or Historical command row)
+    JPanel mid = new JPanel(new GridLayout(2, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);
     start.setFont(start.getFont().deriveFont(Font.BOLD, 14f));
     start.addActionListener(e -> {
