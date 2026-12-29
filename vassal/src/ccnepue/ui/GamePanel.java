@@ -275,6 +275,10 @@ public final class GamePanel extends JPanel {
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled()); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
       if (c.game() != null && c.game().phase() == Game.Phase.OVER) { JMenuItem sc = new JMenuItem(I18n.t("ui.flow.over.title") + "…"); sc.addActionListener(ev -> c.showGameOver()); m.add(sc); }   // core GameOver: the window again
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver()) m.add(manualMenu(c.game()));   // the Manual level
+      if (c.game() != null && c.canSaveScenario()) {   // Save scenario (core standards): before the first Command card
+        JMenuItem ss = new JMenuItem(I18n.t("ui.scenario.save")); boolean early = c.game().beforeFirstCard();
+        ss.setEnabled(early); ss.setToolTipText(ccue.ui.Tip.wrap(I18n.t(early ? "ui.scenario.saveTip" : "ui.scenario.saveLate"))); ss.addActionListener(ev -> c.saveScenario()); m.add(ss);
+      }
       m.add(displayMenu());
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.dblclickTip")));
       ButtonGroup dg = new ButtonGroup();

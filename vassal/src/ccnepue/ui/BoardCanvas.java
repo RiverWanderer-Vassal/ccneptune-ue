@@ -333,6 +333,21 @@ public final class BoardCanvas extends JComponent {
     gr.dispose();
     return im;
   }
+  /** A canvas laid out as the preview of this width (the scenario editor finds the hex under the mouse with it). */
+  static BoardCanvas probe(Game g, int width) {
+    Controller stub = new Controller() {
+      public Game game() { return g; }
+      public boolean canAct(Side s) { return false; }
+      public Side viewSide() { return Side.BOTTOM; }
+      public void act(Action a) { }
+      public void requestUndo() { }
+      public void requestOverride(Action a) { }
+    };
+    BoardCanvas bc = new BoardCanvas(null, stub);
+    bc.setSize(width, (int) Math.round(width * bc.viewH() / bc.viewW()));
+    bc.layoutView();
+    return bc;
+  }
   static BoardCanvas previewCanvas(Game g, int width, boolean flip) {
     Controller stub = new Controller() {
       public Game game() { return g; }
