@@ -410,6 +410,24 @@ public class CCNepHarness {
       int won = 0; for (Side sd : Side.values()) won += m.game().bannerLog(sd).size();
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, true));
       idle(); Thread.sleep(400); idle(); snap(gm, out + "/8b_edge_banners.png");
+      {   // a click on an edge banner opens that side's banner track; its hover names what won it (core v0.138.0)
+        ccnepue.ui.BoardCanvas bc = (ccnepue.ui.BoardCanvas) findComp(gm.getPlayerWindow(), ccnepue.ui.BoardCanvas.class);
+        final String[] r = { "no board" };
+        if (bc != null) SwingUtilities.invokeAndWait(() -> { try {
+          java.lang.reflect.Field fc = bc.getClass().getDeclaredField("edgeCells"), fs = bc.getClass().getDeclaredField("edgeSides"); fc.setAccessible(true); fs.setAccessible(true);
+          java.util.List<?> cells = (java.util.List<?>) fc.get(bc), ebSides = (java.util.List<?>) fs.get(bc);
+          if (cells.isEmpty()) { r[0] = "no cells"; return; }
+          java.awt.geom.Rectangle2D c0 = (java.awt.geom.Rectangle2D) cells.get(0); ccue.engine.Side sd = (ccue.engine.Side) ebSides.get(0);
+          java.lang.reflect.Method ts = bc.getClass().getDeclaredMethod("toScreen", double.class, double.class); ts.setAccessible(true);
+          java.awt.geom.Point2D sp = (java.awt.geom.Point2D) ts.invoke(bc, c0.getCenterX(), c0.getCenterY());
+          Point pt = new Point((int) Math.round(sp.getX()), (int) Math.round(sp.getY()));
+          java.lang.reflect.Method tip = bc.getClass().getDeclaredMethod("edgeBannerTip", Point.class), clk = bc.getClass().getDeclaredMethod("edgeBannerClick", Point.class); tip.setAccessible(true); clk.setAccessible(true);
+          Object t = tip.invoke(bc, pt); boolean hit = (Boolean) clk.invoke(bc, pt);
+          r[0] = (hit && ccue.ui.BannerTrack.isOpen(sd) && t != null ? "OK" : "FAIL") + " (cells " + cells.size() + ", clicked " + hit + ", track open " + ccue.ui.BannerTrack.isOpen(sd) + ", hover " + t + ")";
+          ccue.ui.BannerTrack.closeAll();
+        } catch (Exception e) { r[0] = "FAIL " + e; } });
+        log.println("RESULT edge banner click: " + r[0]);
+      }
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, false));
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setPieces(ccue.ui.PieceLook.Style.COUNTERS, false));
       idle(); Thread.sleep(300); idle(); snap(gm, out + "/8c_one_block_number.png");

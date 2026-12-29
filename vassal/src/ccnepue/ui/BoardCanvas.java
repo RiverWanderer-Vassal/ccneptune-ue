@@ -392,6 +392,7 @@ public final class BoardCanvas extends JComponent {
         if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
         if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) { contextMenu(e, h); return; }
         if (SwingUtilities.isLeftMouseButton(e) && zoomClick(e.getPoint())) { pressAt = null; return; }
+        if (SwingUtilities.isLeftMouseButton(e) && edgeBannerClick(e.getPoint())) { pressAt = null; return; }
         if (losMode && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() >= 2) { pressAt = null; losDragging = false; setLosMode(false); return; }   // a double-click ends the line of sight tool
         if (losMode && SwingUtilities.isLeftMouseButton(e)) { pressAt = null; losDragging = true; los = h == null ? null : new LosThread<>(h); losModifiers(e); repaint(); return; }   // the thread: from the hex pressed to the hex released on
         pressAt = e.getPoint(); dragged = false;   // a left press acts on release, unless the map was dragged meanwhile
@@ -722,24 +723,12 @@ public final class BoardCanvas extends JComponent {
       g.setColor(losMode ? new Color(0xb0402a) : new Color(0x8c7a52)); g.setStroke(new BasicStroke(losMode ? 2.2f : 1.5f)); g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
       LosThread.icon(g, r, losMode);
       // the dice tray in a window of its own, lit while it is open (core DiceTrayWindow, as CCN UE)
-      Rectangle d = zoomButton(DICE_BUTTON); boolean on = panel.diceTray.isOpen();
-      g.setColor(on ? new Color(255, 214, 120, 235) : new Color(255, 250, 235, 215)); g.fillRoundRect(d.x, d.y, d.width, d.height, 8, 8);
-      g.setColor(on ? new Color(0xb0402a) : new Color(0x8c7a52)); g.setStroke(new BasicStroke(on ? 2.2f : 1.5f)); g.drawRoundRect(d.x, d.y, d.width, d.height, 8, 8);
-      diceIcon(g, d);
+      Rectangle d = zoomButton(DICE_BUTTON);
+      ccue.ui.BoardButtons.lit(g, d, panel.diceTray.isOpen()); ccue.ui.BoardButtons.diceIcon(g, d);   // core v0.138.0
     }
   }
   static final int DICE_BUTTON = 5;
-  /** Two dice, drawn: the dice tray window's button (as CCN UE). */
-  static void diceIcon(Graphics2D g, Rectangle r) {
-    g.setStroke(new BasicStroke(1.4f));
-    int[][] d = { { r.x + 5, r.y + 11, 12 }, { r.x + 14, r.y + 6, 11 } };
-    for (int[] q : d) {
-      g.setColor(new Color(255, 250, 235)); g.fillRoundRect(q[0], q[1], q[2], q[2], 4, 4);
-      g.setColor(new Color(0x2a1d0a)); g.drawRoundRect(q[0], q[1], q[2], q[2], 4, 4);
-    }
-    g.fillOval(r.x + 7, r.y + 13, 3, 3); g.fillOval(r.x + 12, r.y + 18, 3, 3);   // the front die's two
-    g.fillOval(r.x + 18, r.y + 10, 3, 3);   // the back die's one
-  }
+
 
   // ---------------------------------------------------------------- the line of sight thread (core LosThread, as CCA UE)
 
@@ -807,6 +796,7 @@ public final class BoardCanvas extends JComponent {
     if (zoomButton(3).contains(pt)) return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.mapTip.windowBack" : "ui.mapTip.window");
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) return I18n.t(losMode ? "ui.mapTip.losOff" : "ui.mapTip.los");
     if (panel != null && zoomButton(DICE_BUTTON).contains(pt)) return I18n.t("ui.mapTip.diceTray");
+    String eb = edgeBannerTip(pt); if (eb != null) return eb;
     return null;
   }
   boolean zoomClick(Point pt) {
@@ -997,8 +987,32 @@ public final class BoardCanvas extends JComponent {
    * the order won: the block of each enemy ship sunk (its strength in a badge, sub-option) or admiral lost, the side's
    * banner for any other; then the objective banners held now, with the hourglass.
    */
+  /** The edge banners' cells as last drawn (board units) and whose they are: a click on one opens that side's banner
+   *  track (core EdgeBanners.at, standard "Victory Banners along the board's edge", v0.138.0). */
+  final List<Rectangle2D> edgeCells = new ArrayList<>(); final List<Side> edgeSides = new ArrayList<>();
+  boolean edgeBannerClick(Point pt) {
+    if (panel == null || !ViewOptions.on(Opt.EDGE_BANNERS) || edgeCells.isEmpty()) return false;
+    Point2D b = toBoard(pt.getX(), pt.getY()); if (b == null) return false;
+    int i = ccue.ui.EdgeBanners.at(edgeCells, b.getX(), b.getY());
+    if (i < 0) return false;
+    Magnifier.hide(); NepBannerTrack.toggle(this, panel, edgeSides.get(i)); return true;
+  }
+  /** An edge banner's hover: what won it and in which turn (as the banner track says it). */
+  String edgeBannerTip(Point pt) {
+    if (panel == null || !ViewOptions.on(Opt.EDGE_BANNERS) || edgeCells.isEmpty()) return null;
+    Point2D b = toBoard(pt.getX(), pt.getY()); if (b == null) return null;
+    int i = ccue.ui.EdgeBanners.at(edgeCells, b.getX(), b.getY());
+    if (i < 0) return null;
+    Side sd = edgeSides.get(i); int k = 0; for (int j = 0; j < i; j++) if (edgeSides.get(j) == sd) k++;
+    NepBannerTrack t = new NepBannerTrack(panel, sd);
+    List<ccue.ui.BannerTrack.Slot> l = new ArrayList<>(t.won()); l.addAll(t.held());
+    if (k >= l.size()) return null;
+    ccue.ui.BannerTrack.Slot sl = l.get(k);
+    return sl.under == null ? sl.tip : sl.tip + " (" + sl.under + ")";
+  }
   void paintEdgeBanners(Graphics2D g) {
     Game gm = g(); if (gm == null) return;
+    edgeCells.clear(); edgeSides.clear();
     double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
     for (Hex h : gm.board.allHexes()) { double y = centre(h).getY(); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
     List<Double> topX = new ArrayList<>(), botX = new ArrayList<>();
@@ -1016,7 +1030,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage vb = bannerImage(gm, sd);
       Font f = lay.badgeFont();
       for (int i = 0; i < won.size() + held; i++) {
-        Rectangle2D r = lay.cell(i);
+        Rectangle2D r = lay.cell(i); edgeCells.add(r); edgeSides.add(sd);
         if (i >= won.size()) { ccue.ui.EdgeBanners.objective(g, null, vb, r, true); continue; }
         ccue.engine.Msg m = won.get(i);
         Piece p = null;

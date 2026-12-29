@@ -59,6 +59,15 @@ public final class EdgeBanners {
 
   /** An objective's banner: its terrain tile on a faint slot, a bright banner at the lower right, and (temporary) the
    *  hourglass, as the Banner track draws it. */
+  /**
+   * The banner along the edge under a board point (the top of a stack first), or -1. A click there opens that side's
+   * Victory Banner track ({@link BannerTrack#toggle}) and a hover says what it was won for and in which turn (standard
+   * "Victory Banners along the board's edge"; from Samurai Battles 0.0.54, 29 Dec 2026).
+   */
+  public static int at(List<? extends Rectangle2D> rects, double x, double y) {
+    for (int i = rects.size() - 1; i >= 0; i--) if (rects.get(i).contains(x, y)) return i;
+    return -1;
+  }
   public static void objective(Graphics2D g, BufferedImage tile, BufferedImage vb, Rectangle2D r, boolean temporary) {
     Rectangle cell = new Rectangle((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
     Graphics2D gg = (Graphics2D) g.create();
