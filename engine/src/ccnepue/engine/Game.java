@@ -452,6 +452,9 @@ public final class Game {
   /** The ship part-way through its move after a Diekplus, or null. */
   public Piece continuing() { return phase == Phase.MOVE ? Moves.continuing(this) : null; }
   /** What an ordered unit may battle now. */
+  /** Rules notes (core RulesNote): why the rules refuse a move to the hex, or a battle against it ("why.<key>[:n]"), or null. */
+  public String whyNot(Piece p, Hex h) { return phase == Phase.MOVE || phase == Phase.MOVE2 ? Moves.whyNot(this, p, h) : null; }
+  public String whyNoAttack(Piece p, Hex h) { return phase == Phase.COMBAT ? Combat.whyNoAttack(this, p, h) : null; }
   public List<Hex> targets(Piece p) { return phase == Phase.COMBAT ? Combat.targets(this, p) : Collections.emptyList(); }
   /** Battle dice the unit would roll against this target now (before any Evade or First Strike), for the UI. */
   public int previewDice(Piece a, Hex t) {

@@ -187,6 +187,7 @@ public final class GamePanel extends JPanel {
     }, I18n::t);
     undo = undoRedo.undo; redo = undoRedo.redo;
     // Undo, Redo and F8 from any of the module's windows (core UndoRedo.keys; the keyboard standard)
+    ccue.engine.RulesNote.prefix = I18n.t("ui.rulesNote.prefix");   // core rules notes in the game's words
     undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0, w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
     // Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"): F1 the
     // player aids, F4 the chat's typing line, F12 the phase's finish button; Esc the player aids (a picked card first)
