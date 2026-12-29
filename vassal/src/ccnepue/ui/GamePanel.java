@@ -14,6 +14,7 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.text.*;
+import ccue.ui.Magnifier;
 
 /**
  * Whole-screen layout (the CCN UE layout; a 13-inch laptop at 1440 × 810 is the benchmark): one strip for both sides
@@ -66,7 +67,7 @@ public final class GamePanel extends JPanel {
   ccue.ui.BotStepBar botBar;
   ccue.ui.KeyRouter fnKeys;
   /** The game's own windows: the main one and any window it owns that is not a modal dialog (the hand's, the log's). */
-  static boolean gameWindow(Window active, Window main) { return ccue.ui.KeyRouter.ownedBy(active, main); }
+  static boolean gameWindow(Window active, Window main) { return ccue.ui.BattlefieldWindow.isActive() || ccue.ui.KeyRouter.ownedBy(active, main); }
   /** F12: the phase's finish button, as if clicked (the prompt's Go button when it is the only one). */
   void finishKey() {
     JButton only = null; int n = 0;
@@ -74,7 +75,7 @@ public final class GamePanel extends JPanel {
     if (n == 1) only.doClick();
   }
   @Override public void addNotify() { super.addNotify(); if (fnKeys != null) fnKeys.start(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
-  @Override public void removeNotify() { if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
+  @Override public void removeNotify() { if (ccue.ui.BattlefieldWindow.holds(centre)) ccue.ui.BattlefieldWindow.close(false); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
   final JLabel promptText = new JLabel();
   final JPanel promptButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, ccue.ui.PromptKit.GAP, 0));
   /** YOUR MOVE / YOUR CHOICE / WAITING, or the side's name when one screen holds both sides (core standard "The step tag"). */
@@ -151,9 +152,10 @@ public final class GamePanel extends JPanel {
     band.setBackground(DARK); band.setPreferredSize(new Dimension(800, BAND_H));
     bandRight.setBackground(DARK);
     this.north = north; this.centre = centre;
+    centreSlot.setBackground(DARK); centreSlot.add(centre, BorderLayout.CENTER);
 
     // the hand column and the card table / log are on draggable dividers with collapse arrows
-    hand.setMinimumSize(new Dimension(0, 0)); east.setMinimumSize(new Dimension(0, 0)); centre.setMinimumSize(new Dimension(200, 200));
+    hand.setMinimumSize(new Dimension(0, 0)); east.setMinimumSize(new Dimension(0, 0)); centre.setMinimumSize(new Dimension(200, 200)); centreSlot.setMinimumSize(new Dimension(200, 200));
     right = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
     right.setResizeWeight(1.0); right.setOneTouchExpandable(true); right.setContinuousLayout(true); right.setBorder(null); right.setDividerSize(9);
     left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
@@ -185,13 +187,14 @@ public final class GamePanel extends JPanel {
     }, I18n::t);
     undo = undoRedo.undo; redo = undoRedo.redo;
     // Undo, Redo and F8 from any of the module's windows (core UndoRedo.keys; the keyboard standard)
-    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0, w -> w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
+    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0, w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
     // Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"): F1 the
     // player aids, F4 the chat's typing line, F12 the phase's finish button; Esc the player aids (a picked card first)
     fnKeys = new ccue.ui.KeyRouter(this, () -> c.game() != null, GamePanel::gameWindow)
         .bind(KeyEvent.VK_F1, ccue.ui.KeyRouter.Scope.MODULE, () -> PlayerAids.toggle(this))
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
+        .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (selectedCard != null) { selectedCard = null; refresh(); return; } PlayerAids.escape(GamePanel.this); });
     reset.setMargin(new Insets(2, 4, 2, 4)); reset.setFocusable(false); reset.addActionListener(e -> resetPhase());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
@@ -267,6 +270,30 @@ public final class GamePanel extends JPanel {
   static final int BAND_H = 132;
   final JPanel eastTop = new JPanel(new BorderLayout()), east = new JPanel(new BorderLayout());
   final JPanel band = new JPanel(new BorderLayout()), bandRight = new JPanel(new BorderLayout());
+  /** Where the battlefield part (side bars, prompt, battlefield) sits in this window; it holds a note instead while the
+   *  battlefield is in its own window (core BattlefieldWindow, as CCA and CCN UE). */
+  final JPanel centreSlot = new JPanel(new BorderLayout());
+  static { ccue.ui.BattlefieldWindow.prefsNode = "ccnepue/battleWindow"; }
+  /** The board's window button: the battlefield into a window of its own (filling the screen it was last on), or back. */
+  public void toggleBattleWindow() {
+    if (ccue.ui.BattlefieldWindow.isOpen()) { ccue.ui.BattlefieldWindow.close(true); return; }
+    ccue.ui.BattlefieldWindow.setWanted(true);
+    Window main = SwingUtilities.getWindowAncestor(this);
+    centreSlot.removeAll();
+    JPanel note = new JPanel(new GridBagLayout()); note.setBackground(DARK);
+    JButton back = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleWindowBack")); back.addActionListener(e -> ccue.ui.BattlefieldWindow.close(true));
+    note.add(back); centreSlot.add(note, BorderLayout.CENTER);
+    centreSlot.revalidate(); centreSlot.repaint();
+    Game g = c.game();
+    ccue.ui.BattlefieldWindow.show(main, centre, g == null ? "Neptune" : g.scenario.name, this::battlefieldHome);
+    if (getRootPane() != null) ccue.ui.BattlefieldWindow.swapKey(getRootPane(), main);
+    board.repaint();
+  }
+  /** The battlefield back in this window (its own window closed). */
+  void battlefieldHome() {
+    centreSlot.removeAll(); centreSlot.add(centre, BorderLayout.CENTER);
+    centreSlot.revalidate(); centreSlot.repaint(); board.repaint();
+  }
   JPanel tools, north, centre, sidesPanel; JSplitPane left, right; boolean eastPlaced; String placed;
   public JDialog handWin;
   /** The layout in use: the player's choice (More… › Hand), Auto choosing the band across the top for Epic battles
@@ -298,21 +325,21 @@ public final class GamePanel extends JPanel {
     for (JComponent k : new JComponent[] { table, tools, logDock, band }) if (k.getParent() != null) k.getParent().remove(k);
     if (!handOut && hand.getParent() != null) hand.getParent().remove(hand);
     north.remove(band); eastTop.removeAll(); east.removeAll(); bandRight.removeAll();
-    remove(left); remove(right); remove(centre);
+    remove(left); remove(right); remove(centreSlot);
     band.setPreferredSize(new Dimension(800, BAND_H));
     if (bandMode) {
       if (!handOut) band.add(hand, BorderLayout.CENTER);
       bandRight.add(table, BorderLayout.WEST); bandRight.add(tools, BorderLayout.EAST);
       band.add(bandRight, BorderLayout.EAST);
       north.remove(sidesPanel); north.add(sidesPanel, BorderLayout.NORTH); north.add(band, BorderLayout.CENTER);
-      if (logOut) add(centre, BorderLayout.CENTER);
-      else { east.add(logDock, BorderLayout.CENTER); right.setLeftComponent(centre); right.setRightComponent(east); eastPlaced = false; add(right, BorderLayout.CENTER); }
+      if (logOut) add(centreSlot, BorderLayout.CENTER);
+      else { east.add(logDock, BorderLayout.CENTER); right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false; add(right, BorderLayout.CENTER); }
     } else {
       north.remove(sidesPanel); north.add(sidesPanel, BorderLayout.CENTER);
       eastTop.add(table, BorderLayout.NORTH); east.add(eastTop, BorderLayout.NORTH);
       if (!logOut) east.add(logDock, BorderLayout.CENTER);
       east.add(tools, BorderLayout.SOUTH);
-      right.setLeftComponent(centre); right.setRightComponent(east); eastPlaced = false;
+      right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false;
       if (mode.startsWith("COLUMN")) { left.setLeftComponent(hand); left.setRightComponent(right); left.setDividerLocation(HandBar.W); add(left, BorderLayout.CENTER); }
       else add(right, BorderLayout.CENTER);
     }

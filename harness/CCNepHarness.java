@@ -371,5 +371,15 @@ public class CCNepHarness {
     idle(); log.println("WINDOWS closed: board width " + p.board().getWidth() + " of " + p.getWidth());
     java.util.prefs.Preferences.userRoot().node("ccnepue/logWindow").putBoolean("detached", false);
     java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow").putBoolean("detached", false);
+    // the battlefield in its own window (core BattlefieldWindow), then back
+    SwingUtilities.invokeAndWait(p::toggleBattleWindow);
+    idle(); Thread.sleep(800); idle();
+    boolean bwOpen = ccue.ui.BattlefieldWindow.isOpen(), bwHolds = ccue.ui.BattlefieldWindow.holds(p.board().getParent());
+    if (bwOpen) snapWindow(ccue.ui.BattlefieldWindow.frame(), out + "/9_battle_window.png");
+    SwingUtilities.invokeAndWait(p::toggleBattleWindow);
+    idle(); Thread.sleep(500); idle();
+    boolean bwBack = !ccue.ui.BattlefieldWindow.isOpen() && javax.swing.SwingUtilities.isDescendingFrom(p.board(), p);
+    log.println("WINDOWS battlefield window: opened " + bwOpen + " holds board " + bwHolds + "; back " + bwBack + " board width " + p.board().getWidth());
+    if (!(bwOpen && bwBack)) throw new IllegalStateException("battlefield window failed");
   }
 }

@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.21 (29 Dec 2026) - Battlefield window, statistics, magnifier
+- A fourth button on the battlefield (under + − and the whole-battlefield button) opens the battlefield in a window of its own, filling the screen it was last on; press it again, or the button left in the game window, to bring it back. F6 swaps between the two windows. Back, Redo and the other keys work in either window.
+- The board's buttons show what they do when you point at them.
+- Player aids › Statistics: the result so far (Victory Banners by kind), the dice against what was expected (each face, each kind of roll, turn by turn), and the losses (blocks, ships sunk by class, Leaders). It keeps up as you play and shows only what both players have seen.
+- The magnifier for ships, Leaders and cards is now the one shared by all the Ultimate Edition modules: it steps out of the pointer's way instead of flickering when the pointer runs onto it.
 0.0.20 (29 Dec 2026) - Hidden hands: every card shown at the end
 - With hidden hands, a finished game now shows every card both players held. Before, the first computer to finish could record only the cards already shown during play, and the game then never showed the rest. Each computer now waits until both have finished, and asks again every 15 seconds until the cards come.
 0.0.19 (29 Dec 2026) - Help menu
