@@ -151,6 +151,7 @@ final class AutoLog {
       try { if (prompt != null) gm.getPrefs().setValue("promptLogComment", prompt); } catch (RuntimeException ignored) { }
       current = f;
       ccue.vassal.GameFiles.newGame();
+      ccue.vassal.ChatLog.saveTo(ccue.vassal.LogNames.beside(f, " chat.txt").toPath());   // the chat, indexed, saved beside the log as it goes (core ChatLog)
       recorder = new ccnepue.results.TimelineRecorder(f.toPath());
       if (onBegin != null) try { onBegin.run(); } catch (RuntimeException ignored) { }
       tellMoved(gm);
@@ -206,7 +207,7 @@ final class AutoLog {
     GameModule gm = GameModule.getGameModule(); if (gm == null || current == null) return;
     BasicLogger bl = gm.getBasicLogger();
     try {
-      if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; return; }   // the game was closed or another log begun
+      if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; ccue.vassal.ChatLog.saveTo(null); return; }   // the game was closed or another log begun
       fillOpen(); if (current == null) return;
       if (startState != null) set(bl, "beginningState", gm.decode(startState));
       // a finished game's files are the ones players share: VASSAL's roster lines carry each player's password, so

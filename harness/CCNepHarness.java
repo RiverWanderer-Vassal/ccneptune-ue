@@ -231,6 +231,7 @@ public class CCNepHarness {
       log.println("RESULT hand corrections: " + hc[0]);
     }
     manualTest(gm, m, out);
+    batchATest(gm, m, out);
     if (statesSeen[0] == 0) log.println("RESULT unit states: FAIL (no ordered ship went grey while another was still lit)");
     lookTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);
@@ -467,6 +468,13 @@ public class CCNepHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
     log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
+    {   // the chat, indexed, saved beside the log (core ChatLog)
+      SwingUtilities.invokeAndWait(() -> gm.getChatter().send("harness chat line"));
+      Thread.sleep(800);
+      File chat = ccue.vassal.LogNames.beside(f, " chat.txt");
+      String ct = chat.exists() ? new String(java.nio.file.Files.readAllBytes(chat.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "";
+      log.println("RESULT chat log: " + (ct.contains("harness chat line") ? "OK" : "FAIL") + " (" + chat.getName() + " " + (chat.exists() ? chat.length() + " bytes" : "missing") + (ct.contains("[t") ? ", indexed" : "") + ")");
+    }
     // a finished game's log keeps no Vassal passwords (core RosterScrub, fair-play.md rule 11): played out, then read
     String secret = String.valueOf(gm.getPrefs().getValue("SecretName"));
     boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
@@ -674,6 +682,32 @@ public class CCNepHarness {
     trackCheck(gp, m, out + "/7_banner_track.png", "banner track");
   }
   /** Pieces: labelled counters (core PieceLook); What I've changed lists it, and Reset all puts it back (core ChangedSettings). */
+  /** 0.0.51: the hand in core HandOrder's order, the log's band since this side's last action, layouts for each set of screens. */
+  static void batchATest(GameModule gm, CCNepUEModule m, String out) throws Exception {
+    final String[] r = { "", "", "" };
+    SwingUtilities.invokeAndWait(() -> { try {
+      java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
+      Object panel = pf.get(m); Game g = m.game();
+      Object hand = panel.getClass().getField("hand").get(panel);
+      java.lang.reflect.Method sh = hand.getClass().getDeclaredMethod("shown", Game.class, List.class); sh.setAccessible(true);
+      Side s = g.decision() != null && g.decision().side != null ? g.decision().side : g.active();
+      List<Card> h = g.hand(s); @SuppressWarnings("unchecked") List<Card> shown = (List<Card>) sh.invoke(hand, g, h);
+      java.lang.reflect.Method hc = panel.getClass().getDeclaredMethod("handCard", Card.class); hc.setAccessible(true);
+      boolean sorted = true;
+      for (int i = 1; i < shown.size(); i++) if (ccue.engine.HandOrder.ORDER.compare((ccue.engine.HandOrder.Card) hc.invoke(null, shown.get(i - 1)), (ccue.engine.HandOrder.Card) hc.invoke(null, shown.get(i))) > 0) sorted = false;
+      r[0] = (sorted && new HashSet<>(shown).equals(new HashSet<>(h)) && shown.size() == h.size() ? "OK" : "FAIL") + " (hand " + h + " shown " + shown + ")";
+      java.lang.reflect.Field lb = panel.getClass().getDeclaredField("logBands"); lb.setAccessible(true);
+      Object bands = lb.get(panel); java.lang.reflect.Field tg = bands.getClass().getDeclaredField("tags"); tg.setAccessible(true);
+      int n = ((List<?>) tg.get(bands)).size();
+      r[1] = (n > 0 ? "OK" : "FAIL") + " (" + n + " bands in the battle log)";
+      java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node("ccnepue");
+      java.lang.reflect.Field sf = Class.forName("ccnepue.vassal.ScreenLayoutsNep").getDeclaredField("started"); sf.setAccessible(true); r[2] = "started " + sf.getBoolean(null);
+    } catch (Exception e) { r[0] += "error " + e; e.printStackTrace(log); } });
+    log.println("RESULT hand order: " + r[0]);
+    log.println("RESULT log bands: " + r[1]);
+    log.println("RESULT screen layouts: " + (r[2].endsWith("true") ? "OK" : "FAIL") + " (" + r[2] + ")");
+    snap(gm, out + "/9d_hand_order_bands.png");
+  }
   /** The Manual level (core RulesOff, OffBoardPalette): the table goes into Manual, a ship is dragged with the mouse to an
    *  empty hex, Off the battlefield opens, the Manual menu offers Back to the rules, and the rules come back on. */
   static void manualTest(GameModule gm, CCNepUEModule m, String out) throws Exception {

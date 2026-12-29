@@ -240,7 +240,7 @@ final class Lobby {
       JLabel none = new JLabel(I18n.t("ui.lobby.none"), SwingConstants.CENTER);
       Runnable fill = () -> { Room keep = list.getSelectedValue(); model.clear(); for (Room r : rooms()) model.addElement(r); if (keep != null) for (int i = 0; i < model.size(); i++) if (model.get(i).getName().equals(keep.getName())) list.setSelectedIndex(i); if (list.getSelectedIndex() < 0 && !model.isEmpty()) list.setSelectedIndex(0); none.setVisible(model.isEmpty()); };
       JButton join = new ccue.ui.ReadableButton(I18n.t("ui.lobby.join")), watch = new ccue.ui.ReadableButton(I18n.t("ui.lobby.watch")), refresh = new ccue.ui.ReadableButton(I18n.t("ui.lobby.refresh")), close = new ccue.ui.ReadableButton(I18n.t("ui.module.close"));
-      join.setToolTipText(I18n.t("ui.lobby.joinTip")); watch.setToolTipText(I18n.t("ui.lobby.watchTip"));
+      join.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.lobby.joinTip"))); watch.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.lobby.watchTip")));
       Consumer<Boolean> go = w8 -> { Room r = list.getSelectedValue(); if (r == null) return; ChatServerConnection c = chat(); if (c == null) return; c.setRoom(r); d.dispose(); joined.accept(w8); };
       join.addActionListener(e -> go.accept(false)); watch.addActionListener(e -> go.accept(true));
       refresh.addActionListener(e -> fill.run()); close.addActionListener(e -> d.dispose());

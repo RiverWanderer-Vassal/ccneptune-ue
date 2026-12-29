@@ -72,7 +72,7 @@ public final class ScenarioBrowser extends JPanel {
     BufferedImage im; double zoom = 1, cx = 0.5, cy = 0.5;
     Point drag;
     FitImage() {
-      setToolTipText(I18n.t("ui.browser.previewTip"));
+      setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.previewTip")));
       addMouseWheelListener(e -> {
         if (im == null) return;
         double[] m = toMap(e.getX(), e.getY());
@@ -271,7 +271,7 @@ public final class ScenarioBrowser extends JPanel {
     add(title, BorderLayout.NORTH);
 
     JPanel left = new JPanel(new BorderLayout(4, 4)); left.setOpaque(false);
-    search.setToolTipText(I18n.t("ui.browser.searchTip"));
+    search.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.searchTip")));
     search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
       public void insertUpdate(javax.swing.event.DocumentEvent e) { rebuild(); }
       public void removeUpdate(javax.swing.event.DocumentEvent e) { rebuild(); }
@@ -279,11 +279,11 @@ public final class ScenarioBrowser extends JPanel {
     });
     JPanel sp = new JPanel(new BorderLayout(4, 0)); sp.setOpaque(false); sp.add(new JLabel(I18n.t("ui.browser.search")), BorderLayout.WEST); sp.add(search);
     JPanel gp = new JPanel(new BorderLayout(4, 0)); gp.setOpaque(false); gp.add(new JLabel(I18n.t("ui.browser.groupBy")), BorderLayout.WEST); gp.add(groupBy);
-    notReadyToo.setOpaque(false); notReadyToo.setToolTipText(I18n.t("ui.browser.notReadyTip"));
+    notReadyToo.setOpaque(false); notReadyToo.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.notReadyTip")));
     groupBy.addActionListener(e -> rebuild()); notReadyToo.addActionListener(e -> rebuild());
     JPanel fp = new JPanel(new BorderLayout(4, 0)); fp.setOpaque(false); fp.add(new JLabel(I18n.t("ui.browser.fmt")), BorderLayout.WEST); fp.add(formatFilter);
     JPanel lp = new JPanel(new BorderLayout(4, 0)); lp.setOpaque(false); lp.add(new JLabel(I18n.t("ui.browser.len")), BorderLayout.WEST); lp.add(lengthFilter);
-    formatFilter.setToolTipText(I18n.t("ui.browser.fmtTip")); lengthFilter.setToolTipText(I18n.t("ui.browser.lenTip"));
+    formatFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.fmtTip"))); lengthFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.lenTip")));
     formatFilter.addActionListener(e -> rebuild()); lengthFilter.addActionListener(e -> rebuild());
     JPanel tops = new JPanel(new GridLayout(5, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(fp); tops.add(lp); tops.add(notReadyToo);
     left.add(tops, BorderLayout.NORTH);
@@ -329,8 +329,8 @@ public final class ScenarioBrowser extends JPanel {
     sides.add(new JLabel(I18n.t("ui.browser.playAs")));
     for (String sd : new String[] { TOP, BOTTOM, RANDOM, SOLO, OBSERVER }) {
       JRadioButton rb = new JRadioButton(sideText(sd, null)); rb.setOpaque(false);
-      if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(I18n.t("ui.browser.taken")); }
-      if (RANDOM.equals(sd)) { boolean free = !takenSides.contains(TOP) || !takenSides.contains(BOTTOM); rb.setEnabled(free); rb.setToolTipText(I18n.t(free ? "ui.browser.side.randomTip" : "ui.browser.taken")); }
+      if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.taken"))); }
+      if (RANDOM.equals(sd)) { boolean free = !takenSides.contains(TOP) || !takenSides.contains(BOTTOM); rb.setEnabled(free); rb.setToolTipText(ccue.ui.Tip.wrap(I18n.t(free ? "ui.browser.side.randomTip" : "ui.browser.taken"))); }
       sideGroup.add(rb); sideButtons.put(sd, rb); sides.add(rb);
     }
     JRadioButton cur = sideButtons.get(currentSide == null ? SOLO : currentSide);
@@ -452,10 +452,10 @@ public final class ScenarioBrowser extends JPanel {
     for (JButton b : new JButton[] { tutorialTour, objectivesTour, unitsTour, leadersTour, terrainTour }) tourButtons.add(b);
     tutorialTour.addActionListener(e -> startTour(Tour.TUTORIAL)); objectivesTour.addActionListener(e -> startTour(Tour.OBJECTIVES));
     unitsTour.addActionListener(e -> startTour(Tour.UNITS)); leadersTour.addActionListener(e -> startTour(Tour.LEADERS)); terrainTour.addActionListener(e -> startTour(Tour.TERRAIN));
-    tutorialTour.setToolTipText(I18n.t("ui.tour.modeTutorialTip")); objectivesTour.setToolTipText(I18n.t("ui.browser.tours.objectivesTip"));
-    unitsTour.setToolTipText(I18n.t("ui.browser.tours.unitsTip")); leadersTour.setToolTipText(I18n.t("ui.browser.tours.leadersTip")); terrainTour.setToolTipText(I18n.t("ui.browser.tours.terrainTip"));
+    tutorialTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tour.modeTutorialTip"))); objectivesTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.objectivesTip")));
+    unitsTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.unitsTip"))); leadersTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.leadersTip"))); terrainTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.terrainTip")));
     tourBack.addActionListener(e -> tour(tourStep - 1)); tourNext.addActionListener(e -> tour(tourStep + 1)); tourEnd.addActionListener(e -> tour(-1));
-    tourText.setVerticalAlignment(SwingConstants.TOP); tourText.setToolTipText(I18n.t("ui.tour.keysTip"));
+    tourText.setVerticalAlignment(SwingConstants.TOP); tourText.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tour.keysTip")));
     JPanel nav = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0)); nav.setOpaque(false); nav.add(tourBack); nav.add(tourNext); nav.add(tourEnd);
     tourSteps.add(tourText, BorderLayout.CENTER); tourSteps.add(nav, BorderLayout.EAST); tourSteps.setVisible(false);
     bar.add(tourButtons, BorderLayout.NORTH); bar.add(tourSteps, BorderLayout.CENTER);
