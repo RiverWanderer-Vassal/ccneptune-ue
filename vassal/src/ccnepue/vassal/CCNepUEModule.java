@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.17";
+  public static final String VERSION = "0.0.18";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -295,15 +295,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     PlayerAids.game = () -> game;
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
     gm.getToolBar().add(aids);
-    JButton online = new ccue.ui.ReadableButton(I18n.t("ui.module.playOnline"));
-    online.setToolTipText(I18n.t("ui.module.playOnlineTip"));
-    online.setFont(online.getFont().deriveFont(java.awt.Font.BOLD));
-    online.addActionListener(e -> playOnline());
-    gm.getToolBar().add(online, 0);
-    JButton rs = new ccue.ui.ReadableButton(I18n.t("ui.module.resync"));
-    rs.setToolTipText(I18n.t("ui.module.resyncTip"));
-    rs.addActionListener(e -> resync());
-    gm.getToolBar().add(rs);
+    // (no Play online… or Resync on the toolbar: New game › Where: Online hosts in one step, the Start Screen's Join
+    // comes in, and Tools › Resync sends this copy to the others; core standards "Starting up: Learn, New game, Join, Open")
   }
 
   static final int CHAT_SLIM = 58, CHAT_ONLINE = 130;
@@ -389,7 +382,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setEnabled(server.mayClaim()); }
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
-      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4);
+      JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(I18n.t("ui.module.resyncTip")); rs.addActionListener(e -> resync());
+      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(rs, at + 5);
     } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
   }
 
@@ -644,7 +638,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       GameModule.getGameModule().warn(I18n.t("ui.module.rebuildFailed", rebuildWhy));
       return;
     }
-    SwingUtilities.invokeLater(() -> { showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); } });
+    SwingUtilities.invokeLater(() -> {
+      showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); }
+      if (seatOffer && !serverOpening) { seatOffer = false; SwingUtilities.invokeLater(this::changeSide); }   // joined a game online: take a seat
+    });
   }
 
   void receive(ActionCmd c) {
@@ -779,7 +776,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
         (code, side) -> {
           claimSide(side); startNew(code, ref[0].chosenOptions());
-          if (ScenarioBrowser.EMAIL.equals(ref[0].where())) { server.wanted = true; startGame(); }   // by email: held online once it starts (ServerPlay)
+          String where = ref[0].where();
+          if (ScenarioBrowser.EMAIL.equals(where)) { server.wanted = true; startGame(); }   // by email: held online once it starts (ServerPlay)
+          else if (ScenarioBrowser.ONLINE.equals(where)) {   // online: host in one step, then wait for the opponent (Lobby, as CCA)
+            openChat(CHAT_ONLINE);
+            Lobby.host(holder, battleName(), () -> Lobby.waiting(holder, this::seatsText, () -> game == null || game.historySize() > 0));
+          }
         });
     ref[0] = b; browser = b;
     GridBagConstraints gc = new GridBagConstraints(); gc.fill = GridBagConstraints.BOTH; gc.weightx = gc.weighty = 1; gc.insets = new Insets(10, 10, 10, 10);
@@ -829,7 +831,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (frontWaiting > 0 && !busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t(frontWaiting == 1 ? "ui.server.waiting1" : "ui.server.waiting", frontWaiting),
         "<html>" + I18n.t("ui.server.waitingTip") + "<br>" + ServerPlay.waitingList() + "</html>", () -> server.chooseWaiting(holder)).always());
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), this::newGame));
-    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), this::openGame));
+    if (!busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), this::joinGame));
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), () -> Lobby.showOpen(holder, AutoLog.folder("x").getParentFile())));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.panel.playerAids"), I18n.t("ui.front.aidsTip"), () -> PlayerAids.show(gm.getPlayerWindow())).always());
     s.defaultVerb = 0;   // Back to the game, else New game; Enter presses it
     s.buttons.add(ccue.ui.QuickSetup.aboutButton(I18n::t, this::openQuickSetup));
@@ -1409,6 +1412,27 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     boolean thinking() { return timer.thinking(); }
   }
   static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CCNepUEModule.class);
+  // ---------------------------------------------------------------- Online in one step (Lobby, as CCA)
+  /** Joined a game online with Join (not Watch): a seat is offered once its game arrives. */
+  boolean seatOffer;
+  /** Join: this module's games open online; Join takes a seat once the game arrives, Watch looks on. */
+  void joinGame() { openChat(CHAT_ONLINE); Lobby.showJoin(holder, watch -> { if (!watch) seatOffer = true; }); }
+  /** The players at the table and their sides, for the waiting room. */
+  String seatsText() {
+    StringBuilder sb = new StringBuilder();
+    PlayerRoster pr = roster();
+    if (pr != null) for (PlayerRoster.PlayerInfo pi : pr.getPlayers()) {
+      String c = toChoice(pi.getSide());
+      sb.append("• ").append(Lobby.esc(pi.playerName)).append(": ").append(Lobby.esc(ScenarioBrowser.sideText(c, game == null ? null : game.scenario))).append("<br>");
+    }
+    return sb.length() == 0 ? I18n.t("ui.lobby.nobody") : sb.toString();
+  }
+  /** The player's name as others see it: the Quick setup's name, else Vassal's. */
+  static String shownName() {
+    String n = quickSetup == null ? "" : quickSetup.displayName();
+    if (n != null && !n.isEmpty()) return n;
+    Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME); return rn == null ? "Player" : rn.toString();
+  }
   // ---------------------------------------------------------------- Turn-based games held online (ServerPlay, from CCN UE via CCA)
   /** New game › By email: the game is held online once it starts (Turn-based games…; Discord notes and game channels). */
   final ServerPlay server = new ServerPlay(this);

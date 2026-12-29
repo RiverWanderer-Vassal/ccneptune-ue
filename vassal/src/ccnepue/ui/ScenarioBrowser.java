@@ -169,20 +169,20 @@ public final class ScenarioBrowser extends JPanel {
     whereEnable();
   }
   // ---- Where: here, or by email, which is a turn-based game kept online (as CCA 0.1.318; ServerPlay from CCN UE)
-  public static final String HERE = "HERE", EMAIL = "EMAIL";
+  public static final String HERE = "HERE", ONLINE = "ONLINE", EMAIL = "EMAIL";
   final ButtonGroup whereGroup = new ButtonGroup();
   final Map<String, JRadioButton> whereButtons = new LinkedHashMap<>();
   /** Here (this computer), or EMAIL (a turn-based game kept online for both players). */
-  public String where() { JRadioButton e = whereButtons.get(EMAIL); return e != null && e.isSelected() && e.isEnabled() ? EMAIL : HERE; }
+  public String where() { for (Map.Entry<String, JRadioButton> e : whereButtons.entrySet()) if (e.getValue().isSelected() && e.getValue().isEnabled()) return e.getKey(); return HERE; }
   /** By email only with a side chosen against a person (games against the computer are "here" games). */
   private void whereEnable() {
-    JRadioButton e = whereButtons.get(EMAIL), h = whereButtons.get(HERE); if (e == null || h == null) return;
+    JRadioButton e = whereButtons.get(EMAIL), o = whereButtons.get(ONLINE), h = whereButtons.get(HERE); if (e == null || o == null || h == null) return;
     JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
     boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected());
     boolean person = side && playerCount() == 2 && opponent.getSelectedIndex() <= 0;
-    e.setEnabled(person);
-    if (!e.isEnabled()) h.setSelected(true);
-    start.setText(I18n.t(HERE.equals(where()) ? "ui.browser.start" : "ui.browser.start.EMAIL"));
+    e.setEnabled(person); o.setEnabled(person);
+    if (!whereButtons.get(where()).isSelected()) h.setSelected(true);
+    start.setText(I18n.t(HERE.equals(where()) ? "ui.browser.start" : "ui.browser.start." + where()));
   }
   private void optionalEnable() {
     boolean any = selected != null && !selected.optionals.isEmpty();
@@ -343,7 +343,7 @@ public final class ScenarioBrowser extends JPanel {
     players.addActionListener(e -> { seatsEnable(); opponentEnable(); refreshPreview(); });
     JPanel whereRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); whereRow.setOpaque(false);
     whereRow.add(new JLabel(I18n.t("ui.browser.where")));
-    for (String w : new String[] { HERE, EMAIL }) {
+    for (String w : new String[] { HERE, ONLINE, EMAIL }) {
       JRadioButton rb = new JRadioButton(I18n.t("ui.browser.where." + w)); rb.setOpaque(false);
       rb.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.where." + w + ".tip") + "</body></html>");
       whereGroup.add(rb); whereButtons.put(w, rb); whereRow.add(rb);

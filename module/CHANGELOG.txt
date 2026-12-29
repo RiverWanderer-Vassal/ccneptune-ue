@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.18 (29 Dec 2026) - Online in one step
+- New game › Where: Online hosts the battle in one step: Start connects you (the game server or Direct Connection, as chosen in Vassal), makes a room named for the battle and waits there for your opponent.
+- Join on the Start Screen: the Neptune games open online, yours first; Join goes in and offers you a seat, Watch looks on. On Direct Connection, type the host's address.
+- Open on the Start Screen: your recent games (saves and logs), or another file.
+- The Play online… and Resync buttons have left the toolbar; Resync is in the Tools menu.
 0.0.17 (29 Dec 2026) - Turn-based games online, with Discord
 - New game › Where: By email is a turn-based game kept online for you both: no files to swap. Each move reaches your opponent as you make it; they open the game with Tools › Turn-based games… (or Your move on the Start Screen) by its code, or from the invitation. Moves made since you last had the game are played back one by one, as if live.
 - Who are you playing? Signed in with Discord, invite your opponent by name; they get a Discord note and see the invitation on their Start Screen. Not signed in, give them the game's code.
