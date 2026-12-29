@@ -955,7 +955,7 @@ public final class GamePanel extends JPanel {
         for (Card cd : d.cards) button(I18n.t("ui.panel.po3Keep", I18n.card(cd)), () -> act(new Action(Action.Type.CHOOSE_CARD, cd.name())), false);
         break;
       case IGNORE_FLAGS:
-        for (int i = 0; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max); }
+        for (int i = d.least; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max); }
         break;
       case LEADER_RETREAT:
         if (d.options.contains("OFF")) button(I18n.t("ui.panel.retreatOff"), () -> act(new Action(Action.Type.LEADER_RETREAT, "OFF")), false);

@@ -425,7 +425,7 @@ final class Combat {
   static final class Strike implements Game.Proc {
     enum Type { RANGED, CLOSE, BONUS, BATTLE_BACK, ARCHERS, EVADE }
     final Seq seq; final int att, def; final Type type;
-    int stage, flags, ignored, maxIgnore, hitsDone; boolean leaderAttachedBefore;
+    int stage, flags, ignored, maxIgnore, minIgnore, hitsDone; boolean leaderAttachedBefore;
     Hex defHex;
 
     /** Power of Three First Strike: an attack, so the unit rolls its Close Combat attack dice (Mark, 4 Nov 2026). */
@@ -528,6 +528,12 @@ final class Combat {
             }
             int n = ccue.engine.FlagIgnore.fewest(lost, false, false);
             if (n == flags) { ignored = flags; g.log("log.autoIgnore", Msg.p(d), flags); stage = 9; return null; }
+            if (n != ccue.engine.FlagIgnore.ASK && ccue.engine.FlagIgnore.askForMore(n, maxIgnore)) {   // "beyond that, any ignoring is voluntary": asked at once, n the least (core v0.153.0)
+              minIgnore = n;
+              Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
+              dd.max = maxIgnore; dd.least = n; dd.subject = d.id;
+              return dd;
+            }
             if (n != ccue.engine.FlagIgnore.ASK) { ignored = n; stage = 3; return run(g); }   // the fewest that save the blocks; the rest retreat as far as is free
           } else if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {   // games from 0.0.43 to 0.0.53 keep their rule   // core FlagIgnore (v0.132.0, from CCN UE): no question when retreating would cost a block
             int hexes = flags * d.kind.retreat;
@@ -567,7 +573,7 @@ final class Combat {
     @Override public boolean accept(Game g, Action a) {
       if (stage != 2 || a.type != Action.Type.IGNORE_FLAGS) return false;
       int n = a.intArg(0);
-      if (n < 0 || n > maxIgnore) return false;
+      if (n < minIgnore || n > maxIgnore) return false;
       ignored = n; stage = 3; return true;
     }
     private String rollTitle() {

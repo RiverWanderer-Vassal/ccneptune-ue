@@ -2029,7 +2029,7 @@ public final class BoardCanvas extends JComponent {
   /** The unit's menu when it must decide on flags: retreat in full, or ignore 1 or more (as the prompt's buttons). */
   void ignoreMenu(Decision d, MouseEvent e) {
     JPopupMenu m = new JPopupMenu();
-    for (int i = 0; i <= d.max; i++) { final int n = i; m.add(item(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))))); }
+    for (int i = d.least; i <= d.max; i++) { final int n = i; m.add(item(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))))); }
     m.show(this, e.getX(), e.getY());
   }
 

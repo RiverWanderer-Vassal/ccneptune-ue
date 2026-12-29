@@ -278,10 +278,18 @@ public final class ScriptedRules {
     a = at(g, "6,3"); d = g.unitAt(Board.parse("6,2"));
     play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
     strike(g, a, "6,2", "FFL");
-    yes("two flags, room for one: not asked to ignore", g.decision() == null || dk(g) != Decision.Kind.IGNORE_FLAGS);
+    eq("two flags, room for one: asked only about the second (core v0.153.0)", 1, g.decision().least);
+    act(g, "IGNORE_FLAGS|1");
     while (g.decision() != null && dk(g) == Decision.Kind.RETREAT) act(g, "RETREAT|" + g.decision().hexes.get(0));
     eq("ignores one, retreats the free hex", 1, pc(g, d).hex.r);
     eq("no block lost", 4, pc(g, d).blocks);
+    // nothing more to ignore than is owed: no question (core v0.153.0)
+    g = gameWith("FEWEST_IGNORE", "unit: BOTTOM MS 6,2", "unit: TOP MS 6,1", "leader: TOP Navarch 6,1", "unit: TOP MS 5,1", "unit: TOP MS 7,1");
+    a = at(g, "6,2"); d = g.unitAt(Board.parse("6,1"));
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    strike(g, a, "6,1", "FFL");
+    yes("both flags owed: not asked", g.decision() == null || dk(g) != Decision.Kind.IGNORE_FLAGS);
+    eq("holds with every block", 4, pc(g, d).blocks);
   }
 
   /** Momentum Advance: Light and Medium Ships; bonus close combat Light Ships only (NEP.Q9, Q26); not Heavy. */
