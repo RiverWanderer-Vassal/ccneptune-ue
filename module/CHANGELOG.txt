@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.28 (29 Dec 2026) - Plain words for the online dice
+- "Secure dice (online service)" is now "Online dice", and the messages about it say what you see ("Rolling the dice…", "made online and checked") instead of talking about servers, services and clients.
 0.0.27 (29 Dec 2026) - Pass and play, and the pointer
 - Pass and play (Settings, off unless ticked): two people playing both sides on one computer. When play passes to the other side the screen is covered until that player presses, and only their own cards are shown.
 - The pointer: Alt + click (Option + click on a Mac) turns your pointer on, and the other players see a pointing finger with your name, in your side's colour. Hold Alt / Option to flash it; click again to turn it off. A note on the prompt bar says where another player is pointing; a click brings that window forward. Flashes are kept in the game's log (Settings choose whether they show when the log is stepped through).
