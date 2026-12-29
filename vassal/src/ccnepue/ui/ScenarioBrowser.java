@@ -289,7 +289,8 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, preview, ds);
+    JPanel pv = new JPanel(new BorderLayout(0, 4)); pv.setOpaque(false); pv.add(preview, BorderLayout.CENTER); pv.add(tourBar(), BorderLayout.SOUTH);
+    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pv, ds);
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
     right.add(split, BorderLayout.CENTER);
     online.addActionListener(e -> { String u = selected == null ? null : BattleNotes.scenarioUrl(selected); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
@@ -380,7 +381,71 @@ public final class ScenarioBrowser extends JPanel {
     final Side fs = side; final String fsecs = secs;
     return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs, k -> BoardCanvas.preview(new Game(Scenario.parse(s.source)), 1600, fs == Side.TOP, fs, fsecs));
   }
-  void refreshPreview() { if (selected != null) preview.setImage(previewImage(selected)); }
+  void refreshPreview() { if (selected != null) { if (tourStep >= 0) tour(tourStep); else preview.setImage(previewImage(selected)); } }
+
+  // ---------------------------------------------------------------- the tours (as CCA UE: Tutorial, Objectives, Ships, Leaders, Terrain)
+  final JButton tutorialTour = new ccue.ui.ReadableButton(I18n.t("ui.tour.modeTutorial")), objectivesTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.objectives")),
+      unitsTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.units")), leadersTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.leaders")),
+      terrainTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.terrain")),
+      tourBack = new ccue.ui.ReadableButton("\u2190"), tourNext = new ccue.ui.ReadableButton("\u2192"), tourEnd = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.end"));
+  final JLabel tourText = new JLabel();
+  final JPanel tourButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)), tourSteps = new JPanel(new BorderLayout(8, 0));
+  int tourMode = Tour.OBJECTIVES, tourStep = -1; Game tourGame;
+  JComponent tourBar() {
+    JPanel bar = new JPanel(new BorderLayout()); bar.setOpaque(false);
+    tourButtons.setOpaque(false); tourSteps.setOpaque(false);
+    JLabel lead = new JLabel(I18n.t("ui.browser.tours")); tourButtons.add(lead);
+    for (JButton b : new JButton[] { tutorialTour, objectivesTour, unitsTour, leadersTour, terrainTour }) tourButtons.add(b);
+    tutorialTour.addActionListener(e -> startTour(Tour.TUTORIAL)); objectivesTour.addActionListener(e -> startTour(Tour.OBJECTIVES));
+    unitsTour.addActionListener(e -> startTour(Tour.UNITS)); leadersTour.addActionListener(e -> startTour(Tour.LEADERS)); terrainTour.addActionListener(e -> startTour(Tour.TERRAIN));
+    tutorialTour.setToolTipText(I18n.t("ui.tour.modeTutorialTip")); objectivesTour.setToolTipText(I18n.t("ui.browser.tours.objectivesTip"));
+    unitsTour.setToolTipText(I18n.t("ui.browser.tours.unitsTip")); leadersTour.setToolTipText(I18n.t("ui.browser.tours.leadersTip")); terrainTour.setToolTipText(I18n.t("ui.browser.tours.terrainTip"));
+    tourBack.addActionListener(e -> tour(tourStep - 1)); tourNext.addActionListener(e -> tour(tourStep + 1)); tourEnd.addActionListener(e -> tour(-1));
+    tourText.setVerticalAlignment(SwingConstants.TOP); tourText.setToolTipText(I18n.t("ui.tour.keysTip"));
+    JPanel nav = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0)); nav.setOpaque(false); nav.add(tourBack); nav.add(tourNext); nav.add(tourEnd);
+    tourSteps.add(tourText, BorderLayout.CENTER); tourSteps.add(nav, BorderLayout.EAST); tourSteps.setVisible(false);
+    bar.add(tourButtons, BorderLayout.NORTH); bar.add(tourSteps, BorderLayout.CENTER);
+    KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::tourKey);
+    return bar;
+  }
+  String tourName() {
+    switch (tourMode) {
+      case Tour.TUTORIAL: return I18n.t("ui.tour.modeTutorial");
+      case Tour.UNITS: return I18n.t("ui.browser.tours.units");
+      case Tour.LEADERS: return I18n.t("ui.browser.tours.leaders");
+      case Tour.TERRAIN: return I18n.t("ui.browser.tours.terrain");
+      default: return I18n.t("ui.browser.tours.objectives");
+    }
+  }
+  void startTour(int mode) {
+    if (selected == null) return;
+    tourMode = mode; tourGame = new Game(Scenario.parse(selected.source)); tour(0);
+  }
+  /** Shows step i of the tour (lit hexes and the step's card on the preview), or ends it (i out of range). */
+  void tour(int i) {
+    List<String[]> steps = tourGame == null ? Collections.<String[]>emptyList() : Tour.steps(tourGame, tourMode);
+    tourStep = selected == null || i < 0 || i >= steps.size() ? -1 : i;
+    boolean on = tourStep >= 0;
+    tourButtons.setVisible(!on); tourSteps.setVisible(on);
+    if (!on) { tourGame = null; if (selected != null) preview.setImage(previewImage(selected)); revalidate(); repaint(); return; }
+    String[] st = steps.get(tourStep);
+    JRadioButton top = sideButtons.get(TOP); boolean flip = top != null && top.isSelected();
+    preview.setImage(BoardCanvas.previewLit(tourGame, 1600, flip, Tour.hexes(tourGame, st[0]), st[0], !Tour.litStep(st), Tour.card(tourGame, st)));
+    int w = Math.max(300, preview.getWidth() - 200);
+    tourText.setText("<html><div style='width:" + w + "px'>" + I18n.t("ui.browser.tours.step", tourName(), tourStep + 1, steps.size(), st[1]) + "</div></html>");
+    tourBack.setEnabled(tourStep > 0);
+    revalidate(); repaint();
+  }
+  /** → or Page Down next, ← or Page Up back, Esc ends the tour (while it runs and the browser shows). */
+  boolean tourKey(java.awt.event.KeyEvent e) {
+    if (tourStep < 0 || e.getID() != java.awt.event.KeyEvent.KEY_PRESSED || !isShowing()) return false;
+    switch (e.getKeyCode()) {
+      case java.awt.event.KeyEvent.VK_RIGHT: case java.awt.event.KeyEvent.VK_PAGE_DOWN: tour(tourStep + 1); return true;
+      case java.awt.event.KeyEvent.VK_LEFT: case java.awt.event.KeyEvent.VK_PAGE_UP: if (tourStep > 0) tour(tourStep - 1); return true;
+      case java.awt.event.KeyEvent.VK_ESCAPE: tour(-1); return true;
+      default: return false;
+    }
+  }
 
   static final class Item {
     final Scenario s; Item(Scenario s) { this.s = s; }
@@ -439,6 +504,7 @@ public final class ScenarioBrowser extends JPanel {
   }
 
   void select(Scenario s) {
+    if (tourStep >= 0 && s != selected) { tourStep = -1; tourGame = null; tourButtons.setVisible(true); tourSteps.setVisible(false); }
     selected = s; start.setEnabled(s.ready()); soloEnable(); seatsEnable(); optionalEnable();
     start.setToolTipText(s.ready() ? null : I18n.t("ui.browser.notReadyStart"));
     online.setVisible(BattleNotes.scenarioUrl(s) != null);   // only a real page (none for Neptune yet)
