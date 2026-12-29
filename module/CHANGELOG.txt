@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.48 (29 Dec 2026) - Start here, play in your language
+- New to Neptune? The Start Screen opens with Start here: your first sea battle against VarRobot, the computer opponent, from the battles that play as published, with a side drawn at random. A small window beside the battlefield gives a hint for each step of your turn; it can be hidden for the game or switched off. Start here goes once you have finished a battle against the computer, or when you tick Don't show Start here again.
+- About shows "Play in your language:". Each language says, in itself, how to switch the module to it.
+- Fixed: with Random side chosen, the opponent could not be picked and the computer could be given your side.
+- The computer opponent is called VarRobot in every language (some still said Bernabotte).
+
 0.0.47 (29 Dec 2026) - Random side, choices beside the ship, Window menu
 - The battle browser offers Random side: your side is drawn when you start the battle, from the sides still free.
 - A Window menu lists every window the module has open, to bring one back from behind the board.
