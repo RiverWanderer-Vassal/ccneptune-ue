@@ -228,6 +228,7 @@
  "kind.TR": "Transport",
  "leader.generic": "chef ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignore {1|one:# drapeau|other:# drapeaux} : la retraite coûterait un bloc.",
  "log.autoOrdered": "{0} : {1} donne un ordre aux {2} unités possibles (ordres donnés pour vous).",
  "log.banner": "{0} gagne une bannière de victoire ({1} sur {2}).",
  "log.bannerCards": "{0} pioche {1|one:# carte de commandement supplémentaire|other:# cartes de commandement supplémentaires}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "Les cartes n'ont pas pu être distribuées en ligne à l'instant ({0}). Réessayez l'étape dans un moment.",
  "ui.hidden.shownEarly": "L'ordinateur de votre adversaire a demandé à voir une de vos cartes ({0}) alors que rien dans la partie ne l'exigeait. Interrogez votre adversaire.",
  "ui.hover": "Survol des pièces",
+ "ui.hover.FULL": "Complet (le navire, ses détails et la mer)",
  "ui.hover.NONE": "Aucun",
+ "ui.hover.SUMMARY": "Résumé (camp, type de navire et force)",
  "ui.hover.blocks": "{0|one:# bloc|other:# blocs}",
  "ui.light.AUTO": "Automatique (allégé sur un ordinateur lent)",
  "ui.light.FULL": "Complets",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Vous jouez : {0}",
  "ui.pieces": "Pièces",
  "ui.pieces.BLOCKS": "Blocs",
+ "ui.pieces.LABELS": "Pions étiquetés (type de navire et force)",
  "ui.pointer.at.BattleNotes": "les Notes de bataille",
  "ui.pointer.at.GamePanel": "le champ de bataille",
  "ui.pointer.at.PlayerAids": "les Aides de jeu",
@@ -2094,8 +2098,5 @@
  "why.range": "Ce navire tire à {0|one:# hex|other:# hex} au plus",
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
- "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
- "ui.hover.FULL": "Complet (le navire, ses détails et la mer)",
- "ui.hover.SUMMARY": "Résumé (camp, type de navire et force)",
- "ui.pieces.LABELS": "Pions étiquetés (type de navire et force)"
+ "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux"
 }

@@ -228,6 +228,7 @@
  "kind.TR": "运输船",
  "leader.generic": "{0}将领",
  "list.sep": "、",
+ "log.autoIgnore": "{0} 忽略 {1} 面旗：撤退会损失一个方块。",
  "log.autoOrdered": "{0}：{1}命令全部{2}支可命令部队（已代你下令）。",
  "log.banner": "{0}获得一面胜利旗（{1}/{2}）。",
  "log.bannerCards": "{0}额外抽{1|other:#张}命令卡。",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "暂时无法在线发牌（{0}）。请稍后重试这一步。",
  "ui.hidden.shownEarly": "对手的电脑请求查看你的一张牌（{0}），而对局中并无此需要。请询问对手。",
  "ui.hover": "悬停棋子",
+ "ui.hover.FULL": "完整（船只、其详情与海面）",
  "ui.hover.NONE": "无",
+ "ui.hover.SUMMARY": "摘要（阵营、船型与兵力）",
  "ui.hover.blocks": "{0|other:#个方块}",
  "ui.light.AUTO": "自动（慢速电脑上使用轻量）",
  "ui.light.FULL": "完整",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "你扮演：{0}",
  "ui.pieces": "棋子",
  "ui.pieces.BLOCKS": "木块",
+ "ui.pieces.LABELS": "带标签的算子（船型与兵力）",
  "ui.pointer.at.BattleNotes": "战斗笔记",
  "ui.pointer.at.GamePanel": "战场",
  "ui.pointer.at.PlayerAids": "玩家辅助",
@@ -2094,8 +2098,5 @@
  "why.range": "该舰射程最多{0|other:#格}",
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
- "why.transportMoved": "运输船每回合要么移动，要么战斗",
- "ui.hover.FULL": "完整（船只、其详情与海面）",
- "ui.hover.SUMMARY": "摘要（阵营、船型与兵力）",
- "ui.pieces.LABELS": "带标签的算子（船型与兵力）"
+ "why.transportMoved": "运输船每回合要么移动，要么战斗"
 }

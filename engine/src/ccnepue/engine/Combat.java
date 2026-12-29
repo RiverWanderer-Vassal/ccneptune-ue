@@ -519,6 +519,13 @@ final class Combat {
           if (flags == 0) { stage = 9; return null; }
           maxIgnore = Math.min(flags, bolster(g, a, d));
           stage = 2;
+          if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {   // core FlagIgnore (v0.132.0, from CCN UE): no question when retreating would cost a block
+            int hexes = flags * d.kind.retreat;
+            boolean grappled = close() && a.corvus;   // NEP.U13: every hex not made costs a block
+            int n = ccue.engine.FlagIgnore.auto(flags, maxIgnore, grappled || retreatRoom(g, d, hexes) < hexes, false, false);
+            if (n == flags) { ignored = flags; g.log("log.autoIgnore", Msg.p(d), flags); stage = 9; return null; }
+            if (n != ccue.engine.FlagIgnore.ASK) { ignored = n; stage = 3; return run(g); }   // as many as it may; the rest retreat
+          }
           if (maxIgnore > 0) {
             Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
             dd.max = maxIgnore; dd.subject = d.id;
@@ -938,6 +945,16 @@ final class Combat {
     }
   }
   /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
+  /** Start option (games from 0.0.43): flags a retreat would cost are ignored without asking (core FlagIgnore, standard
+   *  "Flags a blocked retreat would cost are ignored by themselves"). */
+  public static final String AUTO_IGNORE = "AUTO_IGNORE";
+  /** How many of left hexes of retreat unit u can make from where it stands (left: the whole retreat). */
+  static int retreatRoom(Game g, Piece u, int left) {
+    if (left <= 0 || u.hex == null) return 0;
+    int best = 0;
+    for (Hex n : evadeSteps(g, u, u.hex)) best = Math.max(best, 1 + reach(g, u, n, left - 1));
+    return best;
+  }
   static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
     List<Hex> steps = evadeSteps(g, u, from);
     int best = -1; List<Hex> out = new ArrayList<>();

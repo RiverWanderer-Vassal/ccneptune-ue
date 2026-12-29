@@ -228,6 +228,7 @@
  "kind.TR": "Transporte",
  "leader.generic": "Líder ({0})",
  "list.sep": ", ",
+ "log.autoIgnore": "{0} ignora {1|one:# bandera|other:# banderas}: retirarse costaría un bloque.",
  "log.autoOrdered": "{0}: {1} da orden a las {2} unidades posibles (órdenes dadas por ti).",
  "log.banner": "{0} gana un estandarte de victoria ({1} de {2}).",
  "log.bannerCards": "{0} roba {1|one:# carta de mando adicional|other:# cartas de mando adicionales}.",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "No se pudieron repartir las cartas en línea ahora mismo ({0}). Vuelve a intentar el paso en un momento.",
  "ui.hidden.shownEarly": "El ordenador de tu rival pidió ver una de tus cartas ({0}) y nada en la partida lo requería. Pregúntale a tu rival.",
  "ui.hover": "Al pasar el ratón por las piezas",
+ "ui.hover.FULL": "Completo (el barco, sus datos y el mar)",
  "ui.hover.NONE": "Nada",
+ "ui.hover.SUMMARY": "Resumen (bando, tipo de barco y fuerza)",
  "ui.hover.blocks": "{0|one:# bloque|other:# bloques}",
  "ui.light.AUTO": "Automático (ligero en un ordenador lento)",
  "ui.light.FULL": "Completos",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "Estás jugando: {0}",
  "ui.pieces": "Piezas",
  "ui.pieces.BLOCKS": "Bloques",
+ "ui.pieces.LABELS": "Fichas con etiqueta (tipo de barco y fuerza)",
  "ui.pointer.at.BattleNotes": "las Notas de batalla",
  "ui.pointer.at.GamePanel": "el campo de batalla",
  "ui.pointer.at.PlayerAids": "las Ayudas de juego",
@@ -2094,8 +2098,5 @@
  "why.range": "Este barco dispara como máximo a {0|one:# hexágono|other:# hexágonos}",
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
- "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
- "ui.hover.FULL": "Completo (el barco, sus datos y el mar)",
- "ui.hover.SUMMARY": "Resumen (bando, tipo de barco y fuerza)",
- "ui.pieces.LABELS": "Fichas con etiqueta (tipo de barco y fuerza)"
+ "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas"
 }

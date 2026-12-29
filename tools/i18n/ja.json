@@ -228,6 +228,7 @@
  "kind.TR": "輸送船",
  "leader.generic": "{0}の指揮官",
  "list.sep": "、",
+ "log.autoIgnore": "{0} は旗{1}個を無視：退却するとブロックを失うため。",
  "log.autoOrdered": "{0}：{1}で命令可能なユニット{2}つすべてに命令（自動で命令済み）。",
  "log.banner": "{0}が勝利バナーを獲得（{2}つ中{1}つ目）。",
  "log.bannerCards": "{0}が追加の命令カードを{1|other:#枚}引きます。",
@@ -1271,7 +1272,9 @@
  "ui.hidden.serviceDown": "今はカードをオンラインで配れませんでした（{0}）。少し待ってからもう一度試してください。",
  "ui.hidden.shownEarly": "相手のコンピューターがあなたのカードを1枚見ようとしました（{0}）。ゲーム上その必要はありませんでした。相手に確認してください。",
  "ui.hover": "駒へのホバー",
+ "ui.hover.FULL": "詳細（船、その詳細と海）",
  "ui.hover.NONE": "なし",
+ "ui.hover.SUMMARY": "概要（陣営、船の種類、戦力）",
  "ui.hover.blocks": "{0|other:#ブロック}",
  "ui.light.AUTO": "自動（遅いコンピューターでは軽量）",
  "ui.light.FULL": "フル",
@@ -1589,6 +1592,7 @@
  "ui.panel.youArePlaying": "担当陣営：{0}",
  "ui.pieces": "駒",
  "ui.pieces.BLOCKS": "ブロック",
+ "ui.pieces.LABELS": "ラベル付きコマ（船の種類と戦力）",
  "ui.pointer.at.BattleNotes": "戦闘ノート",
  "ui.pointer.at.GamePanel": "戦場",
  "ui.pointer.at.PlayerAids": "プレイヤーエイド",
@@ -2094,8 +2098,5 @@
  "why.range": "この艦の射程は最大{0|other:#ヘクス}",
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
- "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
- "ui.hover.FULL": "詳細（船、その詳細と海）",
- "ui.hover.SUMMARY": "概要（陣営、船の種類、戦力）",
- "ui.pieces.LABELS": "ラベル付きコマ（船の種類と戦力）"
+ "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う"
 }

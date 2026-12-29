@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.43 (29 Dec 2026) - No question when the answer can only cost blocks
+- When retreating would cost a ship a block, it now ignores every flag it may without asking (the battle log says so); any flags left over are still retreated. New games only; games begun before keep asking.
+- Dice thrown on the battlefield land as in every Commands & Colors module now: beside the target, never near the middle of a hex in the fight (a ship's strength is never covered), all in view; the caption wraps and keeps off the fight's hexes.
+- Hovering over a hex of plain open sea no longer names the sea: only ships, places and features are described.
+
 0.0.42 (29 Dec 2026) - What I've changed, ship outlines, Pieces and Hover
 - Display options › What I've changed… (also at the top of the module's settings): every setting you have changed from the module's defaults, each with a Reset, and Reset all.
 - Ordered ships are outlined: blue while they can still move or battle, light blue once moved, and grey as soon as they have nothing left to do this turn (lit again if the board gives them something).
