@@ -73,6 +73,8 @@ public interface Controller {
   default void seats() { }
   /** A game online at a Table (core table): More… offers the Table window. */
   default boolean onlineTable() { return false; }
+  /** A line of sight thread shown to the other players (Cmd / Ctrl held, core LosThread): live only, never logged. */
+  default void shareLos(ccnepue.engine.Board.Hex from, ccnepue.engine.Board.Hex to) { }
   /** May he see this side's hand (the Overall Commander's)? */
   default boolean canSeeHand(Side s) { return seats(s).indexOf('O') >= 0; }
 }

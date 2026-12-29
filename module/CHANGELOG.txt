@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.30 (29 Dec 2026) - Line of sight
+- The eye button under the zoom buttons turns on the line of sight thread: drag from one hex to another to see whether the line between them is clear, with the hexes that block it shaded. Hold Ctrl (Cmd on a Mac) while you drag to show the thread to your opponent online. Esc, a double-click or the eye again turns it off. It uses the same rule as the game itself.
 0.0.29 (29 Dec 2026) - The Table
 - A game hosted online opens the Table window: each player takes a fleet (or the host lays out the seats), everyone presses Ready, and the host presses Start. More… › Table… opens it again during the game.
 - Taking a side is kept whole in the game's log (it could lose its second half after a few writes, which could upset films and reports of that game).

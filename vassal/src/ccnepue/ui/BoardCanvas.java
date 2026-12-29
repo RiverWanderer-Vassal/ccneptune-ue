@@ -8,6 +8,7 @@ import ccnepue.engine.Decision.Kind;
 import ccnepue.engine.Types.*;
 import ccnepue.ui.ViewOptions.Opt;
 import ccue.ui.Magnifier;
+import ccue.ui.LosThread;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.*;
@@ -360,10 +361,13 @@ public final class BoardCanvas extends JComponent {
         if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
         if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) { contextMenu(e, h); return; }
         if (SwingUtilities.isLeftMouseButton(e) && zoomClick(e.getPoint())) { pressAt = null; return; }
+        if (losMode && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() >= 2) { pressAt = null; losDragging = false; setLosMode(false); return; }   // a double-click ends the line of sight tool
+        if (losMode && SwingUtilities.isLeftMouseButton(e)) { pressAt = null; losDragging = true; los = h == null ? null : new LosThread<>(h); losModifiers(e); repaint(); return; }   // the thread: from the hex pressed to the hex released on
         pressAt = e.getPoint(); dragged = false;   // a left press acts on release, unless the map was dragged meanwhile
       }
       @Override public void mouseReleased(MouseEvent e) {
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
+        if (losDragging) { losDragging = false; losReleased(e); return; }
         if (pressAt == null || !SwingUtilities.isLeftMouseButton(e) || e.isAltDown()) { pressAt = null; return; }
         boolean was = dragged; pressAt = null; dragged = false;
         if (was) return;
@@ -402,6 +406,8 @@ public final class BoardCanvas extends JComponent {
           cwPos = new Point2D.Double(cwBounds.getX() + (e.getX() - cwPress.x) / scale, cwBounds.getY() + (e.getY() - cwPress.y) / scale);
           cwPress = e.getPoint(); repaint(); return;
         }
+        if (losDragging) { if (los != null) { Hex h = hexAt(e.getPoint()); if (h != null) los.to = h.equals(los.from) ? null : h; losModifiers(e); } repaint(); return; }
+        if (losMode && SwingUtilities.isLeftMouseButton(e) && !e.isAltDown()) return;   // the thread, not a pan
         if (drag == null) return;
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !dragged) {
           if (pressAt == null || pressAt.distance(e.getPoint()) < 6) return;
@@ -409,7 +415,7 @@ public final class BoardCanvas extends JComponent {
         }
         panX += e.getX() - drag.x; panY += e.getY() - drag.y; drag = e.getPoint(); layoutView(); repaint();
       }
-      @Override public void mouseReleased(MouseEvent e) { drag = null; setCursor(Cursor.getDefaultCursor()); }
+      @Override public void mouseReleased(MouseEvent e) { drag = null; setCursor(losMode ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor()); }
     };
     addMouseWheelListener(zoom); addMouseListener(zoom); addMouseMotionListener(zoom);
     for (int mask : new int[] { InputEvent.CTRL_DOWN_MASK, InputEvent.META_DOWN_MASK })
@@ -615,16 +621,89 @@ public final class BoardCanvas extends JComponent {
   }
   Rectangle zoomButton(int i) { return new Rectangle(getWidth() - 40, 10 + i * 36, 30, 30); }
   /** Zoom in, out, whole battlefield and the battlefield's own window (core BoardButtons, as CCA and CCN UE). */
-  void paintZoomButtons(Graphics2D g) { ccue.ui.BoardButtons.paint(g, getWidth(), ccue.ui.BattlefieldWindow.isOpen(), false); }
+  /** Zoom in, out, whole battlefield and the window (core BoardButtons); then the line of sight thread's eye, lit while
+   *  it is on (as CCA UE). */
+  static final int LOS_BUTTON = 4;
+  void paintZoomButtons(Graphics2D g) {
+    ccue.ui.BoardButtons.paint(g, getWidth(), ccue.ui.BattlefieldWindow.isOpen(), false);
+    if (panel != null) {
+      Rectangle r = zoomButton(LOS_BUTTON);
+      g.setColor(losMode ? new Color(255, 214, 120, 235) : new Color(255, 250, 235, 215)); g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+      g.setColor(losMode ? new Color(0xb0402a) : new Color(0x8c7a52)); g.setStroke(new BasicStroke(losMode ? 2.2f : 1.5f)); g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+      LosThread.icon(g, r, losMode);
+    }
+  }
+
+  // ---------------------------------------------------------------- the line of sight thread (core LosThread, as CCA UE)
+
+  /** The tool is on (the eye under the zoom buttons); Esc, a double-click or the button again turns it off. */
+  public boolean losMode;
+  /** This player's thread, and while it is being drawn. */
+  LosThread<Hex> los; boolean losDragging;
+  /** Other players' shared threads, by who drew them; each fades after LosThread.SHOWN_MS. */
+  final Map<String, LosThread<Hex>> losShared = new LinkedHashMap<>();
+  final javax.swing.Timer losTimer = new javax.swing.Timer(250, e -> {
+    long now = System.currentTimeMillis(); losShared.values().removeIf(t -> now - t.at > LosThread.SHOWN_MS);
+    if (losShared.isEmpty()) ((javax.swing.Timer) e.getSource()).stop();
+    repaint();
+  });
+  public void setLosMode(boolean on) {
+    losMode = on; losDragging = false; if (!on) los = null;
+    setCursor(on ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor());
+    if (panel != null) panel.note(I18n.t(on ? "ui.los.on" : "ui.los.off", LosThread.shareKeyName()));
+    repaint();
+  }
+  void losModifiers(MouseEvent e) { if (los != null) los.shared = LosThread.shareDown(e); }
+  /** The drag ends: a thread from hex to hex stays shown (and goes to the other players when shared); a click clears it. */
+  void losReleased(MouseEvent e) {
+    if (los == null) { repaint(); return; }
+    Hex h = hexAt(e.getPoint()); if (h != null) los.to = h.equals(los.from) ? null : h;
+    losModifiers(e);
+    if (los.to == null) los = null;
+    else if (los.shared) c.shareLos(los.from, los.to);
+    repaint();
+  }
+  /** Another player's shared thread. */
+  public void losFrom(String who, Hex from, Hex to) {
+    String k = who == null ? "" : who;
+    losShared.remove(k);
+    if (from != null && to != null) { losShared.put(k, new LosThread<>(from, to, true, k)); losTimer.start(); }
+    repaint();
+  }
+  void paintLosThreads(Graphics2D g) {
+    long now = System.currentTimeMillis();
+    for (LosThread<Hex> t : losShared.values()) paintLosThread(g, t, Math.min(1f, (LosThread.SHOWN_MS - (now - t.at)) / 1500f));
+    if (los != null) paintLosThread(g, los, 1f);
+  }
+  void paintLosThread(Graphics2D g, LosThread<Hex> t, float alpha) {
+    Game gm = g(); if (gm == null || t.from == null) return;
+    Point2D a = centre(t.from), b = t.to == null ? null : centre(t.to);
+    Set<Hex> bl = t.to == null ? null : gm.losBlockers(t.from, t.to);
+    List<Shape> shapes = new ArrayList<>(); List<Point2D> crosses = new ArrayList<>();
+    if (bl != null) for (Hex h : bl) {
+      Point2D c0 = centre(h); shapes.add(hexPath(c0, R - 3));
+      double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), u = ((c0.getX() - a.getX()) * dx + (c0.getY() - a.getY()) * dy) / (dx * dx + dy * dy);
+      crosses.add(new Point2D.Double(a.getX() + u * dx, a.getY() + u * dy));   // an x where the line crosses that hex, nearest its centre
+    }
+    String label = null;
+    if (t.to != null) {
+      label = I18n.t(bl == null ? "ui.los.clear" : "ui.los.blocked", Board.distance(t.from, t.to));
+      if (t.who != null) label = I18n.t("ui.los.from", t.who) + "\n" + label;
+      else if (t.shared) label += "\n" + I18n.t("ui.los.shared");
+    }
+    LosThread.paint(g, a, b, bl != null, shapes, crosses, hexPath(a, R - 4), b == null ? null : hexPath(b, R - 4), false, label, R, alpha);
+  }
   String buttonTip(Point pt) {
     if (zoomButton(0).contains(pt)) return I18n.t("ui.mapTip.zoomIn");
     if (zoomButton(1).contains(pt)) return I18n.t("ui.mapTip.zoomOut");
     if (zoomButton(2).contains(pt)) return I18n.t("ui.mapTip.fit");
     if (zoomButton(3).contains(pt)) return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.mapTip.windowBack" : "ui.mapTip.window");
+    if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) return I18n.t(losMode ? "ui.mapTip.losOff" : "ui.mapTip.los");
     return null;
   }
   boolean zoomClick(Point pt) {
     if (panel != null && ccue.ui.BoardButtons.hit(getWidth(), pt, false) == ccue.ui.BoardButtons.WINDOW) { Magnifier.hide(); panel.toggleBattleWindow(); return true; }
+    if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) { Magnifier.hide(); setLosMode(!losMode); return true; }
     for (int i = 0; i < 3; i++) if (zoomButton(i).contains(pt)) {
       if (i == 2) { userZoom = 1; panX = panY = 0; }
       else {
@@ -660,6 +739,7 @@ public final class BoardCanvas extends JComponent {
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
     paintCombatWindow(g);
+    if (panel != null && !film) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
     g.dispose();
     Graphics2D sg = (Graphics2D) g0.create();   // pinned aids at screen scale, always readable
     sg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

@@ -104,6 +104,38 @@ final class Combat {
     return !blockedLine(g, from, to, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny)
         || !blockedLine(g, from, to, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny);
   }
+  /** The hexes that block the line of sight from one hex to another (the same rule as {@link #los}, for the line of sight
+   *  thread on the battlefield): null when the line is clear. */
+  public static Set<Hex> losBlockers(Game g, Hex from, Hex to) {
+    if (los(g, from, to)) return null;
+    double[] a = Board.centre(from), b = Board.centre(to);
+    double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    double nx = -dy / len * 1e-4, ny = dx / len * 1e-4;
+    Set<Hex> s = new LinkedHashSet<>();
+    s.addAll(blockers(g, from, to, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny));
+    s.addAll(blockers(g, from, to, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny));
+    return s;
+  }
+  private static Set<Hex> blockers(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
+    Set<Hex> out = new LinkedHashSet<>();
+    for (int i = 1; i < 200; i++) {
+      double t = i / 200.0;
+      Hex h = g.board.hexAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+      if (h == null || h.equals(from) || h.equals(to) || out.contains(h)) continue;
+      if (blocks(g, from, to, h)) out.add(h);
+    }
+    return out;
+  }
+  /** Whether this hex on the line blocks it (as in blockedLine). */
+  private static boolean blocks(Game g, Hex from, Hex to, Hex h) {
+    boolean fromHill = g.board.terrain(from) == Terrain.HILL, toHill = g.board.terrain(to) == Terrain.HILL;
+    Terrain t = g.board.terrain(h);
+    if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || t == Terrain.BUILDINGS) return true;
+    if ((t == Terrain.LAAGER || t == Terrain.BAGGAGE) && g.laagerSide() != null) return true;
+    if (g.wall(h) && !(g.wall(from) && g.wall(to))) return true;
+    if (t == Terrain.HILL && !(fromHill && toHill)) return true;
+    return g.occupied(h);
+  }
   private static boolean blockedLine(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
     int steps = 200;
     Set<Hex> seen = new LinkedHashSet<>();
@@ -113,15 +145,7 @@ final class Combat {
       if (h == null) return true;   // the edge of the battlefield
       if (!h.equals(from) && !h.equals(to)) seen.add(h);
     }
-    boolean fromHill = g.board.terrain(from) == Terrain.HILL, toHill = g.board.terrain(to) == Terrain.HILL;
-    for (Hex h : seen) {
-      Terrain t = g.board.terrain(h);
-      if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || t == Terrain.BUILDINGS) return true;
-      if ((t == Terrain.LAAGER || t == Terrain.BAGGAGE) && g.laagerSide() != null) return true;   // a wagon blocks line of sight (Expansion 4)
-      if (g.wall(h) && !(g.wall(from) && g.wall(to))) return true;   // a scalable wall blocks, except along the wall
-      if (t == Terrain.HILL && !(fromHill && toHill)) return true;   // a hill blocks, except across a plateau
-      if (g.occupied(h)) return true;
-    }
+    for (Hex h : seen) if (blocks(g, from, to, h)) return true;   // the same test as the line of sight thread shows
     return false;
   }
 
