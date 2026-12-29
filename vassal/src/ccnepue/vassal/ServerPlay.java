@@ -209,7 +209,7 @@ final class ServerPlay {
     wanted = false;
     final Game g = m.game; final Side me = m.mySide();
     if (g == null) return;
-    if (me == null || m.computerGame()) { m.saveForEmail(); return; }   // never with VarRobot (a "here" game), nor with no seat: a saved game by email, as before
+    if (me == null || m.computerGame()) { m.saveForEmail(); return; }   // never with Varrobot (a "here" game), nor with no seat: a saved game by email, as before
     final String scen = m.serviceLabel(); final List<String> history = g.encodedHistory();
     final double days = askMoveTimer();
     new Thread(() -> {

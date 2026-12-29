@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.54";
+  public static final String VERSION = "0.0.55";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -771,7 +771,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A log being stepped through (VASSAL's replay), not a game played here. */
   @Override public boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
   /** The computer opponent's name (the UE modules other than CCN and CCA). */
-  static final String BOT_NAME = "VarRobot";
+  static final String BOT_NAME = "Varrobot";
   /** A side's player for the log's name (as CCA UE): the computer, the seat's player, the name given for it, or "Open". */
   String logPlayer(Side s) {
     if (game == null) return "Open";
@@ -952,7 +952,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     showGame();
     String ln = logName();
     SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Neptune)
-    server.afterStart();   // by email: held online from here (or, against VarRobot, saved as before)
+    server.afterStart();   // by email: held online from here (or, against Varrobot, saved as before)
   }
 
   /** Send our full state to everyone (recovery if clients drift). */
@@ -1966,7 +1966,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   final Map<String, String> carried = new HashMap<>();
   /** The text for a scenario code: the one the game carries, else this module's library. */
   String textFor(String code) { String t = code == null ? null : carried.get(code); return t != null ? t : code == null ? null : Scenarios.text(code); }
-  /** A game against VarRobot (a "here" game: never held online). */
+  /** A game against Varrobot (a "here" game: never held online). */
   boolean computerGame() {
     if (game != null) return ccue.seat.SeatPlayers.choice(game.options()) != null;
     return pendingOptions != null && ccue.seat.SeatPlayers.choice(pendingOptions) != null;
