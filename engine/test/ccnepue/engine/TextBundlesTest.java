@@ -32,13 +32,13 @@ public final class TextBundlesTest {
         }
       }
     }
-    check("de", 1, "1 Einheit"); check("de", 3, "3 Einheiten");
-    check("pl", 1, "1 jednostka"); check("pl", 3, "3 jednostki"); check("pl", 5, "5 jednostek"); check("pl", 22, "22 jednostki");
-    check("fr", 0, "0 unité"); check("ja", 3, "3ユニット");
+    check("de", 1, "1 Schiff"); check("de", 3, "3 Schiffe");
+    check("pl", 1, "1 okręt"); check("pl", 3, "3 okręty"); check("pl", 5, "5 okrętów"); check("pl", 22, "22 okręty");
+    check("fr", 0, "0 navire"); check("ja", 3, "艦3隻");
     System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED");
     if (bad > 0) System.exit(1);
   }
-  /** ui.browser.cards: "{0|...Command card...}, {1|one:# unit|other:# units}" in each language. */
+  /** ui.browser.cards: "{0|...Command card...}, {1|one:# ship|other:# ships}" in each language. */
   private static void check(String lang, long n, String want) {
     String s = Text.of(lang).t("ui.browser.cards", 1L, n);
     if (!s.contains(want)) fail(lang + " plural for " + n + ": \"" + s + "\" lacks \"" + want + "\"");

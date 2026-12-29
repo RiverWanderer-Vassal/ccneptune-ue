@@ -45,7 +45,11 @@ public final class Sounds {
   /** When the last sound already scheduled starts (ms clock): moves from a turn-based game's room wait for it (as CCA). */
   static volatile long pendingUntil;
   public static boolean pending() { return System.currentTimeMillis() < pendingUntil; }
+  /** While a film is made (GameFilm): every sound is noted here on the film clock, {time, name, gain dB}, instead of played. */
+  static volatile List<Object[]> film;
   public static void play(String name, int delayMs) {
+    List<Object[]> f = film;
+    if (f != null && ccue.show.Clock.filming()) { f.add(new Object[] { ccue.show.Clock.now() + Math.max(0, delayMs), name, -6f }); return; }
     pendingUntil = Math.max(pendingUntil, System.currentTimeMillis() + Math.max(0, delayMs) + 150);
     if (delayMs <= 0) { start(name); return; }
     javax.swing.Timer t = new javax.swing.Timer(delayMs, e -> start(name)); t.setRepeats(false); t.start();
@@ -67,7 +71,7 @@ public final class Sounds {
       } catch (Exception | LinkageError ignored) { }   // no audio device: stay silent
     }, "ccnepue-sound").start();
   }
-  private static synchronized byte[] bytes(String name) {
+  static synchronized byte[] bytes(String name) {
     return DATA.computeIfAbsent(name, n -> {
       try (InputStream in = Art.stream(n)) { return in == null ? null : in.readAllBytes(); } catch (Exception e) { return null; }
     });

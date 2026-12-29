@@ -19,10 +19,10 @@ final class CombatAnim {
 
   CombatAnim(Kind k, int shooterId, Point2D from, Point2D to, int hits, int shots, long seed) {
     kind = k; this.shooterId = shooterId; this.from = from; this.to = to; this.hits = hits; this.shots = shots; this.seed = seed;
-    start = System.currentTimeMillis();
+    start = ccue.show.Clock.now();
   }
   CombatAnim again() { return new CombatAnim(kind, shooterId, from, to, hits, shots, seed); }
-  double t() { return Math.min(1, (System.currentTimeMillis() - start) / (double) DUR); }
+  double t() { return Math.min(1, (ccue.show.Clock.now() - start) / (double) DUR); }
   boolean done() { return t() >= 1; }
 
   /** The animation for a roll (or null for rolls that are not an attack: leader checks, card dice…). */
