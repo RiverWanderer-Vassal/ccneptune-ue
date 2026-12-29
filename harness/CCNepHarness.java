@@ -726,12 +726,20 @@ public class CCNepHarness {
     final String[] back = { "" };
     SwingUtilities.invokeAndWait(() -> { try {
       Class<?> ob = Class.forName("ccnepue.ui.OffBoardWindow"); java.lang.reflect.Method tg = ob.getDeclaredMethod("toggle", panel.getClass()); tg.setAccessible(true); tg.invoke(null, panel);
-      Game g = m.game(); String at = g.halfFought() ? "TURN:" + g.active().name() : "STAND";
+      Game g = m.game();
+      for (Side sd : Side.values()) {   // the hand corrections test left a card too many: put right with a Manual discard, as a player would
+        int extra = g.hand(sd).size() - (g.commandCards(sd) - (sd == g.active() && g.played() != null ? 1 : 0));
+        for (int i = 0; i < extra; i++) { m.act(new Action(Action.Type.OVERRIDE, "DISCARDC", sd.name(), m.game().hand(sd).get(m.game().hand(sd).size() - 1).name(), "Manual")); back[0] += "discarded 1 (" + sd + "); "; }
+        g = m.game();
+      }
+      java.util.List<String> bad = new java.util.ArrayList<>(); for (Side sd : Side.values()) for (ccue.engine.Msg x : g.returnCheck(sd)) bad.add(ccnepue.ui.I18n.r(g, x));
+      if (!bad.isEmpty()) back[0] += "still to put right " + bad + "; ";
+      String at = g.halfFought() ? "TURN:" + g.active().name() : "STAND";
       m.act(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", "0", "-", at));
-      back[0] = m.game().anyManual() ? "still Manual" : "rules on (" + at + ", " + m.game().decision().kind + ")";
+      back[0] += m.game().anyManual() ? "still Manual" : "rules on (" + at + ", " + m.game().decision().kind + ")";
     } catch (Exception e) { back[0] = "error " + e; e.printStackTrace(log); } });
     idle();
-    boolean ok = dragOk && menu[0].contains(ccnepue.ui.I18n.t("ui.manual.backPlain")) && back[0].startsWith("rules on");
+    boolean ok = dragOk && menu[0].contains(ccnepue.ui.I18n.t("ui.manual.backPlain")) && back[0].contains("rules on");
     log.println("RESULT manual: " + (ok ? "OK" : "FAIL") + " (drag " + where[0] + (dragOk ? " moved" : " NOT moved") + "; off the battlefield window " + (offOpen[0] ? "open" : "not found") + "; menu: " + menu[0] + "back: " + back[0] + ")");
   }
   static void lookTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
@@ -798,7 +806,8 @@ public class CCNepHarness {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
-            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;   // the first battle hints: their own test shuts them
+            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
+            if (ccnepue.ui.I18n.t("ui.rulesOff.offBoard").equals(d.getTitle())) continue;   // Off the battlefield: the Manual test shuts it   // the first battle hints: their own test shuts them
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");

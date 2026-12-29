@@ -1,5 +1,12 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.50 (29 Dec 2026) - Manual play, Ask AI
+- New: More… › Manual › Play in Manual…. The rules are switched off and both sides play by hand, as at a real table: drag a ship (with Shift, its Leader) to any hex, right-click a ship to take or recover a hit, order it, move it, attack with it or eliminate it, and use More… › Manual tools to roll dice, draw, discard or take back cards and change Victory Banners. Every change is written in the battle log, and a red RULES OFF strip shows across the battlefield. Online, your opponent is asked to agree first. Tick Supervised and the log also says, for each move and roll, whether the rules allow it.
+- More… › Manual tools › Off the battlefield… lists the ships and Leaders that have left the battlefield: drag one onto a hex to bring it back.
+- Back to the rules (or a click on the RULES OFF strip) first lists anything to put right, such as two ships on one hex or a hand of the wrong size, then turns the rules on again. With a battle left half-fought, play goes on from the start of that side's turn. The computer opponent waits while the table plays in Manual.
+- A Manual change can't be taken back with Back: put it right with another change.
+- New: Help › Ask AI opens the AI notebook for Neptune's rules, or for using this module, in your browser, with a line about your game copied to paste in front of your question.
+
 0.0.49 (29 Dec 2026) - Touch move, end turn before the draw, clicks move on
 - New games: when your turn's play is over, press End turn (draw) to draw your new Command card. Until then, Back can still take back your last step. Games started before carry on as they did; VarRobot ends its turns at once.
 - New start option in the battle browser: Touch move. Nothing can be taken back once played, Command cards included, as at a club or tournament table. It is shown in the log at the start.
