@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.49 (29 Dec 2026) - Touch move, end turn before the draw, clicks move on
+- New games: when your turn's play is over, press End turn (draw) to draw your new Command card. Until then, Back can still take back your last step. Games started before carry on as they did; VarRobot ends its turns at once.
+- New start option in the battle browser: Touch move. Nothing can be taken back once played, Command cards included, as at a club or tournament table. It is shown in the log at the start.
+- More… › Hand corrections: draw a card into either hand, or discard one at random. It is logged; in a touch-move game online your opponent is asked first.
+- New Display option, on by default: Clicks move on to the next step. With every order given, a click on an ordered ship starts movement with it, and a click on an unordered one swaps an order to it. In movement, a click on an enemy ship one of yours can battle ends movement and battles it (ships that could still move are outlined first, and a second click goes on anyway). Ramming and Diekplus clicks work as before.
+
 0.0.48 (29 Dec 2026) - Start here, play in your language
 - New to Neptune? The Start Screen opens with Start here: your first sea battle against VarRobot, the computer opponent, from the battles that play as published, with a side drawn at random. A small window beside the battlefield gives a hint for each step of your turn; it can be hidden for the game or switched off. Start here goes once you have finished a battle against the computer, or when you tick Don't show Start here again.
 - About shows "Play in your language:". Each language says, in itself, how to switch the module to it.

@@ -90,6 +90,7 @@ public final class RandomPlayer {
         if (r.nextInt(4) == 0) return new Action(Action.Type.DECLINE);
         return new Action(Action.Type.BONUS_ATTACK, d.hexes.get(r.nextInt(d.hexes.size())).toString());
       case LEADER_CHECK: return new Action(Action.Type.ROLL);
+      case END_TURN: return new Action(Action.Type.DECLINE);
       case SELECT_PIECE:
         if (d.pieces.isEmpty() || r.nextInt(5) == 0) return new Action(Action.Type.DECLINE);
         return new Action(Action.Type.SELECT_PIECE, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))));

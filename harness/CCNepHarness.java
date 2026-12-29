@@ -160,7 +160,7 @@ public class CCNepHarness {
     int[] statesSeen = new int[3];   // grey (spent) ships seen, while others were still lit; the turn's state when snapped
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
-    int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3];
+    int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3]; final int[] endTurnSeen = new int[2];
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
       if (vsComputer && m.game().decision() != null && m.game().decision().side != me) {   // the computer's decision: wait for it
         int h0 = m.game().historySize(); long tw = System.currentTimeMillis();
@@ -174,11 +174,22 @@ public class CCNepHarness {
           if (bb.getParent() != null && bb.getComponentCount() > 0) { bubbleShot[0] = bb.getComponentCount(); bubbleShot[1] = m.game().decision().kind.ordinal(); } } catch (Exception e) { }
       });
       if (bubbleShot[0] > 0 && bubbleShot[2] == 0) { bubbleShot[2] = 1; idle(); snap(gm, out + "/4c_choice_bubble.png"); log.println("RESULT choices beside the ship: OK (" + bubbleShot[0] + " buttons beside the ship for " + m.game().decision().kind + ")"); }
+      final int[] handBefore = { -1 }; final Side[] endSide = { null };
+      if (endTurnSeen[0] == 0 && m.game().decision() != null && m.game().decision().kind == Decision.Kind.END_TURN) {   // End turn before the draw
+        endSide[0] = m.game().decision().side; handBefore[0] = m.game().hand(endSide[0]).size();
+        final boolean[] btn = { false };
+        SwingUtilities.invokeAndWait(() -> btn[0] = hasText(gm.getPlayerWindow(), ccnepue.ui.I18n.t("ui.panel.endTurnDraw")));
+        endTurnSeen[1] = btn[0] ? 1 : 0; idle(); snap(gm, out + "/4d_end_turn.png");
+      }
       SwingUtilities.invokeAndWait(() -> {
         Action act = rp.choose(m.game());
         try { m.act(act); } catch (IllegalArgumentException e) { log.println("REJECTED " + act + ": " + e.getMessage()); }
       });
       done++;
+      if (handBefore[0] >= 0) {
+        int after = m.game().hand(endSide[0]).size(); endTurnSeen[0] = 1;
+        log.println("RESULT end turn before the draw: " + (endTurnSeen[1] == 1 && after >= handBefore[0] ? "OK" : "FAIL") + " (button " + (endTurnSeen[1] == 1) + ", hand " + handBefore[0] + " -> " + after + ", turn " + m.game().turnLabel() + ")");
+      }
       Game g = m.game();
       // a Command card just played lands on the battlefield (core CardLanding): seen once, with a picture
       if (!cardShot && g.historySize() > 0 && g.encodedHistory().get(g.historySize() - 1).startsWith("PLAY_CARD")) {
@@ -210,6 +221,15 @@ public class CCNepHarness {
     idle(); Thread.sleep(1500); idle();
     snap(gm, out + "/5_after_play.png");
     trayAndTrackTest(gm, m, out);
+    if (endTurnSeen[0] == 0) log.println("RESULT end turn before the draw: FAIL (never asked)");
+    {   // More › Hand corrections (core PlayFlow.correction): a card drawn into a hand, logged, made at once in a friendly game
+      final String[] hc = { "?" };
+      SwingUtilities.invokeAndWait(() -> { Game g0 = m.game(); if (g0 == null || g0.phase() == Game.Phase.OVER) { hc[0] = "SKIP (game over)"; return; }
+        int n0 = g0.hand(Side.TOP).size();
+        try { m.act(new Action(Action.Type.OVERRIDE, "DRAW", "TOP")); int n1 = m.game().hand(Side.TOP).size(); String last = m.game().log().get(m.game().log().size() - 1);
+          hc[0] = (n1 == n0 + 1 && last.contains("hand correction") ? "OK" : "FAIL") + " (hand " + n0 + " -> " + n1 + "; log: " + last + ")"; } catch (RuntimeException e) { hc[0] = "FAIL " + e; } });
+      log.println("RESULT hand corrections: " + hc[0]);
+    }
     if (statesSeen[0] == 0) log.println("RESULT unit states: FAIL (no ordered ship went grey while another was still lit)");
     lookTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);

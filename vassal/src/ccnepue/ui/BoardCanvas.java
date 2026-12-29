@@ -839,6 +839,7 @@ public final class BoardCanvas extends JComponent {
     paintBoard(g);
     if (ViewOptions.on(Opt.EDGE_BANNERS)) paintEdgeBanners(g);
     paintHighlights(g);
+    paintStillToMove(g); paintOrderSwap(g);
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
     paintPieces(g);
     paintLosses(g);
@@ -916,6 +917,7 @@ public final class BoardCanvas extends JComponent {
     try {
       if (ViewOptions.on(Opt.EDGE_BANNERS)) paintEdgeBanners(pg);
       paintHighlights(pg);
+      paintStillToMove(pg); paintOrderSwap(pg);
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
     } finally { pg.dispose(); }
@@ -1901,6 +1903,7 @@ public final class BoardCanvas extends JComponent {
           else return;
         }
         if (!c.canActPiece(d, p)) { panel.flash(I18n.t("ui.panel.notYourSection")); return; }
+        if ((orderSwap != null || ordersFull(gm, d)) && fullOrdersClick(gm, d, p)) return;   // every order given: on to movement, or a swap
         toggleOrder(p); return;
       }
       case MOVE: {
@@ -1929,6 +1932,7 @@ public final class BoardCanvas extends JComponent {
           if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(id) && !g().destinations(g().piece(id)).isEmpty()) selected = id;
           repaint(); return;
         }
+        if (d.subject == 0 && enemyClick(gm, d, h, u, l, e)) return;   // an enemy one of the ordered ships can battle: on to combat (CLICK_THROUGH)
         if (selected != null && u == null && l == null) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.MOVE, h); if (rn != null) panel.flash(rn); }   // why not (core RulesNote)
         Integer pick = null;
         if (leaderClick && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
@@ -2017,6 +2021,121 @@ public final class BoardCanvas extends JComponent {
     Decision now = g().decision();
     if (now != null && c.canActOn(now)) { selected = null; click(h, new MouseEvent(this, MouseEvent.MOUSE_CLICKED, e.getWhen(), e.getModifiersEx(), e.getX(), e.getY(), 1, false, e.getButton())); }
     return true;
+  }
+
+  // ---------------------------------------------------------------- clicks move on to the next step (core PlayFlow, v0.143.0)
+  /** The ordered ships that have not moved and could not battle from where they stand, outlined after an enemy was
+   *  clicked in movement (a second click on that enemy battles anyway); when, and the enemy's hex. Also the ships that
+   *  could battle a clicked enemy, when more than one could. */
+  List<Integer> stillToMove = new ArrayList<>(); long stillAt; Hex stillEnemy;
+  static final long STILL_MS = 6000;
+  final javax.swing.Timer stillTimer = new javax.swing.Timer(60, ev -> { if (System.currentTimeMillis() - stillAt > STILL_MS) { stillToMove.clear(); ((javax.swing.Timer) ev.getSource()).stop(); } repaint(); });
+  /** A ship waiting to take an order given to another (a swap, with every order given), or null. */
+  Integer orderSwap;
+  /** No further order can be given: none left on the card, or every ship that could take one has it. */
+  static boolean ordersFull(Game g, Decision d) {
+    if (d.max == 0) return true;
+    for (int id : d.pieces) if (!g.piece(id).ordered) return false;
+    return true;
+  }
+  /**
+   * Every order given (standard "Clicks move on to the next step", as CCN; option CLICK_THROUGH): a click on an ordered
+   * piece ends the ordering and picks it up to move; on an unordered one, a swap (its order from the next ordered piece
+   * clicked; the same piece again keeps the orders as they are).
+   */
+  boolean fullOrdersClick(Game gm, Decision d, Piece p) {
+    if (!ViewOptions.on(ViewOptions.Opt.CLICK_THROUGH) || p == null || p.side != d.side || !c.canAct(d.side)) return false;
+    if (orderSwap != null) {
+      Piece nw = gm.piece(orderSwap); orderSwap = null;
+      if (nw == null || p.id == nw.id || !p.ordered) { panel.flash(I18n.t("ui.board.swapKept")); repaint(); return true; }
+      act(new Action(Action.Type.UNORDER, String.valueOf(p.id)));
+      act(new Action(Action.Type.ORDER, String.valueOf(nw.id)));
+      Game ng = g(); Piece got = ng == null ? null : ng.piece(nw.id);
+      if (got != null && got.ordered) panel.note(I18n.t("ui.board.swapDone", I18n.piece(ng, ng.piece(p.id)), I18n.piece(ng, got)));
+      repaint(); return true;
+    }
+    if (p.ordered) {   // on to movement, this piece picked up
+      act(new Action(Action.Type.ORDERS_DONE));
+      Game ng = g(); Decision nd = ng == null ? null : ng.decision();
+      if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id)) selected = p.id;
+      repaint(); panel.refresh(); return true;
+    }
+    // an unordered piece: could it take an order in place of one given? (tried on a copy)
+    boolean ok = false;
+    for (Piece q : gm.pieces()) {
+      if (!q.ordered || q.side != d.side || !gm.canUnorder(q)) continue;
+      try { Game t = Game.replay(gm.scenario, gm.encodedHistory()); t.apply(new Action(Action.Type.UNORDER, String.valueOf(q.id))); t.apply(new Action(Action.Type.ORDER, String.valueOf(p.id))); ok = t.piece(p.id).ordered; } catch (RuntimeException ex) { ok = false; }
+      break;
+    }
+    if (!ok) return false;
+    orderSwap = p.id;
+    panel.note(I18n.t("ui.board.swapOrder", I18n.piece(gm, p)));
+    repaint(); return true;
+  }
+  /**
+   * Movement, an enemy clicked (standard "Clicks move on to the next step"; core PlayFlow.enemyClick): when an ordered
+   * ship could battle it once movement ends, movement ends and that attack is made as the same click would in the
+   * combat phase. Ships that have not moved and could not battle from where they stand are outlined first; a second
+   * click on the enemy goes on anyway. With more than one possible attacker, they are outlined to pick from. A ram or
+   * Diekplus on the enemy is tried first (the click handler's own), so this never takes one away.
+   */
+  boolean enemyClick(Game gm, Decision d, Hex h, Piece u, Piece l, MouseEvent e) {
+    if (!ViewOptions.on(ViewOptions.Opt.CLICK_THROUGH) || e == null || !c.canAct(d.side)) return false;
+    Piece en = u != null ? u : l;
+    if (en == null || en.side == d.side) return false;
+    Game t;
+    try { t = Game.replay(gm.scenario, gm.encodedHistory()); t.apply(new Action(Action.Type.MOVES_DONE)); } catch (RuntimeException ex) { return false; }
+    if (t.lastStepRevealed()) return false;   // ending movement would roll or draw: not on a click
+    Decision td = t.decision();
+    if (td == null || td.kind != Kind.COMBAT || !c.canAct(td.side)) return false;
+    List<Integer> att = new ArrayList<>();
+    for (int id : td.pieces) { Piece a = t.piece(id); if (a != null && !a.isLeader() && t.targets(a).contains(h)) att.add(id); }
+    if (att.isEmpty()) { panel.flash(I18n.t("ui.board.noneCanBattle", I18n.piece(gm, en))); return true; }
+    List<Integer> still = new ArrayList<>();
+    for (int id : d.pieces) {
+      Piece q = gm.piece(id), tq = t.piece(id);
+      if (q == null || q.isLeader() || q.moved > 0 || tq == null || !t.targets(tq).isEmpty()) continue;
+      still.add(id);
+    }
+    boolean again = h.equals(stillEnemy) && System.currentTimeMillis() - stillAt < STILL_MS;
+    if (ccue.engine.PlayFlow.enemyClick(still.size(), again) == ccue.engine.PlayFlow.OUTLINE) {
+      stillToMove = still; stillAt = System.currentTimeMillis(); stillEnemy = h; stillTimer.restart();
+      List<String> names = new ArrayList<>(); for (int id : still) names.add(I18n.piece(gm, gm.piece(id)));
+      panel.note(I18n.t("ui.board.stillToMove", String.join(", ", names), I18n.t(still.size() == 1 ? "ui.board.stillHas" : "ui.board.stillHave"), I18n.piece(gm, en)));
+      repaint(); return true;
+    }
+    stillToMove = new ArrayList<>(); stillEnemy = null; stillTimer.stop();
+    selected = null;
+    act(new Action(Action.Type.MOVES_DONE));
+    Game ng = g(); Decision nd = ng == null ? null : ng.decision();
+    if (nd == null || nd.kind != Kind.COMBAT) { repaint(); return true; }
+    if (att.size() > 1) {   // the player picks the attacker: the ships that could are outlined
+      stillToMove = new ArrayList<>(att); stillAt = System.currentTimeMillis(); stillEnemy = null; stillTimer.restart();
+      panel.note(I18n.t("ui.board.pickWhich", I18n.piece(ng, en))); repaint(); return true;
+    }
+    selected = att.get(0);
+    click(h, e);   // as the click on the target in the combat phase
+    return true;
+  }
+  /** The ships still to move (or the possible attackers), outlined, pulsing, for a moment. */
+  void paintStillToMove(Graphics2D g) {
+    if (stillToMove.isEmpty() || g() == null) return;
+    double ph = (System.currentTimeMillis() - stillAt) / 500.0, a = 0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI));
+    for (int id : stillToMove) {
+      Piece q = g().piece(id); if (q == null || q.hex == null) continue;
+      Path2D hp = hexPath(centre(q.hex), R - 2);
+      g.setColor(new Color(255, 150, 20, (int) (90 * a))); g.fill(hp);
+      g.setColor(new Color(255, 120, 0, (int) (255 * a))); g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 10, 7 }, (float) (ph * 8))); g.draw(hp);
+    }
+  }
+  /** The swap waiting: the piece to take an order ringed. */
+  void paintOrderSwap(Graphics2D g) {
+    if (orderSwap == null || g() == null) return;
+    Decision d = g().decision(); if (d == null || d.kind != Kind.ORDER) { orderSwap = null; return; }
+    Piece p = g().piece(orderSwap); if (p == null || p.hex == null) return;
+    Path2D hp = hexPath(centre(p.hex), R - 2);
+    g.setColor(new Color(255, 150, 20, 70)); g.fill(hp);
+    g.setColor(new Color(255, 120, 0)); g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 10, 7 }, 0)); g.draw(hp);
   }
 
   void toggleOrder(Piece p) {

@@ -23,6 +23,10 @@ public final class ViewOptions {
     /** Choices beside the unit (core ChoiceBubble, v0.140.0, as CCN UE): a ship's answers (stand or evade, flags, momentum
      *  advance, bonus attack) in a bubble beside it instead of the question strip; off by default. */
     CHOICE_BUBBLE(false),
+    /** Clicks move on to the next step (core PlayFlow, v0.143.0; standard, as CCN): with every order given a click on an
+     *  ordered ship starts movement with it; in movement a click on an enemy ship one of yours can battle ends movement
+     *  and battles it. On by default. */
+    CLICK_THROUGH(true),
     COMBAT_WINDOW(true),
     DICE_ON_BOARD(true),
     RING_DICE(false),

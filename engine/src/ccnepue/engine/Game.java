@@ -269,10 +269,19 @@ public final class Game {
   /** Deals the opening hands. Recorded as the first history entry. */
   public void start() { start(Collections.emptySet()); }
   public void start(Set<String> opts) { apply(startAction(opts)); }
+  /** Games from 0.0.49: End turn before the draw (core PlayFlow.askEndTurn, v0.143.0; standard, as CCN 0.1.476): when a
+   *  turn's play is over its player presses End turn before the card is drawn, so Back can still take back the last step.
+   *  Games saved before go on without it; solo play and Epic keep their own end of turn. */
+  public static final String END_DRAW = "END_DRAW";
+  /** Touch move (core PlayFlow.undoAllowed, v0.143.0; standard "Touch move", as CCN): a game option chosen at the start;
+   *  nothing can be taken back, a Command card's play included. */
+  public static final String TOUCH_MOVE = "TOUCH_MOVE";
+  public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public static Action startAction(Set<String> opts) {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
     o.add("FS_PAUSE");   // games from 0.1.3: the First Strike pause keeps hands hidden
     o.add(Combat.AUTO_IGNORE);   // games from 0.0.43: flags ignored without asking when a retreat would only cost blocks
+    o.add(END_DRAW);   // games from 0.0.49: End turn before the draw
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
   }
@@ -691,7 +700,7 @@ public final class Game {
       procs.pop();
     }
     if (phase == Phase.OVER) { procs.clear(); decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
-    if (procs.isEmpty()) phaseDecision();
+    if (procs.isEmpty()) { phaseDecision(); if (!procs.isEmpty() && phase != Phase.OVER) pump(); }   // a phase that ended at once (End turn before the draw asks)
   }
 
   // ------------------------------------------------------------------ turn sequence
@@ -708,6 +717,7 @@ public final class Game {
     else for (Side s : Side.values()) { int n = scenario.cards.get(s); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i)); }
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
+    if (touchMove()) log("log.touchMove");
     if (!scenario.optionals.isEmpty() && options.contains(OPTIONAL_RULES)) log("log.optionalRulesOn");
     if (Seats.players(this) > 2) { log("log.teamGuide", Seats.players(this)); if (option("HISTORICAL_COMMAND")) log("log.teamHistorical"); }
     active = scenario.first; turn = 1;
@@ -970,6 +980,22 @@ public final class Game {
 
   void endTurn() {
     phase = Phase.END; procs.clear();
+    // End turn before the draw: the player (or the computer, at once) presses End turn; the draw comes after
+    if (solo == null && epic == null && ccue.engine.PlayFlow.askEndTurn(false, false, !options.contains(END_DRAW))) { push(new EndTurnAsk()); return; }
+    endTurnDraw();
+  }
+  /** End turn before the draw: asks once, then the card is drawn (static: a game put back by restore() keeps no other game's). */
+  static final class EndTurnAsk implements Proc {
+    int stage;
+    @Override public Decision run(Game g) {
+      if (stage == 0) { Decision d = g.dec(Kind.END_TURN, g.active, "prompt.endTurn", g.active); d.canDecline = true; return d; }
+      if (stage == 1) { stage = 2; g.endTurnDraw(); }
+      return null;
+    }
+    @Override public boolean accept(Game g, Action a) { if (stage != 0 || a.type != Action.Type.DECLINE) return false; stage = 1; return true; }
+  }
+  /** The card played is discarded and new cards drawn; the turn passes. */
+  void endTurnDraw() {
     if (solo != null && solo.needsKeep(this)) { solo.askKeep(this); return; }   // Power of Three: keep one card
     if (epic != null) { if (epic.endTurnDraw(this)) return; finishEndTurn(); return; }
     if (played != null) {

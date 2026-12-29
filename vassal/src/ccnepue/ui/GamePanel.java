@@ -263,6 +263,7 @@ public final class GamePanel extends JPanel {
       JPopupMenu m = new JPopupMenu();
       if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(I18n.t("ui.comment.menuTip")); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
+      if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(I18n.t("ui.correct.tip")); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)
@@ -958,6 +959,9 @@ public final class GamePanel extends JPanel {
       case SELECT_PIECE:
         if (d.canDecline) button(I18n.t("ui.panel.done"), () -> act(new Action(Action.Type.DECLINE)), false);
         break;
+      case END_TURN:   // End turn before the draw (core PlayFlow.askEndTurn): Back can still take back the last step
+        button(I18n.t("ui.panel.endTurnDraw"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, true);
+        break;
       case LEADER_CHECK:   // waits so both players see it; rolled by the other side (or the solo player), also by a click on the leader
         button(I18n.t("ui.panel.rollLeaderCheck"), () -> act(new Action(Action.Type.ROLL)), true);
         break;
@@ -1125,6 +1129,25 @@ public final class GamePanel extends JPanel {
     if (reason == null || reason.trim().isEmpty()) return;
     List<String> a = new ArrayList<>(); a.add(op); a.addAll(Arrays.asList(args)); a.add(reason.trim());
     try { c.requestOverride(new Action(Action.Type.OVERRIDE, a.toArray(new String[0]))); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); }
+    refresh();
+  }
+  /**
+   * More › Hand corrections (core PlayFlow.correction, v0.143.0; standard "Hand corrections", as CCN #167): a card drawn
+   * into either hand, or one discarded from it at random, logged. In a competitive game (touch move) online against a
+   * person, the opponent is asked first; solo, hot-seat and friendly games make it at once.
+   */
+  void handCorrection() {
+    Game g = c.game(); if (g == null || g.historySize() == 0) return;
+    Object[] opts = { I18n.t("ui.correct.draw", I18n.side(g, Side.TOP)), I18n.t("ui.correct.discard", I18n.side(g, Side.TOP)), I18n.t("ui.correct.draw", I18n.side(g, Side.BOTTOM)), I18n.t("ui.correct.discard", I18n.side(g, Side.BOTTOM)) };
+    Object o = JOptionPane.showInputDialog(this, I18n.t("ui.correct.ask"), I18n.t("ui.correct.menu"), JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+    if (o == null) return;
+    int i = Arrays.asList(opts).indexOf(o);
+    Side s = i < 2 ? Side.TOP : Side.BOTTOM;
+    Action a = new Action(Action.Type.OVERRIDE, i % 2 == 0 ? "DRAW" : "DISCARD", s.name());
+    try {
+      if (ccue.engine.PlayFlow.correction(g.touchMove(), c.opponentPresent()) == ccue.engine.PlayFlow.Correction.OPPONENT_APPROVES) c.requestOverride(a);
+      else act(a);
+    } catch (IllegalArgumentException ex) { flash(I18n.err(g, ex)); }
     refresh();
   }
   void bannerOverride() {

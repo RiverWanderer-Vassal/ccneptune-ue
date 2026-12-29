@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.48";
+  public static final String VERSION = "0.0.49";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -1703,7 +1703,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
   }
 
-  boolean opponentPresent() {
+  @Override public boolean opponentPresent() {
     Side m = mySide();
     if (m == null || GameModule.getGameModule().getServer() == null || !GameModule.getGameModule().getServer().isConnected()) return false;
     for (PlayerRoster pr : GameModule.getGameModule().getComponentsOf(PlayerRoster.class))
@@ -1716,6 +1716,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   String undoRefusal() {
     if (game == null || game.historySize() <= 1) return "";
     if (observer()) return I18n.t("ui.undo.watching");
+    if (game.touchMove()) return I18n.t("ui.panel.noUndoTouch");   // touch move: nothing taken back (core PlayFlow)
     if (game.lastStepRevealed()) return I18n.t("ui.module.undoRevealed");
     int n = game.historySize();
     if (n != undoCheckedAt || game != undoCheckedGame) {
