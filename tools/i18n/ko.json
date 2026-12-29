@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "전투 창 (주사위 면)",
  "ui.opt.DICE_ON_BOARD": "주사위를 전장에 던지기(전투 창 대신)",
  "ui.opt.DICE_PREVIEW": "전투 목표에 주사위 수 표시",
+ "ui.opt.EDGE_BANNER_STRENGTH": "각 블록의 전력",
  "ui.opt.FIGURES": "블록 대신 피규어 표시",
  "ui.opt.LEADER_NAMES": "지휘관 이름",
  "ui.opt.LOG_POINTERS": "실시간 게임 기록을 넘길 때 포인터 깜박임 표시",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "진영 변경…",
  "ui.panel.clickArmy": "클릭하면 이 군대의 손패를 봅니다",
  "ui.panel.clickCard": "{0} — 손의 카드를 클릭(더블클릭하면 사용)",
+ "ui.panel.cnt.cmd": "손에 든 명령 카드: {0}",
  "ui.panel.combatHint": "{0} — 빨간 목표(주사위 수 표시)를 클릭해 {1}(으)로 공격하십시오",
  "ui.panel.commandCards": "명령 카드",
  "ui.panel.commandersGuide": "지휘관 가이드",
@@ -2098,5 +2100,6 @@
  "why.range": "이 함선의 사거리는 최대 {0|other:#헥스}이다",
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
- "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다"
+ "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
+ "ui.opt.EDGE_BANNERS": "보드 가장자리에 승리 깃발 표시(획득한 배마다 블록 하나)"
 }

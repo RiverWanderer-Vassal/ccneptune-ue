@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Finestra di combattimento (facce dei dadi)",
  "ui.opt.DICE_ON_BOARD": "Dadi lanciati sul campo (al posto della finestra di combattimento)",
  "ui.opt.DICE_PREVIEW": "Numero di dadi sui bersagli",
+ "ui.opt.EDGE_BANNER_STRENGTH": "La forza di ogni blocco",
  "ui.opt.FIGURES": "Mostra figure invece dei blocchi",
  "ui.opt.LEADER_NAMES": "Nomi dei Generali",
  "ui.opt.LOG_POINTERS": "Mostra lampi del puntatore scorrendo il registro di una partita dal vivo",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Cambia schieramento…",
  "ui.panel.clickArmy": "Fai clic per mostrare la mano di questo esercito",
  "ui.panel.clickCard": "{0} — fai clic su una carta in mano (il doppio clic la gioca)",
+ "ui.panel.cnt.cmd": "Carte Comando in mano: {0}",
  "ui.panel.combatHint": "{0} — clicca su un bersaglio rosso (dadi indicati) per {1}",
  "ui.panel.commandCards": "Carte comando",
  "ui.panel.commandersGuide": "Guida del comandante",
@@ -2098,5 +2100,6 @@
  "why.range": "Questa nave tira al massimo a {0|one:# esagono|other:# esagoni}",
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
- "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose"
+ "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
+ "ui.opt.EDGE_BANNERS": "Stendardi della vittoria lungo il bordo del tabellone (un blocco per ogni nave vinta)"
 }

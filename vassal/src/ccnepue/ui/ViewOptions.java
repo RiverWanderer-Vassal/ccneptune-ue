@@ -22,6 +22,9 @@ public final class ViewOptions {
     RING_DICE(false),
     /** The battle close-up (core CloseUpCamera, as CCN UE): each attack zoomed in on, then back to the player's view. Off by default; always in films. */
     BATTLE_CLOSEUP(false),
+    /** Victory Banners along the board's edge (core EdgeBanners, as CCN UE), each ship's strength in a badge (sub-option). */
+    EDGE_BANNERS(false),
+    EDGE_BANNER_STRENGTH(true),
     ARROWS(true),
     MOVE_ANIM(true),
     SOLO_SHOW_HANDS(false),
@@ -70,7 +73,7 @@ public final class ViewOptions {
   public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }
   /** Sub-options under their parent, marked and greyed while it is off (core standard of 14 Dec 2026, as CCA). */
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
-  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); }
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); }
   /** Kept in the module's settings only (the Match tie-breaks), not on the Display menu. */
   public static boolean setupOnly(Opt o) { return o.name().startsWith("MATCH_TB_"); }
   public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || on(p); }

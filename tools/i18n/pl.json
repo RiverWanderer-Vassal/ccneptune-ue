@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Okno walki (ścianki kości)",
  "ui.opt.DICE_ON_BOARD": "Kości rzucane na pole bitwy (zamiast okna walki)",
  "ui.opt.DICE_PREVIEW": "Liczba kości na celach walki",
+ "ui.opt.EDGE_BANNER_STRENGTH": "Siła każdego bloku",
  "ui.opt.FIGURES": "Pokazuj figurki zamiast bloków",
  "ui.opt.LEADER_NAMES": "Nazwiska dowódców",
  "ui.opt.LOG_POINTERS": "Pokazuj błyski wskaźnika przy przeglądaniu dziennika gry na żywo",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Zmień stronę…",
  "ui.panel.clickArmy": "Kliknij, aby pokazać rękę tej armii",
  "ui.panel.clickCard": "{0} — kliknij kartę na ręce (dwuklik ją zagrywa)",
+ "ui.panel.cnt.cmd": "Karty rozkazu na ręce: {0}",
  "ui.panel.combatHint": "{0} — kliknij czerwony cel (z liczbą kości), aby walczyć: {1}",
  "ui.panel.commandCards": "Karty rozkazu",
  "ui.panel.commandersGuide": "Poradnik dowódcy",
@@ -2098,5 +2100,6 @@
  "why.range": "Ten okręt strzela najwyżej na {0|one:# heks|few:# heksy|many:# heksów|other:# heksu}",
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
- "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy"
+ "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
+ "ui.opt.EDGE_BANNERS": "Sztandary zwycięstwa wzdłuż krawędzi planszy (blok za każdy zdobyty okręt)"
 }

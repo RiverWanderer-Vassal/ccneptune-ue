@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Kampffenster (Würfelseiten)",
  "ui.opt.DICE_ON_BOARD": "Würfel aufs Schlachtfeld werfen (statt ins Kampffenster)",
  "ui.opt.DICE_PREVIEW": "Würfelzahl auf Kampfzielen",
+ "ui.opt.EDGE_BANNER_STRENGTH": "Die Stärke jedes Blocks",
  "ui.opt.FIGURES": "Figuren statt Blöcken anzeigen",
  "ui.opt.LEADER_NAMES": "Namen der Anführer",
  "ui.opt.LOG_POINTERS": "Zeigerblitze beim Durchgehen des Protokolls eines laufenden Spiels zeigen",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Seite wechseln…",
  "ui.panel.clickArmy": "Klicken, um die Hand dieser Armee zu zeigen",
  "ui.panel.clickCard": "{0} — eine Karte auf deiner Hand anklicken (Doppelklick spielt sie)",
+ "ui.panel.cnt.cmd": "Befehlskarten auf der Hand: {0}",
  "ui.panel.combatHint": "{0} — ein rotes Ziel (mit Würfelzahl) für {1} anklicken",
  "ui.panel.commandCards": "Befehlskarten",
  "ui.panel.commandersGuide": "Leitfaden für Kommandeure",
@@ -2098,5 +2100,6 @@
  "why.range": "Dieses Schiff schießt höchstens {0|one:# Feld|other:# Felder} weit",
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
- "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides"
+ "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
+ "ui.opt.EDGE_BANNERS": "Siegesbanner am Spielfeldrand (ein Block für jedes gewonnene Schiff)"
 }

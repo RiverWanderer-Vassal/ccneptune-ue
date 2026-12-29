@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Ventana de combate (caras de los dados)",
  "ui.opt.DICE_ON_BOARD": "Dados lanzados sobre el campo de batalla (en lugar de la ventana de combate)",
  "ui.opt.DICE_PREVIEW": "Número de dados sobre los objetivos de combate",
+ "ui.opt.EDGE_BANNER_STRENGTH": "La fuerza de cada bloque",
  "ui.opt.FIGURES": "Mostrar figuras en lugar de bloques",
  "ui.opt.LEADER_NAMES": "Nombres de los Líderes",
  "ui.opt.LOG_POINTERS": "Mostrar destellos de puntero al recorrer el registro de una partida en vivo",
@@ -1485,6 +1486,7 @@
  "ui.panel.changeSide": "Cambiar de bando…",
  "ui.panel.clickArmy": "Haz clic para ver la mano de este ejército",
  "ui.panel.clickCard": "{0} — haz clic en una carta de tu mano (doble clic la juega)",
+ "ui.panel.cnt.cmd": "Cartas de mando en mano: {0}",
  "ui.panel.combatHint": "{0} — haz clic en un objetivo rojo (se muestran los dados) para {1}",
  "ui.panel.commandCards": "Cartas de mando",
  "ui.panel.commandersGuide": "Guía del comandante",
@@ -2098,5 +2100,6 @@
  "why.range": "Este barco dispara como máximo a {0|one:# hexágono|other:# hexágonos}",
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
- "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas"
+ "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
+ "ui.opt.EDGE_BANNERS": "Estandartes de victoria junto al borde del tablero (un bloque por cada barco ganado)"
 }

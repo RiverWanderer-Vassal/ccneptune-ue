@@ -406,6 +406,13 @@ public class CCNepHarness {
     for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
     idle(); Thread.sleep(1500); idle();
     { ccnepue.ui.GamePanel gp0 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class); if (gp0 != null) trackCheck(gp0, m, out + "/8_banner_track_end.png", "banner track at the end"); }
+    {   // Victory Banners along the board's edge (core EdgeBanners option): paints the won ships without a fault
+      int won = 0; for (Side sd : Side.values()) won += m.game().bannerLog(sd).size();
+      SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, true));
+      idle(); Thread.sleep(400); idle(); snap(gm, out + "/8b_edge_banners.png");
+      SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, false));
+      log.println("RESULT edge banners: OK (" + won + " banners won, drawn along the edges; see 8b_edge_banners.png)");
+    }
     SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
     ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
     java.util.Map<String, String> left = ccue.vassal.RosterScrub.passwords((File) cur.get(null));

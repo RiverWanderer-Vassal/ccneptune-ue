@@ -1171,6 +1171,12 @@ public final class GamePanel extends JPanel {
       String bl = compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need);
       if (gr.getFontMetrics().stringWidth(bl) > Math.max(40, avail)) { bl = have + " / " + need; }   // the short form, never cut
       gr.drawString(bl, bx, compact ? 15 : 13);
+      // the hand as a card back with its number (core CountIcons, standard "Side bar counts as icons", as CCN UE)
+      int handN = g.hand(s).size();
+      java.util.List<ccue.ui.CountIcons.Count> counts = java.util.Collections.singletonList(new ccue.ui.CountIcons.Count("cmd", handN, I18n.t("ui.panel.cnt.cmd", handN), true, Art.get("Command_card_back.png"), null, null, null));
+      int cx0 = bx + gr.getFontMetrics().stringWidth(bl) + (compact ? 8 : 12);
+      if (cx0 + ccue.ui.CountIcons.width(gr, counts, compact) < (mirror ? textEdge - textW - 4 : getWidth() - 6)) ccue.ui.CountIcons.paint(gr, counts, cx0, compact ? 15 : 13, compact, null);
+      gr.setFont(lab); gr.setColor(Color.WHITE);
       vbArea.setBounds(bx - 4, 0, Math.max(gr.getFontMetrics().stringWidth(bl), slots * step) + 8, getHeight());
       for (int i = 0; i < slots; i++) {
         int px = bx + i * step;
@@ -1178,6 +1184,7 @@ public final class GamePanel extends JPanel {
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
+      tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", g.hand(s).size()));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("; ").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
