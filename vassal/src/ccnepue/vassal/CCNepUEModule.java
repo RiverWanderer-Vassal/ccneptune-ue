@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.54";
+  public static final String VERSION = "0.0.55";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
