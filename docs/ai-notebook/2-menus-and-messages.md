@@ -1383,6 +1383,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The chat in a window you can put anywhere, on another screen too. Close it to put the chat back. [ui.chat.detachTip]
 - Back into the main window [ui.chat.dock]
 - Chat [ui.chat.heading]
+- Chat [ui.chat.menu]
+- Show the chat, ready to type in, wherever it sits (F4) [ui.chat.menuTip]
 - {0} new [ui.chat.new]
 - Where the chat sits [ui.chat.place]
 - Below the battlefield [ui.chat.place.BELOW]
