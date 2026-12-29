@@ -127,7 +127,11 @@ final class HiddenPlay {
     g.hiddenView(this::opener, me, published);
     if (me != null && key == null && !claiming && claimRefused == null) claim(g.hiddenModule(), id, me);
     watch(g);
-    if (!published && g.phase() == Game.Phase.OVER && !finishing) finish(id, me);
+    if (!published && g.hiddenPublished()) {   // the other computer recorded every card: they are in the game itself
+      for (Map.Entry<Integer, String[]> e : g.hiddenShown().entrySet()) open.put(e.getKey(), e.getValue());
+      published = true; g.hiddenView(this::opener, me, true);
+    }
+    if (!published && g.phase() == Game.Phase.OVER && !finishing && System.currentTimeMillis() - finishTried >= FINISH_MS) finish(id, me);
   }
   /** This computer's card k, opened with the seat's key (or published), or null. */
   String[] opener(int k) {
@@ -185,14 +189,19 @@ final class HiddenPlay {
       SwingUtilities.invokeLater(() -> { fetching = false; if (got != null && game.equals(gid) && me == side) { openHeld(got); refresh(); } });
     }, "ccnepue-hands-held").start();
   }
+  /** The last time this computer asked for the game's cards to be published, and how often it asks again until they are
+   *  (the other computer may not have ended the game yet, or both votes came at once and the service kept one). */
+  private volatile long finishTried; static long FINISH_MS = 15_000;
   /** The game is over: this seat votes to publish every card; once both have, every card is shown here too. */
   private void finish(String game, Side me) {
-    finishing = true; final Hands.SeatKey sk = key;
+    finishing = true; finishTried = System.currentTimeMillis(); final Hands.SeatKey sk = key;
     new Thread(() -> {
       List<Hands.Card> all = null;
       try {
-        if (me != null && sk != null) HandService.finish(game, Game.hiddenSeat(me), sk);
-        all = HandService.published(game);
+        // every card only once the service says the game is over: its record shows the cards already shown during the game
+        // too, so a list fetched before then is not the whole game (fix from CCA UE 0.1.321; core HandService.published says otherwise)
+        boolean done = me != null && sk != null ? HandService.finish(game, Game.hiddenSeat(me), sk) : HandService.record(game).matches("(?s).*\"finished\":\"[^\"]+\".*");
+        if (done) all = HandService.published(game);
       } catch (Exception e) { LOG.info("CCNepUE: hidden hands: not published yet (" + e + ")"); }
       final List<Hands.Card> got = all;
       SwingUtilities.invokeLater(() -> {

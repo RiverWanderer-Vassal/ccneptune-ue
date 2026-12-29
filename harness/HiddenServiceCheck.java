@@ -59,7 +59,7 @@ public final class HiddenServiceCheck {
   static Action choose(Client me) { for (int i = 0; i < 20; i++) { Action x = RP.choose(me.game); if (x == null) return null; if (x.type != Action.Type.CONCEDE && x.type != Action.Type.OVERRIDE) return x; } return null; }
 
   public static void main(String[] args) throws Exception {
-    Fair.SERVICE_MODULE = "CCNepue"; HiddenPlay.WATCH_MS = 0;
+    Fair.SERVICE_MODULE = "CCNepue"; HiddenPlay.WATCH_MS = 0; HiddenPlay.FINISH_MS = 500;
     int steps = Integer.parseInt(args[0]); boolean old = args[1].equals("old");
     for (int i = 2; i < args.length; i++) game(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[i])), "UTF-8"), steps, old);
     System.out.println(fails == 0 ? "HiddenServiceCheck ALL OK (" + oks + ")" : "HiddenServiceCheck FAILURES: " + fails); System.exit(fails == 0 ? 0 : 1);
@@ -92,7 +92,7 @@ public final class HiddenServiceCheck {
     check(A.warned.isEmpty() && B.warned.isEmpty(), sc.code + ": no warning in an honest game " + A.warned + B.warned);
     System.out.println(sc.code + (old ? " (started by 0.0.13)" : "") + ": " + n + " steps, " + A.game.hiddenLastDeal() + " deals, " + A.game.weather.size() + " weather, " + refused + " refused, " + (System.currentTimeMillis() - t0) / 1000 + " s, " + A.game.phase());
     if (A.game.phase() == Game.Phase.OVER) {
-      for (int i = 0; i < 400 && !(A.game.hiddenPublished() && B.game.hiddenPublished()); i++) { edt(() -> { A.refresh(); B.refresh(); }); Thread.sleep(25); }
+      for (int i = 0; i < 1200 && !(A.game.hiddenPublished() && B.game.hiddenPublished()); i++) { edt(() -> { A.refresh(); B.refresh(); }); Thread.sleep(25); }
       check(A.game.hiddenPublished() && B.game.hiddenPublished(), sc.code + ": the finished game shows every card");
       return;
     }
