@@ -92,6 +92,12 @@ public final class BoardCanvas extends JComponent {
   final Map<Integer, Hex> turnStart = new HashMap<>();
   int turnSeen = -1;
   String overrideMovePiece;    // piece id awaiting an override destination click
+  // the Manual level (as CCA UE #32 / CCN UE #282): pieces of a side in Manual are changed by hand, each a logged override
+  String manualMovePiece;      // piece id awaiting its Manual destination click
+  Integer manualDrag; Point manualDragAt;   // a piece dragged in Manual (a ship; with Shift, its Leader)
+  Integer manualAttacker;      // Attack… in Manual, waiting for the target's click
+  /** The Rules OFF strip as last drawn (screen), or null. */
+  Rectangle rulesStrip;
   final Set<Integer> aids = new LinkedHashSet<>();   // units with a pinned aid
   Point lastMouse = new Point();
   final List<CombatAnim> anims = new ArrayList<>();
@@ -396,6 +402,8 @@ public final class BoardCanvas extends JComponent {
         Hex h = hexAt(e.getPoint());
         if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
         if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) { contextMenu(e, h); return; }
+        if (SwingUtilities.isLeftMouseButton(e) && rulesStrip != null && rulesStrip.contains(e.getPoint())) { pressAt = null; panel.offerRulesBack(); return; }   // the Rules OFF strip: the rules back on
+        if (SwingUtilities.isLeftMouseButton(e) && manualAttacker == null && manualMovePiece == null) { Piece mp = manualPiece(h, e); if (mp != null) { manualDrag = mp.id; manualDragAt = null; pressAt = e.getPoint(); dragged = false; return; } }   // Manual: a press may start a drag
         if (SwingUtilities.isLeftMouseButton(e) && zoomClick(e.getPoint())) { pressAt = null; return; }
         if (SwingUtilities.isLeftMouseButton(e) && edgeBannerClick(e.getPoint())) { pressAt = null; return; }
         if (losMode && SwingUtilities.isLeftMouseButton(e) && e.getClickCount() >= 2) { pressAt = null; losDragging = false; setLosMode(false); return; }   // a double-click ends the line of sight tool
@@ -404,6 +412,10 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mouseReleased(MouseEvent e) {
         if (plays.holding()) { plays.release(e.getPoint()); return; }
+        if (manualDrag != null) {   // Manual: dropped on a hex, as one logged move; not moved: a click
+          Piece p = g().piece(manualDrag); Point at = manualDragAt; manualDrag = null; manualDragAt = null; setCursor(Cursor.getDefaultCursor());
+          if (at != null) { Hex to = hexAt(e.getPoint()); pressAt = null; dragged = false; if (to != null && p != null && !to.equals(p.hex)) manual("PLACE", String.valueOf(p.id), to.toString()); repaint(); return; }
+        }
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
         if (pressAt == null || !SwingUtilities.isLeftMouseButton(e) || e.isAltDown()) { pressAt = null; return; }
@@ -440,11 +452,16 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mousePressed(MouseEvent e) {
         if (cwPress != null || plays.holding()) return;
+        if (manualDrag != null) return;   // a piece dragged in Manual, not the map
         if (panButton(e) || SwingUtilities.isLeftMouseButton(e)) drag = e.getPoint();
         if (SwingUtilities.isMiddleMouseButton(e) && e.getClickCount() == 2) { userZoom = 1; panX = panY = 0; repaint(); }
       }
       @Override public void mouseDragged(MouseEvent e) {
         if (plays.holding()) { Point2D b = toBoard(e.getX(), e.getY()); plays.drag(b.getX(), b.getY(), e.getPoint()); return; }
+        if (manualDrag != null) {   // Manual: the piece follows the pointer (a few pixels first, so a click stays a click)
+          if (manualDragAt == null && pressAt != null && pressAt.distance(e.getPoint()) < 6) return;
+          manualDragAt = e.getPoint(); setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR)); repaint(); return;
+        }
         if (cwPress != null && cwBounds != null) {   // move the combat window (it stays where it is put)
           if (!cwMoved && cwPress.distance(e.getPoint()) < 4) return;
           cwMoved = true; setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
@@ -463,6 +480,20 @@ public final class BoardCanvas extends JComponent {
       @Override public void mouseReleased(MouseEvent e) { drag = null; setCursor(losMode ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor()); }
     };
     addMouseWheelListener(zoom); addMouseListener(zoom); addMouseMotionListener(zoom);
+    // Manual: a piece dragged in from the Off the battlefield window (OffBoardWindow) is brought back where it is dropped
+    setTransferHandler(new TransferHandler() {
+      @Override public boolean canImport(TransferHandler.TransferSupport ts) { return ts.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.stringFlavor); }
+      @Override public boolean importData(TransferHandler.TransferSupport ts) {
+        try {
+          String v = (String) ts.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.stringFlavor);
+          if (v == null || !v.startsWith(OffBoardWindow.FLAVOR) || g() == null) return false;
+          Piece p = g().piece(Integer.parseInt(v.substring(OffBoardWindow.FLAVOR.length())));
+          Hex to = hexAt(ts.getDropLocation().getDropPoint());
+          if (to == null || p == null || !p.gone || !c.canCorrect(p.side)) return false;
+          manual("BACK", String.valueOf(p.id), to.toString()); return true;
+        } catch (Exception ex) { return false; }
+      }
+    });
     for (int mask : new int[] { InputEvent.CTRL_DOWN_MASK, InputEvent.META_DOWN_MASK })
       getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_0, mask), "ccnepuefit");
     getActionMap().put("ccnepuefit", new AbstractAction() {
@@ -860,6 +891,18 @@ public final class BoardCanvas extends JComponent {
     paintShelf(sg);
     paintAids(sg);
     if (panel != null && !film) paintZoomButtons(sg);   // not on the scenario browser's preview
+    if (manualDrag != null && manualDragAt != null && g() != null) {   // Manual: the piece being dragged, under the pointer
+      Piece p = g().piece(manualDrag); int r = (int) Math.max(14, 26 * scale);
+      sg.setColor(new Color(255, 215, 90, 150)); sg.fillOval(manualDragAt.x - r, manualDragAt.y - r, 2 * r, 2 * r);
+      sg.setColor(Color.BLACK); sg.setStroke(new BasicStroke(2f)); sg.drawOval(manualDragAt.x - r, manualDragAt.y - r, 2 * r, 2 * r);
+      sg.setFont(new Font("SansSerif", Font.BOLD, 11)); String t = I18n.piece(g(), p); sg.drawString(t, manualDragAt.x - sg.getFontMetrics().stringWidth(t) / 2, manualDragAt.y + r + 13);
+    }
+    rulesStrip = null;
+    if (panel != null && !film && g() != null && g().anyManual()) {   // the mode shown: Manual (core RulesOff: red edge and strip)
+      StringBuilder why = new StringBuilder();
+      for (Side s0 : Side.values()) if (g().manual(s0) && g().supervised(s0)) { why.append(I18n.t("ui.manual.supervised")); break; }
+      rulesStrip = ccue.ui.RulesOff.paint(sg, getWidth(), getHeight(), I18n.t("ui.rulesOff.strip"), why.length() == 0 ? null : why.toString());
+    }
     if (panel != null && !film && c.recorder() != null && c.recorder().recording()) paintRec(sg);
     sg.dispose();
   }
@@ -1888,6 +1931,7 @@ public final class BoardCanvas extends JComponent {
     Game gm = g(); Decision d = gm.decision();
     if (d == null) return;
     if (overrideMovePiece != null) { String id = overrideMovePiece; overrideMovePiece = null; panel.overrideWithReason("PLACE", id, h.toString()); return; }
+    if (manualClick(gm, h, e)) return;   // the Manual level: a piece of a side in Manual
     if (!c.canActOn(d)) return;
     if (e.getClickCount() >= 2 && skipToNextPhase(gm, d, h, e)) return;   // double-click: on to the next phase
     Piece u = gm.unitAt(h), l = gm.leaderAt(h);
@@ -2176,6 +2220,39 @@ public final class BoardCanvas extends JComponent {
   }
   static JMenuItem item(String s, Runnable r) { JMenuItem i = new JMenuItem(s); i.addActionListener(ev -> r.run()); return i; }
 
+  // ---------------------------------------------------------------- the Manual level (as CCA UE #32 / CCN UE #282)
+  /** The piece at h this player may change by hand in Manual (a ship; with Shift, or alone there, its Leader), or null. */
+  Piece manualPiece(Hex h, MouseEvent e) {
+    Game gm = g(); if (gm == null || h == null || panel == null || film || !gm.anyManual()) return null;
+    Piece u = gm.unitAt(h), l = gm.leaderAt(h);
+    Piece p = l != null && (e.isShiftDown() || u == null) ? l : u;
+    return p != null && c.canCorrect(p.side) ? p : null;
+  }
+  /** A click in Manual: the target of Attack…, the hex of Move to…, or a piece of a side in Manual: ordered by the first
+   *  click, marked to attack by the second (then the target's click), its order cancelled by a third. False: not Manual's. */
+  boolean manualClick(Game gm, Hex h, MouseEvent e) {
+    if (panel == null || film || !gm.anyManual()) { manualAttacker = null; manualMovePiece = null; return false; }
+    if (manualMovePiece != null) { String id = manualMovePiece; manualMovePiece = null; manual("PLACE", id, h.toString()); return true; }
+    if (manualAttacker != null) {
+      int at = manualAttacker; manualAttacker = null;
+      Piece t = gm.unitAt(h) != null ? gm.unitAt(h) : gm.leaderAt(h);
+      if (t != null && t.id == at) { manual("ORDER", String.valueOf(at), "0"); return true; }   // a third click cancels its order
+      if (t != null && t.side != gm.piece(at).side) panel.manualCombat(gm.piece(at), t); else panel.flash(I18n.t("ui.manual.noTarget"));
+      return true;
+    }
+    Piece mp = manualPiece(h, e);
+    if (mp == null) return false;
+    if (!mp.ordered) manual("ORDER", String.valueOf(mp.id), "1");
+    else if (!mp.isLeader()) { manualAttacker = mp.id; panel.flash(I18n.t("ui.manual.clickTarget", I18n.piece(gm, mp))); }
+    else manual("ORDER", String.valueOf(mp.id), "0");
+    return true;
+  }
+  /** A change made in Manual: at once, logged, with "Manual" as its reason. */
+  void manual(String op, String... args) {
+    List<String> a = new ArrayList<>(); a.add(op); a.addAll(Arrays.asList(args)); a.add("Manual");
+    act(new Action(Action.Type.OVERRIDE, a.toArray(new String[0])));
+    repaint();
+  }
   /** Right-click: the unit's aid and umpire overrides. */
   void contextMenu(MouseEvent e, Hex h) {
     if (h == null || g() == null) return;
@@ -2184,7 +2261,29 @@ public final class BoardCanvas extends JComponent {
     JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
     Piece au = gm.unitAt(h);
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
-    if (panel != null && gm.historySize() > 0 && (c.canAct(Side.TOP) || c.canAct(Side.BOTTOM))) for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {
+    // Manual: this side's pieces are changed at once, each a logged override, no reason asked and no agreement
+    if (panel != null && gm.historySize() > 0 && gm.anyManual()) {
+      for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {
+        if (p == null || !c.canCorrect(p.side)) continue;
+        String id = String.valueOf(p.id), who = I18n.piece(gm, p);
+        m.addSeparator();
+        if (!p.isLeader()) {
+          m.add(item(I18n.t("ui.manual.takeHit", who), () -> { if (p.blocks <= 1) manual("REMOVE", id); else manual("BLOCKS", id, String.valueOf(p.blocks - 1)); }));
+          JMenuItem rec = item(I18n.t("ui.manual.recoverHit", who), () -> manual("BLOCKS", id, String.valueOf(p.blocks + 1)));
+          rec.setEnabled(p.blocks < Math.max(p.kind.blocks, p.startBlocks)); m.add(rec);
+        }
+        m.add(item(I18n.t(p.ordered ? "ui.manual.unorder" : "ui.manual.order", who), () -> manual("ORDER", id, p.ordered ? "0" : "1")));
+        m.add(item(I18n.t("ui.manual.moveTo", who), () -> { manualMovePiece = id; panel.flash(I18n.t("ui.board.clickToPlace", who)); }));
+        m.add(item(I18n.t("ui.manual.eliminate", who), () -> manual("REMOVE", id)));
+        if (!p.isLeader()) m.add(item(I18n.t("ui.manual.attack", who), () -> { manualAttacker = p.id; panel.flash(I18n.t("ui.manual.clickTarget", who)); }));
+      }
+      if (gm.unitAt(h) == null || gm.leaderAt(h) == null) {   // a lost piece of a side in Manual brought back here
+        JMenu back = new JMenu(I18n.t("ui.manual.bringBack"));
+        for (Piece p : gm.pieces()) if (p.gone && c.canCorrect(p.side) && (p.isLeader() ? gm.leaderAt(h) == null : gm.unitAt(h) == null)) back.add(item(I18n.piece(gm, p), () -> manual("BACK", String.valueOf(p.id), h.toString())));
+        if (back.getItemCount() > 0) { m.addSeparator(); m.add(back); }
+      }
+    }
+    if (panel != null && gm.historySize() > 0 && !gm.anyManual() && (c.canAct(Side.TOP) || c.canAct(Side.BOTTOM))) for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {
       if (p == null) continue;
       JMenu o = new JMenu(I18n.t("ui.board.override", I18n.piece(gm, p)));
       String id = String.valueOf(p.id);

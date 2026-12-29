@@ -85,4 +85,6 @@ public interface Controller {
   default void shareLos(ccnepue.engine.Board.Hex from, ccnepue.engine.Board.Hex to) { }
   /** May he see this side's hand (the Overall Commander's)? */
   default boolean canSeeHand(Side s) { return seats(s).indexOf('O') >= 0; }
+  /** May this player change side s's pieces by hand now (the side plays in Manual, and this player holds it)? */
+  default boolean canCorrect(Side s) { Game g = game(); return g != null && g.manual(s) && canAct(s) && canSeeHand(s) && !isObserver(); }
 }

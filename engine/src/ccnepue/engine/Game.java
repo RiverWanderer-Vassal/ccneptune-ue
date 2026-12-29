@@ -276,6 +276,61 @@ public final class Game {
   /** Touch move (core PlayFlow.undoAllowed, v0.143.0; standard "Touch move", as CCN): a game option chosen at the start;
    *  nothing can be taken back, a Command card's play included. */
   public static final String TOUCH_MOVE = "TOUCH_MOVE";
+  // ------------------------------------------------------------------ the Manual level (as CCA UE #32 / CCN UE #282)
+  /** The sides playing in Manual, and those of them Supervised (the rules monitor reports). */
+  final java.util.EnumSet<Side> manual = java.util.EnumSet.noneOf(Side.class), supervised = java.util.EnumSet.noneOf(Side.class);
+  /** Is side s playing in Manual? */
+  public boolean manual(Side s) { return s != null && manual.contains(s); }
+  /** Is any side in Manual (the computer does not play then)? */
+  public boolean anyManual() { return !manual.isEmpty(); }
+  /** The whole table in Manual (every side). */
+  public boolean allManual() { return manual.size() == Side.values().length; }
+  public boolean supervised(Side s) { return s != null && supervised.contains(s); }
+  /** When each side went into Manual (the action count) and its hand then. */
+  final Map<Side, Integer> manualFrom = new EnumMap<>(Side.class), manualHand = new EnumMap<>(Side.class);
+  /** The spans of actions played with a side in Manual, [first, last] (1-based), for the log and the results. */
+  final List<int[]> manualSpans = new ArrayList<>();
+  public List<int[]> manualSpans() { List<int[]> l = new ArrayList<>(); for (int[] x : manualSpans) l.add(x.clone()); if (!manual.isEmpty()) { int f = Integer.MAX_VALUE; for (int v : manualFrom.values()) f = Math.min(f, v); l.add(new int[] { f, history.size() }); } return l; }
+  /** Back to the rules: what must be put right first (empty when the position is sound): one ship and one Leader a hex,
+   *  blocks within strength, and the hand the rules say the side holds now (its Command, less the card in play on its own
+   *  turn and an Archers card played in defence this turn, drawn back at the turn's end; Epic: no more than its Command). */
+  public List<Msg> returnCheck(Side s) {
+    List<Msg> l = new ArrayList<>(); Map<Hex, Integer> units = new HashMap<>(), leaders = new HashMap<>();
+    for (Piece p : pieces) {
+      if (p.gone || p.hex == null) continue;
+      (p.isLeader() ? leaders : units).merge(p.hex, 1, Integer::sum);
+      if (!p.isLeader() && (p.blocks < 1 || p.blocks > Math.max(p.kind.blocks, p.startBlocks))) l.add(Msg.of("check.blocks", Msg.p(p), p.blocks));
+    }
+    for (Map.Entry<Hex, Integer> e : units.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackUnits", e.getKey()));
+    for (Map.Entry<Hex, Integer> e : leaders.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackLeaders", e.getKey()));
+    if (solo != null || hh != null) return l;   // solo card systems and hidden hands: the hand is the system's own
+    int n = hands.get(s).size(), cmd = commandCards(s);
+    if (epic != null) { if (n > cmd) l.add(Msg.of("check.cardsCommand", s, n, cmd)); return l; }
+    int fs = Collections.frequency(firstStrikeDraws, s);
+    int want = cmd - (s == active && played != null ? 1 : 0) - fs;
+    if (n != want) l.add(Msg.of("check.cardsCommand", s, n, want));
+    return l;
+  }
+  /** A battle (or other procedure) is part-way through: leaving Manual then resumes from the start of the active side's turn. */
+  public boolean halfFought() { return !procs.isEmpty(); }
+  /** Play resumes at the start of a side's turn: the card in play goes back to its hand, the turn begins again. */
+  void resumeTurn(Side s) {
+    if (played != null && !hands.get(active).contains(played) && !discard.contains(played)) hands.get(active).add(played);
+    procs.clear(); active = s;
+    turnRollStart = battleRollStart = rolls.size();
+    for (Piece p : pieces) p.resetTurn();
+    routes.clear();
+    phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
+    log("log.resumeTurn", s);
+    turnCards();
+  }
+  /** Back to the rules as the position stands: the step in hand worked out afresh from the board (no procedure under way). */
+  void rulesGoOn() {
+    if (!procs.isEmpty() || phase == Phase.OVER || phase == Phase.CARD || phase == Phase.END) return;
+    if (decision != null && decision.kind != Kind.ORDER && decision.kind != Kind.MOVE && decision.kind != Kind.COMBAT) return;
+    phaseDecision();
+  }
+
   public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public static Action startAction(Set<String> opts) {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);

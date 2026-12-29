@@ -1718,6 +1718,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (observer()) return I18n.t("ui.undo.watching");
     if (game.touchMove()) return I18n.t("ui.panel.noUndoTouch");   // touch move: nothing taken back (core PlayFlow)
     if (game.lastStepRevealed()) return I18n.t("ui.module.undoRevealed");
+    if (game.stepCorrection(game.historySize() - 1)) return I18n.t("ui.undo.correction");   // core Undo: a Manual correction stays (Mark, 19 Nov 2026)
     int n = game.historySize();
     if (n != undoCheckedAt || game != undoCheckedGame) {
       undoCheckedAt = n; undoCheckedGame = game; undoOwn = false;
@@ -2022,7 +2023,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  game's start option, only on the computer of the person playing the other side, never while a person holds that
    *  side, and never while a start, roll or request is still being settled. */
   ccue.seat.SeatPlayer.Seat<Game, Action> computerSeatNow(Game g) {
-    if (g == null || pendingOptions != null || serviceBusy || !rollPending.isEmpty() || !awaitingCommit.isEmpty() || observer()) return null;
+    if (g == null || g.anyManual() || pendingOptions != null || serviceBusy || !rollPending.isEmpty() || !awaitingCommit.isEmpty() || observer()) return null;
     ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options());
     if (c == null) return null;
     Side ai; try { ai = Side.valueOf(c.side); } catch (RuntimeException e) { return null; }
