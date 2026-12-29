@@ -41,7 +41,7 @@ import VASSAL.command.NullCommand;
  */
 public final class CCNepUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
   static final String P_ACTION = "CCNEPUEA\t", P_STATE = "CCNEPUES\t", P_REQUEST = "CCNEPUEQ\t", P_REPLY = "CCNEPUEY\t";
-  public static final String VERSION = "0.0.16";
+  public static final String VERSION = "0.0.17";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -278,6 +278,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
     ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
+    ccue.vassal.VassalHooks.guard("Discord status", this::startDiscord);   // the player's Discord status (core UeDiscordStatus, as CCA)
     measureGraphics();
     ccue.vassal.HangWatch.start("CCNep UE " + VERSION, () -> AutoLog.folder("x").getParentFile());   // a stalled screen writes "hang <time>.txt" to the logs folder
     computerSeatSetUp(gm);   // play against the computer (core v0.7.0 computer seat), when a computer player is here
@@ -360,6 +361,36 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       for (int i = file.getItemCount() - 1; i > 0; i--) if (file.getMenuComponent(i) instanceof JSeparator) { at = i; break; }
       file.insert(it, at);
     } catch (RuntimeException e) { /* the More… menu has it too */ }
+    addToolsMenu();
+  }
+  /** Tools: Start Screen, Sign in with Discord…, Discord notes…, Turn-based games… and Claim the game, below the line
+   *  (core standards "Module utilities in Tools"; as CCA 0.1.318). */
+  void addToolsMenu() {
+    try {
+      JMenuBar mb = GameModule.getGameModule().getPlayerWindow().getJMenuBar();
+      if (mb == null) return;
+      JMenu tools = null;
+      String toolsName = VASSAL.i18n.Resources.getString("General.tools");
+      for (int i = 0; i < mb.getMenuCount(); i++) { JMenu m = mb.getMenu(i); if (m != null && toolsName.equals(m.getText())) tools = m; }
+      if (tools == null) return;
+      for (int i = 0; i < tools.getItemCount(); i++) if (tools.getItem(i) != null && I18n.t("ui.server.menu").equals(tools.getItem(i).getText())) return;
+      int at = -1;
+      for (int i = tools.getMenuComponentCount() - 1; i >= 0; i--) if (tools.getMenuComponent(i) instanceof JSeparator) { at = i + 1; break; }
+      if (at < 0) { tools.addSeparator(); at = tools.getMenuComponentCount(); }
+      JMenuItem front = new JMenuItem(st("start.title")); front.addActionListener(e -> showFront());
+      JMenuItem signIn = new JMenuItem(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu")); signIn.setToolTipText(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"));
+      signIn.addActionListener(e -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null));
+      JMenuItem turns = new JMenuItem(I18n.t("ui.server.menu")); turns.setToolTipText(I18n.t("ui.server.menuTip"));
+      turns.addActionListener(e -> server.choose(GameModule.getGameModule().getPlayerWindow()));
+      JMenuItem claim = new JMenuItem(I18n.t("ui.server.claim")); claim.addActionListener(e -> server.claim(GameModule.getGameModule().getPlayerWindow()));
+      JMenuItem notes = new JMenuItem(I18n.t("ui.discord.notesMenu")); notes.setToolTipText(I18n.t("ui.discord.menuTip"));
+      notes.addActionListener(e -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
+      tools.addMenuListener(new javax.swing.event.MenuListener() {
+        @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setEnabled(server.mayClaim()); }
+        @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
+        @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
+      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4);
+    } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
   }
 
   /** Help menu entries (after the buildFile's links): player aids and this scenario's page. */
@@ -508,7 +539,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       // its test report offered, over or not, when actions were taken in it here (core standard, Mark 6 Dec 2026); modal
       try { if (game != null) TestReports.closed(this, AutoLog.current); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
-      game = null; scenarioName = null;
+      server.close();   // a turn-based game: stop listening to its room
+      game = null; scenarioName = null; carried.clear();
       SwingUtilities.invokeLater(() -> { if (game == null) showFront(); });   // the game closed: back to the Start Screen
       return;
     }
@@ -600,20 +632,23 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
   void loadState(String scen, List<String> history) {
-    String text = Scenarios.text(scen);
+    rebuildWhy = null;
+    String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t("ui.module.unknownScenario", scen)); return; }
     try {
       game = Game.replay(Scenario.parse(text), history);
       scenarioName = scen;
       if (computer != null) computer.cancel();   // a choice being made for the old state is dropped
     } catch (RuntimeException ex) {
-      GameModule.getGameModule().warn(I18n.t("ui.module.rebuildFailed", I18n.err(game, ex)));
+      rebuildWhy = I18n.err(game, ex);
+      GameModule.getGameModule().warn(I18n.t("ui.module.rebuildFailed", rebuildWhy));
       return;
     }
     SwingUtilities.invokeLater(() -> { showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); } });
   }
 
   void receive(ActionCmd c) {
+    refusedWhy = null;
     if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
     try {
       Action a = Action.decode(c.action);
@@ -621,9 +656,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       timelineAction(false);
       checkSecured(a);
     } catch (RuntimeException ex) {
-      GameModule.getGameModule().warn(I18n.t("ui.module.outOfStep", I18n.err(game, ex)));
+      refusedWhy = I18n.err(game, ex);
+      GameModule.getGameModule().warn(I18n.t("ui.module.outOfStep", refusedWhy));
     }
-    SwingUtilities.invokeLater(() -> { if (panel != null) panel.refresh(); AutoLog.flushSoon(); });
+    SwingUtilities.invokeLater(() -> { if (panel != null) panel.refresh(); AutoLog.flushSoon(); ccue.vassal.UeDiscordStatus.changed(); });
   }
 
   /** Options chosen in the browser for a game set out and not yet started. */
@@ -720,6 +756,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     showGame();
     String ln = logName();
     SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Neptune)
+    server.afterStart();   // by email: held online from here (or, against VarRobot, saved as before)
   }
 
   /** Send our full state to everyone (recovery if clients drift). */
@@ -740,7 +777,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     startCard.setBackground(new Color(0x2b2a33));
     ScenarioBrowser[] ref = new ScenarioBrowser[1];
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
-        (code, side) -> { claimSide(side); startNew(code, ref[0].chosenOptions()); });
+        (code, side) -> {
+          claimSide(side); startNew(code, ref[0].chosenOptions());
+          if (ScenarioBrowser.EMAIL.equals(ref[0].where())) { server.wanted = true; startGame(); }   // by email: held online once it starts (ServerPlay)
+        });
     ref[0] = b; browser = b;
     GridBagConstraints gc = new GridBagConstraints(); gc.fill = GridBagConstraints.BOTH; gc.weightx = gc.weighty = 1; gc.insets = new Insets(10, 10, 10, 10);
     b.setPreferredSize(new Dimension(960, 640));
@@ -783,6 +823,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     s.whatsNewLabel = I18n.t("ui.front.whatsNew", VERSION); s.whatsNew = ccue.ui.FrontDoor.whatsNewAll(changelog(), VERSION);
     s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> show("game")).always());
+    // turn-based games waiting for this player (from CCN UE, as CCA): first, and the default, when there are any
+    java.util.List<String> waitingGames = ServerPlay.waiting;
+    frontWaiting = waitingGames == null ? 0 : waitingGames.size();
+    if (frontWaiting > 0 && !busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t(frontWaiting == 1 ? "ui.server.waiting1" : "ui.server.waiting", frontWaiting),
+        "<html>" + I18n.t("ui.server.waitingTip") + "<br>" + ServerPlay.waitingList() + "</html>", () -> server.chooseWaiting(holder)).always());
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), this::newGame));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), this::openGame));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.panel.playerAids"), I18n.t("ui.front.aidsTip"), () -> PlayerAids.show(gm.getPlayerWindow())).always());
@@ -797,6 +842,28 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     s.onDontShow = v -> startAtBrowserPref.setValue(v);
     return s;
   }
+  /** Turn-based games waiting for this player: asked when the Start Screen shows (at most every two minutes) and every
+   *  five minutes while Vassal runs; the Start Screen is redrawn with them, the Dock icon shows the count, and the first
+   *  time a session the chat says so too (from CCN UE, as CCA). */
+  boolean waitingAnnounced; javax.swing.Timer waitingTimer;
+  /** The count the Start Screen's "Your move" button shows. */
+  int frontWaiting;
+  void checkServerGames() {
+    if (GraphicsEnvironment.isHeadless()) return;
+    if (waitingTimer == null) {
+      waitingTimer = new javax.swing.Timer(300_000, e -> { ServerPlay.checkedAt = 0; checkServerGames(); });
+      waitingTimer.start();
+    }
+    if (System.currentTimeMillis() - ServerPlay.checkedAt < 120_000) return;
+    ServerPlay.checkedAt = System.currentTimeMillis();
+    ServerPlay.checkWaiting(() -> {
+      java.util.List<String> w = ServerPlay.waiting;
+      ServerPlay.badge(GameModule.getGameModule().getPlayerWindow());
+      if (frontCard != null && frontCard.isShowing() && frontWaiting != (w == null ? 0 : w.size())) showFrontCard();
+      if (w == null || w.isEmpty()) return;
+      if (!waitingAnnounced) { waitingAnnounced = true; GameModule.getGameModule().warn(I18n.t(w.size() == 1 ? "ui.server.waitingChat1" : "ui.server.waitingChat", w.size())); }
+    });
+  }
   /** The Start Screen after a game closes or from the browser's back button (a closed game's report offered first). */
   void showFront() { TestReports.startUp(); showFrontCard(); }
   /** The Start Screen in the module's window, the default verb on Enter; a new install gets the Quick setup over it. */
@@ -805,6 +872,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     frontCard = ccue.ui.FrontDoor.card(frontSpec(), null);
     holder.add(frontCard, "front");
     show("front");
+    checkServerGames();   // turn-based games waiting for this player
     maximiseOnce();
     JButton def = ccue.ui.FrontDoor.defaultButton(frontCard);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
@@ -901,6 +969,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     return t;
   }
+  /** A turn-based game's seat (ServerPlay): the room's, so no check. */
+  void claimSide(String choice, boolean check) { claimSide(choice); }
   /** Take a side in the player roster (sent to the other players and logged). */
   void claimSide(String choice) {
     PlayerRoster pr = roster(); if (pr == null || choice == null) return;
@@ -1206,7 +1276,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     timelineAction(true);
     if (a.type == Action.Type.NOTE && "SEAT".equals(a.arg(0))) recordSeats();   // a hot seat taken or left
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), a.encode()));
+    server.sent(d == null || d.side == null ? "" : d.side.name());   // a turn-based game: its room gets it too
     AutoLog.flushSoon();
+    ccue.vassal.UeDiscordStatus.changed();
     TestReports.acted(this);   // played here: its report is offered at its close or after a crash (core standard, Mark 6 Dec 2026)
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
   }
@@ -1247,6 +1319,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     redo.undone(h.get(h.size() - 1), h.size()); redoGame = h.get(0);
     loadState(scenarioName, back);
     GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, back));
+    server.undone(back.size());   // a turn-based game: its room takes back the same step
     GameModule.getGameModule().warn(I18n.t("ui.module.undone"));
   }
   /** The steps undone in this game, for Redo (never saved; a new step clears them). */
@@ -1267,6 +1340,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     catch (IllegalArgumentException ex) { redo.clear(); panelFlash(I18n.err(game, ex)); return; }
     timelineAction(true);
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), step));
+    server.sent(d == null || d.side == null ? "" : d.side.name());
     GameModule.getGameModule().warn(I18n.t("ui.module.redone"));
     AutoLog.flushSoon();
     TestReports.acted(this);
@@ -1335,6 +1409,86 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     boolean thinking() { return timer.thinking(); }
   }
   static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(CCNepUEModule.class);
+  // ---------------------------------------------------------------- Turn-based games held online (ServerPlay, from CCN UE via CCA)
+  /** New game › By email: the game is held online once it starts (Turn-based games…; Discord notes and game channels). */
+  final ServerPlay server = new ServerPlay(this);
+  /** Why the last action received was refused by this computer's rules check, or null; and why the last loadState could
+   *  not rebuild its history. A turn-based game reports another seat's refused move to the room (ServerPlay.flag). */
+  volatile String refusedWhy, rebuildWhy;
+  /** A turn-based game is being opened from its room: the seat is the room's, so no seat question follows. */
+  boolean serverOpening;
+  static final String MODULE_NAME = "Commands & Colors: Neptune UE";
+  /** Scenario texts carried by a turn-based game being opened (RoomText), by code. */
+  final Map<String, String> carried = new HashMap<>();
+  /** The text for a scenario code: the one the game carries, else this module's library. */
+  String textFor(String code) { String t = code == null ? null : carried.get(code); return t != null ? t : code == null ? null : Scenarios.text(code); }
+  /** A game against VarRobot (a "here" game: never held online). */
+  boolean computerGame() {
+    if (game != null) return ccue.seat.SeatPlayers.choice(game.options()) != null;
+    return pendingOptions != null && ccue.seat.SeatPlayers.choice(pendingOptions) != null;
+  }
+  String battleName() { return game == null ? String.valueOf(scenarioName) : game.scenario.name; }
+  /** A room's label: the scenario's code (to find its text), then the battle's name for the game lists and Discord. */
+  String serviceLabel() { return scenarioName + " " + battleName(); }
+  /** The scenario text for a room's label (or a bare code), or null. */
+  String scenarioText(String label) { return textFor(ServerPlay.code(label)); }
+  /** The name opponents see: the Discord account's player name when signed in, else the Quick setup's name. */
+  static String localName() {
+    try { String an = ccue.vassal.AccountIdentity.get().name(); if (an != null && !an.isEmpty()) return an; } catch (RuntimeException e) { /* not yet */ }
+    String n = quickSetup == null ? "" : quickSetup.displayName();
+    if (n != null && !n.isEmpty()) return n;
+    Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME); return rn == null ? "Player" : rn.toString();
+  }
+  /** "0.0.16" against "0.0.17": negative when a is older. */
+  static int compareVersions(String a, String b) {
+    String[] x = a.split("\\."), y = b.split("\\.");
+    for (int i = 0; i < Math.max(x.length, y.length); i++) {
+      int p = i < x.length ? verNum(x[i]) : 0, q = i < y.length ? verNum(y[i]) : 0;
+      if (p != q) return Integer.compare(p, q);
+    }
+    return 0;
+  }
+  private static int verNum(String s) { try { return Integer.parseInt(s.replaceAll("[^0-9].*$", "")); } catch (NumberFormatException e) { return 0; } }
+  /** By email against the computer, or when the room could not open: the game is saved, ready to send (as before). */
+  void saveForEmail() {
+    if (game == null) return;
+    File dir = AutoLog.folder(logName()); dir.mkdirs();
+    File f = new File(dir, logName() + " - " + new java.text.SimpleDateFormat("yyMMdd-HHmm").format(new Date()) + " - by email.vsav");
+    try { GameModule.getGameModule().getGameState().saveGame(f); }
+    catch (IOException | RuntimeException e) { GameModule.getGameModule().warn(I18n.t("ui.front.emailFailed", String.valueOf(e.getMessage()))); return; }
+    boolean mine = mySide() == game.active();
+    String path = f.getAbsolutePath().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    JOptionPane.showMessageDialog(holder, "<html><body style='width:400px'>" + I18n.t(mine ? "ui.front.emailSavedYou" : "ui.front.emailSavedThem", path) + "</body></html>",
+        I18n.t("ui.browser.where.EMAIL"), JOptionPane.INFORMATION_MESSAGE);
+  }
+  /** The Discord status (core v0.50.0 UeDiscordStatus, as CCA): "C&C Neptune · Arginusae (406 BC)" and the turn and score. */
+  void startDiscord() {
+    ccue.vassal.UeDiscordStatus.Config c = new ccue.vassal.UeDiscordStatus.Config();
+    c.name = "C&C Neptune";
+    c.discordAsset = "ccnep";
+    c.libraryProject = null;
+    c.moduleUrl = ccue.vassal.UeDiscordStatus.releasesPage("ccnep");
+    c.prefsTab = PREFS_TAB;
+    c.strings = I18n::t;
+    c.game = new ccue.vassal.UeDiscordStatus.Game() {
+      boolean inBattle() { return game != null && panel != null && panel.isShowing(); }
+      @Override public String scenario() {
+        if (!inBattle()) return null;
+        Scenario sc = game.scenario;
+        String name = sc == null || sc.name == null || sc.name.isEmpty() ? scenarioName : sc.name;
+        String date = sc == null || sc.date == null ? "" : sc.date.trim();
+        return name == null ? null : !date.isEmpty() && !name.contains(date) ? name + " (" + date + ")" : name;
+      }
+      @Override public String progress() {
+        if (!inBattle()) return null;
+        Game g = game;
+        return I18n.t("ui.discord.turn", g.turn()) + " · " + I18n.t("ui.discord.score", I18n.side(g, Side.TOP), g.banners(Side.TOP), g.banners(Side.BOTTOM), I18n.side(g, Side.BOTTOM));
+      }
+      @Override public String bot() { return inBattle() && ccue.seat.SeatPlayers.choice(game.options()) != null ? BOT_NAME : null; }
+      @Override public boolean reviewing() { return replayingLog(); }
+    };
+    ccue.vassal.UeDiscordStatus.start(c);
+  }
   /** The display options' controls in the module's Settings, for greying (sub-options, light graphics). */
   final java.util.Map<ViewOptions.Opt, VASSAL.configure.BooleanConfigurer> optCfgs = new java.util.EnumMap<>(ViewOptions.Opt.class);
   /** Each heavy option's control greyed, with the reason as its hover, while light graphics is on; a sub-option greyed
