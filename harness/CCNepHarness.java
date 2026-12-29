@@ -871,6 +871,7 @@ public class CCNepHarness {
 
   /** -Dfilm=true: Record video on for the last 30 steps, then Make the video, through the module's own path (a JVM of
    *  its own reading this .vmod); waits for the "ready" message and reports the video. */
+  static final java.util.Set<String> progressSeen = new java.util.LinkedHashSet<>();
   static void filmTest(CCNepUEModule m, String out) throws Exception {
     final ccnepue.ui.FilmRecorder[] fr = new ccnepue.ui.FilmRecorder[1];
     SwingUtilities.invokeAndWait(() -> fr[0] = m.recorder());
@@ -894,10 +895,13 @@ public class CCNepHarness {
         String title = ((javax.swing.JDialog) w).getTitle();
         java.util.List<String> texts = new java.util.ArrayList<>(); collectTexts(w, texts);
         String all = String.join(" | ", texts);
+        if (title != null && title.startsWith("Making Video for Vassal")) { progressSeen.add(all); if (progressSeen.size() == 1) snapWindow(w, out + "/9e_film_progress.png"); }
         if (all.contains("ready") || all.contains("could not")) { seen = title + ": " + all; ((javax.swing.JDialog) w).dispose(); }
       }
     }
     log.println("FILM " + (seen == null ? "TIMEOUT" : seen));
+    boolean turnSeen = false; for (String x : progressSeen) turnSeen |= x.matches("(?s).*Turn \\d+ of \\d+.*");
+    log.println("RESULT film progress: " + (!progressSeen.isEmpty() && turnSeen ? "OK" : "FAIL") + " (" + progressSeen + ")");
     java.io.File vids = new java.io.File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     java.nio.file.Files.walk(vids.toPath()).filter(p -> p.toString().contains("/Videos/")).forEach(p -> log.println("FILM FILE " + p + " " + p.toFile().length()));
   }

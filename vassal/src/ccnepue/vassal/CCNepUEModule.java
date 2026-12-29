@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.52";
+  public static final String VERSION = "0.0.53";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -455,7 +455,15 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
       JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.resyncTip"))); rs.addActionListener(e -> resync());
-      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(rs, at + 5);
+      // Tools › Find an opponent… (core v0.145.0 Offer and Join, as CCM and CCN): the battle on the board put up in a room of
+      // its own on the Vassal server; the first player to come in plays it
+      JMenuItem offer = new JMenuItem(I18n.t("ui.offer.menu")); offer.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.offer.menuTip")));
+      offer.addActionListener(e -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, mySide() == Side.TOP ? 1 : 0); });
+      tools.addMenuListener(new javax.swing.event.MenuListener() {
+        @Override public void menuSelected(javax.swing.event.MenuEvent e) { offer.setEnabled(game != null && game.phase() != Game.Phase.OVER && !OnlineOffer.channels().isEmpty()); }
+        @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
+        @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
+      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(offer, at + 5); tools.insert(rs, at + 6);
       // Window: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0, as CCN UE)
       { String help = null; try { help = VASSAL.i18n.Resources.getString("General.help"); } catch (RuntimeException e) { }
         ccue.vassal.WindowMenu.install(mb, I18n.t("ui.window.menu"), I18n.t("ui.window.none"), help); }
@@ -1288,7 +1296,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   /** Make a video from a game log (File menu, More…): any CCNep UE .vlog or .vsav, the whole game. */
   @Override public void videoFromLog() {
-    if (!GameFilm.available()) { JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.film.noFfmpeg"), I18n.t("ui.film.title"), JOptionPane.INFORMATION_MESSAGE); return; }
+    if (!GameFilm.available() && !findFfmpeg(GameModule.getGameModule().getPlayerWindow())) return;   // ffmpeg not found: point to it (kept), or no video
     // the computer's own file chooser (core FilePicker, standards "File choosers are the computer's own"), at the game in hand's log
     File dir = AutoLog.current != null && AutoLog.current.exists() ? AutoLog.current.getParentFile() : AutoLog.folder("x").getParentFile();
     File f = ccue.ui.FilePicker.openOne(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.film.logFiles"), dir, I18n.t("ui.film.logFiles"), "vlog", "vsav");
@@ -1342,6 +1350,20 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }, "CCNepUE video"); t.setDaemon(true); t.start();
   }
 
+  /** Video wanted but no ffmpeg found (core Ffmpeg, as CCA): say so and let the player point to it (kept for later), or go
+   *  on without a video. True when a video can be made. */
+  static boolean findFfmpeg(java.awt.Component owner) {
+    Object[] opts = { I18n.t("ui.report.findFfmpeg"), I18n.t("ui.report.noVideo") };
+    while (true) {
+      int k = JOptionPane.showOptionDialog(owner, "<html><body style='width:380px'>" + I18n.t("ui.report.needFfmpeg") + "<br><br>" + I18n.t("ui.film.noFfmpeg") + "</body></html>", I18n.t("ui.report.video"),
+          JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+      if (k != 0) return false;
+      File f = ccue.ui.FilePicker.openOne(owner, I18n.t("ui.report.findFfmpeg"), new File("/usr/local/bin"), null);
+      if (f == null) return false;
+      if (GameFilm.use(f)) return true;
+    }
+  }
+
   // ---------------------------------------------------------------- Report a game (core ReportDialog; GameReport, as CCA UE)
   /** Report a game (core standard "Report a game"; from CCA UE): the open game, one file, several logs of one game joined
    *  in play order, or a match; the level (Overview, Extended, Full) and Video. Then GameReport in a JVM of its own. */
@@ -1390,7 +1412,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void report(File gameFile, File log, String name, boolean deleteAfter, String level, boolean video, File ret, File into) {
     java.awt.Component owner = panel != null && panel.isShowing() ? panel : GameModule.getGameModule().getPlayerWindow();
     if (filming != null && filming.isAlive()) { JOptionPane.showMessageDialog(owner, I18n.t("ui.report.busy"), I18n.t("ui.report.gameTitle"), JOptionPane.INFORMATION_MESSAGE); if (deleteAfter) gameFile.delete(); return; }
-    if (video && !GameFilm.available()) { JOptionPane.showMessageDialog(owner, I18n.t("ui.film.noFfmpeg"), I18n.t("ui.report.gameTitle"), JOptionPane.INFORMATION_MESSAGE); video = false; }
+    if (video && !GameFilm.available()) video = findFfmpeg(owner);   // ffmpeg not found: point to it (kept for later), or report without video
     File logDir = into != null ? into : log != null && log.getAbsoluteFile().getParentFile() != null ? log.getAbsoluteFile().getParentFile() : AutoLog.folder(name.replaceAll(" Game \\d+$", ""));
     String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd HH.mm").format(new java.util.Date());
     File dir = new File(new File(logDir, "Reports"), (name + " " + I18n.t("ui.report.level." + level) + " " + stamp).replaceAll("[\\\\/:*?\"<>|]", "-"));

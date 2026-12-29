@@ -461,14 +461,12 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     if (r.hitFaces == null || r.hits < 0 || r.faces.isEmpty()) return null;
     int n = r.faces.size(), hits = r.hits; double p = r.hitFaces.size() / 6.0;
     if (p <= 0 || p >= 1) return null;
-    double atLeast = 0, atMost = 0;
-    for (int k = 0; k <= n; k++) { double pk = binom(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k); if (k >= hits) atLeast += pk; if (k <= hits) atMost += pk; }
+    double atLeast = ccue.film.Luck.atLeast(n, hits, p), atMost = ccue.film.Luck.atMost(n, hits, p);   // core Luck (as CCA, CCM, CCN)
     String who = I18n.side(g, r.side);
-    if (hits >= 2 && atLeast <= 1 / 12.0) return LUCKY + (hits == n ? I18n.t(n == 2 ? "ui.film.luckyBoth" : "ui.film.luckyAll", who, hits, n, Math.round(1 / atLeast)) : I18n.t("ui.film.lucky", who, hits, n, Math.round(1 / atLeast)));
-    if (n >= 3 && atMost <= 1 / 12.0) return UNLUCKY + I18n.t("ui.film.unlucky", who, hits, n, String.format(Locale.ROOT, "%.1f", n * p));
+    if (ccue.film.Luck.lucky(n, hits, p)) return LUCKY + (hits == n ? I18n.t(n == 2 ? "ui.film.luckyBoth" : "ui.film.luckyAll", who, hits, n, Math.round(1 / atLeast)) : I18n.t("ui.film.lucky", who, hits, n, Math.round(1 / atLeast)));
+    if (n >= 3 && atMost <= ccue.film.Luck.CALL_AT) return UNLUCKY + I18n.t("ui.film.unlucky", who, hits, n, String.format(Locale.ROOT, "%.1f", n * p));
     return null;
   }
-  static double binom(int n, int k) { double b = 1; for (int i = 1; i <= k; i++) b = b * (n - k + i) / i; return b; }
   /** The banners to win, said once ("First to 6 Victory Banners"), or per side when they differ. */
   static String victoryLine(Game g, Side a, Side b) {
     int na = g.bannersNeeded(a), nb = g.bannersNeeded(b);
@@ -712,18 +710,15 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   }
 
 
-  private static Boolean have;
+  /** ffmpeg on this computer (core ccue.film.Ffmpeg, as CCA and CCN): the one the player pointed to, -Dccnepue.ffmpeg, the
+   *  PATH, the usual places. */
+  static final ccue.film.Ffmpeg FFMPEG = new ccue.film.Ffmpeg("ccnepue/film", "ccnepue.ffmpeg");
   /** ffmpeg is installed (checked once per session). */
-  public static synchronized boolean available() { if (have == null) have = ffmpeg() != null; return have; }
-  /** ffmpeg on this computer, or null: the PATH, then the usual install places (Homebrew, /usr/local, Windows). */
-  static String ffmpeg() {
-    String exe = System.getProperty("os.name", "").toLowerCase().contains("win") ? "ffmpeg.exe" : "ffmpeg";
-    List<String> dirs = new ArrayList<>(Arrays.asList(System.getenv().getOrDefault("PATH", "").split(File.pathSeparator)));
-    dirs.addAll(Arrays.asList("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "C:\\ffmpeg\\bin", "C:\\Program Files\\ffmpeg\\bin"));
-    String own = System.getProperty("ccnepue.ffmpeg"); if (own != null && new File(own).canExecute()) return own;
-    for (String d : dirs) { File f = new File(d, exe); if (!d.isEmpty() && f.canExecute()) return f.getPath(); }
-    return null;
-  }
+  public static boolean available() { return FFMPEG.available(); }
+  /** ffmpeg on this computer, or null. */
+  static String ffmpeg() { return FFMPEG.path(); }
+  /** The player pointed to ffmpeg: kept for later if it runs. */
+  public static boolean use(File f) { return FFMPEG.use(f); }
 
   /** Art and scenarios read from the module file (when filming for a module's own Record video). */
   static void useModule(File vmod) throws IOException {
