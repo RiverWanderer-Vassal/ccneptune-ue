@@ -12,10 +12,13 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -104,7 +107,7 @@ public final class AlphaDays {
     });
   }
 
-  /** Asks the service for the calendar, keeps its keys and downloads the steps' files not held yet. */
+  /** Asks the service for the calendar, keeps its keys, downloads the steps' files not held yet and, once a run, replaces held ones the service has changed. */
   public Status sync(String url, String secret) throws Exception { return take(url, secret, post(url, "/alpha/status", body(secret, null))); }
   /** A tutorial lesson done (its id), then as {@link #sync}. */
   public Status lessonDone(String url, String secret, String lesson) throws Exception {
@@ -130,11 +133,14 @@ public final class AlphaDays {
     int got = 0; Exception first = null;
     for (Step s : st.steps) if (s.open || st.keys.containsKey(s.id)) for (String code : s.scenarios) for (String n : new String[] { code + ".txt", code + ".notes.txt" }) {
       File f = new File(dir, n + ".enc");
-      if (f.isFile() && f.length() > 0) continue;
+      boolean held = f.isFile() && f.length() > 0;
+      if (held && checked.contains(n)) continue;
       byte[] b;
       try { b = file(url, secret, n); }
-      catch (DiceService.Refused r) { if (r.status == 404) continue; if (r.status == 401 || r.status == 403) throw r; if (first == null) first = r; continue; }
-      catch (Exception e) { if (first == null) first = e; continue; }
+      catch (DiceService.Refused r) { if (r.status == 404) continue; if (r.status == 401 || r.status == 403) throw r; if (!held && first == null) first = r; continue; }
+      catch (Exception e) { if (!held && first == null) first = e; continue; }
+      checked.add(n);
+      if (held && Arrays.equals(b, Files.readAllBytes(f.toPath()))) continue;
       File t = new File(dir, n + ".enc.tmp"); Files.write(t.toPath(), b);
       Files.move(t.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
       got++;
@@ -143,7 +149,12 @@ public final class AlphaDays {
     return st;
   }
 
-  /** Files the last sync downloaded (the game refreshes its list when any came), and the first that failed, or null. */
+  /** The files fetched again this run. A file already held is fetched once a run and replaced when the service's copy
+   *  differs, so a corrected battle reaches players who downloaded it before (Mark, 28 Dec 2026: BH04 Lützen's Iron
+   *  Will and melee rule; before this a held file was never fetched again). A game already begun keeps the battle text
+   *  it started with (it carries it); a held file that cannot be fetched stays as it is, and is not reported as failed. */
+  private final Set<String> checked = new HashSet<>();
+  /** Files the last sync downloaded or replaced (the game refreshes its list when any came), and the first that failed, or null. */
   private volatile int downloaded; private volatile Exception failed;
   public int downloaded() { return downloaded; }
   public Exception failed() { return failed; }

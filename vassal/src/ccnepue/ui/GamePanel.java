@@ -47,7 +47,7 @@ public final class GamePanel extends JPanel {
     JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
     if (ccue.ui.GraphicsPower.light()) { JMenuItem li = new JMenuItem(I18n.t("ui.light.menu")); li.setEnabled(false); li.setToolTipText(tipHtml(ViewOptions.lightTip())); opts.add(li); opts.addSeparator(); }
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
-      if (ViewOptions.PARENT.containsKey(o)) continue;
+      if (ViewOptions.PARENT.containsKey(o) || ViewOptions.setupOnly(o)) continue;
       opts.add(optionItem(o, false));
       for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) if (e.getValue() == o) opts.add(optionItem(e.getKey(), true));
     }
@@ -230,6 +230,7 @@ public final class GamePanel extends JPanel {
       else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(I18n.t("ui.module.seatsTip")); si.addActionListener(ev -> c.seats()); m.add(si); }
       if (CommandersGuide.applies(c.game())) { JMenuItem gi = new JMenuItem(I18n.t("ui.panel.commandersGuide")); gi.addActionListener(ev -> CommandersGuide.show(this, c)); m.add(gi); }
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled()); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
+      if (c.game() != null && c.game().phase() == Game.Phase.OVER) { JMenuItem sc = new JMenuItem(I18n.t("ui.flow.over.title") + "…"); sc.addActionListener(ev -> c.showGameOver()); m.add(sc); }   // core GameOver: the window again
       m.add(displayMenu());
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
@@ -502,6 +503,7 @@ public final class GamePanel extends JPanel {
     refreshPrompt();
     hand.repaint(); table.repaint(); board.repaint(); leftBar.repaint(); rightBar.repaint();
     appendLog(g);
+    c.afterRefresh();
   }
 
   /** A message in the prompt bar for a few seconds, without the error beep. */

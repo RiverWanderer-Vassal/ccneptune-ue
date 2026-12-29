@@ -40,7 +40,12 @@ public final class ViewOptions {
     SOUND(true),
     ANIMATION(true),
     WHEEL_ZOOM(true),
-    ACCESSIBLE_TEXT(HighContrast.on());
+    ACCESSIBLE_TEXT(HighContrast.on()),
+    /** The Match tie-breaks (core GameOver), in their order; in the module's settings and the Match window, not the Display menu. */
+    MATCH_TB_LUCK(true),
+    MATCH_TB_OBJECTIVES(true),
+    MATCH_TB_LEADERS(true),
+    MATCH_TB_BLOCKS(true);
     public final boolean def;
     Opt(boolean d) { def = d; }
     /** The label in the UI language. */
@@ -66,6 +71,8 @@ public final class ViewOptions {
   /** Sub-options under their parent, marked and greyed while it is off (core standard of 14 Dec 2026, as CCA). */
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
   static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); }
+  /** Kept in the module's settings only (the Match tie-breaks), not on the Display menu. */
+  public static boolean setupOnly(Opt o) { return o.name().startsWith("MATCH_TB_"); }
   public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || on(p); }
   public static void set(Opt o, boolean v) { setQuiet(o, v); if (saver != null) saver.accept(o, v); }
   /** Set without saving (used when the host's own preference changes). */

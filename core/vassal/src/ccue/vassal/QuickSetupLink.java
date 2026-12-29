@@ -47,6 +47,7 @@ public final class QuickSetupLink {
     for (String[] n : NAME_PREFS)
       if (prefs.getOption(l.key(n[1])) == null)
         prefs.addOption(systemTab, "displayName".equals(n[0]) ? new NameConfigurer(l.key(n[1]), l.t(n[2]), l.t("setup.me.nameFromDiscord")) : new StringConfigurer(l.key(n[1]), l.t(n[2]), ""));
+    SharedSetup.start(prefix);   // another UE module's answers, read in the background (Mark, 29 Dec 2026)
     return l;
   }
 
@@ -80,6 +81,15 @@ public final class QuickSetupLink {
   String key(String k) { return prefix + "." + k; }
   String t(String k, Object... a) { return SetupStrings.t((x, y) -> strings == null ? null : strings.t(x, y), k, a); }
   String value(String k) { Object v = prefs.getValue(key(k)); return v == null ? "" : v.toString(); }
+
+  /** Another UE module's answers on this computer (Mark, 29 Dec 2026: "use another ccue module's entries as a default,
+   *  where equivalent"), or null. {@link Profile#startFrom}: this module has no answers of its own (never answered, or
+   *  skipped), so its setup starts from them; otherwise the Welcome page only offers them. */
+  public Profile suggested() {
+    Profile s = SharedSetup.found(prefix, 400);
+    if (s != null) { String v = value("QUICK_SETUP"); s.startFrom = v.isEmpty() || "skipped".equals(v); }
+    return s;
+  }
 
   /** Whether the setup has been answered or skipped on this computer. */
   public boolean answered() { return !value("QUICK_SETUP").isEmpty(); }
@@ -137,7 +147,7 @@ public final class QuickSetupLink {
    *  {@code then} gets them; on Skip or close nothing changes, the setup counts as answered and {@code then} gets null.
    *  Either way the game shows its About page next. */
   public JDialog open(Window owner, QuickSetupGame game, Function<String, String> privacyT, java.awt.image.BufferedImage picture, Consumer<Profile> then) {
-    QuickSetupGame withNames = new WithNames(game, this::stored);
+    QuickSetupGame withNames = new WithNames(game, this::stored, this::suggested);
     return QuickSetup.dialog(owner, null, withNames, strings, privacyT, picture, p -> {
       if (p != null || !answered()) store(p);
       if (then != null) then.accept(p);
@@ -146,8 +156,9 @@ public final class QuickSetupLink {
   /** The game's hook with the names as they stand in Preferences. Every {@code offers…} question is passed on to the
    *  game (QuickSetupLinkTest checks that none is left on the interface's default, as Solo play was in v0.42.0). */
   static final class WithNames implements QuickSetupGame {
-    final QuickSetupGame game; final java.util.function.Supplier<Profile> stored;
-    WithNames(QuickSetupGame game, java.util.function.Supplier<Profile> stored) { this.game = game; this.stored = stored; }
+    final QuickSetupGame game; final java.util.function.Supplier<Profile> stored, suggested;
+    WithNames(QuickSetupGame game, java.util.function.Supplier<Profile> stored) { this(game, stored, () -> null); }
+    WithNames(QuickSetupGame game, java.util.function.Supplier<Profile> stored, java.util.function.Supplier<Profile> suggested) { this.game = game; this.stored = stored; this.suggested = suggested; }
     public Profile current() { Profile p = game.current().copy(); Profile s = stored.get(); for (String[] n : NAME_PREFS) p.set(n[0], s.get(n[0])); return p; }
     public void apply(Profile p) { game.apply(p); }
     public boolean offers(Profile.Units u) { return game.offers(u); }
@@ -161,5 +172,6 @@ public final class QuickSetupLink {
     public boolean offersResults() { return game.offersResults(); }
     public String accountName() { return QuickSetupLink.accountName(); }
     public java.util.List<String> boxes() { return game.boxes(); }
+    public Profile suggested() { Profile s = suggested.get(); return s != null ? s : game.suggested(); }
   }
 }

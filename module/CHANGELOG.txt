@@ -1,6 +1,12 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
-0.0.38 (29 Dec 2026) - Steps shown in turn, End turn warning, scenarios in your language
+0.0.39 (29 Dec 2026) - Game over window and Match, files beside each log
+- When a game ends, once the battlefield has shown the deciding battle, a Game over window gives the result, how it was won and the score: banners, dice luck, objective banners, Leaders and blocks lost. Play again, Swap sides (Match), Save and exit or Close; More… › Game over… opens it again.
+- A Match: Swap sides starts the return game with the players on the other sides; after it, Match result… adds both games up. Level on banners, the tie-breaks decide (luck, objective banners, Leaders lost, blocks lost); untick any in the window or in the module's Settings. Against another player, a restart is asked of them first.
+- Save and exit saves the game, a picture of the battlefield with the score and the battle log beside the game's log.
+- Beside each game's log: the battle log (battle.txt) when the game ends or is closed, the computer's reasons for its choices (.why), and the steps taken back (.undo), for reports.
+- Quick setup can start from your answers in another Ultimate Edition module.
+ - Steps shown in turn, End turn warning, scenarios in your language
 - The other player's steps (and a log being stepped through) wait their turn: each is shown only once the battlefield has finished showing the one before, its dice, hits and moves, so a cause is always seen before its effect.
 - Finish movement and Finish combat say what is left: red with "!" and how many ships can still move or battle, green with a tick when none can.
 - Battle names, dates, special rules and fleet names now appear in the chosen language.

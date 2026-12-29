@@ -39,4 +39,8 @@ public interface QuickSetupGame {
   /** The player's Discord account name when signed in (it is then the name shown in games, and the page shows it
    *  greyed instead of the name field); null when not signed in. */
   default String accountName() { return null; }
+  /** Another UE module's Quick setup answers on this computer (Mark, 29 Dec 2026), with {@link Profile#sharedFrom} its
+   *  name and {@link Profile#startFrom} whether this module's setup starts from them; null when there are none.
+   *  {@code ccue.vassal.QuickSetupLink} answers it: a game need not. */
+  default Profile suggested() { return null; }
 }
