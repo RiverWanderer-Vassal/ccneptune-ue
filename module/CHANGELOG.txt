@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.32 (29 Dec 2026) - Films, part 1, and ten languages
+- The module now speaks Danish, Dutch, French, German, Italian, Japanese, Korean, Polish, Simplified Chinese and Spanish (set by Vassal's language setting).
+- Videos (More… › Make the video, or Tools › Make a video from a game log…) are made by the film maker every UE module shares: 1440p, a title card (the battle, its date, the sides, what it takes to win, the scenario's designer, when it was played), each step played out at its true speed (ships moving hex by hex, volleys, dice, lost blocks) and then held to be read, the game's own sounds, the stretches you did not record told in a line, and the result, the battle in figures and the credits at the end. The battle log is a subtitle track you can turn on. The side column, battlefield tour, callouts, close-ups and music come in later releases.
+- A few messages about online dice and reports now say what you see instead of naming services.
 0.0.31 (29 Dec 2026) - Tilted 3D battlefield
 - More… › Display options (or Settings) › "Tilted 3D battlefield": the battlefield seen from your chair at the table, with the ships standing up. Alt / Option + scroll raises or lowers the camera. Clicks, hovers, the line of sight and the pointer work as on the flat battlefield. It is off on slow computers and with Light graphics.
 0.0.30 (29 Dec 2026) - Line of sight
