@@ -49,7 +49,7 @@ public class CCNepHarness {
       idle(); snap(gm, out + "/0_start_screen.png");
       SwingUtilities.invokeAndWait(() -> m.showAbout()); idle(); Thread.sleep(600);
       for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) { log.println("ABOUT: " + ((JDialog) x).getTitle());
-        boolean lr = hasText(((JDialog) x).getContentPane(), "Play in your language:"); log.println("RESULT language row: " + (lr ? "OK" : "FAIL"));
+        boolean lr = hasText((JDialog) x, "Play in your language:"); log.println("RESULT language row: " + (lr ? "OK" : "FAIL"));
         snapWindow(x, out + "/0c_about.png"); SwingUtilities.invokeAndWait(x::dispose); }
       {   // Start here (core StartHere, first battle only): on the Start Screen, opens one step with the starter battles
         final boolean[] verb = { false };
@@ -415,7 +415,7 @@ public class CCNepHarness {
     boolean ok = round[0] && enc != null && shown && note[0] && gone;
     log.println("RESULT pointer: " + (ok ? "OK" : "FAIL round " + round[0] + " enc " + enc + " shown " + shown + " note " + note[0] + " gone " + gone));
   }
-  static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
+  static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof JLabel && ((JLabel) k).getText() != null && ((JLabel) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
   /** The game's log keeps every step whole (CCSB's find: core LogSaver kept only the first part of a compound command
    *  from its second write on): sides taken and taken back, a Back, more play, several background writes; then the
    *  .vlog read back must give the game's own history, and every roster Remove its Add. */
@@ -717,6 +717,7 @@ public class CCNepHarness {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
+            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;   // the first battle hints: their own test shuts them
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
