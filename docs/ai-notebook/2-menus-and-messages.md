@@ -1139,6 +1139,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - No [ui.attention.NEVER]
 - Draw my eye to the game's questions [ui.attention.pref]
 
+## ui.battleWin
+
+- Put the battlefield back in the main window [ui.battleWin.backTip]
+- The battlefield in a window of its own (F6 switches windows) [ui.battleWin.openTip]
+- Battlefield — {0} [ui.battleWin.title]
+
 ## ui.board
 
 - Right-click the unit to hide this aid. [ui.board.aidCloseHint]
@@ -1189,6 +1195,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.browser
 
 - Flat view: the battlefield seen from above [ui.browser.btn.flat]
+- Back to the map [ui.browser.btn.listOff]
+- Game pieces: the list of what to set out, counted by type [ui.browser.btn.listOn]
+- Save this list as a text file… [ui.browser.btn.savePieces]
+- Save the Game pieces list as a text file (show the list first) [ui.browser.btn.savePiecesOff]
+- Show the ships and Leaders again [ui.browser.btn.showPieces]
+- Swap the view: the other side's fleet at the bottom [ui.browser.btn.swap]
+- Terrain only: hide the ships and Leaders [ui.browser.btn.terrainOnly]
 - Tilted 3D view: the battlefield as seen from your chair at the table, the ships standing up [ui.browser.btn.tilt]
 - The tours show the battlefield flat [ui.browser.btn.tiltOff]
 - Armies [ui.browser.by.army]
@@ -1261,6 +1274,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - (Epic battles; team-mates join with the side button) [ui.browser.teamNote]
 - Touch move [ui.browser.touchMove]
 - Nothing can be taken back once played, Command cards included (as at a club or tournament table). Shown in the log at the start. [ui.browser.touchMoveTip]
+- Tours: [ui.browser.tours]
 - End tour [ui.browser.tours.end]
 - Leaders [ui.browser.tours.leaders]
 - Each Leader in turn: where he is and the ship he is aboard. [ui.browser.tours.leadersTip]
@@ -2112,6 +2126,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Blocks [ui.pieces.BLOCKS]
 - One block per ship [ui.pieces.COUNTERS]
 - Counters with labels (ship type and strength) [ui.pieces.LABELS]
+- {0} × {1} [ui.pieces.count]
+- game pieces [ui.pieces.fileName]
+- Leader [ui.pieces.leader]
+- Leaders ({0}) [ui.pieces.leaders]
+- {0} Leaders ({1}) [ui.pieces.leadersOf]
+- The list could not be saved: {0} [ui.pieces.saveFailed]
+- Save the game pieces list [ui.pieces.saveTitle]
+- Terrain ({0} tiles) [ui.pieces.terrain]
+- Commands & Colors: Neptune — game pieces [ui.pieces.textTitle]
+- Ships ({0}) [ui.pieces.units]
 
 ## ui.pointer
 
