@@ -1097,9 +1097,15 @@ public final class GamePanel extends JPanel {
       int iw = compact ? 18 : 24, ih = iw, step0 = iw + (compact ? 2 : 4);
       int markers = Math.min(need, 12) * step0 + 20;
       int nameMax = Math.max(60, (mirror ? textEdge : getWidth() - textEdge) - markers);
+      final String fullName = name, fullSub = sub;
+      // never cut off (core "Wrap, never truncate"; as CCA UE's side bars): the commander gives way first, then the
+      // player's name (both stay in the hover)
       Font nf = fit(gr, nameF, name, nameMax, compact ? 11 : 13);
-      gr.setFont(nf); String shown = clip(gr, name, nameMax);
-      gr.setFont(subF); String subShown = clip(gr, sub, nameMax);
+      if (gr.getFontMetrics(nf).stringWidth(name) > nameMax) { name = I18n.side(g, s); nf = fit(gr, nameF, name, nameMax, 9); }
+      String shown = name;
+      subF = fit(gr, subF, sub, nameMax, compact ? 9 : 10);
+      if (gr.getFontMetrics(subF).stringWidth(sub) > nameMax && pl != null && sub.startsWith(pl + " · ")) { sub = sub.substring(pl.length() + 3); subF = fit(gr, subF, sub, nameMax, 8); }
+      String subShown = sub;
       int nw = gr.getFontMetrics(nf).stringWidth(shown), sw = gr.getFontMetrics(subF).stringWidth(subShown), textW = Math.max(nw, sw);
       gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(shown, mirror ? textEdge - nw : textEdge, compact ? 22 : 24);
       gr.setFont(subF); gr.setColor(new Color(255, 255, 255, 215)); gr.drawString(subShown, mirror ? textEdge - sw : textEdge, compact ? 38 : 42);
@@ -1113,14 +1119,15 @@ public final class GamePanel extends JPanel {
       int by = compact ? 21 : 19;
       Font lab = new Font("SansSerif", Font.BOLD, compact ? 9 : 10);
       gr.setFont(lab); gr.setColor(Color.WHITE);
-      String bl = clip(gr, compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need), Math.max(40, avail));
+      String bl = compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need);
+      if (gr.getFontMetrics().stringWidth(bl) > Math.max(40, avail)) { bl = have + " / " + need; }   // the short form, never cut
       gr.drawString(bl, bx, compact ? 15 : 13);
       for (int i = 0; i < slots; i++) {
         int px = bx + i * step;
         if (i < have && emb != null) gr.drawImage(emb, px, by, iw, ih, null);
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
-      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
+      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("</i></html>").toString());
       gr.dispose();
@@ -1128,12 +1135,6 @@ public final class GamePanel extends JPanel {
     Font fit(Graphics2D gr, Font f, String t, int w, float min) {
       while (gr.getFontMetrics(f).stringWidth(t) > w && f.getSize2D() > min) f = f.deriveFont(f.getSize2D() - 0.5f);
       return f;
-    }
-    String clip(Graphics2D gr, String t, int w) {
-      FontMetrics fm = gr.getFontMetrics();
-      if (fm.stringWidth(t) <= w) return t;
-      while (t.length() > 1 && fm.stringWidth(t + "…") > w) t = t.substring(0, t.length() - 1);
-      return t.trim() + "…";
     }
   }
   static String phaseText(Game g) {
@@ -1426,9 +1427,9 @@ public final class GamePanel extends JPanel {
     }
     Rectangle winR;
     void drawFitIn(Graphics2D gr, String t, int x, int w, int y) {
-      FontMetrics fm = gr.getFontMetrics(); String u = t;
-      while (fm.stringWidth(u) > w - 6 && u.length() > 2) u = u.substring(0, u.length() - 2) + "…";
-      gr.drawString(u, x + (w - fm.stringWidth(u)) / 2, y);
+      gr.setFont(ccue.ui.TextFit.shrink(gr, gr.getFont(), t, w - 6, 7));   // smaller type, never cut (core TextFit)
+      FontMetrics fm = gr.getFontMetrics();
+      gr.drawString(t, x + (w - fm.stringWidth(t)) / 2, y);
     }
     /** CDG Solo System: the side's Card Display, slots A-E top to bottom (a second card offset), the slots the Fate Die
      *  allows marked in gold. */
@@ -1634,13 +1635,10 @@ public final class GamePanel extends JPanel {
       gr.setColor(new Color(0, 0, 0, 200)); gr.fillRoundRect(bx, by, tw, 16, 8, 8);
       gr.setColor(Color.WHITE); gr.drawString(t, bx + 4, by + 12);
     }
-    /** Text that fits its width: smaller type, then cut with "…". */
+    /** Text that fits its width: smaller type, then onto more lines, never cut (core TextFit, "Wrap, never truncate"). */
     void label(Graphics2D gr, String t, int x, int y, int w) {
-      Font f = new Font("SansSerif", Font.BOLD, 10); gr.setFont(f);
-      while (gr.getFontMetrics().stringWidth(t) > w && gr.getFont().getSize2D() > 8) gr.setFont(gr.getFont().deriveFont(gr.getFont().getSize2D() - 0.5f));
-      FontMetrics fm = gr.getFontMetrics();
-      if (fm.stringWidth(t) > w) { while (t.length() > 1 && fm.stringWidth(t + "…") > w) t = t.substring(0, t.length() - 1); t = t + "…"; }
-      gr.drawString(t, x, y);
+      gr.setFont(ccue.ui.TextFit.shrink(gr, new Font("SansSerif", Font.BOLD, 10), t, w, 8));
+      ccue.ui.TextFit.draw(gr, t, x, y, w, -1);
     }
   }
 }

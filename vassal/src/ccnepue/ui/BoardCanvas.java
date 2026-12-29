@@ -1595,7 +1595,7 @@ public final class BoardCanvas extends JComponent {
     g.setColor(sc); g.fill(new RoundRectangle2D.Double(x, y, w, 30, 16, 16)); g.fill(new Rectangle2D.Double(x, y + 15, w, 15));
     g.setColor(new Color(0x8c7a52)); g.setStroke(new BasicStroke(2f)); g.draw(box);
     g.setColor(Color.WHITE); g.setFont(new Font("SansSerif", Font.BOLD, 13));
-    drawClipped(g, I18n.r(g(), r.title), x + 12, y + 20, w - 44);
+    drawWrapped(g, I18n.r(g(), r.title), x + 12, y + 20, w - 44, false);
     double dx = x + 15;
     for (Face f : r.faces) {
       BufferedImage im = face(f);
@@ -1605,13 +1605,14 @@ public final class BoardCanvas extends JComponent {
     }
     if (r.faces.isEmpty()) { g.setColor(Color.DARK_GRAY); g.setFont(new Font("SansSerif", Font.ITALIC, 13)); g.drawString(I18n.t("ui.board.noDice"), (float) x + 15, (float) y + 66); }
     g.setColor(new Color(0x3a2a10)); g.setFont(new Font("SansSerif", Font.BOLD, 13));
-    drawClipped(g, I18n.r(g(), r.result), x + 15, y + h - 13, w - 30);
+    drawWrapped(g, I18n.r(g(), r.result), x + 15, y + h - 13, w - 30, true);
   }
 
-  static void drawClipped(Graphics2D g, String s, double x, double y, double w) {
-    FontMetrics fm = g.getFontMetrics();
-    if (fm.stringWidth(s) > w) { while (s.length() > 2 && fm.stringWidth(s + "…") > w) s = s.substring(0, s.length() - 1); s = s + "…"; }
-    g.drawString(s, (float) x, (float) y);
+  /** A line of the combat window: smaller type, then onto two lines (upwards from a foot line), never cut (core TextFit). */
+  static void drawWrapped(Graphics2D g, String s, double x, double y, double w, boolean up) {
+    g.setFont(ccue.ui.TextFit.fitLines(g, ccue.ui.TextFit.shrink(g, g.getFont(), s, (int) w, 10), s, (int) w, 2, 9));
+    FontMetrics fm = g.getFontMetrics(); int n = ccue.ui.TextFit.count(fm, s, (int) w);
+    ccue.ui.TextFit.draw(g, s, x, up ? y - (n - 1) * fm.getHeight() : y, w, -1);
   }
   static void drawCentred(Graphics2D g, String s, double x, double y, int halo) {
     FontMetrics fm = g.getFontMetrics(); float sx = (float) (x - fm.stringWidth(s) / 2.0);
