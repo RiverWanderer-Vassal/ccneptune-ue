@@ -1,5 +1,14 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.17 (29 Dec 2026) - Turn-based games online, with Discord
+- New game › Where: By email is a turn-based game kept online for you both: no files to swap. Each move reaches your opponent as you make it; they open the game with Tools › Turn-based games… (or Your move on the Start Screen) by its code, or from the invitation. Moves made since you last had the game are played back one by one, as if live.
+- Who are you playing? Signed in with Discord, invite your opponent by name; they get a Discord note and see the invitation on their Start Screen. Not signed in, give them the game's code.
+- A move timer (1, 3, 7 or 30 days a move): half way, the player to move gets a Discord reminder; when it runs out the opponent may claim the game (Tools › Claim the game).
+- Your move: the Start Screen and the Dock icon show how many turn-based games wait for you.
+- Tools › Sign in with Discord… and Tools › Discord notes…: notes by direct message, or none, for new games and for this game. Each game opens its own channel on the Vassal Integration Services Discord server once that is switched on for Neptune.
+- Your Discord status shows the battle, the turn and the score while you play.
+- Hidden hands and the fair dice work in turn-based games too. Each computer checks the moves it receives; a move that breaks the rules is recorded on the game's record.
+- Games against VarRobot are never kept online.
 0.0.16 (29 Dec 2026) - Up to the core standards, part 2
 - Playing the computer: a bar under the prompt pauses it, shows its next move one step at a time (Next move), lets it play on (Auto) and sets its speed.
 - Click to Roll (Hands on, or More… › Display options): before an attack is rolled, a card by the target shows the dice and the symbols that would hit; Cancel takes nothing back because nothing was sent.
