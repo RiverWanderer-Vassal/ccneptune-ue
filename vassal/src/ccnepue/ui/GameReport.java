@@ -270,7 +270,8 @@ public final class GameReport {
     try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
       String l;
       while ((l = r.readLine()) != null) {
-        if (l.startsWith("PROGRESS ") || l.startsWith("SEGUE-CHECK") || l.startsWith("SEGUE-TO-CARD") || l.startsWith("GAP ")) System.out.println(l);
+        if (l.startsWith("PROGRESS ") || l.startsWith("TURN ") || l.startsWith("STAGE ")) System.out.println("V" + l);   // the film's steps, turns and stages (core FilmProgress reads them)
+        else if (l.startsWith("SEGUE-CHECK") || l.startsWith("SEGUE-TO-CARD") || l.startsWith("GAP ")) System.out.println(l);
         else if (l.startsWith("VIDEO ")) video = l.substring(6).replaceAll(" \\d+ s$", "");
         else if (l.startsWith("ERROR ")) System.out.println("NOTE video: " + l.substring(6));
       }

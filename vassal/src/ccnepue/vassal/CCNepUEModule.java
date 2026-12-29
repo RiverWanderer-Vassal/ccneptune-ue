@@ -1307,22 +1307,20 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(),
         "-Xmx1500m", "-Djava.awt.headless=true", "-Dccnepue.vmod=" + vmod, "-Dsegments=" + spec,
         "-cp", System.getProperty("java.class.path") + File.pathSeparator + vmod, "ccnepue.ui.GameFilm", gameFile.getPath(), base.getPath()));
-    JProgressBar bar = new JProgressBar(0, Math.max(1, steps)); bar.setStringPainted(true); bar.setString(I18n.t("ui.film.making", 0, steps));
-    JButton stop = new ccue.ui.ReadableButton(I18n.t("ui.film.cancel"));
-    JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(owner), I18n.t("ui.film.title"), java.awt.Dialog.ModalityType.MODELESS); dlg.getRootPane().putClientProperty("ccnepue.keep", true);
-    JPanel pp = new JPanel(new BorderLayout(8, 8)); pp.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-    bar.setPreferredSize(new Dimension(360, 24)); pp.add(bar, BorderLayout.CENTER); pp.add(stop, BorderLayout.EAST);
-    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner); dlg.setVisible(true);
+    // core's film progress window (standards "The film's progress window", as CCA, CCM and CCN): where the film is, in words
+    // (the titles, "Turn 12 of 14", the result, the sound), time left once the pace is known, and Stop
+    final ccue.film.FilmProgress fp = new ccue.film.FilmProgress(SwingUtilities.getWindowAncestor(owner), name.replaceAll(" Game \\d+$", ""),
+        (k, a) -> I18n.t(k, a), () -> { Process f = filming; if (f != null) f.destroy(); });
+    fp.window().getRootPane().putClientProperty("ccnepue.keep", true);
+    final JDialog dlg = fp.window(); fp.show();
     Thread t = new Thread(() -> {
       String video = null, error = null;
       try {
         filming = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-        stop.addActionListener(e -> filming.destroy());
         try (BufferedReader r = new BufferedReader(new InputStreamReader(filming.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
           String l;
           while ((l = r.readLine()) != null) {
-            if (l.startsWith("PROGRESS ")) { String[] p = l.split(" "); int d = Integer.parseInt(p[1]), n = Integer.parseInt(p[2]);
-              SwingUtilities.invokeLater(() -> { bar.setMaximum(Math.max(1, n)); bar.setValue(d); bar.setString(I18n.t("ui.film.making", d, n)); }); }
+            if (l.startsWith("PROGRESS ") || l.startsWith("TURN ") || l.startsWith("STAGE ")) { fp.feed(l); continue; }   // the film's steps, turns and stages
             else if (l.startsWith("VIDEO ")) video = l.substring(6).replaceAll(" \\d+ s$", "");
             else if (l.startsWith("ERROR ")) error = l.substring(6);
             else if (l.contains("Exception") && error == null) error = l;
@@ -1410,7 +1408,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     bar.setPreferredSize(new Dimension(360, 24)); pp.add(bar, BorderLayout.CENTER); pp.add(stop, BorderLayout.EAST);
     JLabel where = new JLabel("<html><div style='width:420px'>" + I18n.t("ui.report.where", dir.getPath()).replace("&", "&amp;").replace("<", "&lt;") + "</div></html>");
     where.setFont(where.getFont().deriveFont(11.5f)); pp.add(where, BorderLayout.SOUTH);
-    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner); dlg.setVisible(true);
+    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner);
+    // a film: core's film progress window (standards "The film's progress window", as CCA, CCM and CCN) in place of the report's bar
+    final ccue.film.FilmProgress fp = video && GameFilm.available() ? new ccue.film.FilmProgress(SwingUtilities.getWindowAncestor(owner),
+        name.replaceAll(" Game \\d+$", ""), (k, a) -> I18n.t(k, a), () -> { Process f = filming; if (f != null) f.destroy(); }) : null;
+    if (fp != null) { ccue.ui.OneWindow.track("ccnepue.report", fp.window()); fp.window().getRootPane().putClientProperty("ccnepue.keep", true); fp.show(); } else dlg.setVisible(true);
     Thread t = new Thread(() -> {
       String folder = null, error = null, report = null, page = null, video0 = null;
       try {
@@ -1419,6 +1421,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         try (BufferedReader r = new BufferedReader(new InputStreamReader(filming.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
           String l;
           while ((l = r.readLine()) != null) {
+            if (fp != null && (l.startsWith("VPROGRESS ") || l.startsWith("VTURN ") || l.startsWith("VSTAGE "))) { fp.feed(l.substring(1)); continue; }   // the film's steps, turns and stages
+            if (l.startsWith("VPROGRESS ") || l.startsWith("VTURN ") || l.startsWith("VSTAGE ")) continue;
             if (l.startsWith("PROGRESS ")) { String[] p = l.split(" "); int d = Integer.parseInt(p[1]), n = Integer.parseInt(p[2]);
               SwingUtilities.invokeLater(() -> { if (d >= n) { bar.setIndeterminate(true); bar.setString(I18n.t("ui.report.finishing")); return; } bar.setIndeterminate(false); bar.setMaximum(Math.max(1, n)); bar.setValue(d); bar.setString(I18n.t("ui.film.making", d, n)); }); }
             else if (l.startsWith("FOLDER ")) folder = l.substring(7);
@@ -1434,7 +1438,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       finally { if (deleteAfter) gameFile.delete(); }
       final String fo = folder, err = error, rep = report, pg = page;
       SwingUtilities.invokeLater(() -> {
-        dlg.dispose();
+        dlg.dispose(); if (fp != null) fp.close();
         if (fo == null || rep == null) { if (err != null) JOptionPane.showMessageDialog(owner, I18n.t("ui.report.failed", err), I18n.t("ui.report.gameTitle"), JOptionPane.WARNING_MESSAGE); return; }
         String msg = I18n.t("ui.report.done", new File(fo).getName());
         try {

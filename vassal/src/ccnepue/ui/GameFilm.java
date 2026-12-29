@@ -676,6 +676,16 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   }
   @Override public String title() { Scenario sc = g.scenario; return sc.name.isEmpty() ? log.scenarioRef : sc.name + (sc.date.isEmpty() ? "" : " - " + sc.date); }
   @Override public int turn(int at) { return g.turn(); }
+  /** The turns the battle runs to (the film's progress window says "Turn 12 of 14"): the game replayed once, unseen. */
+  @Override public int turns() {
+    if (turnsCount < 0) {
+      turnsCount = 0;
+      try { Game r = new Game(g.scenario, new Random(0)); for (String x : log.history) { try { r.applyRecorded(Action.decode(x)); } catch (RuntimeException e) { } turnsCount = Math.max(turnsCount, r.turn()); } }
+      catch (RuntimeException e) { turnsCount = 0; }
+    }
+    return turnsCount;
+  }
+  private int turnsCount = -1;
 
   static void paint(Graphics2D g, JComponent c, int x, int y, int cw, int ch) {
     c.setSize(cw, ch); c.doLayout(); Standalone.layout(c);
