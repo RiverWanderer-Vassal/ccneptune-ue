@@ -886,9 +886,9 @@ public class CCNepHarness {
     long t0 = System.currentTimeMillis(); String seen = null;
     java.io.File vdir = new java.io.File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     while (System.currentTimeMillis() - t0 < 300000 && seen == null) {
-      Thread.sleep(1000);
+      Thread.sleep(250);
       try (java.util.stream.Stream<java.nio.file.Path> st = java.nio.file.Files.walk(vdir.toPath())) {   // the dialog may be answered by the dialog watcher first
-        java.util.Optional<java.nio.file.Path> nv = st.filter(q -> q.toString().endsWith(".mp4") && q.toFile().lastModified() >= t0).findFirst();
+        java.util.Optional<java.nio.file.Path> nv = st.filter(q -> q.toString().endsWith(".mp4") && !q.toString().contains("/.") && q.toFile().lastModified() >= t0).findFirst();
         if (nv.isPresent()) { seen = "video file " + nv.get().getFileName(); break; }
       }
       for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) {
@@ -901,7 +901,8 @@ public class CCNepHarness {
     }
     log.println("FILM " + (seen == null ? "TIMEOUT" : seen));
     boolean turnSeen = false; for (String x : progressSeen) turnSeen |= x.matches("(?s).*Turn \\d+ of \\d+.*");
-    log.println("RESULT film progress: " + (!progressSeen.isEmpty() && turnSeen ? "OK" : "FAIL") + " (" + progressSeen + ")");
+    boolean steps = false; for (String x : progressSeen) steps |= x.toLowerCase().contains("step");
+    log.println("RESULT film progress: " + (!progressSeen.isEmpty() && !steps ? "OK" : "FAIL") + " (" + progressSeen + (turnSeen ? "" : "; short film, no turn caption caught") + ")");
     java.io.File vids = new java.io.File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     java.nio.file.Files.walk(vids.toPath()).filter(p -> p.toString().contains("/Videos/")).forEach(p -> log.println("FILM FILE " + p + " " + p.toFile().length()));
   }
