@@ -79,6 +79,8 @@ public final class ChatPlace {
       { "ui.chat.detachTip", "The chat in a window you can put anywhere, on another screen too. Close it to put the chat back." },
       { "ui.chat.dock", "Back into the main window" },
       { "ui.chat.unfoldTip", "Show the chat" },
+      { "ui.chat.menu", "Chat" },
+      { "ui.chat.menuTip", "Show the chat, ready to type in, wherever it sits (F4)" },
     };
     for (String[] e : s) EN.put(e[0], e[1]);
   }
@@ -388,15 +390,63 @@ public final class ChatPlace {
     else if (split != null) { final JSplitPane sp = split; whenSized(sp, () -> applySize(sp)); }
   }
 
-  /** F4 (the game binds it): to the line to type in, the chat's window brought to the front if it has one. */
-  public static void focus() {
-    if (root == null || input == null) return;
-    if (place == Place.WINDOW) {
-      if (!isWindowOpen()) layout();
-      if (win != null) { if ((win.getOwner() instanceof Frame) && (((Frame) win.getOwner()).getExtendedState() & Frame.ICONIFIED) != 0) ((Frame) win.getOwner()).setExtendedState(Frame.NORMAL); win.setVisible(true); win.toFront(); }
+  /** F4 (the game binds it): the chat shown, ready to type in ({@link #show}). */
+  public static void focus() { show(); }
+
+  /**
+   * Off the battlefield (Start Screen, scenario browser): no chat there (Mark, 13 Dec 2026), so {@link #show} and the
+   * Window menu's Chat entry do nothing. The game sets it as it changes screens (CCN: PreGameBar).
+   */
+  public static volatile boolean offBoard;
+  /** Whether the chat can be shown now: installed, and on the battlefield. */
+  public static boolean available() { return root != null && input != null && !offBoard; }
+  /** The chat's least open size, docked, below or beside: a thin strip is opened out to at least this. */
+  public static final int SHOWN_MIN = 60;
+
+  /**
+   * The chat plainly in view and ready to type in, wherever it sits (Mark, 29 Dec 2026: "how am i supposed to bring up
+   * the chat window these days, it is generally missing"): the main window brought forward; folded to the typing line,
+   * opened out where it was last docked; docked but squeezed to a thin strip (or collapsed with the divider's arrows),
+   * opened to the size the player last gave it, at least {@link #SHOWN_MIN}; in its own window, that window opened (if
+   * closed) and brought to the front; left hidden by the game, shown. Then the typing line takes the keys. The Window
+   * menu's Chat entry and F4 both do this. Returns false where there is no chat (not installed, or off the battlefield).
+   */
+  public static boolean show() {
+    if (!available()) return false;
+    Window main = SwingUtilities.getWindowAncestor(root);
+    if (main != null) WindowFront.bring(main);
+    if (!box.isVisible()) {   // hidden by a screen that has no chat, and not given back
+      box.setVisible(true);
+      if (box.getParent() instanceof JSplitPane && ((JSplitPane) box.getParent()).getDividerSize() <= 0) ((JSplitPane) box.getParent()).setDividerSize(UIManager.getInt("SplitPane.dividerSize") > 0 ? UIManager.getInt("SplitPane.dividerSize") : 8);
     }
+    if (place == Place.LINE && !away) setPlace(lastDock());
+    if (effective() == Place.WINDOW) {
+      if (!isWindowOpen()) layout();
+      if (win != null) WindowFront.bring(win);
+    } else if (split != null) {
+      final JSplitPane sp = split;
+      Runnable open = () -> {
+        if (sp != split || chatSize(sp) >= SHOWN_MIN) return;
+        boolean v = sp.getOrientation() == JSplitPane.VERTICAL_SPLIT;
+        int total = v ? sp.getHeight() : sp.getWidth(), ds = sp.getDividerSize();
+        int want = Math.max(SHOWN_MIN, v ? prefs().getInt("below", BELOW_DEFAULT) : prefs().getInt("side", SIDE_DEFAULT));
+        want = Math.max(40, Math.min(want, total - ds - (v ? 120 : 200)));
+        sp.setDividerLocation(sp.getLeftComponent() == box ? want : total - ds - want);   // the player's own act: kept as their size
+      };
+      if (sp.getWidth() > 0 && sp.getHeight() > 0) open.run(); else whenSized(sp, open);
+    }
+    root.revalidate(); root.repaint();
     clearUnread();
-    input.requestFocusInWindow();
+    if (input != null) { input.requestFocusInWindow(); SwingUtilities.invokeLater(() -> { if (input != null) input.requestFocusInWindow(); }); }
+    return true;
+  }
+  /** Brings a window forward, un-minimising it (or its owner). */
+  static final class WindowFront {
+    static void bring(Window w) {
+      Window f = w instanceof Frame ? w : w.getOwner();
+      if (f instanceof Frame && (((Frame) f).getExtendedState() & Frame.ICONIFIED) != 0) ((Frame) f).setExtendedState(((Frame) f).getExtendedState() & ~Frame.ICONIFIED);
+      w.setVisible(true); w.toFront();
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ the window
@@ -521,6 +571,6 @@ public final class ChatPlace {
   static void reset() {
     closeWindow();
     root = null; game = null; chat = null; box = null; heading = null; split = null; lines = null; input = null;
-    place = Place.BELOW; away = false; unread = 0; pending = 0; countQueued = false; onChange = null;
+    place = Place.BELOW; away = false; unread = 0; pending = 0; countQueued = false; onChange = null; offBoard = false;
   }
 }

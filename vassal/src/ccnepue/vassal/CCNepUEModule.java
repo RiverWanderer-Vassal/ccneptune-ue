@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.58";
+  public static final String VERSION = "0.0.59";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -1002,7 +1002,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   // ---------------------------------------------------------------- UI
 
-  void show(String card) { ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
+  void show(String card) {
+    ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
+    ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;
   void showStart() {

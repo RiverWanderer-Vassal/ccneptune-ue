@@ -10,10 +10,15 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
+import ccue.ui.ChatPlace;
 
 /** A "Window" menu on the main window's menu bar that lists every window the module (or Vassal) has open, so one
  *  hidden behind the board can be brought to the front (Mark, Epic Medellín game, 17 Dec 2026). Rebuilt each time it
- *  opens. Core since v0.140.0 (from CCN UE); the caller passes the words (keys ui.window.menu, ui.window.none in CCN). */
+ *  opens. Core since v0.140.0 (from CCN UE); the caller passes the words (keys ui.window.menu, ui.window.none in CCN).
+ *  From v0.158.0 it always starts with Chat (Mark, 29 Dec 2026: "how am i supposed to bring up the chat window these
+ *  days ... should it be a standard option in the Window menu ?"): the chat shown, ready to type in, wherever it sits
+ *  ({@link ChatPlace#show}); greyed off the battlefield, where there is no chat; left out where the game has no
+ *  ChatPlace. Its words: ChatPlace keys ui.chat.menu and ui.chat.menuTip. */
 public final class WindowMenu {
   private WindowMenu() { }
 
@@ -41,6 +46,7 @@ public final class WindowMenu {
       if (!w.isDisplayable() || !w.isVisible()) continue;
       String t = title(w);
       if (t == null || t.trim().isEmpty()) continue;
+      if ("ccue.chatWindow".equals(w.getName())) continue;   // the chat has its own entry, at the top
       out.add(w);
     }
     out.sort(Comparator.comparing(w -> title(w).toLowerCase(java.util.Locale.ROOT)));
@@ -55,6 +61,13 @@ public final class WindowMenu {
 
   static void fill(JMenu menu, String noneText) {
     menu.removeAll();
+    if (ChatPlace.installed()) {   // first, always: the chat, wherever it sits (a docked chat has no window to list)
+      JMenuItem chat = new JMenuItem(ChatPlace.t("ui.chat.menu"));
+      chat.setToolTipText(ChatPlace.t("ui.chat.menuTip"));
+      chat.setEnabled(ChatPlace.available());
+      chat.addActionListener(e -> ChatPlace.show());
+      menu.add(chat); menu.addSeparator();
+    }
     List<Window> ws = open();
     if (ws.isEmpty()) { JMenuItem none = new JMenuItem(noneText); none.setEnabled(false); menu.add(none); return; }
     for (Window w : ws) {
