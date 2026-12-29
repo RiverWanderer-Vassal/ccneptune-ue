@@ -73,6 +73,24 @@ public class CCNepHarness {
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
     idle();
     snap(gm, out + "/1_scenario_browser.png");
+    {   // the browser tours: Tutorial step 2 (sections), then the Ships tour's first card, then End tour
+      final Component[] sb = { null }; final String[] tt = { "", "", "" };
+      SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+      if (sb[0] != null) {
+        Class<?> bc = sb[0].getClass();
+        java.lang.reflect.Method st = bc.getDeclaredMethod("startTour", int.class), to = bc.getDeclaredMethod("tour", int.class);
+        java.lang.reflect.Field step = bc.getDeclaredField("tourStep"), text = bc.getDeclaredField("tourText");
+        st.setAccessible(true); to.setAccessible(true); step.setAccessible(true); text.setAccessible(true);
+        SwingUtilities.invokeAndWait(() -> { try { st.invoke(sb[0], 1); to.invoke(sb[0], 1); tt[0] = ((JLabel) text.get(sb[0])).getText(); } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1b_browser_tour_sections.png");
+        SwingUtilities.invokeAndWait(() -> { try { st.invoke(sb[0], 2); tt[1] = ((JLabel) text.get(sb[0])).getText(); } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1c_browser_tour_ship.png");
+        SwingUtilities.invokeAndWait(() -> { try { to.invoke(sb[0], -1); tt[2] = "" + step.get(sb[0]); } catch (Exception e) { throw new RuntimeException(e); } });
+        idle();
+        boolean ok = tt[0].contains("sections") && tt[1].contains("Ship") && tt[2].equals("-1");
+        log.println("RESULT browser tours: " + (ok ? "OK" : "FAIL " + Arrays.toString(tt)));
+      } else log.println("RESULT browser tours: FAIL (no browser)");
+    }
     String code = System.getProperty("scen", "001");
     SwingUtilities.invokeAndWait(() -> { try {
         java.lang.reflect.Method s = CCNepUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
@@ -266,6 +284,7 @@ public class CCNepHarness {
   }
   static void listFiles(File d, List<String> out) { File[] k = d.listFiles(); if (k == null) return; for (File f : k) { if (f.isDirectory()) listFiles(f, out); else out.add(d.getName() + "/" + f.getName() + " (" + f.length() + " bytes)"); } }
   static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
+  static Component findComp(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return k; if (k instanceof Container) { Component r = findComp((Container) k, cls); if (r != null) return r; } } return null; }
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
   static void snapWindow(java.awt.Window x, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> { try {

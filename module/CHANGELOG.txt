@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.26 (29 Dec 2026) - Scenario tours in the browser
+- Under the battlefield in the scenario browser, five tours: Tutorial, Objectives, Ships, Leaders and Terrain. Each step lights hexes on the battlefield and, for a ship, Leader or terrain, shows its card. Use the arrows or the arrow keys to step through, and End tour (or Esc) to stop.
 0.0.25 (29 Dec 2026) - Tour highlights in blue
 - The scenario tour lights its hexes in medium blue, the colour every Ultimate Edition module uses for tours and lessons, instead of gold.
 0.0.24 (29 Dec 2026) - Moves shown hex by hex

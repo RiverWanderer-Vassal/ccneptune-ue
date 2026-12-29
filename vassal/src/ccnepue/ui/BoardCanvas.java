@@ -258,6 +258,55 @@ public final class BoardCanvas extends JComponent {
   public static BufferedImage preview(Game g, int width) { return preview(g, width, false, null, null); }
   /** The chooser's preview (as CCN UE 0.1.59): turned so the army being chosen is at the bottom, and with team play the
    *  sections the chosen seat commands lit, the rest shaded. */
+  /** The browser tour's step on the preview (as CCA UE's lit preview): the step's hexes lit in the tour blue (sections in
+   *  their colours), or outlined, and the step's hover card in the top corner (core TourHighlight). */
+  public static BufferedImage previewLit(Game g, int width, boolean flip, List<Hex> lit, String spec, boolean outlined, BufferedImage card) {
+    BufferedImage im = preview(g, width, flip, null, null);
+    BoardCanvas bc = previewCanvas(g, width, flip);
+    int h = im.getHeight();
+    Graphics2D gr = im.createGraphics();
+    gr.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    Graphics2D gb = (Graphics2D) gr.create(); gb.translate(bc.ox, bc.oy); gb.scale(bc.scale, bc.scale);
+    for (Hex hx : lit) {
+      Path2D hp = hexPath(bc.centre(hx), R - 3);
+      Color k = Tour.colour(g, spec, hx, flip ? Side.TOP : Side.BOTTOM);
+      if (k != null) { gb.setColor(new Color(k.getRed(), k.getGreen(), k.getBlue(), 110)); gb.fill(hp); }
+      else if (outlined) ccue.ui.TourHighlight.outline(gb, hp, 1f);
+      else ccue.ui.TourHighlight.light(gb, hp);
+    }
+    gb.dispose();
+    if (card != null) {   // the card at its own size against the preview's width (drawn at twice its size)
+      double k = Math.min(width * 0.46 / card.getWidth(), h * 0.42 / card.getHeight());   // readable when the preview is small
+      int cw = (int) (card.getWidth() * k), ch = (int) (card.getHeight() * k);
+      gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      // top right, unless it would hide a lit hex there and the bottom right hides fewer
+      int x = width - cw - 14, yTop = 18, yBot = h - ch - 18, top = 0, bot = 0;
+      for (Hex hx : lit) {
+        Point2D c = bc.centre(hx); double px = bc.ox + c.getX() * bc.scale, py = bc.oy + c.getY() * bc.scale;
+        if (px > x - 20) { if (py < yTop + ch + 20) top++; if (py > yBot - 20) bot++; }
+      }
+      int y = top > bot ? yBot : yTop;
+      gr.setColor(new Color(0, 0, 0, 90)); gr.fillRoundRect(x - 4, y - 4, cw + 8, ch + 8, 10, 10);
+      gr.drawImage(card, x, y, cw, ch, null);
+    }
+    gr.dispose();
+    return im;
+  }
+  static BoardCanvas previewCanvas(Game g, int width, boolean flip) {
+    Controller stub = new Controller() {
+      public Game game() { return g; }
+      public boolean canAct(Side s) { return false; }
+      public Side viewSide() { return Side.BOTTOM; }
+      public void act(Action a) { }
+      public void requestUndo() { }
+      public void requestOverride(Action a) { }
+    };
+    BoardCanvas bc = new BoardCanvas(null, stub);
+    bc.flipped = flip;
+    bc.setSize(width, (int) Math.round(width * bc.boardH() / bc.boardW()));
+    bc.layoutView();
+    return bc;
+  }
   public static BufferedImage preview(Game g, int width, boolean flip, Side seatSide, String seatSecs) {
     Controller stub = new Controller() {
       public Game game() { return g; }
