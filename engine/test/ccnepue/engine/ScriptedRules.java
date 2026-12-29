@@ -25,6 +25,7 @@ public final class ScriptedRules {
     combatHits();
     leaders();
     flagsAndRetreats();
+    fewestFlags();
     advances();
     ranged();
     corvusAndShoals();
@@ -38,6 +39,14 @@ public final class ScriptedRules {
 
   // ------------------------------------------------------------------ helpers
 
+  /** A test game with start options (e.g. FEWEST_IGNORE). */
+  static Game gameWith(String opts, String... lines) {
+    StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 13 11\nside: TOP Carthaginian cards=4\nside: BOTTOM Roman cards=4 first\nbanners: 9\n");
+    for (String l : lines) sb.append(l).append('\n');
+    Game g = new Game(Scenario.parse(sb.toString()), new Random(1));
+    g.applyRecorded(Action.decode("CONCEDE|START|" + opts));
+    return g;
+  }
   static Game game(String... lines) {
     StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 13 11\nside: TOP Carthaginian cards=4\nside: BOTTOM Roman cards=4 first\nbanners: 9\n");
     for (String l : lines) sb.append(l).append('\n');
@@ -248,6 +257,39 @@ public final class ScriptedRules {
     strike(g, a, "6,5", "FMLL");
     eq("Super Heavy Ship may ignore the flag (NEP.Q7)", Decision.Kind.IGNORE_FLAGS, dk(g));
     eq("one flag", 1, g.decision().max);
+  }
+
+  /** Mark's flags rule (29 Dec 2026, core v0.152.0): leader, support and SHS ignores are taken without asking only as far
+   *  as they save blocks; then the ship retreats as far as is free; a free full retreat leaves ignoring to the player. */
+  static void fewestFlags() {
+    Game g = gameWith("FEWEST_IGNORE", "unit: BOTTOM HS 6,2", "unit: TOP SHS 6,1");
+    Piece a = at(g, "6,2"), d = at(g, "6,1");
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    strike(g, a, "6,1", "FMLL");
+    yes("SHS on its baseline ignores the flag without asking", g.decision() == null || dk(g) != Decision.Kind.IGNORE_FLAGS);
+    eq("and keeps its block", false, pc(g, d).gone);
+    eq("and holds", 1, pc(g, d).hex.r);
+    g = gameWith("FEWEST_IGNORE", "unit: BOTTOM HS 6,6", "unit: TOP SHS 6,5");
+    a = at(g, "6,6");
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    strike(g, a, "6,5", "FMLL");
+    eq("free full retreat: ignoring is the player's choice", Decision.Kind.IGNORE_FLAGS, dk(g));
+    g = gameWith("FEWEST_IGNORE", "unit: BOTTOM MS 6,3", "unit: TOP MS 6,2", "leader: TOP Navarch 6,2", "unit: TOP MS 5,2", "unit: TOP MS 7,2");
+    a = at(g, "6,3"); d = g.unitAt(Board.parse("6,2"));
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    strike(g, a, "6,2", "FFL");
+    eq("two flags, room for one: asked only about the second (core v0.153.0)", 1, g.decision().least);
+    act(g, "IGNORE_FLAGS|1");
+    while (g.decision() != null && dk(g) == Decision.Kind.RETREAT) act(g, "RETREAT|" + g.decision().hexes.get(0));
+    eq("ignores one, retreats the free hex", 1, pc(g, d).hex.r);
+    eq("no block lost", 4, pc(g, d).blocks);
+    // nothing more to ignore than is owed: no question (core v0.153.0)
+    g = gameWith("FEWEST_IGNORE", "unit: BOTTOM MS 6,2", "unit: TOP MS 6,1", "leader: TOP Navarch 6,1", "unit: TOP MS 5,1", "unit: TOP MS 7,1");
+    a = at(g, "6,2"); d = g.unitAt(Board.parse("6,1"));
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    strike(g, a, "6,1", "FFL");
+    yes("both flags owed: not asked", g.decision() == null || dk(g) != Decision.Kind.IGNORE_FLAGS);
+    eq("holds with every block", 4, pc(g, d).blocks);
   }
 
   /** Momentum Advance: Light and Medium Ships; bonus close combat Light Ships only (NEP.Q9, Q26); not Heavy. */

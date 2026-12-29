@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.54 (29 Dec 2026) - Flags a retreat would cost
+- New games: when a full retreat would cost blocks, a ship ignores, without asking, only as many flags as it needs to lose no more blocks (from its Leader, support or being a Super Heavy Ship), then retreats as far as it can for free. If it could ignore more, you are asked straight away, with those flags as the least you can choose. Where a full retreat costs nothing, ignoring flags is still your choice. Saved games keep the rule they started with.
+- The module file is smaller: the source code is no longer packed inside it, and its pictures and sounds are stored so that Vassal no longer slices them up the first time a new version opens.
+
 0.0.53 (29 Dec 2026) - Film progress, find an opponent, plain words
 - Making a video shows how far it has got: the stage it is on, the turn it has reached and about how long is left.
 - The end-of-film luck figures and the check for the video maker are the same as in the other Ultimate Edition modules. If the video maker can't be found, the module asks where it is.

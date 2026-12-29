@@ -75,7 +75,7 @@ public final class RandomPlayer {
         return new Action(Action.Type.ATTACK, String.valueOf(p.id), t.get(r.nextInt(t.size())).toString());
       }
       case RESPOND: return new Action(Action.Type.RESPOND, d.options.get(r.nextInt(d.options.size())));
-      case IGNORE_FLAGS: return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(r.nextInt(d.max + 1)));
+      case IGNORE_FLAGS: return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(d.least + r.nextInt(d.max - d.least + 1)));
       case RETREAT: case EVADE: return new Action(Action.Type.RETREAT, d.hexes.get(r.nextInt(d.hexes.size())).toString());
       case CHAMPION_BLOCK: return new Action(Action.Type.SELECT_PIECE, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))));
       case PLACE_LEADER: return new Action(Action.Type.SELECT_HEX, d.hexes.get(r.nextInt(d.hexes.size())).toString());
