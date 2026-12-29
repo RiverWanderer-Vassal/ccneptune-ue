@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.46 (29 Dec 2026) - Click a banner on the board edge
+- With Victory Banners along the board edge on, pointing at one says what won it and in which turn, and a click opens that side's banner track.
+
 0.0.45 (29 Dec 2026) - One block per ship
 - New choice under Display, Pieces: One block per ship. Each ship stands as a single block with its strength as a number on its face, or, if you tick it, as small block icons up its side.
 

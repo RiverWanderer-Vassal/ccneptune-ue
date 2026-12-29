@@ -68,7 +68,7 @@ public final class BoardButtons {
    * game's report and video (once the game is over). A slot not shown leaves its place empty, so the others never move.
    * The words are the game's: {@link #tipKey} names the standard keys {@code ui.mapTip.*}.
    */
-  public static final int SLOT_LOS = 4, SLOT_COMMENT = 5, SLOT_PHOTO = 6, SLOT_VIDEO = 7, SLOTS = 8;
+  public static final int SLOT_LOS = 4, SLOT_COMMENT = 5, SLOT_PHOTO = 6, SLOT_VIDEO = 7, SLOT_DICE = 8, SLOTS = 9;
   /** What the full set shows now. */
   public static final class State {
     /** The battlefield is in its own window (the window button says back). */
@@ -83,6 +83,9 @@ public final class BoardButtons {
     public boolean photoEnd;
     /** The report and video button: the game is over. */
     public boolean video;
+    /** The dice tray button: a game on the board (not a film or a lesson), and the tray window is open (lit). From CCN
+     *  (Mark, Rolica [t12.4.207]); Samurai Battles proposed it for core (29 Dec 2026). */
+    public boolean dice, diceOn;
   }
   public static final int PHOTO_NONE = 0, PHOTO_READY = 1, PHOTO_TAKEN = 2;
 
@@ -94,6 +97,7 @@ public final class BoardButtons {
       case SLOT_COMMENT: return s.comment;
       case SLOT_PHOTO: return s.photo != PHOTO_NONE;
       case SLOT_VIDEO: return s.video;
+      case SLOT_DICE: return s.dice;
       default: return false;
     }
   }
@@ -104,6 +108,7 @@ public final class BoardButtons {
     if (s.comment) { Rectangle r = at(w, SLOT_COMMENT); face(g, r); commentIcon(g, r); }
     if (s.photo != PHOTO_NONE) { Rectangle r = at(w, SLOT_PHOTO); boolean taken = s.photo == PHOTO_TAKEN; faded(g, r, taken); cameraIcon(g, r, taken, s.photoEnd); }
     if (s.video) { Rectangle r = at(w, SLOT_VIDEO); face(g, r); filmIcon(g, r); }
+    if (s.dice) { Rectangle r = at(w, SLOT_DICE); lit(g, r, s.diceOn); diceIcon(g, r); }
   }
   /** Which shown button a point is on (-1 for none). */
   public static int hitAll(int w, Point p, State s) {
@@ -112,7 +117,7 @@ public final class BoardButtons {
   }
   /** The hover text's key for slot i ({@code ui.mapTip.zoomIn}, {@code .zoomOut}, {@code .fit}, {@code .window} or
    *  {@code .windowBack}, {@code .los} or {@code .losOff}, {@code .comment}, {@code .photo} or {@code .photoTaken},
-   *  {@code .video}); null for none. */
+   *  {@code .video}; the dice tray's {@code ui.diceTray.title}); null for none. */
   public static String tipKey(int i, State s) {
     switch (i) {
       case ZOOM_IN: return "ui.mapTip.zoomIn";
@@ -123,14 +128,26 @@ public final class BoardButtons {
       case SLOT_COMMENT: return "ui.mapTip.comment";
       case SLOT_PHOTO: return s.photo == PHOTO_TAKEN ? "ui.mapTip.photoTaken" : "ui.mapTip.photo";
       case SLOT_VIDEO: return "ui.mapTip.video";
+      case SLOT_DICE: return "ui.diceTray.title";
       default: return null;
     }
   }
   /** The face of a button that can be lit (the line of sight eye while the thread is on). */
-  static void lit(Graphics2D g, Rectangle r, boolean on) {
+  public static void lit(Graphics2D g, Rectangle r, boolean on) {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setColor(on ? new Color(255, 214, 120, 235) : FACE); g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
     g.setColor(on ? new Color(0xb0402a) : EDGE); g.setStroke(new BasicStroke(on ? 2.2f : 1.5f)); g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+  }
+  /** Two dice, drawn: the dice tray window's button (CCN's, as Samurai Battles and Ancients copied it). */
+  public static void diceIcon(Graphics2D g, Rectangle r) {
+    g.setStroke(new BasicStroke(1.4f));
+    int[][] d = { { r.x + 5, r.y + 11, 12 }, { r.x + 14, r.y + 6, 11 } };
+    for (int[] q : d) {
+      g.setColor(new Color(255, 250, 235)); g.fillRoundRect(q[0], q[1], q[2], q[2], 4, 4);
+      g.setColor(INK); g.drawRoundRect(q[0], q[1], q[2], q[2], 4, 4);
+    }
+    g.fillOval(r.x + 7, r.y + 13, 3, 3); g.fillOval(r.x + 12, r.y + 18, 3, 3);   // the front die's two
+    g.fillOval(r.x + 18, r.y + 10, 3, 3);   // the back die's one
   }
   static void faded(Graphics2D g, Rectangle r, boolean faded) {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
