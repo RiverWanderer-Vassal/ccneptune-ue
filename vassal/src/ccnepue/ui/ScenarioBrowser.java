@@ -173,6 +173,8 @@ public final class ScenarioBrowser extends JPanel {
   final JCheckBox historical = new JCheckBox(I18n.t("ui.browser.historical"), false);
   /** The scenario's optional rules (its "optional:" keys), offered when it has any. */
   final JCheckBox optionalRules = new JCheckBox(I18n.t("ui.browser.optionalRules"), false);
+  /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
+  final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
   /** Opponent: a person, or a computer player at one of its levels (shown only when a computer player is here: core
    *  v0.7.0 computer seat). For a two-player game in which you play one side. */
   final JComboBox<String> opponent = new JComboBox<>();
@@ -236,6 +238,7 @@ public final class ScenarioBrowser extends JPanel {
     if (playerCount() > 2) o.add("PLAYERS:" + playerCount());
     if (playerCount() > 2 && historical.isSelected()) o.add("HISTORICAL_COMMAND");
     if (optionalRules.isEnabled() && optionalRules.isSelected()) o.add(Game.OPTIONAL_RULES);
+    if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
     int oi = opponent.getSelectedIndex();
     if (opponent.isEnabled() && oi > 0 && oi <= opponentLevels.size()) {
       JRadioButton top = sideButtons.get(TOP);
@@ -346,6 +349,8 @@ public final class ScenarioBrowser extends JPanel {
     // (no solo card systems in Neptune: the Ancients ones are inherited and dormant, so not offered)
     soloSystem.setSelectedIndex(0);
     optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
+    touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
+    opts.add(new JLabel("  ")); opts.add(touchMove);
     JPanel teamRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); teamRow.setOpaque(false);
     teamRow.add(new JLabel(I18n.t("ui.browser.players")));
     players.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.playersTip") + "</body></html>");

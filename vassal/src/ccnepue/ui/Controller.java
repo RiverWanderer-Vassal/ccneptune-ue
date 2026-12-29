@@ -29,9 +29,11 @@ public interface Controller {
   /** Ask to undo the last step (the host decides whether the opponent must agree). */
   void requestUndo();
   /** Back (core UndoRedo): can the last step be taken back here? */
-  default boolean canUndo() { Game g = game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed(); }
+  default boolean canUndo() { Game g = game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed() && !g.touchMove(); }
   /** Why not (translated), or null / empty for nothing to say. */
   default String undoWhyNot() { return null; }
+  /** A person on the other side is at this table online (hand corrections then ask them in a competitive game). */
+  default boolean opponentPresent() { return false; }
   default boolean canRedo() { return false; }
   default int redoSteps() { return 0; }
   default void requestRedo() { }

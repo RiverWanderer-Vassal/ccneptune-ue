@@ -59,6 +59,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       case ADVANCE: return advance(g, d);
       case BONUS_ATTACK: return bonus(g, d);
       case LEADER_CHECK: reason = "rolls the leader check"; return new Action(Action.Type.ROLL);
+      case END_TURN: reason = "ends the turn"; return new Action(Action.Type.DECLINE);
       case SELECT_PIECE: return selectPiece(g, d);
       case PLACE_LEADER: return placeLeader(g, d);
       case CHAMPION_BLOCK: return champion(g, d);

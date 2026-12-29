@@ -30,6 +30,7 @@ public final class Decision {
     CHAMPION_BLOCK,   // after the Battle of Champions, a side adds a surviving champion block to a hoplite unit (pieces), SELECT_PIECE|id
     PLACE_LEADER,     // before the first turn, a side places a leader (subject) on the battlefield (hexes), SELECT_HEX|hex
     SOLO_FIRST_STRIKE,// Power of Three: a First Strike in hand is played first (pieces = units next to an enemy), ATTACK|unit|hex
+    END_TURN,         // End turn before the draw (core PlayFlow.askEndTurn): DECLINE ends the turn and draws
     GAME_OVER
   }
 
