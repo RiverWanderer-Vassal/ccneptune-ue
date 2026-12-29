@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.47";
+  public static final String VERSION = "0.0.48";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -298,6 +298,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", PREFS_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
     startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
     option(gm, PREFS_TAB, startAtBrowserPref, Boolean.FALSE);
+    // Start here (core StartHere, the First battle path): kept on this computer, not shown in Settings (as CCN UE)
+    firstDonePref = hiddenPref(gm, "ccnepue.FIRST_DONE", false); firstHintsPref = hiddenPref(gm, "ccnepue.FIRST_HINTS", true); firstNeverPref = hiddenPref(gm, "ccnepue.FIRST_NEVER", false);
+    if (!GraphicsEnvironment.isHeadless()) { javax.swing.Timer ft = new javax.swing.Timer(200, e -> watchFirstBattle()); ft.start(); }
     // the check for a new version at start-up (core ModuleUpdate; on by default), once Neptune is released to the public
     if (updatesPublished()) { updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccnepue.UPDATE_CHECK", st("update.checkPref"), Boolean.TRUE); option(gm, PREFS_TAB, updateCheckPref, Boolean.TRUE); }
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system, and the Mac's app menu
@@ -1005,6 +1008,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     frontWaiting = waitingGames == null ? 0 : waitingGames.size();
     if (frontWaiting > 0 && !busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t(frontWaiting == 1 ? "ui.server.waiting1" : "ui.server.waiting", frontWaiting),
         "<html>" + I18n.t("ui.server.waitingTip") + "<br>" + ServerPlay.waitingList() + "</html>", () -> server.chooseWaiting(holder)).always());
+    boolean first = !busy && frontWaiting == 0 && offerFirstBattle();   // the First battle path: first, and the default, for a new player
+    if (first) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.first.button"), I18n.t("ui.first.buttonTip"), this::showFirstBattle));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), this::newGame));
     if (!busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), this::joinGame));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), () -> Lobby.showOpen(holder, AutoLog.folder("x").getParentFile())));
@@ -1073,7 +1078,50 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     maximiseOnce();
     JButton def = ccue.ui.FrontDoor.defaultButton(frontCard);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
+    if (!(game != null && game.phase() != Game.Phase.OVER) && frontWaiting == 0 && offerFirstBattle()) ccnepue.ui.FirstBattle.goldFrame(frontCard, I18n.t("ui.first.button"));   // Start here outlined in gold
     if (quickSetup != null && quickSetup.showAtStart(newInstall)) { newInstall = false; SwingUtilities.invokeLater(this::openQuickSetup); }
+  }
+  // ------------------------------------------------------------------ Start here (core StartHere, as CCN UE's FirstBattle)
+  VASSAL.configure.BooleanConfigurer firstDonePref, firstHintsPref, firstNeverPref;
+  static VASSAL.configure.BooleanConfigurer hiddenPref(GameModule gm, String key, boolean dflt) {
+    VASSAL.configure.BooleanConfigurer c = new VASSAL.configure.BooleanConfigurer(key, null, dflt);
+    gm.getPrefs().addOption(null, c); return c;
+  }
+  static boolean on(VASSAL.configure.BooleanConfigurer c, boolean dflt) { return c == null ? dflt : Boolean.TRUE.equals(c.getValue()); }
+  /** The Start Screen offers Start here while a computer opponent is here and there is a battle for it, until a battle
+   *  against the computer is finished or the player says not to show it again. */
+  boolean offerFirstBattle() {
+    if (ccue.seat.SeatPlayers.levels().isEmpty() || ccnepue.ui.FirstBattle.starters(Scenarios.all().values().stream().map(t -> { try { return Scenario.parse(t); } catch (RuntimeException e) { return null; } }).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList())).isEmpty()) return false;
+    return !on(firstDonePref, false) && !on(firstNeverPref, false);
+  }
+  void showFirstBattle() {
+    ccnepue.ui.FirstBattle.Host h = new ccnepue.ui.FirstBattle.Host();
+    for (String t : Scenarios.all().values()) try { h.scenarios.add(Scenario.parse(t)); } catch (RuntimeException e) { }
+    h.play = code -> { ScenarioBrowser.presetFirstBattle(code); if (startCard != null) { holder.remove(startCard); startCard = null; } newGame(); };
+    h.hintsOn = () -> on(firstHintsPref, true);
+    h.setHints = x -> { if (firstHintsPref != null) firstHintsPref.setValue(x); if (!x) ccnepue.ui.FirstBattle.closeHints(); savePrefsQuietly(); };
+    h.never = () -> { if (firstNeverPref != null) firstNeverPref.setValue(Boolean.TRUE); savePrefsQuietly(); showFrontCard(); };
+    ccnepue.ui.FirstBattle.show(GameModule.getGameModule().getPlayerWindow(), h);
+  }
+  void savePrefsQuietly() { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } }
+  /** The side the computer plays in this game, or null. */
+  Side computerSide() {
+    if (game == null) return null;
+    ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(game.options());
+    if (c == null) return null;
+    try { return Side.valueOf(c.side); } catch (RuntimeException e) { return null; }
+  }
+  /** Five times a second: the first battle's hint window, when one is wanted. */
+  void watchFirstBattle() {
+    if (on(firstDonePref, false)) return;
+    Side ai = computerSide(); Side me = mySide();
+    boolean vsComputer = ai != null && me == ai.other() && !replayingLog();
+    if (game != null && game.phase() == Game.Phase.OVER && vsComputer) { if (firstDonePref != null) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } return; }
+    if (!on(firstHintsPref, true) || on(firstNeverPref, false)) return;
+    if (ccnepue.ui.FirstBattle.currentGame == null) { ccnepue.ui.FirstBattle.currentGame = () -> game; ccnepue.ui.FirstBattle.mySide = this::mySide; }
+    ccnepue.ui.FirstBattle.watch(GameModule.getGameModule().getPlayerWindow(), panel != null && holder.isShowing() && panel.isShowing() ? game : null, me, vsComputer,
+        () -> { if (firstDonePref != null) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } },
+        () -> { if (firstHintsPref != null) { firstHintsPref.setValue(Boolean.FALSE); savePrefsQuietly(); } });
   }
   /** Whether the Start Screen is what the window shows now. */
   public boolean frontShown() { return frontCard != null && frontCard.isShowing(); }
@@ -1101,7 +1149,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, this::showCredits));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, this::showLicence));
     a.closeLabel = I18n.t("ui.module.close");
-    a.footerRight = ccue.vassal.ModuleAbout.vassalBadge(new Color(0x9aa4c0));
+    // "Play in your language:" above the Vassal badge (core LanguageRow, v0.148.0): each language says, in itself, how to switch
+    JPanel foot = new JPanel(new BorderLayout(0, 6)); foot.setOpaque(false);
+    foot.add(ccue.ui.LanguageRow.row(I18n.t("ui.alpha.langs"), ccue.ui.LanguageRow.LANGS, l -> ccnepue.engine.Text.of(l).t("ui.alpha.langHow", ccue.setup.Settings.where()),
+        new Color(0x1f3550), new Color(0xe8eefc), new Color(0xf3d77a)), BorderLayout.NORTH);
+    foot.add(ccue.vassal.ModuleAbout.vassalBadge(new Color(0x9aa4c0)), BorderLayout.EAST);
+    a.footerRight = foot;
     JDialog d = ccue.ui.FrontDoor.about(GameModule.getGameModule().getPlayerWindow(), a);
     ccue.ui.OneWindow.track("ccnep.about", d);
   }

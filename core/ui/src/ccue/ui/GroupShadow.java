@@ -3,6 +3,7 @@ package ccue.ui;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,13 +12,92 @@ import java.util.Map;
  * One shadow for a unit's figures (core standard "Figures cast one shadow for the group"; Mark, 29 Dec 2026: "shadowing
  * should be done for the group as a whole, not individual figures and definitely not obscuring other figures"): the union
  * of the figures' foot ellipses, softened, drawn once on the ground before any figure, so it never darkens a figure. No
- * per-figure ellipse or silhouette. Core v0.135.0.
+ * per-figure ellipse on the ground. Core v0.135.0.
+ *
+ * <p>Figure on figure ({@link Edges}, core v0.149.0; Mark, 29 Dec 2026: "the figure on figure shadow is ok as long as it is
+ * very feint", strengths approved with "ok+"): each figure casts a very faint soft edge on the figures already drawn behind
+ * it, and only on them, never on the ground (the ground has the group shadow).
  */
 public final class GroupShadow {
   private GroupShadow() { }
   public static final Color COLOUR = new Color(25, 22, 8);
   /** How dark at its heart (0..1). */
   public static final double STRENGTH = 0.38;
+
+  /** How dark the figure-on-figure edge is at most (0..1): very faint. */
+  public static final double EDGE = 0.14;
+  /** The edge's softening, in board units at 1x (2 px). */
+  public static final double EDGE_BLUR = 2;
+  /** The edge falls toward the back: this share of the figure's width to the left, and of its height up. */
+  public static final double EDGE_DX = 0.10, EDGE_DY = 0.04;
+
+  /**
+   * One unit's figures, drawn back to front: call {@link #before} just before each figure is drawn and {@link #after}
+   * once it is. The first figure casts nothing; each later one lays its blurred silhouette, offset toward the back,
+   * clipped to the figures already drawn.
+   */
+  public static final class Edges {
+    private final List<Object[]> drawn = new ArrayList<>();
+    /** Paints the faint edge of figure {@code fig}, about to be drawn at (x, y, w, h) in g's coordinates. */
+    public void before(Graphics2D g, BufferedImage fig, double x, double y, double w, double h) {
+      if (drawn.isEmpty() || fig == null || w <= 0 || h <= 0) return;
+      AffineTransform t = g.getTransform();
+      double k = Math.max(0.25, Math.min(8, Math.hypot(t.getScaleX(), t.getShearY())));
+      double blurPx = EDGE_BLUR * k, pad = EDGE_BLUR * 3;
+      double sx = x - EDGE_DX * w, sy = y - EDGE_DY * h, ox = sx - pad, oy = sy - pad;
+      int W = (int) Math.ceil((w + 2 * pad) * k), H = (int) Math.ceil((h + 2 * pad) * k);
+      if (W <= 0 || H <= 0 || W > 3000 || H > 3000) return;
+      float[] sil = silhouette(fig, W, H, (pad) * k, w * k, h * k, blurPx);
+      BufferedImage m = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D mg = m.createGraphics();
+      mg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      for (Object[] d : drawn) {
+        double dx = (Double) d[1], dy = (Double) d[2], dw = (Double) d[3], dh = (Double) d[4];
+        mg.drawImage((BufferedImage) d[0], (int) Math.round((dx - ox) * k), (int) Math.round((dy - oy) * k), (int) Math.round(dw * k), (int) Math.round(dh * k), null);
+      }
+      mg.dispose();
+      BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+      int rgb = COLOUR.getRGB() & 0xffffff; boolean any = false;
+      for (int yy = 0; yy < H; yy++) for (int xx = 0; xx < W; xx++) {
+        int behind = m.getRGB(xx, yy) >>> 24; if (behind == 0) continue;
+        int a = (int) Math.round(Math.min(behind, Math.min(1f, sil[yy * W + xx]) * EDGE * 255));
+        if (a > 0) { out.setRGB(xx, yy, (a << 24) | rgb); any = true; }
+      }
+      if (!any) return;
+      Graphics2D gg = (Graphics2D) g.create();
+      gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      gg.drawImage(out, new AffineTransform(1 / k, 0, 0, 1 / k, ox, oy), null);
+      gg.dispose();
+    }
+    /** Notes a figure just drawn at (x, y, w, h). */
+    public void after(BufferedImage fig, double x, double y, double w, double h) {
+      if (fig != null && w > 0 && h > 0) drawn.add(new Object[] {fig, x, y, w, h});
+    }
+    /** How many figures are noted. */
+    public int size() { return drawn.size(); }
+  }
+
+  private static final Map<String, float[]> SIL = new LinkedHashMap<String, float[]>(64, 0.75f, true) {
+    @Override protected boolean removeEldestEntry(Map.Entry<String, float[]> e) { return size() > 128; }
+  };
+  /** The figure's alpha at (pad, pad) in a W x H buffer, w x h pixels, blurred by blurPx. */
+  static float[] silhouette(BufferedImage fig, int W, int H, double padPx, double wPx, double hPx, double blurPx) {
+    String key = System.identityHashCode(fig) + ":" + W + "x" + H + ":" + Math.round(padPx * 10) + ":" + Math.round(wPx * 10) + "x" + Math.round(hPx * 10) + ":" + Math.round(blurPx * 10);
+    float[] a;
+    synchronized (SIL) { a = SIL.get(key); }
+    if (a != null) return a;
+    BufferedImage b = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D bg = b.createGraphics();
+    bg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    bg.drawImage(fig, (int) Math.round(padPx), (int) Math.round(padPx), (int) Math.round(wPx), (int) Math.round(hPx), null);
+    bg.dispose();
+    a = new float[W * H];
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) a[y * W + x] = (b.getRGB(x, y) >>> 24) / 255f;
+    int r = Math.max(1, (int) Math.round(blurPx / 1.7));
+    for (int p = 0; p < 3; p++) { a = boxH(a, W, H, r); a = boxV(a, W, H, r); }
+    synchronized (SIL) { SIL.put(key, a); }
+    return a;
+  }
 
   /** The foot ellipse of a figure drawn w wide with its feet at (footX, footY): 0.46 of its width each way, 0.3 as deep. */
   public static Ellipse2D foot(double footX, double footY, double w) {

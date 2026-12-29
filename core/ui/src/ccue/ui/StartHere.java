@@ -83,6 +83,18 @@ public final class StartHere {
     public Runnable never = () -> { };
     /** The OneWindow key, for one at a time across the module's windows (null: none). */
     public String windowKey;
+    /** Leave a step out when the module has no such course (core v0.150.0; CCSB, CCM and Neptune have no lessons): the
+     *  steps left are shown in order, and the game's own words (ui.first.intro, ui.first.stepN) number them, e.g. with
+     *  neither course the battle alone, under the game's "Your first battle" words. */
+    public boolean rulesStep = true, moduleStep = true;
+  }
+
+  /** How many steps the window shows (1 to 3), for the Start Screen's "step N of M". */
+  public static int steps(Host h) { return 1 + (h.rulesStep ? 1 : 0) + (h.moduleStep ? 1 : 0); }
+  /** The step suggested, counted among the steps shown (1 .. steps(h)). */
+  public static int suggested(Host h) {
+    int full = suggested(h.rulesDone || !h.rulesStep, h.moduleDone || !h.moduleStep, h.knowsBoardGame);   // 1..3, a step left out counts as done
+    return full - (full > 1 && !h.rulesStep ? 1 : 0) - (full > 2 && !h.moduleStep ? 1 : 0);
   }
 
   /** The Start here window now open, if any. */
@@ -98,18 +110,25 @@ public final class StartHere {
     root.setBackground(PAPER); root.setBorder(new EmptyBorder(16, 20, 14, 20));
     root.add(text("<b style='font-size:15pt'>" + w.t("ui.first.title") + "</b><br>" + w.t("ui.first.intro"), 640));
     root.add(Box.createVerticalStrut(10));
-    int suggest = suggested(h.rulesDone, h.moduleDone, h.knowsBoardGame);
-    root.add(step(w, w.t("ui.first.step1"), w.t("ui.first.step1Text"), h.rulesDone, suggest == 1, button(w.t("ui.first.startRules"), () -> { d.dispose(); h.openCourse.accept("base"); })));
-    root.add(Box.createVerticalStrut(8));
-    root.add(step(w, w.t("ui.first.step2"), w.t("ui.first.step2Text"), h.moduleDone, suggest == 2, button(w.t("ui.first.startModule"), () -> { d.dispose(); h.openCourse.accept("module"); })));
-    root.add(Box.createVerticalStrut(8));
+    int suggest = suggested(h), at = 0;
+    if (h.rulesStep) {
+      at++;
+      root.add(step(w, w.t("ui.first.step1"), w.t("ui.first.step1Text"), h.rulesDone, suggest == at, button(w.t("ui.first.startRules"), () -> { d.dispose(); h.openCourse.accept("base"); })));
+      root.add(Box.createVerticalStrut(8));
+    }
+    if (h.moduleStep) {
+      at++;
+      root.add(step(w, w.t("ui.first.step2"), w.t("ui.first.step2Text"), h.moduleDone, suggest == at, button(w.t("ui.first.startModule"), () -> { d.dispose(); h.openCourse.accept("module"); })));
+      root.add(Box.createVerticalStrut(8));
+    }
+    at++;
     JPanel battles = new JPanel(new GridLayout(0, 1, 0, 4)); battles.setOpaque(false);
     for (Starter s : h.starters) {
       JButton b = button(s.labelHtml, () -> { d.dispose(); h.play.accept(s.code); });
       b.setName("first.play." + s.code); b.setHorizontalAlignment(SwingConstants.LEFT);
       battles.add(b);
     }
-    root.add(step(w, w.t("ui.first.step3"), w.t("ui.first.step3Text"), false, suggest == 3, battles));
+    root.add(step(w, w.t("ui.first.step3"), w.t("ui.first.step3Text"), false, suggest == at, battles));
     root.add(Box.createVerticalStrut(10));
     JCheckBox hints = new JCheckBox(w.t("ui.first.hints"), h.hintsOn.getAsBoolean()); hints.setOpaque(false);
     hints.addActionListener(e -> h.setHints.accept(hints.isSelected()));

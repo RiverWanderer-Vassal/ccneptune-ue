@@ -191,7 +191,7 @@ public final class GamePanel extends JPanel {
     JPanel centre = new JPanel(new BorderLayout()); centre.add(north, BorderLayout.NORTH); centre.add(board, BorderLayout.CENTER);
 
     log.setEditable(false); log.setBackground(PARCH); log.setFont(new Font("Serif", Font.PLAIN, 13));
-    JScrollPane ls = new JScrollPane(log); ls.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ls.setBorder(new LineBorder(new Color(0x8c7a52)));
+    JScrollPane ls = new JScrollPane(log); ls.setName("ccnep.battleLog"); ls.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ls.setBorder(new LineBorder(new Color(0x8c7a52)));
     logBox.add(logHeader(), BorderLayout.NORTH); logBox.add(ls, BorderLayout.CENTER); logBox.setBackground(PARCH);
     logBox.setPreferredSize(new Dimension(EAST_W - 10, 160));
     eastTop.setBackground(DARK);

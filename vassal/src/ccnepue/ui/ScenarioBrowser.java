@@ -180,7 +180,8 @@ public final class ScenarioBrowser extends JPanel {
   String moduleVersion = "";
   private void opponentEnable() {
     JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
-    boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected());
+    JRadioButton rnd = sideButtons.get(RANDOM);
+    boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected()) || (rnd != null && rnd.isSelected());
     opponent.setEnabled(!opponentLevels.isEmpty() && side && playerCount() == 2 && HERE.equals(where()));
     whereEnable();
   }
@@ -194,7 +195,8 @@ public final class ScenarioBrowser extends JPanel {
   private void whereEnable() {
     JRadioButton e = whereButtons.get(EMAIL), o = whereButtons.get(ONLINE), h = whereButtons.get(HERE); if (e == null || o == null || h == null) return;
     JRadioButton top = sideButtons.get(TOP), bottom = sideButtons.get(BOTTOM);
-    boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected());
+    JRadioButton rnd = sideButtons.get(RANDOM);
+    boolean side = (top != null && top.isSelected()) || (bottom != null && bottom.isSelected()) || (rnd != null && rnd.isSelected());
     boolean person = side && playerCount() == 2 && opponent.getSelectedIndex() <= 0;
     e.setEnabled(person); o.setEnabled(person);
     if (!whereButtons.get(where()).isSelected()) h.setSelected(true);
@@ -237,7 +239,7 @@ public final class ScenarioBrowser extends JPanel {
     int oi = opponent.getSelectedIndex();
     if (opponent.isEnabled() && oi > 0 && oi <= opponentLevels.size()) {
       JRadioButton top = sideButtons.get(TOP);
-      Side mine = top != null && top.isSelected() ? Side.TOP : Side.BOTTOM;
+      Side mine = drawnSide != null ? (TOP.equals(drawnSide) ? Side.TOP : Side.BOTTOM) : top != null && top.isSelected() ? Side.TOP : Side.BOTTOM;   // Random side: the side drawn
       String level = opponentLevels.get(oi - 1);
       o.add(ccue.seat.SeatPlayers.option(mine.other().name(), level, moduleVersion, ccue.seat.SeatPlayers.find(level)));
     }
@@ -249,6 +251,8 @@ public final class ScenarioBrowser extends JPanel {
     soloSystem.setEnabled(on); fsFog.setEnabled(on && soloSystem.getSelectedIndex() > 0);
   }
   Scenario selected;
+  /** The side Random side drew as the battle started (the computer takes the other). */
+  String drawnSide;
   final Map<String, BufferedImage> previews = new LinkedHashMap<String, BufferedImage>(8, 0.75f, true) {
     @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 6; }
   };
@@ -382,13 +386,31 @@ public final class ScenarioBrowser extends JPanel {
       if (RANDOM.equals(side)) {   // drawn now, from the sides still free
         List<String> free = new ArrayList<>(); for (String sd : new String[] { TOP, BOTTOM }) if (!takenSides.contains(sd)) free.add(sd);
         side = ccue.engine.PlayFlow.randomSide(free, OBSERVER, new java.security.SecureRandom());
-      }
+        drawnSide = side;
+      } else drawnSide = null;
       if (seat.isEnabled() && seat.getSelectedIndex() >= 0) side = seatChoice(side, Seats.positions(playerCount()).charAt(seat.getSelectedIndex()));
       onStart.accept(selected.code, side);
     });
     bottom.add(start, BorderLayout.EAST);
     add(bottom, BorderLayout.SOUTH);
     rebuild();
+    applyFirstBattle();
+  }
+  /** Start here's battle (FirstBattle): the next browser opens on this scenario, Random side, against the computer
+   *  (its first level), here. */
+  static String firstBattle;
+  public static void presetFirstBattle(String code) { firstBattle = code; }
+  void applyFirstBattle() {
+    String code = firstBattle; firstBattle = null;
+    if (code == null) return;
+    Scenario pick = null; for (Scenario sc : all) if (code.equals(sc.code)) pick = sc;
+    if (pick == null) return;
+    search.setText(""); selected = pick; rebuild();
+    JRadioButton r = sideButtons.get(RANDOM); if (r != null && r.isEnabled()) r.setSelected(true);
+    whereButtons.get(HERE).setSelected(true);
+    soloEnable(); opponentEnable();
+    if (opponent.isEnabled() && opponent.getItemCount() > 1) opponent.setSelectedIndex(1);
+    refreshPreview();
   }
 
   BufferedImage previewImage(Scenario s) {

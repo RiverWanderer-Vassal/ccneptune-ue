@@ -48,7 +48,20 @@ public class CCNepHarness {
       }
       idle(); snap(gm, out + "/0_start_screen.png");
       SwingUtilities.invokeAndWait(() -> m.showAbout()); idle(); Thread.sleep(600);
-      for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) { log.println("ABOUT: " + ((JDialog) x).getTitle()); snapWindow(x, out + "/0c_about.png"); SwingUtilities.invokeAndWait(x::dispose); }
+      for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) { log.println("ABOUT: " + ((JDialog) x).getTitle());
+        boolean lr = hasText((JDialog) x, "Play in your language:"); log.println("RESULT language row: " + (lr ? "OK" : "FAIL"));
+        snapWindow(x, out + "/0c_about.png"); SwingUtilities.invokeAndWait(x::dispose); }
+      {   // Start here (core StartHere, first battle only): on the Start Screen, opens one step with the starter battles
+        final boolean[] verb = { false };
+        SwingUtilities.invokeAndWait(() -> verb[0] = hasText(gm.getPlayerWindow(), "Start here"));
+        SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("showFirstBattle"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
+        idle(); Thread.sleep(600); boolean win = false, n01 = false;
+        for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing() && "Your first sea battle".equals(((JDialog) x).getTitle())) {
+          win = true; List<JButton> bs = new ArrayList<>(); buttons(((JDialog) x).getContentPane(), bs);
+          for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to")) n01 = true;
+          snapWindow(x, out + "/0e_start_here.png"); SwingUtilities.invokeAndWait(x::dispose); }
+        log.println("RESULT start here: " + (verb[0] && win && n01 ? "OK" : "FAIL") + " (verb " + verb[0] + ", window " + win + ", starters " + n01 + ")");
+      }
       SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("openQuickSetup"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
       idle(); Thread.sleep(600);
       for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) {
@@ -126,6 +139,15 @@ public class CCNepHarness {
           al[0] = row.getComponent(0) == fb.get(gp1) ? "OK" : "FAIL"; } catch (Exception e) { al[0] = "FAIL " + e; }
         ccnepue.ui.GamePanel.setAnswersLeft(false); });
       log.println("RESULT answers on the left: " + al[0]);
+      {   // the first battle's hints: a small window of its own beside the game (FirstBattle.watch, as against the computer)
+        SwingUtilities.invokeAndWait(() -> { ccnepue.ui.FirstBattle.currentGame = m::game; ccnepue.ui.FirstBattle.mySide = () -> Side.BOTTOM;
+          ccnepue.ui.FirstBattle.watch(gm.getPlayerWindow(), m.game(), Side.BOTTOM, true, () -> { }, () -> { }); });
+        idle(); Thread.sleep(800); idle(); boolean hs = ccnepue.ui.FirstBattle.hintsShowing();
+        if (hs) snap(gm, out + "/3b_first_hints.png");
+        for (java.awt.Window x : java.awt.Window.getWindows()) if (x.isShowing() && x instanceof javax.swing.JDialog && "Hints".equals(((javax.swing.JDialog) x).getTitle())) snapWindow(x, out + "/3c_hints_window.png");
+        SwingUtilities.invokeAndWait(ccnepue.ui.FirstBattle::closeHints);
+        log.println("RESULT first battle hints: " + (hs ? "OK" : "FAIL"));
+      }
       ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.CHOICE_BUBBLE, true);   // the rest of the game with choices beside the ship
     }
     if (Boolean.getBoolean("armyTest")) armyTest(m, gm, out);
@@ -393,7 +415,7 @@ public class CCNepHarness {
     boolean ok = round[0] && enc != null && shown && note[0] && gone;
     log.println("RESULT pointer: " + (ok ? "OK" : "FAIL round " + round[0] + " enc " + enc + " shown " + shown + " note " + note[0] + " gone " + gone));
   }
-  static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
+  static boolean hasText(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && ((AbstractButton) k).getText() != null && ((AbstractButton) k).getText().contains(t)) return true; if (k instanceof JLabel && ((JLabel) k).getText() != null && ((JLabel) k).getText().contains(t)) return true; if (k instanceof Container && hasText((Container) k, t)) return true; } return false; }
   /** The game's log keeps every step whole (CCSB's find: core LogSaver kept only the first part of a compound command
    *  from its second write on): sides taken and taken back, a Back, more play, several background writes; then the
    *  .vlog read back must give the game's own history, and every roster Remove its Add. */
@@ -695,6 +717,7 @@ public class CCNepHarness {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
+            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;   // the first battle hints: their own test shuts them
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
