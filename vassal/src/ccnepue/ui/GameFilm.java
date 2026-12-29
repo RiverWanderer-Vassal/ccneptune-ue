@@ -94,6 +94,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     if (dark) { gr.dispose(); return im; }
     if (!side) paint(gr, p.table, w - CARDS, cy, CARDS, CAPTION);
     paintLog(gr, caption, cy, logW, h - cy);
+    paintCallout(gr);
     gr.dispose();
     return im;
   }
@@ -225,7 +226,47 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     for (int k = from; k < g.logMsgs().size(); k++) { String line = Text.EN.render(g, g.logMsgs().get(k)).replaceAll("\\s+", " ").trim(); if (!line.isEmpty()) out.add(line); }
     return out;
   }
-  static final class NepStep extends ccue.film.FilmRun.Step { final Action a; final int rolls, lines; NepStep(int next, List<String> c, Action a, int rolls, int lines) { super(next, c); this.a = a; this.rolls = rolls; this.lines = lines; } }
+  static final class NepStep extends ccue.film.FilmRun.Step {
+    final Action a; final int rolls, lines; final List<ccue.film.Callout> before = new ArrayList<>(), after = new ArrayList<>();
+    NepStep(int next, List<String> c, Action a, int rolls, int lines) { super(next, c); this.a = a; this.rolls = rolls; this.lines = lines; }
+  }
+
+  // ---------------------------------------------------------------- callouts (core Callout, as CCA / CCN films)
+
+  /** The moments a film calls out over the battlefield, by the log line that tells of it: {title key, red|gold,
+   *  before|after} (before: as the step begins, what is about to happen; after: once its dice and moves have played out). */
+  static final Map<String, String[]> CALLOUTS = new HashMap<>();
+  static {
+    CALLOUTS.put("log.retreatBlocked", new String[] { "ui.film.call.noRetreat", "red", "after" });
+    CALLOUTS.put("log.leaderEliminated", new String[] { "ui.film.call.leaderLost", "red", "after" });
+    CALLOUTS.put("log.leaderLostBattle", new String[] { "ui.film.call.leaderLost", "red", "after" });
+    CALLOUTS.put("log.firstStrike", new String[] { "ui.film.call.firstStrike", "gold", "before" });
+    CALLOUTS.put("log.diekplus", new String[] { "ui.film.call.diekplus", "gold", "before" });
+  }
+  static final long CALL_MS = 4200, CALL_FADE_MS = 350, CALL_EXTRA_MS = 1000;
+  ccue.film.Callout callout; long calloutFrom = -1;
+  final Deque<ccue.film.Callout> callQueue = new ArrayDeque<>();
+  void callouts(NepStep st, int lines0) {
+    Set<String> seen = new HashSet<>();
+    for (int k = lines0; k < g.logMsgs().size(); k++) {
+      ccue.engine.Msg m = g.logMsgs().get(k); String[] c = CALLOUTS.get(m.key); if (c == null || !seen.add(c[0])) continue;
+      boolean pre = "before".equals(c[2]);
+      ccue.film.Callout co = new ccue.film.Callout(I18n.t(c[0]), Text.EN.render(g, m).replaceAll("\\s+", " ").trim(), "red".equals(c[1]) ? ccue.film.Callout.Tone.RED : ccue.film.Callout.Tone.GOLD, c[0], !pre, null, 0);
+      (pre ? st.before : st.after).add(co);
+    }
+  }
+  void showCallout(ccue.film.Callout c) { callout = c; calloutFrom = c == null ? -1 : ccue.show.Clock.now(); }
+  boolean calloutShowing() { return callout != null && ccue.show.Clock.now() - calloutFrom < CALL_MS; }
+  void nextCallout() { if (callout != null && !calloutShowing()) showCallout(callQueue.poll()); else if (callout == null && !callQueue.isEmpty()) showCallout(callQueue.poll()); }
+  /** The callout over the battlefield's upper middle, popping up and fading. */
+  void paintCallout(Graphics2D gr) {
+    if (!calloutShowing()) return;
+    long t = ccue.show.Clock.now() - calloutFrom;
+    double a = Math.min(1, Math.min(t / (double) CALL_FADE_MS, (CALL_MS - t) / (double) CALL_FADE_MS)), sc = t < CALL_FADE_MS ? 0.92 + 0.08 * t / CALL_FADE_MS : 1;
+    Font hf = new Font(Font.SERIF, Font.BOLD, 40), bf = new Font(Font.SERIF, Font.PLAIN, 28);
+    int[] sz = callout.size(gr, hf, bf, 1, Math.min(760, bw - 40), ccue.film.Callout.Look.NOTICE);
+    callout.paint(gr, hf, bf, 1, bx + (bw - sz[0]) / 2, by + (int) Math.round(bh * 0.30) - sz[1] / 2, sz[0], sz[1], ccue.film.Callout.Look.NOTICE, a, sc);
+  }
 
   @Override public int width() { return w; }
   @Override public int height() { return h; }
@@ -238,17 +279,34 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   @Override public void advance(long ms) { ccue.show.Clock.advance(ms); }
   @Override public boolean tick() { return p.board.filmTick(); }
   @Override public boolean pending() { return ccue.show.Clock.pending(); }
-  @Override public boolean drawingOn() { return p.board.filmTick() || columnFading(); }
-  @Override public void held() { }
-  @Override public boolean reading() { return false; }
+  @Override public boolean drawingOn() { return p.board.filmTick() || columnFading() || calloutShowing() || !callQueue.isEmpty(); }
+  @Override public void held() { nextCallout(); }
+  @Override public boolean reading() { return calloutShowing() || !callQueue.isEmpty(); }
   @Override public BufferedImage frame(List<String> caption, boolean first) { return frame(caption, false, false); }
   @Override public BufferedImage openingFrame() { return frame(Collections.emptyList(), true, true); }
   @Override public BufferedImage endFrame() { return frame(Collections.emptyList(), false, true); }
   @Override public void battleBegins() { noColumn = false; columnFrom = ccue.show.Clock.now(); }
-  @Override public ccue.film.FilmRun.Tour tour() { return null; }
+  @Override public ccue.film.FilmRun.Tour tour() throws Exception {
+    List<FilmTour.Stop> stops = FilmTour.wanted() ? FilmTour.stops(this) : Collections.<FilmTour.Stop>emptyList();
+    if (stops.isEmpty()) return null;
+    BufferedImage[][] pics = FilmTour.prepare(this, stops);
+    return new ccue.film.FilmRun.Tour() {
+      @Override public double seconds() { return FilmTour.seconds(stops); }
+      @Override public BufferedImage first() { return pics[1][0]; }
+      @Override public void play(ccue.film.Frames out) throws Exception { FilmTour.play(GameFilm.this, stops, pics, out); }
+    };
+  }
+  /** The strip's top in the frame's pixels. */
+  int stripPx() { layout(); return (int) Math.round(stripY * u); }
   @Override public int size() { return log.history.size(); }
-  @Override public int opening() {   // the set-up steps before the first card (the scenario's own placing) are applied unseen
-    while (applied < size() && segs.get(0)[0] > applied) applied(applied);
+  /** The scenario set out: the steps before the first that plays a card, orders, moves or attacks, applied unseen (as
+   *  CCN UE), and anything before the first stretch filmed. */
+  @Override public int opening() {
+    while (applied < size()) {
+      Action.Type t = Action.decode(log.history.get(applied)).type;
+      if (applied >= segs.get(0)[0] && (t == Action.Type.PLAY_CARD || t == Action.Type.ORDER || t == Action.Type.MOVE || t == Action.Type.ATTACK || t == Action.Type.RAM)) break;
+      applied(applied);
+    }
     return applied;
   }
   void applied(int i) { g.applyRecorded(Action.decode(log.history.get(i))); applied = i + 1; }
@@ -268,14 +326,18 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     int rolls0 = g.rolls.size(), lines0 = g.logMsgs().size();
     Action a = Action.decode(log.history.get(at)); g.applyRecorded(a); applied = at + 1;
     p.refresh();   // the step's moves, volleys, dice and losses start on the film clock
-    return new NepStep(applied, linesFrom(lines0), a, g.rolls.size() - rolls0, g.logMsgs().size() - lines0);
+    NepStep st = new NepStep(applied, linesFrom(lines0), a, g.rolls.size() - rolls0, g.logMsgs().size() - lines0);
+    callouts(st, lines0);
+    return st;
   }
-  @Override public void begin(ccue.film.FilmRun.Step s) { }
-  @Override public void settle(ccue.film.FilmRun.Step s) { }
+  @Override public void begin(ccue.film.FilmRun.Step s) { NepStep n = (NepStep) s; callQueue.clear(); if (!n.before.isEmpty()) showCallout(n.before.get(0)); }
+  @Override public void settle(ccue.film.FilmRun.Step s) { NepStep n = (NepStep) s; callQueue.addAll(n.after); nextCallout(); }
   @Override public double hold(ccue.film.FilmRun.Step s, double played) {
     NepStep n = (NepStep) s;
     double t = hold(n.a, n.rolls, n.lines);
-    return Math.max(0.4 * speed, t - Math.min(played, t * 0.5));   // the animation already gave some of the time to read
+    t = Math.max(0.4 * speed, t - Math.min(played, t * 0.5));   // the animation already gave some of the time to read
+    if (!n.after.isEmpty()) t = Math.max(t, (CALL_MS + CALL_EXTRA_MS) / 1000.0);
+    return t;
   }
   /** "Commands & Colors Neptune" in a sentence (core "The game's name in a sentence"). */
   static final String GAME_PROSE = "Commands & Colors Neptune";

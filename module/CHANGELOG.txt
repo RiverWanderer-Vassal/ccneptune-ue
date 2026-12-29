@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.34 (29 Dec 2026) - Films, part 3: the battlefield tour and callouts
+- After the title card a video tours the battlefield: the objectives, then each special rule, lit on the battlefield in the tour's blue, with the rule rising in the panel below (Make video: -Dtour=0 leaves it out).
+- Key moments are called out over the battlefield on an old paper notice: a ship that cannot retreat, a Leader lost, Archers battling first, a Diekplus. The step is held until each has been read.
+- A special rule about islands or shoals lights them in the scenario tours.
 0.0.33 (29 Dec 2026) - Films, part 2: the side column
 - Videos show the battlefield at the frame's full height, with a column down the left: each fleet's panel (its emblem, name, commander and Victory Banners, gold-edged while it is on turn) and between them the battle's name, date and picture, there from the first frame. The card in play stands to the right of the battlefield, at the top or foot by the fleet on turn. The battle log runs the full width below.
 0.0.32 (29 Dec 2026) - Films, part 1, and ten languages

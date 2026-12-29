@@ -958,8 +958,10 @@ public final class BoardCanvas extends JComponent {
       ccue.ui.MoveSigns.paint(g, ct.getX(), ct.getY(), R, s[0], s[1]);
     }
   }
+  /** A film's battlefield tour: the hexes its stop lights (FilmTour), or null. */
+  public List<Hex> filmLit;
   void paintHighlights(Graphics2D g) {
-    List<Hex> tour = panel == null ? Collections.emptyList() : panel.tourHexes();
+    List<Hex> tour = filmLit != null ? filmLit : panel == null ? Collections.emptyList() : panel.tourHexes();
     if (!tour.isEmpty()) {
       for (Hex h : tour) {
         Path2D hp = hexPath(centre(h), R - 3);

@@ -684,7 +684,7 @@ public final class GamePanel extends JPanel {
   /** The terrain a special rule speaks of, as tour tokens (as CCN UE 0.1.60: the rule's step lights that terrain). */
   static String ruleTerrain(String en) {
     StringBuilder b = new StringBuilder();
-    String[][] words = { { "RIVER", "rivers?|streams?|fords?" }, { "T:HILL", "hills?|ridges?|heights?" }, { "T:FOREST", "forests?|woods?" },
+    String[][] words = { { "RIVER", "rivers?|streams?|fords?" }, { "T:HILL", "hills?|ridges?|heights?|islands?" }, { "T:SHOAL", "shoals?" }, { "T:FOREST", "forests?|woods?" },
         { "T:MARSH", "marsh(es)?|swamps?" }, { "T:CAMP", "camps?" }, { "T:CITY", "city|cities|towns?|walls?|gates?" },
         { "RAMPART", "ramparts?|fortified|fortifications?|ditch(es)?" }, { "T:SEA", "sea|coast|beach(es)?|lakes?|ocean" }, { "T:BRIDGE", "bridges?" } };
     for (String[] w : words) if (en.matches(".*\\b(" + w[1] + ")\\b.*")) b.append(w[0]).append(' ');
@@ -693,6 +693,7 @@ public final class GamePanel extends JPanel {
   static boolean terrainToken(String tok, Board.Terrain t) {
     switch (tok) {
       case "T:HILL": return t == Board.Terrain.HILL;
+      case "T:SHOAL": return t == Board.Terrain.BROKEN;   // Neptune: an island is a hill hex, a shoal broken ground (terrain.HILL, terrain.BROKEN)
       case "T:FOREST": return t == Board.Terrain.FOREST;
       case "T:MARSH": return t == Board.Terrain.MARSH;
       case "T:CAMP": return t == Board.Terrain.CAMP;
