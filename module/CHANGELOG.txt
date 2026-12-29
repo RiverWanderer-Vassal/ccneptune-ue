@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.29 (29 Dec 2026) - The Table
+- A game hosted online opens the Table window: each player takes a fleet (or the host lays out the seats), everyone presses Ready, and the host presses Start. More… › Table… opens it again during the game.
+- Taking a side is kept whole in the game's log (it could lose its second half after a few writes, which could upset films and reports of that game).
 0.0.28 (29 Dec 2026) - Plain words for the online dice
 - "Secure dice (online service)" is now "Online dice", and the messages about it say what you see ("Rolling the dice…", "made online and checked") instead of talking about servers, services and clients.
 0.0.27 (29 Dec 2026) - Pass and play, and the pointer

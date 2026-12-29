@@ -52,9 +52,7 @@ public class LobbyHarness {
       SwingUtilities.invokeAndWait(() -> { try {
         Method c = CCNepUEModule.class.getDeclaredMethod("claimSide", String.class); c.setAccessible(true); c.invoke(m, hostSide);
         Method s = CCNepUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true); s.invoke(m, code, new TreeSet<String>());
-        Method bn = CCNepUEModule.class.getDeclaredMethod("battleName"); bn.setAccessible(true);
-        Method h = lobby.getDeclaredMethod("host", java.awt.Component.class, String.class, Runnable.class); h.setAccessible(true);
-        h.invoke(null, gm.getPlayerWindow(), bn.invoke(m), (Runnable) () -> log.println("HOST in the room"));
+        Method ho = CCNepUEModule.class.getDeclaredMethod("hostOnline"); ho.setAccessible(true); ho.invoke(m);   // as Where: Online
       } catch (Exception e) { e.printStackTrace(log); } });
       long tw = System.currentTimeMillis();
       while (System.currentTimeMillis() - tw < 30000) { Room r = room(gm); if (r != null && r.getName().contains("'s Game - ")) break; Thread.sleep(300); }
