@@ -182,7 +182,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Who sits where [guide.table]
 - The Overall Commander: what he may say [guide.talkTitle]
 - Commander's Guide [guide.title]
-- Talking in VASSAL [guide.vassalTitle]
+- Talking in Vassal [guide.vassalTitle]
 - You are the {0} {1}. [guide.you]
 
 ## guide.fg
@@ -247,7 +247,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## intro.data
 
 - Your data [intro.data.head]
-- Like most online games, the module sends a little standard information: the dice of games played with Fair Play (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold. [intro.data.text]
+- Like most online games, the module sends a little standard information: the dice of games played with online dice (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold. [intro.data.text]
 
 ## intro.look
 
@@ -287,7 +287,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - F8 [intro.tip.commentKey]
 - Rest the pointer on a unit, a Leader, a hex or a card to see its rules: how it moves and battles, and what the terrain does. [intro.tip.hover]
 - Hover [intro.tip.hoverKey]
-- On the Start Screen: it lists the games open on the server. Pick one and take the free side. The chat works as in any Vassal module. [intro.tip.join]
+- On the Start Screen: it lists the games open online. Pick one and take the free side. The chat works as in any Vassal module. [intro.tip.join]
 - Join a game [intro.tip.joinKey]
 - Something wrong? Send it from here with the game attached. No account needed. [intro.tip.report]
 - Help › Report an issue [intro.tip.reportKey]
@@ -1238,7 +1238,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Top: {0} [ui.browser.side.topArmy]
 - CDG Solo System [ui.browser.solo.cdg]
 - Archers? (fog of war) [ui.browser.solo.fog]
-- An unofficial feature of the v4 VASSAL module. When a unit is attacked, its side may try "Archers?": any Archers you can already see in its cards goes back into the deck and is replaced, then a Archers is played only if one is among its cards. The attacker cannot tell from the open cards whether a Archers will come. [ui.browser.solo.fogTip]
+- An unofficial feature of the v4 Vassal module. When a unit is attacked, its side may try "Archers?": any Archers you can already see in its cards goes back into the deck and is replaced, then a Archers is played only if one is among its cards. The attacker cannot tell from the open cards whether a Archers will come. [ui.browser.solo.fogTip]
 - Solo cards: [ui.browser.solo.label]
 - Open hands [ui.browser.solo.open]
 - Power of Three [ui.browser.solo.po3]
@@ -1422,13 +1422,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.fairplay
 
 - Your Discord account is banned from the Vassal Integration Services Discord server, so it can't use online dice. Your rolls are made on this computer and marked ⚠. Ask the module's maintainer if you think this is a mistake. [ui.fairplay.banned]
-- this Discord account is banned from Fair Play [ui.fairplay.bannedWhy]
-- Fair Play dice [ui.fairplay.secureTitle]
+- this Discord account is banned from online dice [ui.fairplay.bannedWhy]
+- Online dice [ui.fairplay.secureTitle]
 - Online dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked ⚠. Sign in now, and your next games roll online again. [ui.fairplay.signInAsk]
 - Not now (roll here, marked ⚠) [ui.fairplay.signInNo]
-- sign in with Discord to use Fair Play dice [ui.fairplay.signInWhy]
+- sign in with Discord to use online dice [ui.fairplay.signInWhy]
 - Sign in with Discord… [ui.fairplay.signInYes]
-- Signed in with Discord: your next games use Fair Play dice again. [ui.fairplay.signedIn]
+- Signed in with Discord: your next games use online dice again. [ui.fairplay.signedIn]
 
 ## ui.feedback
 
@@ -1806,14 +1806,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - This game needs {0} {1} or later; you have {2}.Update the module to open it. [ui.module.needsNewer]
 - No game is open: there are no debug details to copy. [ui.module.noGameDebug]
 - It is not your decision [ui.module.notYourDecision]
-- You are connected to the VASSAL server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
-- Connecting to the VASSAL server — the server panel is open on the right.To play:1. Agree a room name with your opponent. One of you types it in New Room and clicks Create;&nbsp;&nbsp;&nbsp;the other double-clicks that room in Active Game Rooms to join.2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.3. Each player takes a side when asked (or Change side…). Everything you do is sent to your opponent.To leave: the disconnect icon at the top left of the server panel (next to connect). [ui.module.onlineSteps]
+- You are connected to the Vassal server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
+- Connecting to the Vassal server — the server panel is open on the right.To play:1. Agree a room name with your opponent. One of you types it in New Room and clicks Create;&nbsp;&nbsp;&nbsp;the other double-clicks that room in Active Game Rooms to join.2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.3. Each player takes a side when asked (or Change side…). Everything you do is sent to your opponent.To leave: the disconnect icon at the top left of the server panel (next to connect). [ui.module.onlineSteps]
 - CCNep UE: out of step with the other player ({0}). Use Resync. [ui.module.outOfStep]
 - {0} Reason: {1} [ui.module.overrideDetail]
 - Override proposed — waiting for your opponent to agree. [ui.module.overrideProposed]
 - Play as: [ui.module.playAs]
 - Play online… [ui.module.playOnline]
-- Connect to the VASSAL server and show the rooms and players (VASSAL's server panel) [ui.module.playOnlineTip]
+- Connect to the Vassal server and show the rooms and players (Vassal's server panel) [ui.module.playOnlineTip]
 - The Neptune reference sheets, Terrain Chart and expansion cards [ui.module.playerAidsTip]
 - CCNep UE: could not rebuild the game: {0} [ui.module.rebuildFailed]
 - Neptune UE: step redone. [ui.module.redone]
@@ -1831,7 +1831,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - No answer from your opponent's computer for this roll. Roll here instead? The roll will be marked ⚠ in the log. (No: keep waiting.) [ui.module.secureNoAnswer]
 - Online dice [ui.module.secureTitle]
 - Rolling the dice… [ui.module.secureWaiting]
-- If the server panel is not showing, click VASSAL's server button in the toolbar (the two arrows, Alt+S). [ui.module.serverButton]
+- If the server panel is not showing, click Vassal's server button in the toolbar (the two arrows, Alt+S). [ui.module.serverButton]
 - The online dice could not be reached ({0}). Roll here instead? The roll will be marked ⚠ in the log. [ui.module.serviceDown]
 - The online dice refused this roll ({0}). This should not happen, and it is kept on the game's record. Roll here instead? The roll will be marked ⚠ in the log. [ui.module.serviceRefused]
 - Rolling the dice… [ui.module.serviceWaiting]
@@ -1905,6 +1905,29 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Quit [ui.notice.quit]
 - This is an alpha test of Neptune Ultimate Edition. Playing it means taking part in the test: • When a game you played is closed, over or not, or the module hits an error, you are offered a test report for the public issue tracker (vassal-module-issues on GitHub), with a box for your own summary. Its text gives the sides, the result and the players' comments, never the players' names. • The game's files (its logs, with the players' names, every move and the chat) are kept privately for the module's developers and deleted within six months. • The games are replayed to improve the module and to compare play. Each game's figures (scenario, result, time, luck) are kept with the players' names as the long-term results record. To have your name removed, ask the module's author (RiverWanderer on commandsandcolors.net). You can stop sending reports at any time in the module's Settings, and still play. [ui.notice.text]
 - Alpha test: before you play [ui.notice.title]
+
+## ui.offer
+
+- UE players [ui.offer.chanUE]
+- Close [ui.offer.close]
+- Could not look here: {0} [ui.offer.failed]
+- {0}: players in each place ticked below can take it. The first to arrive plays you, and the other places stop looking. Untick a place to stop looking there. [ui.offer.intro]
+- a room is joined from Vassal's server panel (Tools › Play online…) [ui.offer.joinHere]
+- you left the room [ui.offer.leftRoom]
+- Find an opponent… [ui.offer.menu]
+- Put the battle on the board up in a room of its own on the Vassal server: the first player to come in plays you. [ui.offer.menuTip]
+- could not connect to the Vassal server [ui.offer.noServer]
+- Nowhere to look for an opponent for this battle [ui.offer.none]
+- Not looking anywhere: tick a place to look there. [ui.offer.nothing]
+- Open: {0} [ui.offer.open]
+- Opening… [ui.offer.opening]
+- An opponent has arrived [ui.offer.taken]
+- {0} has arrived [ui.offer.takenBy]
+- {0}: an opponent has arrived, and the other places stop looking. [ui.offer.takenNote]
+- Find an opponent [ui.offer.title]
+- Looking for an opponent… [ui.offer.waiting]
+- Stop looking [ui.offer.withdraw]
+- Not looking [ui.offer.withdrawn]
 
 ## ui.opt
 
@@ -2104,7 +2127,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Back to the summary [ui.privacy.back]
 - When a game uses online dice, the dice are rolled on our server so neither player can change them. The server keeps each game's rolls, without your name, for 12 months, so the players can check them. [ui.privacy.fair]
 - Online dice [ui.privacy.fairHead]
-- Dice are rolled on a secure server and may be tracked against the game. [ui.privacy.fairNote]
+- With online dice, every roll is made online and recorded with the game. [ui.privacy.fairNote]
 - Full details [ui.privacy.full]
 - These modules are made and run by Mark Benson. They send information only for the features below, and anything you choose to send to improve the software. Where something is kept on our server, the section says what and for how long. [ui.privacy.intro]
 - When you sign in with Discord, our server keeps your progress (for example, the lessons you finished and the games of a test you played) and the GMT boxes you say you own with your account, so they follow you from computer to computer. They are used only to run these features, never shared, and deleted with your account once a year passes without your using the modules signed in. [ui.privacy.kept]
@@ -2162,6 +2185,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The report could not be made: {0} [ui.report.failed]
 - Logs, saved games and images [ui.report.fileTypes]
 - Drag these files in from the folder {0}: {1} (The game log and saved game are zipped together: GitHub does not accept .vlog or .vsav files.) [ui.report.filesReady]
+- Find ffmpeg… [ui.report.findFfmpeg]
 - Finishing: the titles, music and sound (a minute or two) [ui.report.finishing]
 - Report on this game [ui.report.gameTitle]
 - Prepare files and open GitHub [ui.report.go]
@@ -2176,11 +2200,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Game log attached: {0} [ui.report.logs]
 - Match: {0} {1} banners, {2} {3} [ui.report.match]
 - Report a game… [ui.report.menu]
+- Video needs ffmpeg, the free video tool, and this computer's copy was not found. If it is installed, show me where it is (often /usr/local/bin/ffmpeg or /opt/homebrew/bin/ffmpeg); otherwise the report is made without a video. [ui.report.needFfmpeg]
 - Please say what happened (or what you would like) first. [ui.report.needText]
 - (no files chosen) [ui.report.noFiles]
 - Saved game: no game is open [ui.report.noGame]
 - Game log: none for this game (automatic logging is off, or no game is open) [ui.report.noLog]
 - This module cannot send reports yet. [ui.report.noRelay]
+- Report without video [ui.report.noVideo]
 - Open the issue [ui.report.openIssue]
 - Open the report [ui.report.openPage]
 - Report: the GitHub form is open in your browser; the files to drag into it are in {0} [ui.report.opened]
@@ -2205,6 +2231,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} is larger than GitHub accepts ({1} MB): leave it out, or send it another way. [ui.report.tooBig]
 - {0} is larger than a report can carry ({1} MB), so it was left out. [ui.report.tooBigRelay]
 - {0} [ui.report.turn]
+- Video [ui.report.video]
 - What happened? (and what you expected) [ui.report.whatHappened]
 - Saving into {0} [ui.report.where]
 
@@ -2300,20 +2327,20 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.signin
 
 - Discord's own sign-in page opens in your web browser, not in the Discord app. If it asks for your Discord password and you don't have it to hand, choose Log in with QR Code there and scan the code with the Discord app on your phone. [ui.signin.browser]
-- Asking the server… [ui.signin.checking]
+- Checking… [ui.signin.checking]
 - Close [ui.signin.close]
-- The server could not be asked ({0}). [ui.signin.failed]
+- Discord could not be reached ({0}). [ui.signin.failed]
 - Sign in with Discord [ui.signin.link]
 - Sign in with Discord… [ui.signin.menu]
-- Sign in with Discord: Fair Play dice know who started a game, as the Vassal Integration Services server's rules need. [ui.signin.menuTip]
-- Discord sign-in is not switched on on the server yet. [ui.signin.notSetUp]
+- Sign in with Discord: online dice know who started a game, as the Vassal Integration Services rules need. [ui.signin.menuTip]
+- Discord sign-in is not available yet. [ui.signin.notSetUp]
 - Not signed in with Discord. [ui.signin.notSignedIn]
 - Approve in your browser. This window sees it by itself and closes. [ui.signin.opened]
 - Refresh [ui.signin.refresh]
 - Signed in with Discord as {0}. [ui.signin.signedInAs]
 - Sign in with Discord [ui.signin.title]
 - Unlink [ui.signin.unlink]
-- Fair Play dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
+- Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
 
 ## ui.story
 
