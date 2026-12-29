@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "Onderste leger",
  "ui.browser.side.bottomArmy": "Onder: {0}",
  "ui.browser.side.observer": "Waarnemer",
+ "ui.browser.side.random": "Willekeurige kant",
  "ui.browser.side.solo": "Beide kanten (solo / om beurten)",
  "ui.browser.side.top": "Bovenste leger",
  "ui.browser.side.topArmy": "Boven: {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solo: beide handen open tonen",
  "ui.opt.SOUND": "Geluidseffecten",
  "ui.opt.STRENGTH": "Aantal blokken op eenheden",
+ "ui.opt.STRENGTH_ICONS": "Eén blok per schip: blokpictogrammen langs de zijkant, geen getal op de voorkant",
  "ui.opt.TEST_REPORTS": "Alfatest: een testrapport aanbieden (logboeken en opmerkingen, naar de probleemlijst) als een spel wordt gesloten of vastloopt",
  "ui.opt.TILT": "Gekanteld 3D-slagveld (gezien vanaf je stoel aan tafel; de schepen staan rechtop). Alt/Option + scrollen draait de camera",
  "ui.opt.TOOLTIPS": "Hover: vergroot stuk en details",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "Je speelt: {0}",
  "ui.pieces": "Stukken",
  "ui.pieces.BLOCKS": "Blokken",
+ "ui.pieces.COUNTERS": "Eén blok per schip",
  "ui.pieces.LABELS": "Fiches met label (scheepstype en sterkte)",
  "ui.pointer.at.BattleNotes": "de Slagnotities",
  "ui.pointer.at.GamePanel": "het slagveld",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "Neemt je laatste stap terug: {0}",
  "ui.undo.touchMove": "Aanraken is zetten: niets kan worden teruggenomen.",
  "ui.undo.watching": "Je kijkt mee: alleen de spelers kunnen ongedaan maken.",
+ "ui.window.menu": "Venster",
+ "ui.window.none": "Geen vensters open",
  "unit.named": "eenheid {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} is opgeslagen als {1}. Sluit deze module, kies dan in de bibliotheek van Vassal Bestand › Module toevoegen… en selecteer dat bestand.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
  "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
- "ui.pieces.COUNTERS": "Eén blok per schip",
- "ui.opt.STRENGTH_ICONS": "Eén blok per schip: blokpictogrammen langs de zijkant, geen getal op de voorkant"
+ "ui.browser.side.randomTip": "Je kant wordt geloot als je de slag begint."
 }

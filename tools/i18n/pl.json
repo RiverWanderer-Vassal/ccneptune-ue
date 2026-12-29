@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "Armia dolna",
  "ui.browser.side.bottomArmy": "Dół: {0}",
  "ui.browser.side.observer": "Obserwator",
+ "ui.browser.side.random": "Losowa strona",
  "ui.browser.side.solo": "Obie strony (solo / gorące krzesło)",
  "ui.browser.side.top": "Armia górna",
  "ui.browser.side.topArmy": "Góra: {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solo: pokazuj obie ręce odkryte",
  "ui.opt.SOUND": "Efekty dźwiękowe",
  "ui.opt.STRENGTH": "Liczba bloków na jednostkach",
+ "ui.opt.STRENGTH_ICONS": "Jeden blok na okręt: ikony bloków na boku zamiast liczby na przodzie",
  "ui.opt.TEST_REPORTS": "Testy alfa: proponuj raport z testu (dzienniki i komentarze, do listy zgłoszeń) po zamknięciu gry lub awarii",
  "ui.opt.TILT": "Pochylone pole bitwy 3D (widziane z twojego krzesła przy stole; okręty stoją). Alt/Option + przewijanie obraca kamerę",
  "ui.opt.TOOLTIPS": "Po najechaniu: powiększony pionek i szczegóły",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "Grasz: {0}",
  "ui.pieces": "Pionki",
  "ui.pieces.BLOCKS": "Klocki",
+ "ui.pieces.COUNTERS": "Jeden blok na okręt",
  "ui.pieces.LABELS": "Żetony z etykietą (typ okrętu i siła)",
  "ui.pointer.at.BattleNotes": "Notatki z bitwy",
  "ui.pointer.at.GamePanel": "pole bitwy",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "Cofa twój ostatni krok: {0}",
  "ui.undo.touchMove": "Dotknięty ruszony: nie można niczego cofnąć.",
  "ui.undo.watching": "Oglądasz: tylko gracze mogą cofać.",
+ "ui.window.menu": "Okno",
+ "ui.window.none": "Brak otwartych okien",
  "unit.named": "jednostka: {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} zapisano jako {1}. Zamknij ten moduł, a następnie w bibliotece Vassal wybierz Plik › Dodaj moduł… i wskaż ten plik.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
  "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
- "ui.pieces.COUNTERS": "Jeden blok na okręt",
- "ui.opt.STRENGTH_ICONS": "Jeden blok na okręt: ikony bloków na boku zamiast liczby na przodzie"
+ "ui.browser.side.randomTip": "Twoja strona zostanie wylosowana, gdy rozpoczniesz bitwę."
 }

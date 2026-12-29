@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.47 (29 Dec 2026) - Random side, Window menu
+- The battle browser offers Random side: your side is drawn when you start the battle, from the sides still free.
+- A Window menu lists every window the module has open, to bring one back from behind the board.
+- Dice already seen are not thrown again after the game is brought back in step with the other player's.
+- Reports now say which graphics card the computer has, to help with display faults.
+
 0.0.46 (29 Dec 2026) - Click a banner on the board edge
 - With Victory Banners along the board edge on, pointing at one says what won it and in which turn, and a click opens that side's banner track.
 

@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "Unteres Heer",
  "ui.browser.side.bottomArmy": "Unten: {0}",
  "ui.browser.side.observer": "Beobachter",
+ "ui.browser.side.random": "Zufällige Seite",
  "ui.browser.side.solo": "Beide Seiten (solo / Hot-Seat)",
  "ui.browser.side.top": "Oberes Heer",
  "ui.browser.side.topArmy": "Oben: {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solo: beide Hände offen zeigen",
  "ui.opt.SOUND": "Soundeffekte",
  "ui.opt.STRENGTH": "Blockzahl auf Einheiten",
+ "ui.opt.STRENGTH_ICONS": "Ein Block je Schiff: Blocksymbole an der Seite statt einer Zahl auf der Vorderseite",
  "ui.opt.TEST_REPORTS": "Alpha-Test: einen Testbericht anbieten (Protokolle und Kommentare, an die Fehlerliste), wenn eine Partie geschlossen wird oder abstürzt",
  "ui.opt.TILT": "Geneigtes 3D-Schlachtfeld (wie von deinem Stuhl am Tisch gesehen; die Schiffe stehen aufrecht). Alt/Option + Scrollen dreht die Kamera",
  "ui.opt.TOOLTIPS": "Hover: vergrößerte Figur und Details",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "Gespielte Seite: {0}",
  "ui.pieces": "Spielsteine",
  "ui.pieces.BLOCKS": "Blöcke",
+ "ui.pieces.COUNTERS": "Ein Block je Schiff",
  "ui.pieces.LABELS": "Spielsteine mit Beschriftung (Schiffstyp und Stärke)",
  "ui.pointer.at.BattleNotes": "die Schlachtnotizen",
  "ui.pointer.at.GamePanel": "das Schlachtfeld",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "Nimmt deinen letzten Schritt zurück: {0}",
  "ui.undo.touchMove": "Berührt – geführt: Nichts kann zurückgenommen werden.",
  "ui.undo.watching": "Du schaust zu: Nur die Spieler können rückgängig machen.",
+ "ui.window.menu": "Fenster",
+ "ui.window.none": "Keine Fenster offen",
  "unit.named": "{1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} ist als {1} gespeichert. Dieses Modul schließen und in der Vassal-Bibliothek Datei › Modul hinzufügen… wählen und diese Datei auswählen.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
  "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
- "ui.pieces.COUNTERS": "Ein Block je Schiff",
- "ui.opt.STRENGTH_ICONS": "Ein Block je Schiff: Blocksymbole an der Seite statt einer Zahl auf der Vorderseite"
+ "ui.browser.side.randomTip": "Deine Seite wird ausgelost, wenn du die Schlacht beginnst."
 }

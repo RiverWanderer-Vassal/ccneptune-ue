@@ -262,10 +262,15 @@ public final class BoardCanvas extends JComponent {
   public boolean caughtUp() { Game gm = g(); return gm == null || lastPosHistory == gm.historySize(); }
   public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
 
+  /** A game's first action (which game it is, for DiceSeen), or null. */
+  static String firstAction(Game g) { if (g == null || g.historySize() == 0) return null; List<String> h = g.encodedHistory(); return h.isEmpty() ? null : h.get(0); }
   void animateNewRolls() {
     Game gm = g(); if (gm == null) return;
     int n = gm.rolls.size();
-    if (gm != rollsGame || rollsSeen < 0 || n < rollsSeen || n - rollsSeen > 6 || !ViewOptions.on(Opt.ANIMATION) && !ViewOptions.on(Opt.BATTLE_CLOSEUP)) { rollsGame = gm; rollsSeen = n; return; }
+    // dice already seen are not thrown again after a resync, a copy or an undo (core DiceSeen, v0.142.0, as CCN UE)
+    boolean same = gm == rollsGame || rollsGame != null && ccue.ui.DiceSeen.sameTable(firstAction(rollsGame), firstAction(gm), rollsSeen, n);
+    if (ccue.ui.DiceSeen.decide(same, rollsSeen, n, false) != ccue.ui.DiceSeen.NEW || !ViewOptions.on(Opt.ANIMATION) && !ViewOptions.on(Opt.BATTLE_CLOSEUP)) { rollsGame = gm; rollsSeen = n; return; }
+    rollsGame = gm;
     long delay = 0; boolean cuAsked = false;
     for (int i = rollsSeen; i < n; i++) {
       Point2D[] ends = CombatAnim.ends(gm, gm.rolls.get(i), this::centre);
@@ -1597,7 +1602,11 @@ public final class BoardCanvas extends JComponent {
    */
   void paintBoardDice(Graphics2D g, Game gm, List<Game.Roll> show, int from) {
     if (show.isEmpty()) return;
-    if (gm != thrownGame) { thrownGame = gm; thrownAt.clear(); for (int i = 0; i < gm.rolls.size(); i++) thrownAt.put(i, 0L); }
+    if (gm != thrownGame) {   // a rebuilt game: the same table goes on as it was (core DiceSeen), any other shows its dice at rest
+      boolean same = thrownGame != null && ccue.ui.DiceSeen.sameTable(firstAction(thrownGame), firstAction(gm), thrownGame.rolls.size(), gm.rolls.size());
+      thrownGame = gm;
+      if (!same) { thrownAt.clear(); for (int i = 0; i < gm.rolls.size(); i++) thrownAt.put(i, 0L); }
+    }
     long now = ccue.show.Clock.now();
     boolean rings = ViewOptions.on(Opt.RING_DICE), anim = ViewOptions.on(Opt.ANIMATION) && (!film || ccue.show.Clock.filming());   // a film throws them on its own clock
     double hexMm = 54, unitsPerMm = R * SQ3 / hexMm;

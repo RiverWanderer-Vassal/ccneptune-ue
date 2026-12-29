@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "Armée du bas",
  "ui.browser.side.bottomArmy": "En bas : {0}",
  "ui.browser.side.observer": "Observateur",
+ "ui.browser.side.random": "Camp au hasard",
  "ui.browser.side.solo": "Les deux camps (solo / même écran)",
  "ui.browser.side.top": "Armée du haut",
  "ui.browser.side.topArmy": "En haut : {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solo : montrer les deux mains face visible",
  "ui.opt.SOUND": "Effets sonores",
  "ui.opt.STRENGTH": "Nombre de blocs sur les unités",
+ "ui.opt.STRENGTH_ICONS": "Un bloc par navire : des icônes de blocs sur son côté, pas un nombre sur sa face",
  "ui.opt.TEST_REPORTS": "Test alpha : proposer un rapport de test (journaux et commentaires, vers le suivi des problèmes) quand une partie est fermée ou plante",
  "ui.opt.TILT": "Champ de bataille 3D incliné (vu depuis votre chaise à la table ; les navires sont debout). Alt/Option + molette fait tourner la caméra",
  "ui.opt.TOOLTIPS": "Survol : pièce agrandie et détails",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "Vous jouez : {0}",
  "ui.pieces": "Pièces",
  "ui.pieces.BLOCKS": "Blocs",
+ "ui.pieces.COUNTERS": "Un bloc par navire",
  "ui.pieces.LABELS": "Pions étiquetés (type de navire et force)",
  "ui.pointer.at.BattleNotes": "les Notes de bataille",
  "ui.pointer.at.GamePanel": "le champ de bataille",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "Reprend votre dernière étape : {0}",
  "ui.undo.touchMove": "Pièce touchée : rien ne peut être annulé.",
  "ui.undo.watching": "Vous regardez : seuls les joueurs peuvent annuler.",
+ "ui.window.menu": "Fenêtre",
+ "ui.window.none": "Aucune fenêtre ouverte",
  "unit.named": "{1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "La v{0} est enregistrée sous {1}. Fermez ce module, puis dans la bibliothèque de Vassal choisissez Fichier › Ajouter un module… et sélectionnez ce fichier.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
  "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
- "ui.pieces.COUNTERS": "Un bloc par navire",
- "ui.opt.STRENGTH_ICONS": "Un bloc par navire : des icônes de blocs sur son côté, pas un nombre sur sa face"
+ "ui.browser.side.randomTip": "Votre camp est tiré au sort au début de la bataille."
 }

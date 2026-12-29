@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "Ejército inferior",
  "ui.browser.side.bottomArmy": "Abajo: {0}",
  "ui.browser.side.observer": "Observador",
+ "ui.browser.side.random": "Bando al azar",
  "ui.browser.side.solo": "Ambos bandos (solitario / mismo equipo)",
  "ui.browser.side.top": "Ejército superior",
  "ui.browser.side.topArmy": "Arriba: {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "Solitario: mostrar ambas manos boca arriba",
  "ui.opt.SOUND": "Efectos de sonido",
  "ui.opt.STRENGTH": "Número de bloques en las unidades",
+ "ui.opt.STRENGTH_ICONS": "Un bloque por barco: iconos de bloques en su lateral, no un número en su cara",
  "ui.opt.TEST_REPORTS": "Prueba alfa: ofrecer un informe de prueba (registros y comentarios, al gestor de incidencias) al cerrar una partida o si falla",
  "ui.opt.TILT": "Campo de batalla 3D inclinado (visto desde tu silla en la mesa; los barcos se ponen de pie). Alt/Opción + rueda gira la cámara",
  "ui.opt.TOOLTIPS": "Al pasar el ratón: pieza ampliada y detalles",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "Estás jugando: {0}",
  "ui.pieces": "Piezas",
  "ui.pieces.BLOCKS": "Bloques",
+ "ui.pieces.COUNTERS": "Un bloque por barco",
  "ui.pieces.LABELS": "Fichas con etiqueta (tipo de barco y fuerza)",
  "ui.pointer.at.BattleNotes": "las Notas de batalla",
  "ui.pointer.at.GamePanel": "el campo de batalla",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "Deshace tu último paso: {0}",
  "ui.undo.touchMove": "Pieza tocada: no se puede deshacer nada.",
  "ui.undo.watching": "Estás mirando: solo los jugadores pueden deshacer.",
+ "ui.window.menu": "Ventana",
+ "ui.window.none": "No hay ventanas abiertas",
  "unit.named": "unidad de {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "La v{0} se ha guardado como {1}. Cierra este módulo y, en la biblioteca de Vassal, elige Archivo › Añadir módulo… y selecciona ese archivo.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
  "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
- "ui.pieces.COUNTERS": "Un bloque por barco",
- "ui.opt.STRENGTH_ICONS": "Un bloque por barco: iconos de bloques en su lateral, no un número en su cara"
+ "ui.browser.side.randomTip": "Tu bando se sortea al empezar la batalla."
 }

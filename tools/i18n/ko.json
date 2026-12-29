@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "아래쪽 군대",
  "ui.browser.side.bottomArmy": "아래쪽: {0}",
  "ui.browser.side.observer": "관전자",
+ "ui.browser.side.random": "무작위 진영",
  "ui.browser.side.solo": "양 진영(솔로 / 번갈아 플레이)",
  "ui.browser.side.top": "위쪽 군대",
  "ui.browser.side.topArmy": "위쪽: {0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "솔로: 양쪽 손패를 공개",
  "ui.opt.SOUND": "효과음",
  "ui.opt.STRENGTH": "부대에 블록 수 표시",
+ "ui.opt.STRENGTH_ICONS": "배마다 블록 하나: 앞면의 숫자 대신 옆면에 블록 아이콘",
  "ui.opt.TEST_REPORTS": "알파 테스트: 게임을 닫거나 충돌했을 때 테스트 보고서(기록과 의견, 이슈 목록으로) 제안",
  "ui.opt.TILT": "기울인 3D 전장(테이블의 내 자리에서 본 모습; 함선이 세워집니다). Alt/Option + 스크롤로 카메라 회전",
  "ui.opt.TOOLTIPS": "마우스 오버: 말 확대 및 세부 정보",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "플레이 중인 진영: {0}",
  "ui.pieces": "말",
  "ui.pieces.BLOCKS": "블록",
+ "ui.pieces.COUNTERS": "배마다 블록 하나",
  "ui.pieces.LABELS": "라벨 말 (함선 종류와 전력)",
  "ui.pointer.at.BattleNotes": "전투 노트",
  "ui.pointer.at.GamePanel": "전장",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "마지막 단계를 되돌립니다: {0}",
  "ui.undo.touchMove": "터치 무브: 되돌릴 수 없습니다.",
  "ui.undo.watching": "관전 중입니다: 플레이어만 되돌릴 수 있습니다.",
+ "ui.window.menu": "창",
+ "ui.window.none": "열린 창 없음",
  "unit.named": "{0} {1} 부대",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0}을(를) {1}(으)로 저장했습니다. 이 모듈을 닫은 다음 Vassal 라이브러리에서 파일 › 모듈 추가…를 골라 그 파일을 선택하십시오.",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
  "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
- "ui.pieces.COUNTERS": "배마다 블록 하나",
- "ui.opt.STRENGTH_ICONS": "배마다 블록 하나: 앞면의 숫자 대신 옆면에 블록 아이콘"
+ "ui.browser.side.randomTip": "전투를 시작할 때 진영이 추첨됩니다."
 }

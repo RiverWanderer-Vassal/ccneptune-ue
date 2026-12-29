@@ -939,6 +939,7 @@
  "ui.browser.side.bottom": "下方军队",
  "ui.browser.side.bottomArmy": "下方：{0}",
  "ui.browser.side.observer": "观战者",
+ "ui.browser.side.random": "随机阵营",
  "ui.browser.side.solo": "双方（单人／同屏轮流）",
  "ui.browser.side.top": "上方军队",
  "ui.browser.side.topArmy": "上方：{0}",
@@ -1467,6 +1468,7 @@
  "ui.opt.SOLO_SHOW_HANDS": "单人：双方手牌正面朝上显示",
  "ui.opt.SOUND": "音效",
  "ui.opt.STRENGTH": "在部队上显示方块数",
+ "ui.opt.STRENGTH_ICONS": "每艘船一个方块:侧面显示方块图标,而不是正面的数字",
  "ui.opt.TEST_REPORTS": "Alpha 测试：关闭游戏或崩溃时提供测试报告（日志和评论，发送到问题跟踪）",
  "ui.opt.TILT": "倾斜的3D战场（从你在桌边的座位看去；舰船立起）。Alt/Option + 滚轮转动视角",
  "ui.opt.TOOLTIPS": "悬停：放大棋子并显示详情",
@@ -1595,6 +1597,7 @@
  "ui.panel.youArePlaying": "你扮演：{0}",
  "ui.pieces": "棋子",
  "ui.pieces.BLOCKS": "木块",
+ "ui.pieces.COUNTERS": "每艘船一个方块",
  "ui.pieces.LABELS": "带标签的算子（船型与兵力）",
  "ui.pointer.at.BattleNotes": "战斗笔记",
  "ui.pointer.at.GamePanel": "战场",
@@ -2066,6 +2069,8 @@
  "ui.undo.takesBack": "撤回你的上一步：{0}",
  "ui.undo.touchMove": "落子无悔：不能撤销。",
  "ui.undo.watching": "你在观战：只有玩家可以撤销。",
+ "ui.window.menu": "窗口",
+ "ui.window.none": "没有打开的窗口",
  "unit.named": "{0}{1}部队",
  "unit.special": "{0}（{1}）",
  "update.beside": "v{0} 已保存为 {1}。关闭此模块，然后在 Vassal 的模块库中选择 文件 › 添加模块…，选中该文件。",
@@ -2102,6 +2107,5 @@
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
  "why.transportMoved": "运输船每回合要么移动，要么战斗",
- "ui.pieces.COUNTERS": "每艘船一个方块",
- "ui.opt.STRENGTH_ICONS": "每艘船一个方块:侧面显示方块图标,而不是正面的数字"
+ "ui.browser.side.randomTip": "开始战斗时随机抽取你的一方。"
 }
