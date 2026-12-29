@@ -2,6 +2,11 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.56 (29 Dec 2026) - Sharp player aids
+- The Naval Unit Chart and the Crew & Weapons sheet are now made from the designer's own documents, three times sharper, each on its own tab in Player Aids.
+- Each sheet opens whole: the mouse wheel zooms where the pointer is, a drag moves the sheet, double-click shows the whole sheet again, and buttons zoom out, zoom in, show the whole sheet or fit its width.
+- The Naval Unit Chart's Leader row now says a Leader's ship advances as its own class does (only Light Ships battle after advancing).
+
 0.0.55 (29 Dec 2026) - Varrobot
 - The computer opponent's name is now written Varrobot everywhere, in every language.
 

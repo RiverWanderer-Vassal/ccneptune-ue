@@ -899,7 +899,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - At the table [table.players]
 - {0} change(s) at the end of the turn [table.queued]
 - Ready [table.ready]
-- VarRobot plays {0} [table.robotFor]
+- Varrobot plays {0} [table.robotFor]
 - Who holds {0}? [table.seatOn]
 - Start [table.start]
 - Starts when every army has a CiC, everyone seated is Ready and everyone runs the same version. [table.startTip]
@@ -928,8 +928,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} is Ready [table.event.ready]
 - {0} is not Ready [table.event.ready.off]
 - {0} was refused: {1} [table.event.refused]
-- VarRobot plays {0} [table.event.robot]
-- VarRobot no longer plays {0} [table.event.robot.off]
+- Varrobot plays {0} [table.event.robot]
+- Varrobot no longer plays {0} [table.event.robot.off]
 - {0} holds {1} [table.event.seated]
 - The game started [table.event.started]
 - {0} took {1} [table.event.took]
@@ -1034,12 +1034,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.aids
 
+- Crew & Weapons [ui.aids.crew]
 - Expansion 1 [ui.aids.exp1]
 - Expansion 2 [ui.aids.exp2]
 - Expansion 4 [ui.aids.exp4]
 - Expansion 6 [ui.aids.exp6]
 - Mouse wheel scrolls; Ctrl + wheel (or + / −) zooms; double-click fits to the width. [ui.aids.hint]
 - The player aid pages are not in this module. [ui.aids.missing]
+- Naval Unit Chart [ui.aids.naval]
 - Page {0} [ui.aids.page]
 - Reference sheet [ui.aids.reference]
 - for enemy camps [ui.aids.stats.banner.camp]
@@ -1096,6 +1098,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Statistics [ui.aids.tabStats]
 - Terrain chart [ui.aids.terrain]
 - Player Aids — Commands & Colors: Neptune [ui.aids.title]
+
+## ui.aidview
+
+- Wheel to zoom at the pointer, drag to move, double-click for the whole sheet. [ui.aidview.hint]
+- Zoom in [ui.aidview.in]
+- Zoom out [ui.aidview.out]
+- Whole sheet [ui.aidview.whole]
+- Full width [ui.aidview.width]
 
 ## ui.alpha
 
