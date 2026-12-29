@@ -165,13 +165,43 @@ public final class BoardCanvas extends JComponent {
       for (Piece p : gm.pieces()) {
         Hex was = lastPos.get(p.id);
         if (p.gone || p.hex == null || was == null || was.equals(p.hex)) continue;
-        List<Point2D> pts = new ArrayList<>(); for (Hex h : hexPath(gm, was, p.hex, p)) pts.add(centre(h));
+        List<Point2D> pts = new ArrayList<>(); for (Hex h : animHexes(gm, p, was)) pts.add(centre(h));   // along the legal route the engine recorded
         moving.put(p.id, new Object[] { pts, System.currentTimeMillis() });
       }
       if (!moving.isEmpty()) moveTimer.start();
     }
     lastPos.clear(); for (Piece p : gm.pieces()) if (!p.gone && p.hex != null) lastPos.put(p.id, p.hex);
     lastPosHistory = hs;
+  }
+  /** The hexes to animate a piece through from where it was drawn: the tail of the legal route the engine recorded as it
+   *  moved (Game.routes; core standard "Moves along a legal route"), else a shortest path (a retreat, an advance). */
+  static List<Hex> animHexes(Game gm, Piece p, Hex was) {
+    List<Hex> took = gm.routes.get(p.id);
+    if (took != null && !took.isEmpty() && took.get(took.size() - 1).equals(p.hex)) {
+      int i = took.lastIndexOf(was);
+      if (i >= 0 && i < took.size() - 1) return new ArrayList<>(took.subList(i, took.size()));
+    }
+    return hexPath(gm, was, p.hex, p);
+  }
+  /** The hexes a piece went through from {@code from} (where it started the turn) to {@code to} (where it is): the legal
+   *  route the engine recorded (Game.routes), then, when it has been displaced since (a retreat), on from that route's end
+   *  the way it was displaced. Hex by hex, never a straight line across (as CCN UE PR 295; core "Moves along a legal route"). */
+  static List<Hex> trailHexes(Game gm, Piece p, Hex from, Hex to) {
+    List<Hex> took = gm.routes.get(p.id);
+    if (took != null && took.size() > 1 && took.get(0).equals(from)) {
+      Hex end = took.get(took.size() - 1);
+      if (end.equals(to)) return took;
+      List<Hex> way = new ArrayList<>(took), on = hexPath(gm, end, to, p);
+      way.addAll(on.subList(1, on.size()));
+      return way;
+    }
+    return hexPath(gm, from, to, p);
+  }
+  /** The centres of {@link #trailHexes}, a pause (a hex twice over) left out. */
+  List<Point2D> trailPoints(Game gm, Piece p, Hex from, Hex to) {
+    List<Point2D> pts = new ArrayList<>(); Hex last = null;
+    for (Hex h : trailHexes(gm, p, from, to)) { if (!h.equals(last)) pts.add(centre(h)); last = h; }
+    return pts;
   }
   /** A plausible route for the animation: shortest path over passable hexes not held by other units. */
   static List<Hex> hexPath(Game gm, Hex from, Hex to, Piece p) {
@@ -759,8 +789,30 @@ public final class BoardCanvas extends JComponent {
       if (p.gone || p.hex == null || s == null || s.equals(p.hex) || p.side != gm.active() || moving.containsKey(p.id)) continue;
       if (p.isLeader() && gm.unitAt(p.hex) != null && s.equals(turnStart.get(gm.unitAt(p.hex).id))) continue;
       Color sc = sideColor(p.side);
-      drawArrow(g, centre(s), centre(p.hex), new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 90), 5);
+      drawArrow(g, trailPoints(gm, p, s, p.hex), new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 90), 5);   // hex by hex along the way it went
     }
+  }
+  /** An arrow along a route of hex centres: the line from just past the first to short of the last, the head on the last
+   *  step (as CCN UE: movement arrows follow the way the piece went, hex by hex). */
+  static void drawArrow(Graphics2D g, List<Point2D> pts, Color col, float w) {
+    if (pts.size() < 2) return;
+    if (pts.size() == 2) { drawArrow(g, pts.get(0), pts.get(1), col, w); return; }
+    Point2D a = pts.get(0), a1 = pts.get(1), y = pts.get(pts.size() - 2), b = pts.get(pts.size() - 1);
+    double sx = a1.getX() - a.getX(), sy = a1.getY() - a.getY(), sl = Math.hypot(sx, sy);
+    double dx = b.getX() - y.getX(), dy = b.getY() - y.getY(), len = Math.hypot(dx, dy);
+    if (sl < 1 || len < 1) return;
+    double ux = dx / len, uy = dy / len, end = len - 34;
+    double bx = y.getX() + ux * end, by = y.getY() + uy * end;
+    Path2D line = new Path2D.Double();
+    line.moveTo(a.getX() + sx / sl * 20, a.getY() + sy / sl * 20);
+    for (int i = 1; i < pts.size() - 1; i++) line.lineTo(pts.get(i).getX(), pts.get(i).getY());
+    line.lineTo(bx - ux * 10, by - uy * 10);
+    g.setColor(col); g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+    g.draw(line);
+    Path2D head = new Path2D.Double();
+    double hs = Math.max(6, w * 1.6);
+    head.moveTo(bx + ux * hs, by + uy * hs); head.lineTo(bx - ux * hs - uy * hs, by - uy * hs + ux * hs); head.lineTo(bx - ux * hs + uy * hs, by - uy * hs - ux * hs); head.closePath();
+    g.fill(head);
   }
   static void drawArrow(Graphics2D g, Point2D a, Point2D b, Color col, float w) {
     double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), len = Math.hypot(dx, dy);

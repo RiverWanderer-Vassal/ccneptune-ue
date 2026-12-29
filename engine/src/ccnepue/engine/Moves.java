@@ -133,7 +133,9 @@ final class Moves {
     return destinations(g, p, p.cont >= 0 ? p.cont : allowance(g, p));
   }
   /** Legal destinations within max movement points. */
-  static Map<Hex, Integer> destinations(Game g, Piece p, int max) {
+  static Map<Hex, Integer> destinations(Game g, Piece p, int max) { return destinations(g, p, max, null); }
+  /** As above, noting in {@code prev} (when not null) the hex each hex was reached from. */
+  static Map<Hex, Integer> destinations(Game g, Piece p, int max, Map<Hex, Hex> prev) {
     Map<Hex, Integer> out = new LinkedHashMap<>();
     if (max <= 0) return out;
     boolean leader = p.isLeader(), through = passThrough(g, p);
@@ -155,22 +157,22 @@ final class Moves {
         if (leader) {
           if (u != null && u.side != p.side) continue;
           if (u == null && l != null && l.side != p.side) continue;
-          dist.put(n, d + 1);
+          dist.put(n, d + 1); if (prev != null) prev.put(n, h);
           boolean end = (l == null || l == p);   // may not end on another friendly leader
           if (end) out.put(n, d + 1);
           q.add(n);   // leaders move through friendly units and leaders
           continue;
         }
         if (u != null) {
-          if (u.side == p.side && through && d + 1 < max && !(g.cardOf(p) == Card.PART_RANKS && u.ordered)) { dist.put(n, d + 1); q.add(n); }   // pass through, may not stop (Part Ranks: not through an ordered unit)
+          if (u.side == p.side && through && d + 1 < max && !(g.cardOf(p) == Card.PART_RANKS && u.ordered)) { dist.put(n, d + 1); if (prev != null) prev.put(n, h); q.add(n); }   // pass through, may not stop (Part Ranks: not through an ordered unit)
           continue;
         }
         if (l != null) {
           if (l.side != p.side) continue;
-          if (myLeader == null) { dist.put(n, d + 1); out.put(n, d + 1); }   // joins a lone friendly leader and stops
+          if (myLeader == null) { dist.put(n, d + 1); if (prev != null) prev.put(n, h); out.put(n, d + 1); }   // joins a lone friendly leader and stops
           continue;
         }
-        dist.put(n, d + 1); out.put(n, d + 1);
+        dist.put(n, d + 1); if (prev != null) prev.put(n, h); out.put(n, d + 1);
         if (g.option("STEEP_HILLS") && g.board.terrain(n) == Terrain.HILL && g.board.terrain(h) != Terrain.HILL) continue;   // 223: climbing a steep hill stops the unit
         if (g.wall(n)) continue;   // entering a scalable wall stops the unit
         q.add(n);
@@ -180,6 +182,28 @@ final class Moves {
     // Epic Retire and Reform: exactly 2 hexes toward the own baseline
     if (!leader && !g.oneUnit(p) && g.cardOf(p) == Card.RETIRE_REFORM && p.hex != null) out.keySet().removeIf(h -> (h.r - p.hex.r) * p.side.homeStep() != 2 || out.get(h) != 2);
     return out;
+  }
+
+  /** The legal way the ship would go to the hex within max movement points, hex by hex from where it is (as CCA UE's
+   *  Moves.route), or null. */
+  static List<Hex> route(Game g, Piece p, Hex to, int max) {
+    if (p.hex == null || to == null) return null;
+    if (to.equals(p.hex)) return new ArrayList<>(Collections.singletonList(to));
+    Map<Hex, Hex> prev = new HashMap<>();
+    if (!destinations(g, p, max, prev).containsKey(to)) return null;
+    LinkedList<Hex> r = new LinkedList<>();
+    for (Hex h = to; h != null && r.size() < 64; h = prev.get(h)) { r.addFirst(h); if (h.equals(p.hex)) return new ArrayList<>(r); }
+    return null;
+  }
+  /** Adds a stretch to the ship's (and its Leader's) way this turn (Game.routes): on from where the last stretch ended,
+   *  or afresh. A recording only. */
+  static void trail(Game g, Piece p, List<Hex> way) {
+    if (way == null || way.isEmpty()) return;
+    List<Hex> had = g.routes.get(p.id);
+    List<Hex> now = had != null && !had.isEmpty() && had.get(had.size() - 1).equals(way.get(0)) ? new ArrayList<>(had) : new ArrayList<>(way.subList(0, 1));
+    now.addAll(way.subList(1, way.size()));
+    g.routes.put(p.id, now);
+    Piece led = g.attachedLeader(p); if (led != null) g.routes.put(led.id, new ArrayList<>(now));
   }
 
   /**
@@ -269,6 +293,7 @@ final class Moves {
     g.need(d.containsKey(to), "err.badDestination", Msg.p(p), to);
     int n = d.get(to);
     Hex from = p.hex;
+    if (!p.isLeader() && from != null) { List<Hex> way = route(g, p, to, p.cont >= 0 ? p.cont : allowance(g, p)); trail(g, p, way != null ? way : Arrays.asList(from, to)); }   // the legal way it went
     boolean second = g.phase == Phase.MOVE2;
     if (second) p.secondMoveDone = true; else p.moveDone = true;
     p.cont = -1;   // a move after a Diekplus ends the ship's move
@@ -367,9 +392,10 @@ final class Moves {
     return null;
   }
   /** The ship goes to the hex it strikes from (its attached leader with it). */
-  private static void travel(Game g, Piece p, Hex to, int n) {
+  private static void travel(Game g, Piece p, Hex to, int n, int max) {
     if (to.equals(p.hex)) return;
     Hex from = p.hex; Piece led = g.attachedLeader(p);
+    List<Hex> way = route(g, p, to, max); trail(g, p, way != null ? way : Arrays.asList(from, to));   // the legal way to the hex it strikes from
     p.hex = to; p.moved += n; p.spent += n;
     if (led != null) { led.hex = to; led.moveDone = true; }
     g.log("log.moves", Msg.p(p), from, to);
@@ -377,6 +403,7 @@ final class Moves {
   /** A ship moves into a hex the ram emptied, or out of a Diekplus: it may be a shoal. */
   static void enter(Game g, Piece p, Hex to) {
     Hex from = p.hex; Piece led = g.attachedLeader(p);
+    if (from != null) trail(g, p, Arrays.asList(from, to));
     p.hex = to; if (led != null) led.hex = to;
     g.log("log.moves", Msg.p(p), from, to);
     if (g.board.terrain(to) == Terrain.BROKEN) Combat.shoalCheck(g, p);   // NEP.Q3: also on entering by a ram or a Diekplus exit
@@ -408,7 +435,7 @@ final class Moves {
     g.need(o.containsKey(target) && o.get(target).contains(from), "err.cannotRam", Msg.p(p), target);
     int max = p.cont >= 0 ? p.cont : allowance(g, p);
     int n = from.equals(p.hex) ? 0 : destinations(g, p, max).get(from);
-    travel(g, p, from, n);
+    travel(g, p, from, n, max);
     p.spent += 1; p.moveDone = true; p.cont = -1;   // the ram costs 1 MP and ends the move
     Piece t = g.unitAt(target);
     g.log("log.rams", Msg.p(p), Msg.p(t));
@@ -424,7 +451,7 @@ final class Moves {
     int max = allowance(g, p) + shearing(g, p);
     int n = destinations(g, p, max).get(from);
     Hex exit = diekExit(g, from, enemy);
-    travel(g, p, from, n);
+    travel(g, p, from, n, max);
     p.spent += 2; p.moved += 2; p.diek = true; p.moveDone = true;
     Piece t = g.unitAt(enemy);
     g.log("log.diekplus", Msg.p(p), Msg.p(t), exit);
@@ -432,6 +459,8 @@ final class Moves {
     Combat.diekplusRoll(g, p, t);
     if (p.gone || g.phase == Phase.OVER) return;
     enter(g, p, exit);
+    List<Hex> wy = g.routes.get(p.id);   // through the enemy's hex, not round it
+    if (wy != null && wy.size() >= 2) { wy.add(wy.size() - 1, enemy); Piece ld = g.attachedLeader(p); if (ld != null) g.routes.put(ld.id, new ArrayList<>(wy)); }
     if (p.gone || g.phase == Phase.OVER) return;
     int left = max - p.spent;
     if (left > 0 && !stops(g, p, exit)) { p.cont = left; p.moveDone = false; }   // goes on (Anastrophe); a shoal stops it
