@@ -445,6 +445,21 @@ public final class BoardCanvas extends JComponent {
   // ---------------------------------------------------------------- geometry
 
   double boardW() { return artW() * S; }
+  /** The fraction of the battlefield under a point on this canvas, as the other players' screens can find it whatever
+   *  their zoom, pan or view side (core Pointer, as CCA UE); null when no game is shown. */
+  double[] toBoardFraction(Point c) {
+    if (g() == null || scale <= 0) return null;
+    double bx = (c.x - ox) / scale, by = (c.y - oy) / scale, w = boardW(), h = boardH();
+    if (flipped) { bx = w - bx; by = h - by; }
+    return new double[] { bx / w, by / h };
+  }
+  /** The point on this canvas for a fraction of the battlefield (the other players' pointers). */
+  Point fromBoardFraction(double fx, double fy) {
+    if (g() == null || scale <= 0) return null;
+    double w = boardW(), h = boardH(), bx = fx * w, by = fy * h;
+    if (flipped) { bx = w - bx; by = h - by; }
+    return new Point((int) Math.round(ox + bx * scale), (int) Math.round(oy + by * scale));
+  }
   double boardH() { return artH() * S + 2 * BAND; }
 
   Point2D centre(Hex h) {

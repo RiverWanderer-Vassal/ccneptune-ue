@@ -45,6 +45,8 @@ public interface Controller {
   default boolean isHotSeat() { return true; }
   /** Watching, not playing (the only case where the battlefield may be turned by hand). */
   default boolean isObserver() { return false; }
+  /** The side of a player at the table by name (the pointer's colour and edge), or null. */
+  default Side sideOfPlayer(String who) { return null; }
   /** Record video (FilmRecorder): this player's recorder for the game in hand, or null where films can't be made. */
   default FilmRecorder recorder() { return null; }
   /** Make the video of what has been recorded (GameFilm, in the background). */
