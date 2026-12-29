@@ -19,6 +19,7 @@ import java.util.List;
 final class AutoLog {
   private AutoLog() {}
   static File current;
+  static { ccue.vassal.GameFiles.log = () -> current; }   // core GameFiles writes .why and .undo beside this log
   /** The game as the log began, encoded: VASSAL's write() appends the moves to its starting state each time it runs, so
    *  a fresh copy is put back before every save (otherwise the moves would be written again and again). */
   private static String startState;
@@ -149,6 +150,7 @@ final class AutoLog {
       set(bl, "metadata", new VASSAL.build.module.metadata.SaveMetaData());
       try { if (prompt != null) gm.getPrefs().setValue("promptLogComment", prompt); } catch (RuntimeException ignored) { }
       current = f;
+      ccue.vassal.GameFiles.newGame();
       recorder = new ccnepue.results.TimelineRecorder(f.toPath());
       if (onBegin != null) try { onBegin.run(); } catch (RuntimeException ignored) { }
       tellMoved(gm);
@@ -232,14 +234,7 @@ final class AutoLog {
    *  VASSAL log, so stepping through the log shows the game as finally played (as CCA and CCN UE). */
   static void undone(int at, List<String> actions) {
     if (actions.isEmpty()) return;
-    StringBuilder sb = new StringBuilder(java.time.LocalDateTime.now().withNano(0).toString()).append("\tundo from step ").append(at)
-        .append(" (").append(actions.size()).append(actions.size() == 1 ? " step)" : " steps)").append('\n');
-    for (String a : actions) sb.append('\t').append(a).append('\n');
-    File f = current;
-    if (f != null) {
-      String n = f.getName(); File u = new File(f.getParentFile(), (n.endsWith(".vlog") ? n.substring(0, n.length() - 5) : n) + ".undo");
-      try { java.nio.file.Files.write(u.toPath(), sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception ignored) { }
-    }
+    ccue.vassal.GameFiles.undone(at, actions, null);   // core GameFiles: the .undo file, and the computer's reasons for those steps marked undone
     dropFromLog(actions.size());
   }
   /** Take the last n game steps out of the VASSAL log being written (other entries, e.g. chat, stay). */

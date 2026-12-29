@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.38";
+  public static final String VERSION = "0.0.39";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -530,6 +530,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     resetSecure();
     if (!gameStarting) {
       AutoLog.flush();   // a write still waiting is made now
+      try { flow.battleLog(); flow.over.close(); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }   // battle.txt beside the log (core GameFiles)
       // its test report offered, over or not, when actions were taken in it here (core standard, Mark 6 Dec 2026); modal
       try { if (game != null) TestReports.closed(this, AutoLog.current); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
@@ -1346,6 +1347,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public Game game() { return game; }
   /** Hidden hands: this computer's seat, key and own cards (HiddenPlay). */
   final HiddenPlay hidden = new HiddenPlay(HiddenPlay.of(this));
+  /** The game-over window and what follows it: Play again, Swap sides (Match), Save and exit (core GameOver). */
+  final GameFlow flow = new GameFlow(this);
+  @Override public void afterRefresh() { flow.afterAction(); }
+  @Override public void showGameOver() { flow.over.showOver(); }
   @Override public void beforeRefresh() { tableTurn(); if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
@@ -1674,6 +1679,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       return;
     }
     if (r.kind.equals("ROLL")) { if (amResponder()) SwingUtilities.invokeLater(() -> answerRoll(r)); return; }
+    if (r.kind.equals("RESTART")) { if (amResponder()) SwingUtilities.invokeLater(() -> flow.answerRestart(r)); return; }
     if (!amResponder()) return;   // team play: the Overall Commander answers for his army
     SwingUtilities.invokeLater(() -> {
       String who = I18n.side(game, Side.valueOf(r.from));
@@ -1694,6 +1700,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       });
       return;
     }
+    if (flow.onReply(r)) return;
     if (!pendingOverrides.containsKey(r.id)) return;
     Action a = pendingOverrides.remove(r.id);
     SwingUtilities.invokeLater(() -> {
@@ -1886,7 +1893,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       public ccue.seat.SeatPlayer.Seat<Game, Action> seatFor(Game g) { return computerSeatNow(g); }
       public List<String> history(Game g) { return g.encodedHistory(); }
       public Game copy(Game g, List<String> h) { return Game.replay(g.scenario, h); }
-      public void apply(Action a) { computerAct(a); }
+      public void apply(Action a) {   // the computer's reasons beside the log (core GameFiles .why)
+        try { if (game != null && computerSeat != null && game.historySize() > 0) ccue.vassal.GameFiles.why(game.encodedHistory().get(0), game.historySize(), game.decision() == null || game.decision().side == null ? "" : game.decision().side.name(), a.encode(), computerSeat.reason()); } catch (RuntimeException ignored) { }
+        computerAct(a);
+      }
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
       public void changed() { if (panel != null) panel.refresh(); }

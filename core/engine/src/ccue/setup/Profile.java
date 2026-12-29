@@ -78,6 +78,33 @@ public final class Profile {
 
   public static final Profile DEFAULTS = new Profile();
 
+  /** Another UE module's answers only (Mark, 29 Dec 2026: "use another ccue module's entries as a default, where
+   *  equivalent"): that module's name as the player knows it, and whether this module's setup starts from them (it has
+   *  no answers of its own yet) or only offers them on its Welcome page. Never stored. */
+  public transient String sharedFrom;
+  public transient boolean startFrom;
+
+  /** Takes the answers from another UE module that mean the same in this game ({@code game} says what it offers): the
+   *  look and its five answers, where you play, the usual opponent and solo system, the names (only those not filled in
+   *  here) and what may be sent. Never the Experience answer, the earlier module or the boxes owned: those are about the
+   *  other game. */
+  public void takeShared(Profile o, QuickSetupGame game) {
+    if (o == null) return;
+    if (o.lookStored) { look = o.look; lookStored = true; }
+    style = o.style; automation = o.automation; help = o.help; show = o.show; sound = o.sound;
+    if (sound == Sound.KEY_MOMENTS && !game.offersKeyMoments()) sound = Sound.ON;
+    if (game.offers(o.units)) units = o.units;
+    if (game.offersScreen()) screen = o.screen;
+    if (game.offersOpponent() && (o.opponent != Opponent.COMPUTER || game.offersComputer())) opponent = o.opponent;
+    if (game.offers(o.soloMode)) soloMode = o.soloMode;
+    if (displayName.isEmpty()) displayName = o.displayName;
+    if (ccnNet.isEmpty()) ccnNet = o.ccnNet;
+    if (bgg.isEmpty()) bgg = o.bgg;
+    if (vassalForum.isEmpty()) vassalForum = o.vassalForum;
+    testReports = o.testReports;
+    if (game.offersResults()) { results = o.results; resultsName = o.resultsName; }
+  }
+
   public Profile copy() { return decode(encode()); }
 
   /** The answers a look sets (UE ★: the module does the admin, Standard, full board help, the usual show (Brisk on a slow

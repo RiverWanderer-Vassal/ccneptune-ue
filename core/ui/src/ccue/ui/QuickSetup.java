@@ -82,6 +82,10 @@ public final class QuickSetup extends JPanel {
     p.look = before.look = before.lookOf(slow, game::offers);
     if (p.look == Profile.Look.V4 && !offersV4()) p.look = before.look = Profile.Look.CUSTOM;
     if (!lookSet && offersV4() && game.prefersV4Look() && p.look == Profile.Look.UE) p.lookPreset(Profile.Look.V4, slow, game::offers);
+    // Another UE module's answers (Mark, 29 Dec 2026: "use another ccue module's entries as a default, where equivalent"):
+    // a module with no answers of its own starts from them; otherwise the Welcome page offers them
+    shared = onlyBoxes ? null : game.suggested();
+    if (shared != null && shared.startFrom) fillFrom(shared);
     if (onlyBoxes) pages.add("boxes");
     else {
       pages.add("welcome"); pages.add("me"); pages.add("experience");
@@ -158,6 +162,7 @@ public final class QuickSetup extends JPanel {
       case "welcome":
         c.add(step(t("setup.welcome.step"))); c.add(head(t("setup.welcome.head")));
         c.add(text(t("setup.welcome.text", questions()), FrontDoor.CREAM)); c.add(text(t("setup.welcome.skipNote"), MUTED));
+        if (shared != null) sharedRow(c);
         break;
       case "me": me(c); break;
       case "experience": experience(c); break;
@@ -185,6 +190,29 @@ public final class QuickSetup extends JPanel {
       default: summary(c); break;
     }
     return c;
+  }
+
+  /** Another UE module's answers on this computer, or null; {@link #filled} once they are in the answers. */
+  final Profile shared;
+  boolean filled;
+  /** Takes the other module's answers that mean the same here, then reads the look back from them. */
+  void fillFrom(Profile s) {
+    p.takeShared(s, game);
+    if (heavy(p.show)) p.show = Profile.Show.BRISK;
+    if (heavy(p.units) || !game.offers(p.units)) p.units = Profile.Units.BLOCKS;
+    Profile.Look l = p.lookOf(slow, game::offers);
+    p.look = l == Profile.Look.V4 && !offersV4() ? Profile.Look.CUSTOM : l;
+    moreNames = moreNames || !p.ccnNet.isEmpty() || !p.bgg.isEmpty() || !p.vassalForum.isEmpty();
+    lookSet = true; filled = true;
+  }
+  /** The Welcome page's line about the other module: its answers are filled in, or a button fills them in. */
+  void sharedRow(JPanel c) {
+    c.add(Box.createVerticalStrut(10));
+    if (filled) { JComponent l = text(t("setup.welcome.shared", shared.sharedFrom), FrontDoor.GOLD); l.setName("setup.welcome.shared"); c.add(l); return; }
+    JButton b = answer(t("setup.welcome.useShared", shared.sharedFrom), t("setup.welcome.useShared.text"), false);
+    b.setName("setup.welcome.useShared");
+    b.addActionListener(e -> { fillFrom(shared); customPages(p.look == Profile.Look.CUSTOM); go(page); });   // rebuilt: the question count may change
+    c.add(b);
   }
 
   /** A slow computer (GraphicsPower): the heavy answers greyed, Brisk the starred show. */

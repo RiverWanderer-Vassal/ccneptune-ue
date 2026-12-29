@@ -149,10 +149,12 @@ public final class HandService {
   }
   /** The public record (JSON): deals and fingerprints during the game, every card and salt once it is over. */
   public static String record(String game) throws Exception { return get("/games/" + game + "/hands"); }
-  /** The published cards of a finished game, or an empty list while it is in progress. */
+  /** The published cards of a finished game, or an empty list while it is in progress (its record lists the cards shown
+   *  so far, which are not the whole deal: a game that took them for it would record a part of the hands as all). */
   public static List<Hands.Card> published(String game) throws Exception {
-    List<Hands.Card> out = new ArrayList<>();
-    Matcher m = Pattern.compile("\\{\"k\":(\\d+),[^{}]*?\"card\":\"([^\"]*)\",\"salt\":\"([^\"]*)\"[^{}]*\\}").matcher(record(game));
+    List<Hands.Card> out = new ArrayList<>(); String record = record(game);
+    if (!Pattern.compile("\"finished\"\\s*:\\s*\"").matcher(record).find()) return out;   // null until the game is over
+    Matcher m = Pattern.compile("\\{\"k\":(\\d+),[^{}]*?\"card\":\"([^\"]*)\",\"salt\":\"([^\"]*)\"[^{}]*\\}").matcher(record);
     while (m.find()) out.add(new Hands.Card(Integer.parseInt(m.group(1)), m.group(2), m.group(3)));
     return out;
   }

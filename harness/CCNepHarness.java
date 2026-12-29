@@ -148,7 +148,7 @@ public class CCNepHarness {
     if (Boolean.getBoolean("report")) reportTest(gm, out);
     if (Boolean.getBoolean("film")) filmTest(m, out);
     if (Boolean.getBoolean("windows")) windowsTest(gm, m, out);
-    logTest(m, gm);
+    logTest(m, gm, out);
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     if (vsComputer) log.println("COMPUTER played " + computerSteps + " actions in " + waited + " turns of play");
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
@@ -352,7 +352,7 @@ public class CCNepHarness {
   /** The game's log keeps every step whole (CCSB's find: core LogSaver kept only the first part of a compound command
    *  from its second write on): sides taken and taken back, a Back, more play, several background writes; then the
    *  .vlog read back must give the game's own history, and every roster Remove its Add. */
-  static void logTest(CCNepUEModule m, GameModule gm) throws Exception {
+  static void logTest(CCNepUEModule m, GameModule gm, String out) throws Exception {
     java.lang.reflect.Method cs = CCNepUEModule.class.getDeclaredMethod("claimSide", String.class); cs.setAccessible(true);
     Class<?> al = Class.forName("ccnepue.vassal.AutoLog");
     java.lang.reflect.Method fl = al.getDeclaredMethod("flush", boolean.class); fl.setAccessible(true);
@@ -387,6 +387,34 @@ public class CCNepHarness {
     ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
     java.util.Map<String, String> left = ccue.vassal.RosterScrub.passwords((File) cur.get(null));
     log.println("RESULT passwords: " + (m.game().phase() == Game.Phase.OVER && !secret.isEmpty() && before && !left.containsKey(secret) ? "OK" : "FAIL") + " (over " + (m.game().phase() == Game.Phase.OVER) + ", password in the log before the end " + before + ", after " + left.containsKey(secret) + ", now " + left.keySet() + ")");
+    // the game-over window (core GameOver, v0.121.0) once the board has shown the end; battle.txt and .undo beside the log
+    // (core GameFiles); then Swap sides (Match) starts the return game, carrying game 1's figures
+    File endLog = (File) cur.get(null);
+    javax.swing.JDialog[] over = { null };
+    for (int w = 0; w < 80 && over[0] == null; w++) {
+      Thread.sleep(250);
+      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof javax.swing.JDialog && x.isShowing() && ccnepue.ui.I18n.t("ui.flow.over.title").equals(((javax.swing.JDialog) x).getTitle())) over[0] = (javax.swing.JDialog) x; });
+    }
+    if (over[0] != null) snapWindow(over[0], out + "/9_game_over.png");
+    String base = endLog.getName().replaceFirst("\\.vlog$", "");
+    boolean battle = new File(endLog.getParentFile(), base + " battle.txt").length() > 0, undoF = new File(endLog.getParentFile(), base + ".undo").length() > 0;
+    boolean swapped = false; String matchOpt = null;
+    if (over[0] != null) {
+      final javax.swing.JDialog d = over[0];
+      SwingUtilities.invokeAndWait(() -> { AbstractButton b = findButton(d, ccnepue.ui.I18n.t("ui.flow.btn.swap")); if (b != null) b.doClick(); });
+      idle(); Thread.sleep(1500); idle();
+      Game ng = m.game();
+      if (ng != null) for (String o : ng.options()) if (o.startsWith("MATCH:")) matchOpt = o;
+      swapped = ng != null && ng.phase() != Game.Phase.OVER && ng.historySize() > 0 && matchOpt != null && matchOpt.split(":").length == 4 && !d.isShowing();
+    }
+    String dbg = "";
+    try { java.lang.reflect.Field ff = CCNepUEModule.class.getDeclaredField("flow"); ff.setAccessible(true); Object fl0 = ff.get(m);
+      java.lang.reflect.Field of = fl0.getClass().getDeclaredField("over"); of.setAccessible(true); Object go = of.get(fl0);
+      java.lang.reflect.Field sf = go.getClass().getDeclaredField("shownFor"); sf.setAccessible(true);
+      dbg = " shownFor=" + sf.get(go) + " busy=" + ((ccue.ui.GameOver.Host) fl0).busy() + " headless=" + java.awt.GraphicsEnvironment.isHeadless();
+      StringBuilder ws = new StringBuilder(); for (java.awt.Window x : java.awt.Window.getWindows()) if (x.isShowing() && x instanceof java.awt.Dialog) ws.append(" [").append(((java.awt.Dialog) x).getTitle()).append("]"); dbg += " dialogs" + ws;
+    } catch (Exception e) { dbg = " " + e; }
+    log.println("RESULT game over: " + (over[0] != null && battle && swapped ? "OK" : "FAIL") + " (window " + (over[0] != null) + ", battle.txt " + battle + ", .undo " + undoF + ", return game " + swapped + " " + matchOpt + (over[0] == null ? dbg : "") + ")");
   }
   static void walk(CCNepUEModule m, VASSAL.command.Command c, List<String> hist, int[] roster) {
     if (c == null) return;
@@ -472,6 +500,7 @@ public class CCNepHarness {
       java.awt.Graphics2D g = im.createGraphics(); x.paint(g); g.dispose(); javax.imageio.ImageIO.write(im, "png", new File(f));
     } catch (Exception e) { e.printStackTrace(log); } });
   }
+  static AbstractButton findButton(Container c, String t) { for (Component k : c.getComponents()) { if (k instanceof AbstractButton && t.equals(((AbstractButton) k).getText())) return (AbstractButton) k; if (k instanceof Container) { AbstractButton b = findButton((Container) k, t); if (b != null) return b; } } return null; }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {

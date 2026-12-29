@@ -15,7 +15,9 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -90,7 +92,9 @@ public final class LogSaver {
     Command log = (Command) get(bl, "beginningState");
     List<Command> in = (List<Command>) get(bl, "logInput");
     Action step = (Action) get(bl, "stepAction");
-    for (Command c : out) log.append(new BasicLogger.LogCommand(c, in, step));
+    keepWhole(out);
+    try { for (Command c : out) log.append(new BasicLogger.LogCommand(c, in, step)); }
+    finally { keepWhole(out); }
     String text = GameModule.getGameModule().encode(log);
     SaveMetaData meta = (SaveMetaData) get(bl, "metadata");
     long n = asked.incrementAndGet();
@@ -114,13 +118,50 @@ public final class LogSaver {
    *  still on its way is dropped. */
   public static void writeNow(BasicLogger bl) throws Exception { writeNow(bl, bl::write); }
   /** {@link #writeNow(BasicLogger)} with the game's own way of writing (CCN: a copy when the file is held open). */
+  @SuppressWarnings("unchecked")
   public static void writeNow(BasicLogger bl, Write how) throws Exception {
     placed = asked.incrementAndGet();
-    how.run();
+    List<Command> out;
+    try { out = (List<Command>) get(bl, "logOutput"); } catch (Exception e) { out = null; }
+    if (out != null) keepWhole(out);
+    try { how.run(); } finally { if (out != null) keepWhole(out); }
     try { ours = Stamp.of((File) get(bl, "outputFile")); } catch (Exception ignored) { ours = null; }
   }
   /** A way of writing the log now. */
   public interface Write { void run() throws Exception; }
+
+  /**
+   * Each logged command's parts, as first seen (event thread). VASSAL's {@code BasicLogger.LogCommand} takes a logged
+   * command's subcommands into log steps of their own and then strips them from the original ({@code
+   * stripSubCommands}). VASSAL writes a log once, at its end, so that never mattered there; the UE modules write it after
+   * every step, so from the second write on a logged compound reached the file as its first command alone (CCSB, 29 Dec
+   * 2026: a Back, its version, text and state in one command, was saved as the version line alone, and the log kept the
+   * step taken back; seat changes lost their roster Add and seat record). Every write now puts each command's parts
+   * back before it is wrapped, and again after, so the commands in the log stay whole in memory too.
+   */
+  private static Map<Command, Command[]> parts = new IdentityHashMap<>();
+  /** Notes the parts of any command not seen before, and puts back the parts of every command in {@code out}, at every
+   *  depth. Commands no longer in the log are forgotten. */
+  static void keepWhole(List<Command> out) {
+    Map<Command, Command[]> next = new IdentityHashMap<>();
+    for (Command c : out) keep(c, next);
+    parts = next;
+    for (Command c : out) restore(c, next);
+  }
+  private static void keep(Command c, Map<Command, Command[]> next) {
+    if (c == null || next.containsKey(c)) return;
+    Command[] s = parts.get(c);
+    if (s == null) s = c.getSubCommands();
+    next.put(c, s);
+    for (Command x : s) keep(x, next);
+  }
+  private static void restore(Command c, Map<Command, Command[]> kept) {
+    Command[] s = kept.get(c);
+    if (s == null) return;
+    Command[] now = c.getSubCommands();
+    if (!java.util.Arrays.equals(now, s)) { c.stripSubCommands(); for (Command x : s) c.append(x); }
+    for (Command x : s) restore(x, kept);
+  }
 
   /** Waits (up to {@code ms}) until no background write is under way; for tests and the benchmark. */
   public static boolean idle(long ms) {

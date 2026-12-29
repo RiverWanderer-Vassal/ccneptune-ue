@@ -12,6 +12,10 @@ public interface Controller {
   Game game();
   /** Before the panel draws the game: hidden hands' view of this computer's own cards brought up to date. */
   default void beforeRefresh() { }
+  /** After each refresh (the game-over window, core GameOver). */
+  default void afterRefresh() { }
+  /** Show the game-over window again (More… › Game over…). */
+  default void showGameOver() { }
   /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */
   default ccue.ui.BotStepBar.Host botSteps() { return null; }
   /** May the local user act for this side? (Solo/hot-seat: both; observers: neither.) */
