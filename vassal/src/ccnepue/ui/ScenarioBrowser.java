@@ -80,21 +80,23 @@ public final class ScenarioBrowser extends JPanel {
         zoom = nz; clamp(); repaint();
       });
       java.awt.event.MouseAdapter ma = new java.awt.event.MouseAdapter() {
-        @Override public void mousePressed(java.awt.event.MouseEvent e) { drag = e.getPoint(); }
+        @Override public void mousePressed(java.awt.event.MouseEvent e) { drag = onButtons(e.getPoint()) ? null : e.getPoint(); }
         @Override public void mouseDragged(java.awt.event.MouseEvent e) {
           if (im == null || drag == null) return;
           double s = scale();
           cx -= (e.getX() - drag.x) / (s * im.getWidth()); cy -= (e.getY() - drag.y) / (s * im.getHeight());
           drag = e.getPoint(); clamp(); repaint();
         }
-        @Override public void mouseClicked(java.awt.event.MouseEvent e) {
-          if (onTilt != null && tiltButton().contains(e.getPoint())) { onTilt.run(); return; }
-          if (fitButton().contains(e.getPoint()) || e.getClickCount() == 2) { fit(); return; }
-          if (zoomButton(true).contains(e.getPoint())) step(1.4);
-          else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
-        }
+        @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && !onButtons(e.getPoint())) fit(); }
       };
       addMouseListener(ma); addMouseMotionListener(ma);
+      // the preview's buttons act on press and release, even if the pointer moved a little (core Clicks, as CCA UE)
+      ccue.ui.Clicks.on(this, (java.awt.event.MouseEvent e) -> {
+        if (onTilt != null && tiltButton().contains(e.getPoint())) onTilt.run();
+        else if (fitButton().contains(e.getPoint())) fit();
+        else if (zoomButton(true).contains(e.getPoint())) step(1.4);
+        else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
+      });
     }
     void setImage(BufferedImage i) { im = i; fit(); }
     void fit() { zoom = 1; cx = 0.5; cy = 0.5; repaint(); }
@@ -107,6 +109,7 @@ public final class ScenarioBrowser extends JPanel {
       cx = hw >= 0.5 ? 0.5 : Math.max(hw, Math.min(1 - hw, cx));
       cy = hh >= 0.5 ? 0.5 : Math.max(hh, Math.min(1 - hh, cy));
     }
+    boolean onButtons(Point p) { return zoomButton(true).contains(p) || zoomButton(false).contains(p) || fitButton().contains(p) || onTilt != null && tiltButton().contains(p); }
     Rectangle zoomButton(boolean in) { return new Rectangle(getWidth() - 34, in ? 6 : 36, 28, 26); }
     Rectangle fitButton() { return new Rectangle(getWidth() - 34, 66, 28, 26); }
     /** The tilt button under ⤢ (as CCA UE's browser): the preview tilted, as from your chair, or flat. */

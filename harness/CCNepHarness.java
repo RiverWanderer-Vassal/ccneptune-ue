@@ -379,6 +379,14 @@ public class CCNepHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
     log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
+    // a finished game's log keeps no Vassal passwords (core RosterScrub, fair-play.md rule 11): played out, then read
+    String secret = String.valueOf(gm.getPrefs().getValue("SecretName"));
+    boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
+    for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+    SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
+    ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
+    java.util.Map<String, String> left = ccue.vassal.RosterScrub.passwords((File) cur.get(null));
+    log.println("RESULT passwords: " + (m.game().phase() == Game.Phase.OVER && !secret.isEmpty() && before && !left.containsKey(secret) ? "OK" : "FAIL") + " (over " + (m.game().phase() == Game.Phase.OVER) + ", password in the log before the end " + before + ", after " + left.containsKey(secret) + ", now " + left.keySet() + ")");
   }
   static void walk(CCNepUEModule m, VASSAL.command.Command c, List<String> hist, int[] roster) {
     if (c == null) return;
