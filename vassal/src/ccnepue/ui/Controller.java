@@ -69,6 +69,10 @@ public interface Controller {
   default void makeVideo() { }
   /** Videos can be made here (ffmpeg is installed). */
   default boolean canMakeVideo() { return false; }
+  /** Save scenario (core standards): offered while a game is in hand; Game.beforeFirstCard says when it may be used. */
+  default boolean canSaveScenario() { return false; }
+  /** Save scenario: the battle as it stands, as one of the player's own scenarios. */
+  default void saveScenario() { }
   /** Make a video of a whole game from a log or save the player picks. */
   default void videoFromLog() { }
   /** Open the dice service's record of a game in the browser. */

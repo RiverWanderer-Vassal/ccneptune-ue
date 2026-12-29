@@ -279,7 +279,14 @@ public final class ScenarioBrowser extends JPanel {
     JPanel lp = new JPanel(new BorderLayout(4, 0)); lp.setOpaque(false); lp.add(new JLabel(I18n.t("ui.browser.len")), BorderLayout.WEST); lp.add(lengthFilter);
     formatFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.fmtTip"))); lengthFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.lenTip")));
     formatFilter.addActionListener(e -> rebuild()); lengthFilter.addActionListener(e -> rebuild());
-    JPanel tops = new JPanel(new GridLayout(5, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(fp); tops.add(lp); tops.add(notReadyToo);
+    JPanel rp = new JPanel(new BorderLayout(4, 0)); rp.setOpaque(false); rp.add(new JLabel(I18n.t("ui.browser.rules")), BorderLayout.WEST); rp.add(ruleButton);
+    ruleButton.setHorizontalAlignment(SwingConstants.LEFT); ruleButton.setFocusable(false);
+    ruleButton.addActionListener(e -> {
+      JPopupMenu m = ccue.ui.NestedFilterMenu.build(RuleTypes.index(all), RuleTypes::categoryLabel, RuleTypes::label, I18n.t("ui.browser.rules.any"), c -> I18n.t("ui.browser.rules.anyOf", c), ruleFilter, this::setRuleFilter);
+      m.show(ruleButton, 0, ruleButton.getHeight());
+    });
+    setRuleFilterText();
+    JPanel tops = new JPanel(new GridLayout(6, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(fp); tops.add(lp); tops.add(rp); tops.add(notReadyToo);
     left.add(tops, BorderLayout.NORTH);
     tree.setRootVisible(false); tree.setShowsRootHandles(true);
     tree.addTreeSelectionListener(e -> {
@@ -300,7 +307,13 @@ public final class ScenarioBrowser extends JPanel {
     });
     JScrollPane ts = new JScrollPane(tree); ts.setPreferredSize(new Dimension(345, 420));
     left.add(ts);
-    count.setFont(count.getFont().deriveFont(11f)); left.add(count, BorderLayout.SOUTH);
+    count.setFont(count.getFont().deriveFont(11f));
+    JPanel lb = new JPanel(new BorderLayout(4, 2)); lb.setOpaque(false); lb.add(count, BorderLayout.CENTER);
+    if (onNewScenario != null) {   // New scenario… (core standards, as CCA and CCN UE): an empty battlefield or a copy of the one chosen
+      JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.newScenarioTip")));
+      ns.addActionListener(e -> newScenario()); lb.add(ns, BorderLayout.SOUTH);
+    }
+    left.add(lb, BorderLayout.SOUTH);
     add(left, BorderLayout.WEST);
 
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
@@ -436,6 +449,28 @@ public final class ScenarioBrowser extends JPanel {
    *  own setting to begin with; the preview's 3D button switches it. The tours stay flat. */
   boolean previewTilt = ViewOptions.on(ViewOptions.Opt.TILT);
   void toggleTilt() { if (tourStep >= 0) return; previewTilt = !previewTilt; refreshPreview(); }
+
+  // ---------------------------------------------------------------- the special-rules filter and New scenario
+  /** The special-rules filter: "" any, "cat:CATEGORY" any rule of a category, else a rule type ({@link RuleTypes}). */
+  String ruleFilter = "";
+  final JButton ruleButton = new ccue.ui.ReadableButton();
+  void setRuleFilter(String f) { ruleFilter = f == null ? "" : f; setRuleFilterText(); rebuild(); }
+  void setRuleFilterText() {
+    String t = RuleTypes.filterText(ruleFilter);
+    ruleButton.setText((t.length() > 34 ? t.substring(0, 33) + "\u2026" : t) + "  \u25be");
+    ruleButton.setToolTipText(ccue.ui.Tip.wrap(t + " \u2014 " + I18n.t("ui.browser.rulesTip")));
+    ruleButton.setFont(ruleButton.getFont().deriveFont(ruleFilter.isEmpty() ? Font.PLAIN : Font.BOLD));
+  }
+  /** New scenario (the module sets it; null: no button): opens the editor on a scenario's text (null: blank). */
+  public static java.util.function.Consumer<String> onNewScenario;
+  void newScenario() {
+    if (onNewScenario == null) return;
+    if (selected == null) { onNewScenario.accept(null); return; }
+    Object[] opts = { I18n.t("ui.browser.newBlank"), I18n.t("ui.browser.newCopy", name(selected)) };
+    int k = JOptionPane.showOptionDialog(this, I18n.t("ui.browser.newFrom"), I18n.t("ui.browser.newScenario"), JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[1]);
+    if (k < 0) return;
+    onNewScenario.accept(k == 0 ? null : selected.source);
+  }
 
   // ---------------------------------------------------------------- the map buttons (core MapButtons, v0.157.0, as CCN UE)
   /** The other side's fleet at the bottom (for this session's browser only). */
@@ -665,6 +700,7 @@ public final class ScenarioBrowser extends JPanel {
       if (!s.ready() && !notReadyToo.isSelected()) continue;
       if (formatFilter.getSelectedIndex() > 0 && format(s) != formatFilter.getSelectedIndex()) continue;
       if (lengthFilter.getSelectedIndex() > 0 && length(s) != lengthFilter.getSelectedIndex()) continue;
+      if (!RuleTypes.matches(s, ruleFilter)) continue;
       String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
       if (!q.isEmpty() && !hay.contains(q)) continue;
       DefaultMutableTreeNode g = groups.computeIfAbsent(groupKey(s, by), k -> { DefaultMutableTreeNode n = new DefaultMutableTreeNode(groupLabel(k, by)); root.add(n); return n; });
@@ -678,7 +714,7 @@ public final class ScenarioBrowser extends JPanel {
     for (int i = 0; i < tree.getRowCount(); i++) if (by == 0 || i < 400) tree.expandRow(i);
     DefaultMutableTreeNode pick = keep != null ? keep : first;
     if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); if (pick == first) tree.scrollRowToVisible(0); else tree.scrollPathToVisible(new TreePath(pick.getPath())); }
-    else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); start.setEnabled(false); }
+    else { selected = null; showImage(null, true); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); start.setEnabled(false); }
   }
 
   /** Sort/group key for a scenario under the chosen grouping. */
@@ -694,10 +730,11 @@ public final class ScenarioBrowser extends JPanel {
     if (c.startsWith("Base")) return "0";
     if (c.startsWith("Expansion")) return "1";
     if (c.startsWith("Community")) return "3";
+    if (ccnepue.engine.ScenarioWriter.COLLECTION.equals(c)) return "4";   // the player's own (Save scenario, New scenario), last
     return "2";
   }
   static String groupLabel(String k, int by) {
-    if (by == 0) return k.substring(1);
+    if (by == 0) return k.startsWith("4") ? I18n.t("ui.browser.myScenarios") : k.substring(1);
     if (by == 2) { if (k.equals("~")) return I18n.t("ui.browser.other"); int c0 = Integer.parseInt(k) - 10000; return I18n.t("ui.browser.century", c0 < 0 ? Scenarios.yearText(c0) + " – " + Scenarios.yearText(c0 + 99) : Scenarios.yearText(Math.max(1, c0)) + " – " + Scenarios.yearText(c0 + 99)); }
     return k;
   }
@@ -728,6 +765,8 @@ public final class ScenarioBrowser extends JPanel {
       sb.append(": ").append(I18n.t(s.first == sd ? "ui.browser.cardsFirst" : "ui.browser.cards", s.cards.getOrDefault(sd, 0), units)).append("<br>");
     }
     sb.append(I18n.t("ui.browser.victory", s.banners)).append("<br>");
+    Set<String> types = RuleTypes.of(s);   // the scenario's special rule types, as in the filter
+    if (!types.isEmpty()) { List<String> names = new ArrayList<>(); for (String k : types) names.add(BattleNotes.esc(RuleTypes.label(k))); sb.append("<font color='#5a4a2a'>").append(I18n.t("ui.browser.rules.types", String.join(", ", names))).append("</font><br>"); }
     if (!s.specialRules.isEmpty()) {
       sb.append(I18n.t("ui.browser.specialRules")).append("<ul style='margin-left:14px'>");
       for (int i = 0; i < s.specialRules.size(); i++) sb.append("<li>").append(BattleNotes.esc(I18n.text().scenarioPart(s, "rule." + (i + 1)))).append("</li>");

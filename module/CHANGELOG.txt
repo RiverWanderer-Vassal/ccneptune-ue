@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.58 (29 Dec 2026) - Your own scenarios
+- New scenario… under the scenario list opens the scenario editor, as in Ancients and Napoleonics: start from an empty sea or a copy of the battle chosen, paint open sea, islands and shoals, place ships and Leaders, name places, set each side's name, fleet art, colour, cards and commander, and edit the whole scenario text for special rules, exits, crews and equipment. Save puts it in Documents/CCNepUE Scenarios.
+- Your scenarios are listed under My scenarios in the chooser. A game started from one carries the scenario with it, so your opponent does not need the file.
+- More… › Save scenario… saves the battle as it stands, before the first Command card, as one of your own scenarios.
+- A Special rules filter in the chooser shows only the scenarios with a kind of rule (for example Corvus, towed transports or exits for banners); the chosen scenario's details list its rule types.
+
 0.0.57 (29 Dec 2026) - Map buttons in the scenario chooser
 - A column of buttons on the battlefield preview, under the zoom buttons, as in Napoleonics: swap the view so the other fleet is at the bottom, tilted or flat, Terrain only (hides the ships and Leaders), the Game pieces list, saving that list as a text file, and the battlefield in a window of its own.
 - The Game pieces list shows what to set out for each side, counted by ship class with each class's block, the Leaders (named when you point at them) and the islands and shoals. Its own buttons zoom it in and out or fit it to the pane.

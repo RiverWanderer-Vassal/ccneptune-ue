@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.57";
+  public static final String VERSION = "0.0.58";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -196,6 +196,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
     Scenarios.setLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
+    Scenarios.setUserTexts(UserScenarios::texts);   // My scenarios (Save scenario, New scenario)
+    ScenarioBrowser.onNewScenario = text -> ccnepue.ui.ScenarioEditor.open(holder, text, localName(),   // New scenario: the editor
+        (code, t) -> { java.io.File f = UserScenarios.save(code, t); Scenarios.reload(); SwingUtilities.invokeLater(() -> { if (browser != null && browser.isShowing()) showStart(); }); return f.getPath(); });
     Text.setOverrides(lang -> {   // reviewers' corrections: <VASSAL conf dir>/ccnepue/ccnepue_<lang>.properties
       File f = new File(VASSAL.Info.getConfDir(), "ccnepue/ccnepue_" + lang + ".properties");
       try { return f.exists() ? new FileInputStream(f) : null; } catch (IOException e) { return null; }
@@ -636,7 +639,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public String encode(Command c) {
     if (c instanceof ActionCmd) return P_ACTION + ((ActionCmd) c).side + "\t" + ((ActionCmd) c).action;
-    if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + s.scenario + "\t" + String.join("\u0001", s.history); }
+    if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + withText(s.scenario) + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
@@ -651,7 +654,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (s.startsWith(P_STATE)) {
       String[] p = s.substring(P_STATE.length()).split("\t", 2);
       List<String> h = p.length < 2 || p[1].isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(p[1].split("\u0001")));
-      return new StateCmd(p[0], h);
+      return new StateCmd(carry(p[0]), h);
     }
     if (s.startsWith(P_REQUEST)) { String[] p = s.substring(P_REQUEST.length()).split("\t", 4); return new RequestCmd(p[0], p[1], p[2], p.length > 3 ? p[3] : ""); }
     if (s.startsWith(P_REPLY)) { String[] p = s.substring(P_REPLY.length()).split("\t", 2); return new ReplyCmd(p[0], Boolean.parseBoolean(p[1])); }
@@ -741,6 +744,41 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     @Override protected void executeCommand() { if (instance != null) instance.receive(this); }
     @Override protected Command myUndoCommand() { return null; }
     @Override public String getDetails() { return action; }
+  }
+  /** The scenario field of a whole-game state: the code; for one of the player's own scenarios (My scenarios) the code,
+   *  \u0002 and its text (Base64), so the other players and a later save need not have the file (as CCN UE carries it). */
+  String withText(String code) {
+    String t = code == null ? null : textFor(code);
+    if (t == null || !ownScenario(t)) return code;
+    return code + "\u0002" + java.util.Base64.getEncoder().encodeToString(t.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+  /** A state's scenario field read: its carried text (if any) kept for this game, and the code. */
+  static String carry(String field) {
+    int k = field.indexOf('\u0002'); if (k < 0) return field;
+    String code = field.substring(0, k);
+    try { String t = new String(java.util.Base64.getDecoder().decode(field.substring(k + 1)), java.nio.charset.StandardCharsets.UTF_8); if (instance != null) instance.carried.put(code, t); }
+    catch (IllegalArgumentException e) { }
+    return code;
+  }
+  static boolean ownScenario(String text) { try { return ccnepue.engine.ScenarioWriter.saved(Scenario.parse(text)); } catch (RuntimeException e) { return false; } }
+  @Override public boolean canSaveScenario() { return game != null; }
+  /** Save scenario (core standards, as CCA UE): asks for its name and designer, writes Documents/CCNepUE Scenarios/<code>.txt
+   *  (ScenarioWriter) and lists it in the scenario browser under My scenarios. Nothing is sent to the other players: it
+   *  is the player's own file (a game started from it carries its text). */
+  @Override public void saveScenario() {
+    Game g = game; if (g == null || !g.beforeFirstCard()) return;
+    JTextField nameF = new JTextField(I18n.t("ui.scenario.copyOf", g.scenario.name), 28), byF = new JTextField(localName(), 28);
+    int ok = JOptionPane.showConfirmDialog(holder, new Object[] { I18n.t("ui.scenario.name"), nameF, I18n.t("ui.scenario.designer"), byF, I18n.t("ui.scenario.saveNote") },
+        I18n.t("ui.scenario.save"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (ok != JOptionPane.OK_OPTION || nameF.getText().trim().isEmpty()) return;
+    String code = ccnepue.engine.ScenarioWriter.newCode(java.time.LocalDateTime.now());
+    try {
+      java.io.File f = UserScenarios.save(code, ccnepue.engine.ScenarioWriter.write(g, code, nameF.getText(), byF.getText()));
+      Scenarios.reload();
+      JOptionPane.showMessageDialog(holder, I18n.t("ui.scenario.saved", nameF.getText().trim(), f.getPath()), I18n.t("ui.scenario.save"), JOptionPane.INFORMATION_MESSAGE);
+    } catch (Exception e) {
+      JOptionPane.showMessageDialog(holder, I18n.t("ui.scenario.saveFailed", String.valueOf(e.getMessage())), I18n.t("ui.scenario.save"), JOptionPane.ERROR_MESSAGE);
+    }
   }
   /** Whole-game state: scenario code + action history (saves, joins, resync, undo). */
   public static final class StateCmd extends Command {
@@ -859,7 +897,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** Options chosen in the browser for a game set out and not yet started. */
   Set<String> pendingOptions;
   void startNew(String code, Set<String> options) {
-    String text = code == null ? null : Scenarios.text(code);
+    String text = textFor(code);
     if (text == null) return;
     scenarioName = code; game = new Game(Scenario.parse(text));
     // set out on the battlefield, with its tour if wanted; nothing is dealt or rolled until "Start game"

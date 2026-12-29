@@ -35,10 +35,24 @@ public final class Scenarios {
       String t = read("ccnepue/scenarios/" + f[0] + ".txt");
       if (t != null) texts.put(f[0], t);
     }
+    for (String t : userTexts.get()) {   // the player's own (Save scenario, New scenario), after the module's
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^\\s*code:\\s*(\\S+)").matcher(t);
+      if (m.find() && !texts.containsKey(m.group(1))) texts.put(m.group(1), t);
+    }
     return texts;
   }
+  /** The player's own scenario texts (the module sets it). */
+  private static java.util.function.Supplier<List<String>> userTexts = Collections::emptyList;
+  public static synchronized void setUserTexts(java.util.function.Supplier<List<String>> s) { userTexts = s; texts = null; }
+  /** Read the scenarios again (after Save scenario or the editor's Save). */
+  public static synchronized void reload() { texts = null; }
   /** The scenario's text by its code, or null. */
-  public static String text(String code) { return all().get(code); }
+  public static String text(String code) {
+    if (code == null) return null;
+    int k = code.indexOf('\u0002');   // a saved game's state carrying one of the player's own scenarios (code, \u0002, Base64 text)
+    if (k >= 0) { try { return new String(java.util.Base64.getDecoder().decode(code.substring(k + 1)), StandardCharsets.UTF_8); } catch (IllegalArgumentException e) { code = code.substring(0, k); } }
+    return all().get(code);
+  }
   private static Map<String, String> pages;
   /** The scenario's page on commandsandcolors.net when its short address (maps/<code>.html) does not reach it: the
    *  numbered base game and expansion scenarios (ccnepue/scenarios/pages.tsv, from the site's official scenario lists). */
