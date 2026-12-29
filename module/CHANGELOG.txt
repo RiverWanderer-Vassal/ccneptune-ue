@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.41 (29 Dec 2026) - The Victory Banner track and the dice tray
+- Click the Victory Banners on an army's bar to open its banner track: each enemy ship sunk or admiral lost (its block, with its strength), every other banner, the turn under each, the banners held now for objectives, then the ones still to win. Click again, or its close box, to shut it.
+- A dice button among the battlefield's buttons opens the dice tray: the last roll, or the rolls of the battle on show, in a window of their own that stays until the next roll.
+- Dice rolled on the battlefield ring only the dice that took effect: no ring on hits beyond a ship's last block, on flags at a ship the hits sank, or on flags it ignored.
+- The army names on the board's edges are drawn the same way in every Commands & Colors module.
+
 0.0.40 (29 Dec 2026) - Cards played land on the battlefield
 - A Command card played comes in from its player's side and lands, large, over the section it orders (the middle for several or none; Counter Attack moves over the section it copies). Your own card, or any card in a game on one computer, then goes to the In Play area by itself; the other player's card waits for your click, or drag it to the card table (drag it elsewhere to move it aside). With Animation off, cards go straight to In Play.
 - The Match window names "Leaders lost" when a Match is decided on Leaders.

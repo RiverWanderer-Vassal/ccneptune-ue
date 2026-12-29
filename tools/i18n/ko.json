@@ -1043,6 +1043,8 @@
  "ui.dice.title": "주사위 기록",
  "ui.dice.undone": "되돌린 행동이 사용함. 다시 할 때 새로 굴렸습니다",
  "ui.dice.undoneMany": "되돌린 행동들이 사용함. 다시 할 때 새로 굴렸습니다",
+ "ui.diceTray.none": "아직 굴린 주사위가 없습니다. 다음 굴림이 여기에 표시되고 그다음 굴림까지 남습니다.",
+ "ui.diceTray.title": "주사위 트레이",
  "ui.discord.checking": "확인 중…",
  "ui.discord.failed": "지금은 확인하지 못했습니다({0}).",
  "ui.discord.link": "Discord로 로그인",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "함선 위에 마우스를 올리면 카드가 보입니다: 굴리는 주사위와 이동 거리. 블록이 전력입니다.",
  "ui.tour.terrainStep": "전장에 {0|other:#헥스}.",
  "ui.tour.unitStep": "{0}: 전장에 {1|other:#척}, 각 {2|other:#블록}",
+ "ui.track.banner": "승리 깃발",
+ "ui.track.title": "{0}: 승리 깃발",
+ "ui.track.turn": "턴 {0}",
  "ui.turn.both": "{0}턴",
  "ui.turn.bothOpening": "초반 턴",
  "ui.turn.opening": "{0} 군의 첫 턴",
@@ -2066,5 +2071,8 @@
  "why.range": "이 함선의 사거리는 최대 {0|other:#헥스}이다",
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
- "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다"
+ "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
+ "ui.mapTip.diceTray": "주사위 트레이: 마지막 굴림을 별도 창에 표시",
+ "ui.track.click": "깃발을 클릭하면 승리 깃발 트랙을 봅니다",
+ "ui.track.heldNow": "임시 승리 깃발: 목표를 지키는 동안만 셉니다"
 }

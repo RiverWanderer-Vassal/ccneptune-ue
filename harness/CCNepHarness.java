@@ -155,6 +155,7 @@ public class CCNepHarness {
     }
     idle(); Thread.sleep(1500); idle();
     snap(gm, out + "/5_after_play.png");
+    trayAndTrackTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);
     if (Boolean.getBoolean("film")) filmTest(m, out);
     if (Boolean.getBoolean("windows")) windowsTest(gm, m, out);
@@ -394,6 +395,8 @@ public class CCNepHarness {
     boolean before = ccue.vassal.RosterScrub.passwords(f).containsKey(secret);
     if (Boolean.getBoolean("concede")) SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (IllegalArgumentException e) { log.println("CONCEDE refused " + e.getMessage()); } });   // the game-over window after a concession
     for (int k = 0; k < 4000 && m.game().phase() != Game.Phase.OVER; k++) SwingUtilities.invokeAndWait(() -> { try { m.act(rp.choose(m.game())); } catch (IllegalArgumentException e) { } });
+    idle(); Thread.sleep(1500); idle();
+    { ccnepue.ui.GamePanel gp0 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class); if (gp0 != null) trackCheck(gp0, m, out + "/8_banner_track_end.png", "banner track at the end"); }
     SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });
     ccue.vassal.LogSaver.idle(10000); idle(); Thread.sleep(500);
     java.util.Map<String, String> left = ccue.vassal.RosterScrub.passwords((File) cur.get(null));
@@ -525,6 +528,56 @@ public class CCNepHarness {
     for (Object p : l) if (!((ccue.ui.CardLanding.Play<?>) p).done(now)) n++;
     return n;
   }
+  /** The dice tray window and the banner track (core v0.124.0, v0.125.0), and rings only on dice that took effect. */
+  static void trayAndTrackTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
+    ccnepue.ui.GamePanel gp = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+    if (gp == null) { log.println("RESULT dice tray: FAIL (no game panel)"); return; }
+    Game g = m.game();
+    // rings: every roll's dice that took effect, never more than the dice showing such a face
+    Class<?> de = Class.forName("ccnepue.ui.NepDiceEffect"); java.lang.reflect.Method of = de.getDeclaredMethod("of", Game.class, int.class); of.setAccessible(true);
+    int rolls = 0, trimmed = 0, bad = 0;
+    for (int i = 0; i < g.rolls.size(); i++) {
+      Game.Roll r = g.rolls.get(i); if (r.hitFaces == null) continue;
+      int hd = 0, fd = 0; for (Object f : r.faces) { if (r.hitFaces.contains(f)) hd++; else if ("FLAG".equals(f.toString())) fd++; }
+      int[] e = (int[]) of.invoke(null, g, i); rolls++;
+      if (e[0] > hd || e[1] > fd || e[0] < 0 || e[1] < 0) bad++;
+      if (e[0] < Math.min(hd, r.hits < 0 ? hd : r.hits) || e[1] < Math.min(fd, r.flags < 0 ? fd : r.flags)) trimmed++;
+    }
+    log.println("RESULT dice rings: " + (bad == 0 && rolls > 0 ? "OK" : "FAIL") + " (rolls " + rolls + ", fewer rings than counted " + trimmed + ", impossible " + bad + ")");
+    final boolean[] open = new boolean[2]; final int[] shown = new int[1];
+    SwingUtilities.invokeAndWait(() -> { gp.toggleDiceTray(); });
+    idle();
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        ccue.ui.DiceTrayWindow<?> t = (ccue.ui.DiceTrayWindow<?>) field(gp, "diceTray");
+        open[0] = t.isOpen(); shown[0] = t.shown().size();
+        JComponent c = t.content(); Dimension d = c.getPreferredSize(); c.setSize(d);
+        java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(Math.max(1, d.width), Math.max(1, d.height), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D g2 = im.createGraphics(); c.paint(g2); g2.dispose();
+        javax.imageio.ImageIO.write(im, "png", new java.io.File(out + "/6_dice_tray.png"));
+        gp.toggleDiceTray(); open[1] = t.isOpen();
+      } catch (Exception e) { e.printStackTrace(log); }
+    });
+    log.println("RESULT dice tray: " + (open[0] && !open[1] && shown[0] > 0 ? "OK" : "FAIL") + " (opened " + open[0] + ", rolls shown " + shown[0] + ", shut again " + !open[1] + ")");
+    trackCheck(gp, m, out + "/7_banner_track.png", "banner track");
+  }
+  /** The banner track of the side with more banners: opened from the bar's code path, drawn, shut. */
+  static void trackCheck(ccnepue.ui.GamePanel gp, CCNepUEModule m, String file, String what) throws Exception {
+    Game g = m.game();
+    ccue.engine.Side s = g.banners(ccue.engine.Side.TOP) >= g.banners(ccue.engine.Side.BOTTOM) ? ccue.engine.Side.TOP : ccue.engine.Side.BOTTOM;
+    Class<?> nt = Class.forName("ccnepue.ui.NepBannerTrack");
+    java.lang.reflect.Method tg = nt.getDeclaredMethod("toggle", Component.class, ccnepue.ui.GamePanel.class, ccue.engine.Side.class); tg.setAccessible(true);
+    java.lang.reflect.Constructor<?> ctor = nt.getDeclaredConstructor(ccnepue.ui.GamePanel.class, ccue.engine.Side.class); ctor.setAccessible(true);
+    final boolean[] tOpen = new boolean[2]; final int[] won = new int[2];
+    SwingUtilities.invokeAndWait(() -> { try { tg.invoke(null, gp, gp, s); tOpen[0] = ccue.ui.BannerTrack.isOpen(s);
+      ccue.ui.BannerTrack.Host h = (ccue.ui.BannerTrack.Host) ctor.newInstance(gp, s); won[0] = h.won().size(); won[1] = h.count();
+      ccue.ui.BannerTrack bt = new ccue.ui.BannerTrack(h); bt.setSize(560, 168);
+      java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(560, 168, java.awt.image.BufferedImage.TYPE_INT_RGB);
+      Graphics2D g2 = im.createGraphics(); bt.paint(g2); g2.dispose();
+      javax.imageio.ImageIO.write(im, "png", new java.io.File(file));
+      tg.invoke(null, gp, gp, s); tOpen[1] = ccue.ui.BannerTrack.isOpen(s); } catch (Exception e) { e.printStackTrace(log); } });
+    log.println("RESULT " + what + ": " + (tOpen[0] && !tOpen[1] && won[1] == g.banners(s) ? "OK" : "FAIL") + " (opened " + tOpen[0] + ", banners " + won[0] + " won + held = " + won[1] + " of " + g.banners(s) + ", shut again " + !tOpen[1] + ")");
+  }
   static Object field(Object o, String name) throws Exception {
     for (Class<?> k = o.getClass(); k != null; k = k.getSuperclass()) try { java.lang.reflect.Field f = k.getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { }
     throw new NoSuchFieldException(name);
@@ -553,6 +606,7 @@ public class CCNepHarness {
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
+            if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");

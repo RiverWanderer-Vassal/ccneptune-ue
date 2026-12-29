@@ -289,6 +289,25 @@ public final class GamePanel extends JPanel {
   final JPanel centreSlot = new JPanel(new BorderLayout());
   static { ccue.ui.BattlefieldWindow.prefsNode = "ccnepue/battleWindow"; }
   /** The board's window button: the battlefield into a window of its own (filling the screen it was last on), or back. */
+  /** The dice tray in a window of its own (core DiceTrayWindow, v0.125.0, from CCN): the last roll, or each roll of the
+   *  battle on show, drawn as the battlefield's combat window draws them; opened and shut by the dice button. */
+  final ccue.ui.DiceTrayWindow<Game.Roll> diceTray = new ccue.ui.DiceTrayWindow<>(new ccue.ui.DiceTrayWindow.Host<Game.Roll>() {
+    @Override public Component owner() { return c.game() == null ? null : GamePanel.this; }
+    @Override public Component board() { return board; }
+    @Override public List<Game.Roll> rolls() { Game g = c.game(); return g == null ? null : g.rolls; }
+    @Override public int chainFrom() {   // the rolls of the battle on show (as the combat window), at most the last four
+      Game g = c.game(); if (g == null) return -1;
+      int n = g.rolls.size(), from = Math.max(g.battleRollStart, g.turnRollStart);
+      return from < n ? Math.max(from, n - 4) : -1;
+    }
+    @Override public int slots(Game.Roll r) { return Math.max(1, r.faces.size()); }
+    @Override public double boxH(Game.Roll r, double w, int dw) { return 124; }
+    @Override public void paintRoll(Graphics2D g, Game.Roll r, double x, double y, double w, double h, int dw) { board.paintRollBox(g, r, x, y, w, h, dw); }
+    @Override public String title() { return I18n.t("ui.diceTray.title"); }
+    @Override public String none() { return I18n.t("ui.diceTray.none"); }
+    @Override public java.util.prefs.Preferences prefs() { return java.util.prefs.Preferences.userRoot().node("ccnepue/diceTrayWindow"); }
+  });
+  public void toggleDiceTray() { diceTray.toggle(); board.repaint(); }
   public void toggleBattleWindow() {
     if (ccue.ui.BattlefieldWindow.isOpen()) { ccue.ui.BattlefieldWindow.close(true); return; }
     ccue.ui.BattlefieldWindow.setWanted(true);
@@ -504,6 +523,8 @@ public final class GamePanel extends JPanel {
     refreshPrompt();
     hand.repaint(); table.repaint(); board.repaint(); leftBar.repaint(); rightBar.repaint();
     appendLog(g);
+    ccue.ui.BannerTrack.refreshAll();   // open banner tracks follow the game
+    diceTray.update();
     c.afterRefresh();
   }
 
@@ -1063,11 +1084,14 @@ public final class GamePanel extends JPanel {
     Game g; Side s; boolean compact;
     /** Laid out right to left (emblem at the right edge); the banners still fill left to right. */
     boolean mirror;
+    /** Where the Victory Banners are drawn: a click there opens the banner track. */
+    final Rectangle vbArea = new Rectangle();
     StatusBar() {
       setPreferredSize(new Dimension(400, H));
       addMouseListener(new MouseAdapter() {
         @Override public void mousePressed(MouseEvent e) {   // show (or stop showing) this side's hand
           if (g == null) return;
+          if (vbArea.contains(e.getPoint())) { NepBannerTrack.toggle(StatusBar.this, GamePanel.this, s); return; }   // the banner track (core v0.124.0)
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
         }
@@ -1125,6 +1149,7 @@ public final class GamePanel extends JPanel {
       String bl = compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need);
       if (gr.getFontMetrics().stringWidth(bl) > Math.max(40, avail)) { bl = have + " / " + need; }   // the short form, never cut
       gr.drawString(bl, bx, compact ? 15 : 13);
+      vbArea.setBounds(bx - 4, 0, Math.max(gr.getFontMetrics().stringWidth(bl), slots * step) + 8, getHeight());
       for (int i = 0; i < slots; i++) {
         int px = bx + i * step;
         if (i < have && emb != null) gr.drawImage(emb, px, by, iw, ih, null);
@@ -1132,7 +1157,7 @@ public final class GamePanel extends JPanel {
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
-      setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("</i></html>").toString());
+      setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("; ").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
     }
     Font fit(Graphics2D gr, Font f, String t, int w, float min) {

@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Registre des dés",
  "ui.dice.undone": "Utilisé par une action annulée ; l'action rejouée a été relancée",
  "ui.dice.undoneMany": "Utilisés par des actions annulées ; les actions rejouées ont été relancées",
+ "ui.diceTray.none": "Aucun dé lancé pour l'instant. Le prochain jet s'affiche ici et y reste jusqu'au suivant.",
+ "ui.diceTray.title": "Piste de dés",
  "ui.discord.checking": "Vérification…",
  "ui.discord.failed": "Vérification impossible pour l'instant ({0}).",
  "ui.discord.link": "Se connecter avec Discord",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Survolez un navire pour voir sa carte : ce qu'il lance et jusqu'où il se déplace. Ses blocs sont sa force.",
  "ui.tour.terrainStep": "{0|one:# hex|other:# hex} sur le champ de bataille.",
  "ui.tour.unitStep": "{0} : {1|one:# navire|other:# navires} sur le champ de bataille, {2|one:# bloc|other:# blocs} chacun",
+ "ui.track.banner": "Bannière de victoire",
+ "ui.track.title": "{0} : bannières de victoire",
+ "ui.track.turn": "Tour {0}",
  "ui.turn.both": "tour {0}",
  "ui.turn.bothOpening": "les tours d'ouverture",
  "ui.turn.opening": "le tour d'ouverture de l'armée {0}",
@@ -2066,5 +2071,8 @@
  "why.range": "Ce navire tire à {0|one:# hex|other:# hex} au plus",
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
- "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux"
+ "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
+ "ui.mapTip.diceTray": "Piste de dés : le dernier jet dans sa propre fenêtre",
+ "ui.track.click": "cliquez sur les bannières pour voir la piste des bannières",
+ "ui.track.heldNow": "Bannière de Victoire temporaire : elle compte tant que l'objectif est tenu"
 }

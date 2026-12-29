@@ -1043,6 +1043,8 @@
  "ui.dice.title": "Terningeregister",
  "ui.dice.undone": "Brugt af en handling, der blev fortrudt; den nye handling fik et nyt slag",
  "ui.dice.undoneMany": "Brugt af handlinger, der blev fortrudt; de nye handlinger fik nye slag",
+ "ui.diceTray.none": "Ingen terninger slået endnu. Næste slag vises her og bliver, til det næste kommer.",
+ "ui.diceTray.title": "Terningbakke",
  "ui.discord.checking": "Kontrollerer…",
  "ui.discord.failed": "Kunne ikke kontrollere lige nu ({0}).",
  "ui.discord.link": "Log ind med Discord",
@@ -2015,6 +2017,9 @@
  "ui.tour.t.units": "Hold musen over et skib for at se dets kort: hvad det slår, og hvor langt det sejler. Dets klodser er dets styrke.",
  "ui.tour.terrainStep": "{0|one:# felt|other:# felter} på slagmarken.",
  "ui.tour.unitStep": "{0}: {1|one:# skib|other:# skibe} på slagmarken, {2|one:# klods|other:# klodser} hver",
+ "ui.track.banner": "Sejrsbanner",
+ "ui.track.title": "{0}: Sejrsbannere",
+ "ui.track.turn": "Tur {0}",
  "ui.turn.both": "tur {0}",
  "ui.turn.bothOpening": "åbningsturene",
  "ui.turn.opening": "hæren {0}s åbningstur",
@@ -2066,5 +2071,8 @@
  "why.range": "Dette skib skyder højst {0|one:# felt|other:# felter}",
  "why.retreatPath": "Et tilbagetog går mod skibets egen side, aldrig ind på eller gennem andre skibe eller ufremkommelige felter",
  "why.terrain": "Bevægelse: intet skib må gå ind på det felt",
- "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele"
+ "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele",
+ "ui.mapTip.diceTray": "Terningbakke: det sidste slag i sit eget vindue",
+ "ui.track.click": "klik på bannerne for at se bannersporet",
+ "ui.track.heldNow": "Midlertidigt sejrsbanner: det tæller, så længe målet holdes"
 }

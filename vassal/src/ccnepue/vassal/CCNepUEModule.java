@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.40";
+  public static final String VERSION = "0.0.41";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -530,7 +530,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     resetSecure();
     if (!gameStarting) {
       AutoLog.flush();   // a write still waiting is made now
-      try { flow.battleLog(); flow.over.close(); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }   // battle.txt beside the log (core GameFiles)
+      try { flow.battleLog(); flow.over.close(); ccue.ui.BannerTrack.closeAll(); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }   // battle.txt beside the log (core GameFiles)
       // its test report offered, over or not, when actions were taken in it here (core standard, Mark 6 Dec 2026); modal
       try { if (game != null) TestReports.closed(this, AutoLog.current); } catch (RuntimeException | LinkageError e) { e.printStackTrace(); }
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
