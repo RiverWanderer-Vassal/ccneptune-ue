@@ -2,6 +2,9 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.52 (29 Dec 2026) - Privacy window in full
+- Fixed: Help › Privacy showed some raw text names (in the summary and the headings) and had no Full details page text. Every line of the window is now written out, in every language.
+
 0.0.51 (29 Dec 2026) - Clocks, your hand in order, what's new in the log
 - Online games now have a thinking-time clock for each side, beside the player's name. A click on a clock pauses both for a break, and the clocks are kept in saves and logs.
 - Your hand is shown in order: Section cards left, centre, then right, each by orders; then cards for more than one section; then Tactic cards.
