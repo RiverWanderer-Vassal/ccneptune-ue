@@ -138,7 +138,7 @@ public final class BotStepBar extends JPanel {
     auto.setEnabled(paused);
     next.setEnabled(true);
     speed.setText(t("ui.botSteps.speed"));
-    String[] pk = { "ui.botSteps.slow", "ui.botSteps.normal", "ui.botSteps.fast" };
+    String[] pk = "ui.botSteps.slow ui.botSteps.normal ui.botSteps.fast".split(" ");   // not a { "key", "key" } pair: the translation tools read those as English
     int now = Math.max(0, Math.min(2, host.pace()));
     for (int i = 0; i < 3; i++) { pace[i].setText(t(pk[i])); pace[i].setToolTipText(t("ui.botSteps.speedTip", bot)); pace[i].setSelected(i == now); }
     boolean show = wanted();

@@ -26,18 +26,22 @@ import javax.swing.SwingUtilities;
  */
 public final class PrivacyNotice {
   /** The notice's sections in order: a heading key (or null) and its text key. */
-  static final String[][] SECTIONS = {
-    { null, "ui.privacy.intro" },
-    { "ui.privacy.fairHead", "ui.privacy.fair" },
-    { "ui.privacy.reportHead", "ui.privacy.report" },
-    { "ui.privacy.testHead", "ui.privacy.test" },
-    { "ui.privacy.learnHead", "ui.privacy.learn" },   // v0.117.0 (Mark, 26 Dec 2026): teaching the computer opponent from game files
-    { "ui.privacy.useHead", "ui.privacy.use" },   // v0.41.0 (Mark, 23 Nov 2026); English below until a game translates it
-    { "ui.privacy.serverHead", "ui.privacy.server" },
-    { "ui.privacy.whyHead", "ui.privacy.why" },
-    { "ui.privacy.keptHead", "ui.privacy.kept" },   // v0.115.0 (Mark, 24 Dec 2026: "this is a general feature, not just for 12 days")
-    { "ui.privacy.rightsHead", "ui.privacy.rights" },
-  };
+  // written as calls, not { "key", "key" } pairs: the games' translation tools read every { "key", "words" } pair in core
+  // as English (CCM/CCSB showed key names, 29 Dec 2026)
+  private static String[] sec(String head, String text) { return new String[] { head, text }; }
+  private static String[][] sections(String[]... s) { return s; }
+  static final String[][] SECTIONS = sections(
+    sec(null, "ui.privacy.intro"),
+    sec("ui.privacy.fairHead", "ui.privacy.fair"),
+    sec("ui.privacy.reportHead", "ui.privacy.report"),
+    sec("ui.privacy.testHead", "ui.privacy.test"),
+    sec("ui.privacy.learnHead", "ui.privacy.learn"),   // v0.117.0 (Mark, 26 Dec 2026): teaching the computer opponent from game files
+    sec("ui.privacy.useHead", "ui.privacy.use"),   // v0.41.0 (Mark, 23 Nov 2026); English below until a game translates it
+    sec("ui.privacy.serverHead", "ui.privacy.server"),
+    sec("ui.privacy.whyHead", "ui.privacy.why"),
+    sec("ui.privacy.keptHead", "ui.privacy.kept"),   // v0.115.0 (Mark, 24 Dec 2026: "this is a general feature, not just for 12 days")
+    sec("ui.privacy.rightsHead", "ui.privacy.rights")
+  );
   /** The game teaches its computer opponent from game files sent for support (v0.117.0; Mark, 26 Dec 2026): only then
    *  are the section "Teaching the computer opponent" ({@code ui.privacy.learnHead}, {@code .learn}) and its summary point
    *  ({@code ui.privacy.sum.learn}) shown. A game that sets it also says so in its {@code ui.privacy.test} text. */
@@ -57,8 +61,8 @@ public final class PrivacyNotice {
   /** The summary's points, in order (v0.115.0; Mark, 24 Dec 2026: "I need a user-friendly summary of the policy with
    *  the option read the full details"): the window opens on these, with Full details for the notice itself. A section
    *  a module part adds may give its own point (addSummary), shown before the last. */
-  static final String[] SUMMARY = { "ui.privacy.sum.sold", "ui.privacy.sum.dice", "ui.privacy.sum.discord", "ui.privacy.sum.kept",
-      "ui.privacy.sum.report", "ui.privacy.sum.files", "ui.privacy.sum.learn", "ui.privacy.sum.address", "ui.privacy.sum.ask" };
+  static final java.util.List<String> SUMMARY = java.util.Arrays.asList("ui.privacy.sum.sold", "ui.privacy.sum.dice", "ui.privacy.sum.discord",
+      "ui.privacy.sum.kept", "ui.privacy.sum.report", "ui.privacy.sum.files", "ui.privacy.sum.learn", "ui.privacy.sum.address", "ui.privacy.sum.ask");
   static final java.util.List<String> EXTRA_SUMMARY = new java.util.concurrent.CopyOnWriteArrayList<>();
   public static void addSummary(String key, String en) {
     if (!EXTRA_SUMMARY.contains(key)) EXTRA_SUMMARY.add(key);
@@ -71,7 +75,7 @@ public final class PrivacyNotice {
     NEW_KEYS.put("ui.privacy.useHead", "How it is used");
     NEW_KEYS.put("ui.privacy.sumHead", "Privacy in short");
     NEW_KEYS.put("ui.privacy.sum.sold", "Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them.");
-    NEW_KEYS.put("ui.privacy.sum.dice", "Secure dice: each game's rolls are kept for 12 months, without your name, so the players can check them.");
+    NEW_KEYS.put("ui.privacy.sum.dice", "Online dice: each game's rolls are kept for 12 months, without your name, so the players can check them.");
     NEW_KEYS.put("ui.privacy.sum.discord", "Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move.");
     NEW_KEYS.put("ui.privacy.sum.report", "Reports and feedback go on a public issue. An email you give stays private.");
     NEW_KEYS.put("ui.privacy.sum.files", "Game files you send for support are kept privately, seen only by those fixing the modules.");
@@ -85,10 +89,32 @@ public final class PrivacyNotice {
     NEW_KEYS.put("ui.privacy.sum.ask", "Questions about your data? Ask through Help › Report an issue (choose \"Request\").");
     NEW_KEYS.put("ui.privacy.full", "Full details");
     NEW_KEYS.put("ui.privacy.back", "Back to the summary");
+    NEW_KEYS.put("ui.about.close", "Close");
+    NEW_KEYS.put("ui.privacy.title", "Privacy");
+    NEW_KEYS.put("ui.privacy.link", "Privacy");
     NEW_KEYS.put("ui.privacy.use", "What you send is never sold. It is used only to improve the modules and to help you with what you reported, and, in anonymised form with nothing that identifies you, to share what is learned with the community of players.");
   }
   static Function<String, String> withNew(Function<String, String> t) {
-    return k -> { String v = t.apply(k); return (v == null || v.isEmpty() || v.equals(k)) && NEW_KEYS.containsKey(k) ? NEW_KEYS.get(k) : v; };
+    return k -> { String v = t.apply(k); return missingWords(k, v) && NEW_KEYS.containsKey(k) ? NEW_KEYS.get(k) : v; };
+  }
+  /** No words: empty, the key itself, or any key name (a translation tool once wrote key names as words). */
+  static boolean missingWords(String k, String v) {
+    return v == null || v.trim().isEmpty() || v.equals(k) || v.matches("ui\\.[A-Za-z0-9_.]+");
+  }
+  /** Every key the window can show (for a game's check that each language gives words; CCSB PrivacyTextsCheck). */
+  public static java.util.List<String> keys() {
+    java.util.List<String> k = new java.util.ArrayList<>(java.util.Arrays.asList("ui.privacy.title", "ui.privacy.link", "ui.privacy.updated",
+        "ui.privacy.sumHead", "ui.privacy.full", "ui.privacy.back", "ui.about.close"));
+    java.util.List<String[]> all = new java.util.ArrayList<>(java.util.Arrays.asList(SECTIONS)); all.addAll(EXTRA);
+    for (String[] s : all) { if (s[0] != null) k.add(s[0]); k.add(s[1]); }
+    k.addAll(SUMMARY); k.addAll(EXTRA_SUMMARY);
+    return k;
+  }
+  /** The keys the window would show as key names (no words, and no English of core's) with the game's lookup t. */
+  public static java.util.List<String> missing(Function<String, String> t) {
+    Function<String, String> tn = withNew(t); java.util.List<String> m = new java.util.ArrayList<>();
+    for (String k : keys()) if (shown(k) && missingWords(k, tn.apply(k))) m.add(k);
+    return m;
   }
 
   /** The notice as HTML (for the window, and for checks). */
@@ -113,7 +139,7 @@ public final class PrivacyNotice {
     Function<String, String> t = withNew(game);
     StringBuilder b = new StringBuilder("<html><body style='font-family:sans-serif;font-size:13pt;margin:10px'>");
     b.append("<h2 style='margin-top:0'>").append(esc(t.apply("ui.privacy.sumHead"))).append("</h2><ul>");
-    java.util.List<String> all = new java.util.ArrayList<>(java.util.Arrays.asList(SUMMARY));
+    java.util.List<String> all = new java.util.ArrayList<>(SUMMARY);
     all.addAll(all.size() - 1, EXTRA_SUMMARY);   // before "Questions about your data?"
     for (String k : all) if (shown(k)) b.append("<li style='margin-bottom:8px'>").append(esc(t.apply(k))).append("</li>");
     b.append("</ul><p><i>").append(esc(t.apply("ui.privacy.updated"))).append("</i></p></body></html>");
@@ -122,13 +148,13 @@ public final class PrivacyNotice {
   /** Opens the window on the summary, with Full details (one at a time; a second call brings it to the front). */
   public static void show(Window owner, Function<String, String> t) {
     if (open != null && open.isDisplayable()) { open.toFront(); return; }
-    JDialog d = new JDialog(owner, t.apply("ui.privacy.title"), java.awt.Dialog.ModalityType.MODELESS);
     final Function<String, String> tn = withNew(t);
+    JDialog d = new JDialog(owner, tn.apply("ui.privacy.title"), java.awt.Dialog.ModalityType.MODELESS);
     final String summary = summaryHtml(t), full = html(t);
     JEditorPane text = new JEditorPane("text/html", summary);
     text.setEditable(false); text.setCaretPosition(0);
     JScrollPane sp = new JScrollPane(text); sp.setPreferredSize(new Dimension(620, 520));
-    JButton close = new ReadableButton(t.apply("ui.about.close")); close.addActionListener(e -> d.dispose());
+    JButton close = new ReadableButton(tn.apply("ui.about.close")); close.addActionListener(e -> d.dispose());
     JButton more = new ReadableButton(tn.apply("ui.privacy.full"));
     final boolean[] showingFull = { false };
     more.addActionListener(e -> {
@@ -148,7 +174,7 @@ public final class PrivacyNotice {
 
   /** A link-style "Privacy" button that opens the window. */
   public static JButton link(Function<String, String> t, Color colour) {
-    JButton b = new ReadableButton("<html><u>" + esc(t.apply("ui.privacy.link")) + "</u></html>");
+    JButton b = new ReadableButton("<html><u>" + esc(withNew(t).apply("ui.privacy.link")) + "</u></html>");
     if (colour != null) b.setForeground(colour);
     b.setContentAreaFilled(false); b.setBorderPainted(false); b.setFocusPainted(false); b.setOpaque(false);
     b.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));

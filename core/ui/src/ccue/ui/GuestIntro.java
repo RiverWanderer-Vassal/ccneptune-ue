@@ -145,7 +145,7 @@ public final class GuestIntro {
       { "intro.welcome.v45", "This module knows the rules. Click a unit, then where it goes or what it attacks: the module moves it, rolls the dice, takes off the losses, makes the retreats and keeps the score. There are no counters to drag into place and no dice to roll by hand, and it will not let a rule be broken by mistake." },
       { "intro.welcome.tour", "The next pages take a minute: how you'd like to see the battlefield, the parts of the game window, and a few things to know." },
       { "intro.data.head", "Your data" },
-      { "intro.data.text", "Like most online games, the module sends a little standard information: the dice of games played with Fair Play (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold." },
+      { "intro.data.text", "Like most online games, the module sends a little standard information: the dice of games played with online dice (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold." },
 
       { "intro.look.title", "How would you like to see your game?" },
       { "intro.look.sub", "Pick one to carry on. {0} changes it at any time in a game." },

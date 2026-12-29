@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.53 (29 Dec 2026) - Film progress, find an opponent, plain words
+- Making a video shows how far it has got: the stage it is on, the turn it has reached and about how long is left.
+- The end-of-film luck figures and the check for the video maker are the same as in the other Ultimate Edition modules. If the video maker can't be found, the module asks where it is.
+- New: Tools › Find an opponent… puts the battle on the board up in an online room of its own: the first player to come in plays you.
+- The sign-in, online dice, turn-based and Privacy texts now say what you see, in plain words, in every language. "Vassal" is written the same everywhere.
+
 0.0.52 (29 Dec 2026) - Privacy window in full
 - Fixed: Help › Privacy showed some raw text names (in the summary and the headings) and had no Full details page text. Every line of the window is now written out, in every language.
 

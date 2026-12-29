@@ -47,7 +47,7 @@ public final class FairPlaySignIn {
   static {
     String[][] s = {
       { "ui.signin.menu", "Sign in with Discord…" },
-      { "ui.signin.menuTip", "Sign in with Discord: Fair Play dice know who started a game, as the Vassal Integration Services server's rules need." },
+      { "ui.signin.menuTip", "Sign in with Discord: online dice know who started a game, as the Vassal Integration Services rules need." },
       { "ui.signin.title", "Sign in with Discord" },
       { "ui.signin.checking", "Asking the server…" },
       { "ui.signin.signedInAs", "Signed in with Discord as {0}." },
@@ -60,15 +60,15 @@ public final class FairPlaySignIn {
       { "ui.signin.browser", "<html><body style='width:420px'>Discord's own sign-in page opens in your <b>web browser</b>, not in the Discord app. If it asks for your Discord password and you don't have it to hand, choose <b>Log in with QR Code</b> there and scan the code with the Discord app on your phone.</body></html>" },
       { "ui.signin.close", "Close" },
       { "ui.signin.failed", "The server could not be asked ({0})." },
-      { "ui.signin.why", "<html><body style='width:420px;color:#555'>Fair Play dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer.</body></html>" },
-      { "ui.fairplay.secureTitle", "Fair Play dice" },
-      { "ui.fairplay.signInAsk", "Fair Play dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked as not secured (⚠). Sign in now, and your next games use Fair Play dice again." },
+      { "ui.signin.why", "<html><body style='width:420px;color:#555'>Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer.</body></html>" },
+      { "ui.fairplay.secureTitle", "Online dice" },
+      { "ui.fairplay.signInAsk", "Online dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked ⚠ in the log. Sign in now, and your next games use online dice again." },
       { "ui.fairplay.signInYes", "Sign in with Discord…" },
-      { "ui.fairplay.signInNo", "Not now (roll here, not secured)" },
-      { "ui.fairplay.signInWhy", "sign in with Discord to use Fair Play dice" },
-      { "ui.fairplay.signedIn", "Signed in with Discord: your next games use Fair Play dice again." },
-      { "ui.fairplay.banned", "Fair Play: your Discord account is banned from the Vassal Integration Services server, so it can't use Fair Play dice. Your rolls are made on this computer and marked as not secured (⚠). Ask the module's maintainer if you think this is a mistake." },
-      { "ui.fairplay.bannedWhy", "this Discord account is banned from Fair Play" },
+      { "ui.fairplay.signInNo", "Not now (roll on this computer, marked ⚠)" },
+      { "ui.fairplay.signInWhy", "sign in with Discord to use online dice" },
+      { "ui.fairplay.signedIn", "Signed in with Discord: your next games use online dice again." },
+      { "ui.fairplay.banned", "Online dice: your Discord account is banned from the Vassal Integration Services Discord, so it can't use online dice. Your rolls are made on this computer and marked ⚠ in the log. Ask the module's maintainer if you think this is a mistake." },
+      { "ui.fairplay.bannedWhy", "this Discord account is banned from online dice" },
     };
     for (String[] e : s) EN.put(e[0], e[1]);
   }
