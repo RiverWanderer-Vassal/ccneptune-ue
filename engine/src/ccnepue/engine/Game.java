@@ -336,6 +336,7 @@ public final class Game {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
     o.add("FS_PAUSE");   // games from 0.1.3: the First Strike pause keeps hands hidden
     o.add(Combat.AUTO_IGNORE);   // games from 0.0.43: flags ignored without asking when a retreat would only cost blocks
+    o.add(Combat.FEWEST_IGNORE);   // games from 0.0.54: only the fewest flags that save blocks (Mark 29 Dec 2026)
     o.add(END_DRAW);   // games from 0.0.49: End turn before the draw
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));

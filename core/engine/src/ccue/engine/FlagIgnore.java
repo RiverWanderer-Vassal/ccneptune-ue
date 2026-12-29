@@ -13,7 +13,8 @@ public final class FlagIgnore {
   /** Ask the player. */
   public static final int ASK = -1;
   /**
-   * How many flags the unit ignores by itself, or {@link #ASK}.
+   * The old rule (ignore every flag it may), kept for games started before Mark settled the rule on 29 Dec 2026; new
+   * games use {@link #fewest}. How many flags the unit ignores by itself, or {@link #ASK}.
    * @param flags the flags rolled against it
    * @param free how many of them it may ignore for free (terrain, Leader, unit type; never a counter or card it would spend)
    * @param retreatCostsBlock retreating the full flags would cost it a block (no room at all, or not room enough)
@@ -30,7 +31,9 @@ public final class FlagIgnore {
   }
 
   /**
-   * The better rule (from CCA UE 0.1.327): the fewest flags that lose no more blocks than ignoring all it may, so the unit
+   * THE rule (Mark, 29 Dec 2026: "it must ignore as many as needed to avoid losing blocks. Once that requirement is
+   * meet, the unit must take a retreat path the avoids blocking terrain for as long a path as possible. beyond that, any
+   * ignoring is voluntary"; from CCA UE 0.1.327): the fewest flags that lose no more blocks than ignoring all it may, so the unit
    * still retreats as far as is free. lost[k]: the blocks the unit loses if it ignores k flags (k = 0 .. all it may ignore
    * for free), worked out by the game (CCA plays each answer out on a copy). Returns that k, 0 when there is nothing to
    * ignore, or {@link #ASK} when the player should choose (a card could change it, a classic log answers, or ignoring

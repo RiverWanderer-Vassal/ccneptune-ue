@@ -519,7 +519,17 @@ final class Combat {
           if (flags == 0) { stage = 9; return null; }
           maxIgnore = Math.min(flags, bolster(g, a, d));
           stage = 2;
-          if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {   // core FlagIgnore (v0.132.0, from CCN UE): no question when retreating would cost a block
+          if (maxIgnore > 0 && g.option(FEWEST_IGNORE)) {   // Mark's rule, 29 Dec 2026 (core v0.152.0 FlagIgnore.fewest): leader, support and SHS ignores are owed only as far as they save blocks
+            boolean grappled = close() && a.corvus;   // NEP.U13: every hex not made costs a block
+            int[] lost = new int[maxIgnore + 1];
+            for (int k = 0; k <= maxIgnore; k++) {
+              int hexes = (flags - k) * d.kind.retreat;
+              lost[k] = grappled ? hexes : hexes - retreatRoom(g, d, hexes);
+            }
+            int n = ccue.engine.FlagIgnore.fewest(lost, false, false);
+            if (n == flags) { ignored = flags; g.log("log.autoIgnore", Msg.p(d), flags); stage = 9; return null; }
+            if (n != ccue.engine.FlagIgnore.ASK) { ignored = n; stage = 3; return run(g); }   // the fewest that save the blocks; the rest retreat as far as is free
+          } else if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {   // games from 0.0.43 to 0.0.53 keep their rule   // core FlagIgnore (v0.132.0, from CCN UE): no question when retreating would cost a block
             int hexes = flags * d.kind.retreat;
             boolean grappled = close() && a.corvus;   // NEP.U13: every hex not made costs a block
             int n = ccue.engine.FlagIgnore.auto(flags, maxIgnore, grappled || retreatRoom(g, d, hexes) < hexes, false, false);
@@ -948,6 +958,10 @@ final class Combat {
   /** Start option (games from 0.0.43): flags a retreat would cost are ignored without asking (core FlagIgnore, standard
    *  "Flags a blocked retreat would cost are ignored by themselves"). */
   public static final String AUTO_IGNORE = "AUTO_IGNORE";
+  /** Start option (games from 0.0.54): Mark's rule (29 Dec 2026, core v0.152.0): the fewest free flags that lose no more
+   *  blocks than ignoring all it may are ignored without asking, then the ship retreats as far as is free; where a full
+   *  retreat costs nothing, ignoring is the player's choice. */
+  public static final String FEWEST_IGNORE = "FEWEST_IGNORE";
   /** How many of left hexes of retreat unit u can make from where it stands (left: the whole retreat). */
   static int retreatRoom(Game g, Piece u, int left) {
     if (left <= 0 || u.hex == null) return 0;

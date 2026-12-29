@@ -723,7 +723,11 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   /** Art and scenarios read from the module file (when filming for a module's own Record video). */
   static void useModule(File vmod) throws IOException {
     java.util.zip.ZipFile z = new java.util.zip.ZipFile(vmod);
-    Art.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry("images/" + n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
+    Art.setLoader(n -> {   // sounds/ and art/ (core standard "Art outside images/"), images/ for older builds
+      String first = n.matches("(?i).*\\.(wav|mp3|ogg)$") ? "sounds/" : "art/";
+      try { for (String dir : new String[] { first, "images/" }) { java.util.zip.ZipEntry e = z.getEntry(dir + n); if (e != null) return z.getInputStream(e); } } catch (IOException ex) { }
+      return null;
+    });
     Scenarios.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry(n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
   }
 

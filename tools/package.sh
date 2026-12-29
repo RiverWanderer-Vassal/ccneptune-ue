@@ -7,18 +7,21 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); V=${VASSAL_LIB:-$("$(dirname "$0")/vassa
 VER=${1:-0.0.1}
 [ -d "$ROOT/art" ] || { echo "art/ missing: run python3 -I tools/build_art.py <v4 module dir> art"; exit 1; }
 sed -i "s/public static final String VERSION = \"[^\"]*\"/public static final String VERSION = \"$VER\"/" $ROOT/vassal/src/ccnepue/vassal/CCNepUEModule.java
-rm -rf $ROOT/build/mod $ROOT/build/vmod && mkdir -p $ROOT/build/mod $ROOT/build/vmod/images
+rm -rf $ROOT/build/mod $ROOT/build/vmod && mkdir -p $ROOT/build/mod $ROOT/build/vmod/images $ROOT/build/vmod/art $ROOT/build/vmod/sounds
 javac -Xlint:-options --release 11 -cp "$V/*" -d $ROOT/build/mod $(find $ROOT/engine/src $ROOT/core $ROOT/vassal/src -name '*.java') 2>&1 | grep -v "Picked up\|^Note" || true
 [ -f $ROOT/engine/src/ccnepue/scenarios/catalogue.tsv ] || bash $ROOT/tools/get-scenarios.sh
 mkdir -p $ROOT/build/mod/ccnepue/i18n $ROOT/build/mod/ccnepue/scenarios
 cp $ROOT/engine/src/ccnepue/i18n/*.properties $ROOT/build/mod/ccnepue/i18n/
 cp $ROOT/engine/src/ccnepue/scenarios/*.txt $ROOT/engine/src/ccnepue/scenarios/*.tsv $ROOT/build/mod/ccnepue/scenarios/
 cp -r $ROOT/build/mod/ccnepue $ROOT/build/mod/ccue $ROOT/build/vmod/   # the game and the shared core (ccue.*)
-cp $ROOT/art/* $ROOT/build/vmod/images/
+# core standard "Art outside images/": pictures in art/, sounds in sounds/, so Vassal tiles nothing on a new build's first
+# opening; images/ keeps only the buildFile's aboutImage. The art loaders read art/ and sounds/ (images/ for older builds).
+for f in "$ROOT"/art/*; do case "${f,,}" in *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/art/ ;; esac; done
+cp $ROOT/art/ue_tile.png $ROOT/build/vmod/images/
 sed "s/@VERSION@/$VER/" $ROOT/module/buildFile.xml > $ROOT/build/vmod/buildFile.xml
 sed "s/@VERSION@/$VER/; s/@DATE@/$(date +%s)000/" $ROOT/module/moduledata > $ROOT/build/vmod/moduledata
-mkdir -p $ROOT/build/vmod/src && (cd $ROOT && tar cf - engine/src engine/test vassal/src core module harness tools/*.py tools/*.sh tools/scen/*.py README.md docs 2>/dev/null) | (cd $ROOT/build/vmod/src && tar xf -)   # the code only
 rm -f $ROOT/build/CCNeptuneUltimate.vmod
-(cd $ROOT/build/vmod && cp $ROOT/module/CHANGELOG.txt $ROOT/module/CREDITS.txt $ROOT/module/LICENSE.txt . && zip -qr -X ../CCNeptuneUltimate.vmod buildFile.xml moduledata images ccnepue ccue src CHANGELOG.txt CREDITS.txt LICENSE.txt)
+(cd $ROOT/build/vmod && cp $ROOT/module/CHANGELOG.txt $ROOT/module/CREDITS.txt $ROOT/module/LICENSE.txt . && zip -qr -X ../CCNeptuneUltimate.vmod buildFile.xml moduledata images art sounds ccnepue ccue CHANGELOG.txt CREDITS.txt LICENSE.txt)
 ls -la $ROOT/build/CCNeptuneUltimate.vmod
 (cd $ROOT && git bundle create -q $ROOT/build/ccnepue-src.bundle --all) && ls -la $ROOT/build/ccnepue-src.bundle
+python3 "$ROOT/../riverwanderer-vassal/cc-ue-core/tools/package-check.py" $ROOT/build/CCNeptuneUltimate.vmod 2>/dev/null || python3 "$ROOT/../cc-ue-core/tools/package-check.py" $ROOT/build/CCNeptuneUltimate.vmod || true   # core package check: no source, sounds only in sounds/

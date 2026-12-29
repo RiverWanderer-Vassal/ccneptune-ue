@@ -481,6 +481,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
+    // Help › Find a copy (core Boxes, as CCA, CCM and CCN): the Commands & Colors: Ancients base game, whose components Neptune uses
+    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.find.menu")) {
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccnepue.ui.GmtBoxes.show(GameModule.getGameModule().getPlayerWindow()); }
+    }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuBattleNotes")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (game != null) BattleNotes.show(GameModule.getGameModule().getPlayerWindow(), game); }
     }));
