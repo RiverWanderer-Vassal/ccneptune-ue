@@ -17,6 +17,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} captured [banner.capture]
 - a unit lost on its Field General's initiative [banner.epicInitiative]
 - {0} left the battlefield [banner.exit]
+- added by hand (Manual) [banner.manual]
 - {0} [banner.piece]
 - {0}'s transport [banner.transport]
 
@@ -64,6 +65,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Trident [card.TRIDENT]
 - a hidden card [card.hidden]
 
+## check
+
+- {0} has {1} blocks. [check.blocks]
+- {0} holds {1} Command cards; its Command is {2}. [check.cardsCommand]
+- More than one Leader on {0}. [check.stackLeaders]
+- More than one ship on {0}. [check.stackUnits]
+
 ## epic.secs
 
 - the Center Field General [epic.secs.C]
@@ -104,6 +112,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - At least one Command card must be played. [err.epicMustPlay]
 - Archers is played when the enemy declares a Close Combat. [err.firstStrikeOnlyDefending]
 - The battle is over. [err.gameOver]
+- A battle is half-fought: play cannot go on as it stands. [err.halfBattle]
 - Move a unit, or Done. [err.moveOrFinish]
 - A Retire and Reform unit must make its retreat move first. [err.mustRetire]
 - That is not possible now. [err.notLegalNow]
@@ -112,6 +121,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Order units, or Done. [err.orderOrFinish]
 - That override is not possible. [err.override]
 - Play a Command card first. [err.playCard]
+- Put the position right before going back to the rules. [err.returnCheck]
 - The Fate Die does not allow that card this turn. [err.soloNotAllowed]
 - {0} charged and must battle. [err.warriorMustBattle]
 
@@ -408,9 +418,28 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} evades off the battlefield. [log.leaderOff]
 - {0} takes the field at {1}. [log.leaderPlaced]
 - {0} loses {1|one:# block|other:# blocks} ({2} left). [log.loses]
+- The table is back to the rules. [log.manualAllOff]
+- The table plays in Manual ({0}). [log.manualAllOn]
+- The table plays in Manual, Supervised ({0}). [log.manualAllOnSupervised]
+- Manual: {0} brought back to {1}. [log.manualBack]
+- Manual: {0} discards {1}. [log.manualDiscard]
+- Manual: {0} draws a card at random. [log.manualDraw]
+- {0} is back to the rules. [log.manualOff]
+- {0} plays in Manual ({1}). [log.manualOn]
+- {0} plays in Manual, Supervised ({1}). [log.manualOnSupervised]
+- Manual: {0} ordered. [log.manualOrder]
+- Manual: {0} dice rolled: {1}. [log.manualRoll]
+- Manual: {0} rolls {1} at {2}: {3|one:# hit|other:# hits}, {4|one:# flag|other:# flags}. [log.manualRollAt]
+- Manual: {0} played in Manual at actions {1}–{2}. [log.manualSpan]
+- Manual: {0} takes {1} from the discards. [log.manualTake]
+- Manual: {0} not ordered. [log.manualUnorder]
 - Marsh check for {0}: {1}. [log.marshCheck]
 - {0} rammed with Masts or Sails up: they are lost, and the ship takes 1 hit. [log.mastsLost]
 - {0} makes a Momentum Advance from {1} to {2}. [log.momentum]
+- Rules monitor: {0} dice rolled; the rules give {1}. [log.monitorDiceNo]
+- Rules monitor: {0} dice, as the rules give. [log.monitorDiceOk]
+- Rules monitor: {0} to {1} is further than the rules allow. [log.monitorMoveNo]
+- Rules monitor: {0} to {1} is within its move. [log.monitorMoveOk]
 - {0} moves from {1} to {2}. [log.moves]
 - {0} must retreat {1|one:# hex|other:# hexes}. [log.mustRetreat]
 - {0} is lost: {1}'s Command falls to {3} cards; {2} is discarded at random from its hand. [log.namedLeaderDiscard]
@@ -447,6 +476,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} reforms: {1} blocks. [log.reformed]
 - {0} plays Reinforced Rams: {1} rams back at the same time. [log.reinforcedRams]
 - {0} calls in {1}'s force. [log.reserveCalled]
+- Back to the rules: play resumes at the start of {0}'s turn. [log.resumeTurn]
 - {0} cannot complete its retreat ({1|one:# hex|other:# hexes}). [log.retreatBlocked]
 - {0} retreats from {1} to {2}. [log.retreats]
 - {0} rolls {1}: {2|one:# hit|other:# hits}, {3|one:# flag|other:# flags}. [log.roll]
@@ -476,6 +506,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## orders
 
 - a group [orders.group]
+
+## ov
+
+- Manual roll [ov.manualRoll]
 
 ## picker
 
@@ -1076,6 +1110,17 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0|one:# die|other:# dice} [ui.dice]
 - Hover over pieces [ui.hover]
 - Pieces [ui.pieces]
+
+## ui.askNb
+
+- Commands & Colors: Neptune. Scenario: {0}. {1}, turn {2}, phase: {3}. My question: [ui.askNb.context]
+- Commands & Colors: Neptune (Ultimate Edition Vassal module). My question: [ui.askNb.contextNone]
+- Commands & Colors: Neptune. Scenario: {0}, game over. My question: [ui.askNb.contextOver]
+- Ask AI [ui.askNb.menu]
+- Ask about using this module… [ui.askNb.module]
+- There is no AI notebook for this yet. [ui.askNb.none]
+- Ask about the rules… [ui.askNb.rules]
+- Opens an AI notebook (Gemini Notebook; a Google account is needed) in your browser. A line saying what you are playing is copied: paste it ahead of your question. [ui.askNb.tip]
 
 ## ui.attention
 
@@ -1679,6 +1724,50 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Line of sight: drag from hex to hex. Hold {0} to show it to your opponent. Esc to finish. [ui.los.on]
 - Shown to your opponent [ui.los.shared]
 
+## ui.manual
+
+- Apply {0} hits [ui.manual.applyHits]
+- Attack… with {0} (then click the target) [ui.manual.attack]
+- Back to the rules [ui.manual.backPlain]
+- Leave Manual: the rules check every move again (after a check of what needs putting right). [ui.manual.backPlainTip]
+- Back to the rules [ui.manual.backTitle]
+- {0}: Manual [ui.manual.badge]
+- Manual [ui.manual.badgeAll]
+- Victory Banner −1 ({0}) [ui.manual.bannerMinus]
+- Victory Banner +1 ({0}) [ui.manual.bannerPlus]
+- Bring back here [ui.manual.bringBack]
+- Click the ship or Leader {0} attacks. [ui.manual.clickTarget]
+- Combat by hand [ui.manual.combat]
+- {0} attacks {1}. By the rules: {2} dice. [ui.manual.combatHead]
+- Discard a card ({0}) [ui.manual.discardFor]
+- Draw a card at random ({0}) [ui.manual.drawFor]
+- Eliminate {0} [ui.manual.eliminate]
+- Drag the ship back for its flags. [ui.manual.flagsDrag]
+- Dice (1–16): [ui.manual.howMany]
+- Manual [ui.manual.menu]
+- Move {0} to… (then click a hex) [ui.manual.moveTo]
+- No battle: nothing rolled. [ui.manual.noBattle]
+- There are no discards. [ui.manual.noDiscards]
+- Only a player at the table switches Manual on or off. [ui.manual.noSide]
+- That is not an enemy piece: no battle. [ui.manual.noTarget]
+- Order {0} [ui.manual.order]
+- Play in Manual… [ui.manual.playInAll]
+- Turn the rules off and play by hand: drag ships, roll dice, change hands and banners, each change logged. Online, the other player is asked to agree. [ui.manual.playInTip]
+- Put these right first (Manual stays on): [ui.manual.putRight]
+- Recover a hit ({0}) [ui.manual.recoverHit]
+- {0} hits, {1} flags. [ui.manual.result]
+- Roll dice… [ui.manual.rollDice]
+- Turn the rules back on? Play goes on as it stands. [ui.manual.rulesOn]
+- Turn the rules back on? A battle was left half-fought and can't be resumed, so play goes on from the start of {0}'s turn. [ui.manual.rulesOnTurn]
+- Supervised [ui.manual.supervised]
+- Supervised: the rules monitor reports each Manual move in the battle log [ui.manual.supervisedTick]
+- Nothing is stopped: the monitor says whether each move or roll is one the rules allow. [ui.manual.supervisedTip]
+- Take a card from the discards ({0})… [ui.manual.takeDiscardFor]
+- Take a hit ({0}) [ui.manual.takeHit]
+- Manual tools [ui.manual.tools]
+- Cancel the order of {0} [ui.manual.unorder]
+- Why should the table play in Manual? Both sides are then played by hand, each change logged. (The reason goes to the battle log; online, your opponent is asked to agree.) [ui.manual.whyAll]
+
 ## ui.mapTip
 
 - Dice tray: the last roll in a window of its own [ui.mapTip.diceTray]
@@ -2127,6 +2216,15 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.rulesNote
 
 - Rules note: [ui.rulesNote.prefix]
+
+## ui.rulesOff
+
+- Drag onto a hex to bring it back. [ui.rulesOff.dragOn]
+- Off the battlefield… [ui.rulesOff.offBoard]
+- Drag a piece onto a hex to bring it back. [ui.rulesOff.offBoardHow]
+- No ship or Leader has left the battlefield. [ui.rulesOff.offBoardNone]
+- The ships and Leaders that have left the battlefield: drag one onto a hex to bring it back. [ui.rulesOff.offBoardTip]
+- RULES OFF — changes are made by hand [ui.rulesOff.strip]
 
 ## ui.seat
 
