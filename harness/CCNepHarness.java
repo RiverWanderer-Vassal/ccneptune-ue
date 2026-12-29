@@ -22,6 +22,7 @@ public class CCNepHarness {
   public static void main(String[] a) throws Exception {
     String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]);
     new File(out).mkdirs();
+    { File us = new File(out, "my-scenarios"); us.mkdirs(); for (File f : us.listFiles()) f.delete(); System.setProperty("ccnepue.userScenarios", us.getPath()); }   // My scenarios: the harness's own folder
     log = new PrintStream(new FileOutputStream(out + "/harness.log"), true, "UTF-8");
     killDialogs();
     new Thread(() -> { try { VASSAL.launch.Player.main(new String[] { "--load", vmod }); } catch (Throwable t) { t.printStackTrace(log); } }).start();
@@ -145,6 +146,65 @@ public class CCNepHarness {
         log.println("PIECES TEXT:\n" + txt);
       }
       log.println("RESULT browser map buttons: " + r[0]);
+    }
+    {   // the special-rules filter (RuleTypes), New scenario (ScenarioEditor), My scenarios, and the text carried in the game's state
+      final Component[] sb = { null }; final String[] r = { "FAIL (no browser)" };
+      SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+      if (sb[0] != null) {
+        Class<?> bc = sb[0].getClass();
+        java.lang.reflect.Method srf = bc.getDeclaredMethod("setRuleFilter", String.class); srf.setAccessible(true);
+        java.lang.reflect.Field tf = bc.getDeclaredField("tree"); tf.setAccessible(true);
+        final String[] st = new String[6];
+        SwingUtilities.invokeAndWait(() -> { try {
+          srf.invoke(sb[0], "CORVUS"); JTree t = (JTree) tf.get(sb[0]); StringBuilder x = new StringBuilder();
+          for (int i = 0; i < t.getRowCount(); i++) x.append(t.getPathForRow(i).getLastPathComponent()).append(";");
+          st[0] = x.toString(); srf.invoke(sb[0], "");
+        } catch (Exception e) { throw new RuntimeException(e); } });
+        idle();
+        String src = ccnepue.ui.Scenarios.text("N01");
+        SwingUtilities.invokeAndWait(() -> ccnepue.ui.ScenarioBrowser.onNewScenario.accept(src));
+        idle(); Thread.sleep(800); idle();
+        final ccnepue.ui.ScenarioEditor[] ed = { null };
+        SwingUtilities.invokeAndWait(() -> { for (Window ww : Window.getWindows()) if (ww instanceof ccnepue.ui.ScenarioEditor && ww.isVisible()) ed[0] = (ccnepue.ui.ScenarioEditor) ww; });
+        if (ed[0] != null) {
+          Class<?> ec = ed[0].getClass();
+          java.lang.reflect.Field nf = ec.getDeclaredField("nameF"), lf = ec.getDeclaredField("lines"); nf.setAccessible(true); lf.setAccessible(true);
+          java.lang.reflect.Method rd = ec.getDeclaredMethod("render"), sv = ec.getDeclaredMethod("save"); rd.setAccessible(true); sv.setAccessible(true);
+          SwingUtilities.invokeAndWait(() -> { try {
+            ((JTextField) nf.get(ed[0])).setText("Harness Bay");
+            @SuppressWarnings("unchecked") List<String> ls = (List<String>) lf.get(ed[0]);
+            ls.add("terrain: BROKEN 6,6"); ls.add("unit: TOP SHS 7,6 art=East_Heavy2 corvus"); rd.invoke(ed[0]);
+          } catch (Exception e) { throw new RuntimeException(e); } });
+          idle(); snapWindow(ed[0], out + "/1g_scenario_editor.png");
+          SwingUtilities.invokeAndWait(() -> { try { sv.invoke(ed[0]); ed[0].dispose(); } catch (Exception e) { throw new RuntimeException(e); } });
+          idle(); Thread.sleep(800); idle();
+          File[] saved = new File(System.getProperty("ccnepue.userScenarios")).listFiles();
+          st[1] = saved == null ? "0" : String.valueOf(saved.length);
+          String code = null;
+          for (Map.Entry<String, String> e : ccnepue.ui.Scenarios.all().entrySet()) if (e.getValue().contains("name: Harness Bay")) code = e.getKey();
+          st[2] = String.valueOf(code);
+          if (code != null) {
+            Scenario hs = Scenario.parse(ccnepue.ui.Scenarios.text(code));
+            st[3] = hs.collection + "/" + hs.terrain.size() + "/" + hs.units.size();
+            // the game's state carries the text, so a player without the file can open it
+            java.lang.reflect.Constructor<CCNepUEModule.StateCmd> sc = CCNepUEModule.StateCmd.class.getDeclaredConstructor(String.class, List.class); sc.setAccessible(true);
+            String enc = m.encode(sc.newInstance(code, new ArrayList<String>()));
+            st[4] = String.valueOf(enc.indexOf('\u0002') > 0 && ccnepue.ui.Scenarios.text(enc.substring(9, enc.lastIndexOf('\t'))).contains("Harness Bay"));
+            final String c2 = code;
+            SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method ss = CCNepUEModule.class.getDeclaredMethod("showStart"); ss.setAccessible(true); ss.invoke(m); } catch (Exception e) { throw new RuntimeException(e); } });
+            idle(); Thread.sleep(600); idle();
+            SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+            SwingUtilities.invokeAndWait(() -> { try { JTree t = (JTree) tf.get(sb[0]); StringBuilder x = new StringBuilder();
+              for (int i = 0; i < t.getRowCount(); i++) x.append(t.getPathForRow(i).getLastPathComponent()).append(";"); st[5] = x.toString(); } catch (Exception e) { throw new RuntimeException(e); } });
+            snap(gm, out + "/1h_my_scenarios.png");
+          }
+        }
+        boolean ok = st[0] != null && st[0].contains("Ecnomus") && !st[0].contains("Arginusae") && !st[0].contains("Actium")
+            && "1".equals(st[1]) && st[2] != null && st[2].startsWith("U") && String.valueOf(st[3]).startsWith("My scenarios/4/") && "true".equals(st[4])
+            && st[5] != null && st[5].contains("My scenarios") && st[5].contains("Harness Bay");
+        r[0] = ok ? "OK" : "FAIL " + Arrays.toString(st);
+      }
+      log.println("RESULT my scenarios: " + r[0]);
     }
     String code = System.getProperty("scen", "001");
     SwingUtilities.invokeAndWait(() -> { try {
@@ -906,6 +966,7 @@ public class CCNepHarness {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
+            if (d instanceof ccnepue.ui.ScenarioEditor) continue;   // the scenario editor: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
             if (ccnepue.ui.I18n.t("ui.rulesOff.offBoard").equals(d.getTitle())) continue;   // Off the battlefield: the Manual test shuts it   // the first battle hints: their own test shuts them
             if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
