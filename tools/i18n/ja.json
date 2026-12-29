@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "下側：{0}",
  "ui.browser.side.observer": "観戦者",
  "ui.browser.side.random": "ランダムな陣営",
+ "ui.browser.side.randomTip": "戦闘を開始するときに陣営が抽選されます。",
  "ui.browser.side.solo": "両陣営（ソロ／交代プレイ）",
  "ui.browser.side.top": "上側の軍",
  "ui.browser.side.topArmy": "上側：{0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
  "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
- "ui.browser.side.randomTip": "戦闘を開始するときに陣営が抽選されます。"
+ "ui.answersLeft": "質問欄の左側に回答ボタン(先に進むボタンが最初)",
+ "ui.opt.CHOICE_BUBBLE": "船の横に選択肢(踏みとどまる・回避、旗、前進、ボーナス攻撃)"
 }

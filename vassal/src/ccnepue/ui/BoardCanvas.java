@@ -831,6 +831,7 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     g.setColor(FRAME); g.fillRect(0, 0, getWidth(), getHeight());
     if (g() == null) { g.dispose(); return; }
+    if (panel != null) panel.positionBubble();   // the choices beside the unit follow a zoom or a pan
     trackTurn();
     layoutView();
     g.translate(ox, oy); g.scale(scale, scale);

@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "아래쪽: {0}",
  "ui.browser.side.observer": "관전자",
  "ui.browser.side.random": "무작위 진영",
+ "ui.browser.side.randomTip": "전투를 시작할 때 진영이 추첨됩니다.",
  "ui.browser.side.solo": "양 진영(솔로 / 번갈아 플레이)",
  "ui.browser.side.top": "위쪽 군대",
  "ui.browser.side.topArmy": "위쪽: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
  "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
- "ui.browser.side.randomTip": "전투를 시작할 때 진영이 추첨됩니다."
+ "ui.answersLeft": "질문 줄 왼쪽에 답변 버튼(진행 버튼이 먼저)",
+ "ui.opt.CHOICE_BUBBLE": "배 옆에 선택지(버티기 또는 회피, 깃발, 전진, 보너스 공격)"
 }

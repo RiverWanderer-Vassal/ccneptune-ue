@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "Dół: {0}",
  "ui.browser.side.observer": "Obserwator",
  "ui.browser.side.random": "Losowa strona",
+ "ui.browser.side.randomTip": "Twoja strona zostanie wylosowana, gdy rozpoczniesz bitwę.",
  "ui.browser.side.solo": "Obie strony (solo / gorące krzesło)",
  "ui.browser.side.top": "Armia górna",
  "ui.browser.side.topArmy": "Góra: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
  "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
- "ui.browser.side.randomTip": "Twoja strona zostanie wylosowana, gdy rozpoczniesz bitwę."
+ "ui.answersLeft": "Przyciski odpowiedzi po lewej stronie paska pytań (najpierw dalej)",
+ "ui.opt.CHOICE_BUBBLE": "Wybory obok okrętu (utrzymanie lub unik, flagi, natarcie, atak dodatkowy)"
 }

@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "Abajo: {0}",
  "ui.browser.side.observer": "Observador",
  "ui.browser.side.random": "Bando al azar",
+ "ui.browser.side.randomTip": "Tu bando se sortea al empezar la batalla.",
  "ui.browser.side.solo": "Ambos bandos (solitario / mismo equipo)",
  "ui.browser.side.top": "Ejército superior",
  "ui.browser.side.topArmy": "Arriba: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
  "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
- "ui.browser.side.randomTip": "Tu bando se sortea al empezar la batalla."
+ "ui.answersLeft": "Botones de respuesta a la izquierda de la franja de preguntas (primero el de seguir)",
+ "ui.opt.CHOICE_BUBBLE": "Opciones junto al barco (resistir o evadir, banderas, avance, ataque adicional)"
 }

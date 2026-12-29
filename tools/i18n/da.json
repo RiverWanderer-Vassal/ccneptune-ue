@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "Nederst: {0}",
  "ui.browser.side.observer": "Observatør",
  "ui.browser.side.random": "Tilfældig side",
+ "ui.browser.side.randomTip": "Din side trækkes, når du starter slaget.",
  "ui.browser.side.solo": "Begge sider (solo / samme skærm)",
  "ui.browser.side.top": "Øverste hær",
  "ui.browser.side.topArmy": "Øverst: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Et tilbagetog går mod skibets egen side, aldrig ind på eller gennem andre skibe eller ufremkommelige felter",
  "why.terrain": "Bevægelse: intet skib må gå ind på det felt",
  "why.transportMoved": "Et transportskib flytter eller kæmper i en tur, ikke begge dele",
- "ui.browser.side.randomTip": "Din side trækkes, når du starter slaget."
+ "ui.answersLeft": "Svarknapper til venstre i spørgsmålslinjen (vejen videre først)",
+ "ui.opt.CHOICE_BUBBLE": "Valg ved siden af skibet (stå eller undvig, flag, fremrykning, bonusangreb)"
 }

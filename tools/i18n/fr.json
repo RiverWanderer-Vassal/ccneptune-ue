@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "En bas : {0}",
  "ui.browser.side.observer": "Observateur",
  "ui.browser.side.random": "Camp au hasard",
+ "ui.browser.side.randomTip": "Votre camp est tiré au sort au début de la bataille.",
  "ui.browser.side.solo": "Les deux camps (solo / même écran)",
  "ui.browser.side.top": "Armée du haut",
  "ui.browser.side.topArmy": "En haut : {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
  "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
- "ui.browser.side.randomTip": "Votre camp est tiré au sort au début de la bataille."
+ "ui.answersLeft": "Boutons de réponse à gauche de la bande de question (la suite en premier)",
+ "ui.opt.CHOICE_BUBBLE": "Choix à côté du navire (tenir ou esquiver, drapeaux, avance, attaque bonus)"
 }

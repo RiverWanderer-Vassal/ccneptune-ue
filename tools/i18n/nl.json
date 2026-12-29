@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "Onder: {0}",
  "ui.browser.side.observer": "Waarnemer",
  "ui.browser.side.random": "Willekeurige kant",
+ "ui.browser.side.randomTip": "Je kant wordt geloot als je de slag begint.",
  "ui.browser.side.solo": "Beide kanten (solo / om beurten)",
  "ui.browser.side.top": "Bovenste leger",
  "ui.browser.side.topArmy": "Boven: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
  "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
- "ui.browser.side.randomTip": "Je kant wordt geloot als je de slag begint."
+ "ui.answersLeft": "Antwoordknoppen links in de vraagbalk (verder eerst)",
+ "ui.opt.CHOICE_BUBBLE": "Keuzes naast het schip (standhouden of ontwijken, vlaggen, oprukken, bonusaanval)"
 }

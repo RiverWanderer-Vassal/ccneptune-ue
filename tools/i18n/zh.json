@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "下方：{0}",
  "ui.browser.side.observer": "观战者",
  "ui.browser.side.random": "随机阵营",
+ "ui.browser.side.randomTip": "开始战斗时随机抽取你的一方。",
  "ui.browser.side.solo": "双方（单人／同屏轮流）",
  "ui.browser.side.top": "上方军队",
  "ui.browser.side.topArmy": "上方：{0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
  "why.transportMoved": "运输船每回合要么移动，要么战斗",
- "ui.browser.side.randomTip": "开始战斗时随机抽取你的一方。"
+ "ui.answersLeft": "回答按钮位于问题栏左侧(继续按钮在前)",
+ "ui.opt.CHOICE_BUBBLE": "选项显示在船旁(坚守或规避、旗帜、推进、追加攻击)"
 }

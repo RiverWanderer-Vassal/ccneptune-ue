@@ -109,6 +109,25 @@ public class CCNepHarness {
     idle(); Thread.sleep(800); idle();
     log.println("STARTED: decision " + m.game().decision() + " players " + Seats.players(m.game()) + " seats TOP " + m.seats(Side.TOP) + " BOTTOM " + m.seats(Side.BOTTOM) + " label " + m.sideLabel());
     snap(gm, out + "/3_opening.png");
+    {   // the Window menu (core WindowMenu, v0.140.0) and the graphics card line in reports (core GraphicsCards, v0.141.0)
+      final String[] r = { "no menu bar" };
+      SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar(); if (mb == null) return; boolean wm = false;
+        for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Window".equals(mb.getMenu(i).getText())) { wm = true; mb.getMenu(i).getPopupMenu(); }
+        r[0] = (wm ? "OK" : "FAIL") + " (Window menu " + wm + "; " + ccue.ui.GraphicsCards.line() + ")"; });
+      log.println("RESULT window menu: " + r[0]);
+      // answers on the left (core v0.140.0): the strip's buttons come first, then go back
+      final String[] al = { "?" };
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gp1 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        ccnepue.ui.GamePanel.setAnswersLeft(true); });
+      idle(); Thread.sleep(400); idle(); snap(gm, out + "/3a_answers_left.png");
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gp1 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        try { java.lang.reflect.Field f = gp1.getClass().getDeclaredField("promptRow"); f.setAccessible(true); javax.swing.JPanel row = (javax.swing.JPanel) f.get(gp1);
+          java.lang.reflect.Field fb = gp1.getClass().getDeclaredField("promptButtons"); fb.setAccessible(true);
+          al[0] = row.getComponent(0) == fb.get(gp1) ? "OK" : "FAIL"; } catch (Exception e) { al[0] = "FAIL " + e; }
+        ccnepue.ui.GamePanel.setAnswersLeft(false); });
+      log.println("RESULT answers on the left: " + al[0]);
+      ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.CHOICE_BUBBLE, true);   // the rest of the game with choices beside the ship
+    }
     if (Boolean.getBoolean("armyTest")) armyTest(m, gm, out);
     if (Boolean.getBoolean("passPlay")) passPlayTest(m, gm, out);
     pointerTest(m, gm, out);
@@ -119,7 +138,7 @@ public class CCNepHarness {
     int[] statesSeen = new int[3];   // grey (spent) ships seen, while others were still lit; the turn's state when snapped
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
-    int computerSteps = 0, waited = 0;
+    int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3];
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
       if (vsComputer && m.game().decision() != null && m.game().decision().side != me) {   // the computer's decision: wait for it
         int h0 = m.game().historySize(); long tw = System.currentTimeMillis();
@@ -127,6 +146,12 @@ public class CCNepHarness {
         if (m.game().historySize() == h0) { log.println("COMPUTER DID NOT ACT within 30 s: " + m.game().decision()); break; }
         computerSteps += m.game().historySize() - h0; waited++; i--; continue;
       }
+      if (bubbleShot[0] == 0) SwingUtilities.invokeAndWait(() -> {   // choices beside the ship (core ChoiceBubble): seen once
+        ccnepue.ui.GamePanel gpb = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        try { java.lang.reflect.Field f = gpb.getClass().getDeclaredField("bubble"); f.setAccessible(true); javax.swing.JPanel bb = (javax.swing.JPanel) f.get(gpb);
+          if (bb.getParent() != null && bb.getComponentCount() > 0) { bubbleShot[0] = bb.getComponentCount(); bubbleShot[1] = m.game().decision().kind.ordinal(); } } catch (Exception e) { }
+      });
+      if (bubbleShot[0] > 0 && bubbleShot[2] == 0) { bubbleShot[2] = 1; idle(); snap(gm, out + "/4c_choice_bubble.png"); log.println("RESULT choices beside the ship: OK (" + bubbleShot[0] + " buttons beside the ship for " + m.game().decision().kind + ")"); }
       SwingUtilities.invokeAndWait(() -> {
         Action act = rp.choose(m.game());
         try { m.act(act); } catch (IllegalArgumentException e) { log.println("REJECTED " + act + ": " + e.getMessage()); }

@@ -940,6 +940,7 @@
  "ui.browser.side.bottomArmy": "Unten: {0}",
  "ui.browser.side.observer": "Beobachter",
  "ui.browser.side.random": "Zufällige Seite",
+ "ui.browser.side.randomTip": "Deine Seite wird ausgelost, wenn du die Schlacht beginnst.",
  "ui.browser.side.solo": "Beide Seiten (solo / Hot-Seat)",
  "ui.browser.side.top": "Oberes Heer",
  "ui.browser.side.topArmy": "Oben: {0}",
@@ -2107,5 +2108,6 @@
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
  "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
- "ui.browser.side.randomTip": "Deine Seite wird ausgelost, wenn du die Schlacht beginnst."
+ "ui.answersLeft": "Antwortknöpfe links in der Fragezeile (der nächste Schritt zuerst)",
+ "ui.opt.CHOICE_BUBBLE": "Auswahl neben dem Schiff (standhalten oder ausweichen, Flaggen, Vorrücken, Bonusangriff)"
 }
