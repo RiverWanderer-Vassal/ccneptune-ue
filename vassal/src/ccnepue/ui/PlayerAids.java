@@ -51,6 +51,7 @@ public final class PlayerAids {
     JTabbedPane tabs = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
     if (cur != null) { JScrollPane sp = new JScrollPane(BattleNotes.pane(cur.scenario, cur)); sp.getVerticalScrollBar().setUnitIncrement(20); tabs.addTab(I18n.t("ui.panel.battleNotes"), sp); }
     add(tabs, I18n.t("ui.aids.reference"), pages("Naval Chart.png", "Crew chart.png"));
+    if (cur != null) tabs.addTab(I18n.t("ui.aids.tabStats"), new GameStats(game));   // the game's figures, live (as CCA and CCN UE)
     if (tabs.getTabCount() == 0) tabs.addTab(I18n.t("ui.aids.tab"), new JLabel(I18n.t("ui.aids.missing"), SwingConstants.CENTER));
     frame.add(tabs);
     JLabel hint = new JLabel("  " + I18n.t("ui.aids.hint"));

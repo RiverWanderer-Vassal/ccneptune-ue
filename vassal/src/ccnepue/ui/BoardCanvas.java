@@ -7,6 +7,7 @@ import ccnepue.engine.Board.*;
 import ccnepue.engine.Decision.Kind;
 import ccnepue.engine.Types.*;
 import ccnepue.ui.ViewOptions.Opt;
+import ccue.ui.Magnifier;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.*;
@@ -262,11 +263,14 @@ public final class BoardCanvas extends JComponent {
     MouseAdapter m = new MouseAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
         lastMouse = e.getPoint();
+        String bt = panel != null && !film ? buttonTip(e.getPoint()) : null;   // the board's buttons (core BoardButtons, as CCA UE)
+        setToolTipText(bt);
+        if (bt != null) { if (hover != null) { hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); } return; }
         if (shelfHover(e.getPoint())) return;
         Hex h = hexAt(e.getPoint());
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
       }
-      @Override public void mouseExited(MouseEvent e) { hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
+      @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
         if (panel != null && panel.selectedCard != null) { panel.selectedCard = null; panel.refresh(); return; }   // a card waiting for its section: a click elsewhere puts it back
@@ -504,17 +508,17 @@ public final class BoardCanvas extends JComponent {
     g.setColor(Color.WHITE); g.drawString(t, 36, 10 + (24 + fm.getAscent() - fm.getDescent()) / 2);
   }
   Rectangle zoomButton(int i) { return new Rectangle(getWidth() - 40, 10 + i * 36, 30, 30); }
-  void paintZoomButtons(Graphics2D g) {
-    String[] t = { "+", "−", "⤢" };
-    for (int i = 0; i < 3; i++) {
-      Rectangle r = zoomButton(i);
-      g.setColor(new Color(255, 250, 235, 215)); g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
-      g.setColor(new Color(0x8c7a52)); g.setStroke(new BasicStroke(1.5f)); g.drawRoundRect(r.x, r.y, r.width, r.height, 8, 8);
-      g.setColor(new Color(0x2a1d0a)); g.setFont(new Font("SansSerif", Font.BOLD, i == 2 ? 16 : 20));
-      FontMetrics fm = g.getFontMetrics(); g.drawString(t[i], r.x + (r.width - fm.stringWidth(t[i])) / 2, r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2);
-    }
+  /** Zoom in, out, whole battlefield and the battlefield's own window (core BoardButtons, as CCA and CCN UE). */
+  void paintZoomButtons(Graphics2D g) { ccue.ui.BoardButtons.paint(g, getWidth(), ccue.ui.BattlefieldWindow.isOpen(), false); }
+  String buttonTip(Point pt) {
+    if (zoomButton(0).contains(pt)) return I18n.t("ui.mapTip.zoomIn");
+    if (zoomButton(1).contains(pt)) return I18n.t("ui.mapTip.zoomOut");
+    if (zoomButton(2).contains(pt)) return I18n.t("ui.mapTip.fit");
+    if (zoomButton(3).contains(pt)) return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.mapTip.windowBack" : "ui.mapTip.window");
+    return null;
   }
   boolean zoomClick(Point pt) {
+    if (panel != null && ccue.ui.BoardButtons.hit(getWidth(), pt, false) == ccue.ui.BoardButtons.WINDOW) { Magnifier.hide(); panel.toggleBattleWindow(); return true; }
     for (int i = 0; i < 3; i++) if (zoomButton(i).contains(pt)) {
       if (i == 2) { userZoom = 1; panX = panY = 0; }
       else {
