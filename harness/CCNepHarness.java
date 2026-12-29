@@ -469,7 +469,7 @@ public class CCNepHarness {
     boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
     log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
     {   // the chat, indexed, saved beside the log (core ChatLog)
-      SwingUtilities.invokeAndWait(() -> gm.getChatter().send("harness chat line"));
+      SwingUtilities.invokeAndWait(() -> gm.getChatter().show("harness chat line"));
       Thread.sleep(800);
       File chat = ccue.vassal.LogNames.beside(f, " chat.txt");
       String ct = chat.exists() ? new String(java.nio.file.Files.readAllBytes(chat.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "";
@@ -685,6 +685,17 @@ public class CCNepHarness {
   /** 0.0.51: the hand in core HandOrder's order, the log's band since this side's last action, layouts for each set of screens. */
   static void batchATest(GameModule gm, CCNepUEModule m, String out) throws Exception {
     final String[] r = { "", "", "" };
+    RandomPlayer rp = new RandomPlayer(new Random(11));
+    for (int k = 0; k < 300; k++) {   // play on until the side to decide is not the one that acted last (its band then shows the other's lines)
+      final boolean[] ready = { false };
+      SwingUtilities.invokeAndWait(() -> { Game g = m.game(); Decision d = g.decision();
+        if (g.phase() == Game.Phase.OVER) { ready[0] = true; return; }
+        if (d != null && d.side != null && g.historySize() > 2 && g.stepActor(g.historySize() - 1) != d.side) { boolean acted = false; for (int i = 0; i < g.historySize(); i++) acted |= g.stepActor(i) == d.side; if (acted) { ready[0] = true; return; } }
+        try { Action a0 = rp.choose(g); if (a0 != null) m.act(a0); } catch (IllegalArgumentException e) { } });
+      if (ready[0]) break;
+      idle();
+    }
+    idle(); Thread.sleep(800); idle();
     SwingUtilities.invokeAndWait(() -> { try {
       java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("panel"); pf.setAccessible(true);
       Object panel = pf.get(m); Game g = m.game();

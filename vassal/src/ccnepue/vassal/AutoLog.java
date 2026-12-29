@@ -110,6 +110,7 @@ final class AutoLog {
       if (bl != null) set(bl, "outputFile", moved);
       if (gm != null) gm.setGameFile(moved.getName(), GameModule.GameFileMode.LOGGING_GAME);
       if (recorder != null) recorder = new ccnepue.results.TimelineRecorder(moved.toPath());
+      ccue.vassal.ChatLog.moveTo(ccue.vassal.LogNames.beside(moved, " chat.txt").toPath());   // the chat file was renamed with the folder
     } catch (Exception ignored) { /* stays under its first name */ }
   }
 
