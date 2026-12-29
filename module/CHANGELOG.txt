@@ -1,5 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.31 (29 Dec 2026) - Tilted 3D battlefield
+- More… › Display options (or Settings) › "Tilted 3D battlefield": the battlefield seen from your chair at the table, with the ships standing up. Alt / Option + scroll raises or lowers the camera. Clicks, hovers, the line of sight and the pointer work as on the flat battlefield. It is off on slow computers and with Light graphics.
 0.0.30 (29 Dec 2026) - Line of sight
 - The eye button under the zoom buttons turns on the line of sight thread: drag from one hex to another to see whether the line between them is clear, with the hexes that block it shaded. Hold Ctrl (Cmd on a Mac) while you drag to show the thread to your opponent online. Esc, a double-click or the eye again turns it off. It uses the same rule as the game itself.
 0.0.29 (29 Dec 2026) - The Table
