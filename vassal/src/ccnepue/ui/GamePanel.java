@@ -823,6 +823,7 @@ public final class GamePanel extends JPanel {
     List<java.awt.geom.Point2D> keep = new ArrayList<>(); keep.add(sc0);
     Rectangle r = ccue.ui.ChoiceBubble.place(ps, sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
     if (!r.equals(bubble.getBounds())) { bubble.setBounds(r); bubble.validate(); }
+    if (board.getComponentZOrder(bubble) != 0) board.setComponentZOrder(bubble, 0);   // above a Command card landing on the battlefield
   }
 
   void refreshPrompt() {
