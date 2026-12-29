@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.37 (29 Dec 2026) - One film for a match; players in films; 3D preview
+- A match's video is now one film: the titles once, a "Game 1" heading with who led which fleet, the first game and its result, a "Game 2" heading, the return game and its result, then the match summary (each game's banners and the match's winner) and the credits once at the end.
+- Films name the players: "Played by …" in each fleet's panel, who played whom on the title card, and the players in the credits (with the fleet each led in each game of a match).
+- Report pictures are frames from the film (the battlefield with the fleets' column and the card in play) once each moment has played out, as in the Ancients Ultimate Edition.
+- The scenario browser's preview has a 3D button under ⤢: the battlefield tilted, as from your chair, or flat again. It starts as the battlefield's own Tilted 3D setting. The tours stay flat.
+
 0.0.36 (29 Dec 2026) - Report a game
 - File › Report a game… (also on the Start Screen) writes a report of a game: the open game, a saved game or log, or two games of a match. Pick a level: Overview, Extended or Full.
 - The report tells the battle's story in naval words (rams, ships sunk, Archers, Neptune's Wrath, the big turn and the ship class of the day), with pictures of the key moments, the battle at the end, the figures and how the dice fell. It opens as a page, and the text is copied, ready to paste.

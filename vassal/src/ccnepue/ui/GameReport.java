@@ -47,14 +47,14 @@ public final class GameReport {
 
   /** One game of the report: its scenario, its steps as played, its log file and who played it. */
   static final class One {
-    Scenario sc; List<String> hist; File log; Game end; StoryReader story; Map<ccue.engine.Side, String> who;
+    Scenario sc; List<String> hist; File log, file; Game end; StoryReader story; Map<ccue.engine.Side, String> who;
   }
   static One load(File f, File log, String players) throws IOException {
     GameLog gl = GameFilm.read(f.toPath());
     if (gl == null) throw new IOException("no CCA UE game in " + f);
     String text = Scenarios.text(gl.scenarioRef);
     if (text == null) throw new IOException("unknown scenario " + gl.scenarioRef);
-    One o = new One();
+    One o = new One(); o.file = f;
     o.hist = GameFilm.asPlayed(gl.history, Scenario.parse(text), null); o.sc = Scenario.parse(text); o.log = log;
     o.end = new Game(o.sc, new Random(0)); for (String h : o.hist) o.end.applyRecorded(Action.decode(h));
     String was = System.getProperty("players");
@@ -173,9 +173,11 @@ public final class GameReport {
     List<Object[]> out = new ArrayList<>();
     Map<Integer, Integer> turnAt = new TreeMap<>();
     for (Story.Event e : o.story.story.events) if (e.kind == Story.Kind.TURN) turnAt.put(e.step, e.turn);
+    // the film's own frames, as CCA UE's reports; the battlefield picture where no film can be made (no ffmpeg)
+    Map<Integer, String> shot = new HashMap<>(GameFilm.filmStills(o.file, o.hist, o.sc, want, new File(dir, "stills")));
     for (int k : want) {
       String name = String.format(Locale.ROOT, "step-%04d.jpg", k);
-      GameFilm.still(o.sc, o.hist, k + 1, new File(new File(dir, "stills"), name));
+      if (!shot.containsKey(k)) GameFilm.still(o.sc, o.hist, k + 1, new File(new File(dir, "stills"), name));
       int turn = 0; for (Map.Entry<Integer, Integer> e : turnAt.entrySet()) if (e.getKey() <= k) turn = e.getValue();
       List<String> lines = o.story.lines.getOrDefault(k, Collections.emptyList());
       out.add(new Object[] { k, name, lines, turn });

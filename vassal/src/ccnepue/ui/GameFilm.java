@@ -149,6 +149,8 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     armyPanel(ag, Side.BOTTOM, pad, stripY - pad - botH, colW, false, true);
     ag.dispose();
   }
+  /** Who played each fleet, read once (players(g)). */
+  Map<Side, String> filmPlayers;
   /** An army's panel: its emblem, its name, its commander, then its Victory Banners (the count and the slots); gold
    *  edged while it is on turn. {@code bottom}: mirrored (slots first, the name at the foot). Returns its height. */
   int armyPanel(Graphics2D gr, Side s, int x, int y, int cw, boolean measure, boolean bottom) {
@@ -160,7 +162,15 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     Font nf = ccue.film.FilmText.fitFont(gr, nameF, name, tw, 26), cf = ccue.film.FilmText.fitFont(gr, cmdF, cmd, tw, 20);
     FontMetrics nm = gr.getFontMetrics(nf), cm = gr.getFontMetrics(cf), km = gr.getFontMetrics(countF);
     int need = g.bannersNeeded(s), have = g.banners(s), perRow = Math.max(1, (cw - 2 * pad + gapI) / (icon + gapI)), rows = (Math.max(need, have) + perRow - 1) / perRow;
-    int headH = Math.max(emb, nm.getHeight() + (cmd.isEmpty() ? 0 : cm.getHeight())), countH = km.getHeight(), slotsH = rows * (icon + gapI);
+    // who played the fleet, across the panel under its name (as CCA UE's films: "Played by <name>"); only a name the game
+    // or the module gave (-Dplayers, the by-email names), never a guess
+    if (filmPlayers == null) filmPlayers = players(g);
+    String pl = filmPlayers.get(s);
+    Font pf = new Font(Font.SANS_SERIF, Font.PLAIN, 22);
+    String plLine = pl == null || pl.trim().isEmpty() ? null : I18n.t("ui.film.playedBy", pl.trim());
+    if (plLine != null) pf = ccue.film.FilmText.fitFont(gr, pf, plLine, cw - 2 * pad, 16);
+    FontMetrics pm = gr.getFontMetrics(pf); int plH = plLine == null ? 0 : pm.getHeight() + 4;
+    int headH = Math.max(emb, nm.getHeight() + (cmd.isEmpty() ? 0 : cm.getHeight())) + plH, countH = km.getHeight(), slotsH = rows * (icon + gapI);
     int hgt = pad + headH + 10 + countH + 6 + slotsH + pad - gapI;
     if (measure) return hgt;
     Color sc = p.board.sideColor(s);
@@ -170,8 +180,10 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     gr.setStroke(new BasicStroke(active ? 4f : 1.5f)); gr.setColor(active ? ccue.film.FilmCards.GOLD : new Color(255, 255, 255, 70)); gr.drawRoundRect(x, y, cw, hgt, 18, 18);
     BufferedImage em = BoardCanvas.sideEmblem(g, s);
     int hy = bottom ? y + hgt - pad - headH : y + pad, sy = bottom ? y + pad : hy + headH + 10 + countH + 6, ky = bottom ? sy + slotsH - gapI + 6 : hy + headH + 10;
-    if (em != null) gr.drawImage(em, x + pad, hy + (headH - emb) / 2, emb, emb, null);
-    int tx = x + pad + emb + 12, ty = hy + (headH - nm.getHeight() - (cmd.isEmpty() ? 0 : cm.getHeight())) / 2;
+    int topH = headH - plH;
+    if (plLine != null) { gr.setFont(pf); gr.setColor(new Color(0xf0ebdc)); gr.drawString(ccue.film.FilmText.ellipsize(plLine, pm, cw - 2 * pad), x + pad, hy + topH + 4 + pm.getAscent()); }
+    if (em != null) gr.drawImage(em, x + pad, hy + (topH - emb) / 2, emb, emb, null);
+    int tx = x + pad + emb + 12, ty = hy + (topH - nm.getHeight() - (cmd.isEmpty() ? 0 : cm.getHeight())) / 2;
     gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(ccue.film.FilmText.ellipsize(name, nm, tw), tx, ty + nm.getAscent()); ty += nm.getHeight();
     if (!cmd.isEmpty()) { gr.setFont(cf); gr.setColor(ccue.film.FilmCards.GOLD); gr.drawString(ccue.film.FilmText.ellipsize(cmd, cm, tw), tx, ty + cm.getAscent()); }
     gr.setFont(countF); gr.setColor(new Color(0xf0ebdc));
@@ -282,7 +294,9 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   @Override public boolean drawingOn() { return p.board.filmTick() || columnFading() || calloutShowing() || !callQueue.isEmpty(); }
   @Override public void held() { nextCallout(); }
   @Override public boolean reading() { return calloutShowing() || !callQueue.isEmpty(); }
-  @Override public BufferedImage frame(List<String> caption, boolean first) { return frame(caption, false, false); }
+  @Override public BufferedImage frame(List<String> caption, boolean first) { return lastFrame = frame(caption, false, false); }
+  /** The last film frame drawn (a report's stills are taken from it). */
+  BufferedImage lastFrame;
   @Override public BufferedImage openingFrame() { return frame(Collections.emptyList(), true, true); }
   @Override public BufferedImage endFrame() { return frame(Collections.emptyList(), false, true); }
   @Override public void battleBegins() { noColumn = false; columnFrom = ccue.show.Clock.now(); }
@@ -334,6 +348,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
   @Override public void settle(ccue.film.FilmRun.Step s) { NepStep n = (NepStep) s; callQueue.addAll(n.after); nextCallout(); }
   @Override public double hold(ccue.film.FilmRun.Step s, double played) {
     NepStep n = (NepStep) s;
+    if (stillSteps != null) keepStill(s.next);
     double t = hold(n.a, n.rolls, n.lines);
     t = Math.max(0.4 * speed, t - Math.min(played, t * 0.5));   // the animation already gave some of the time to read
     if (!n.after.isEmpty()) t = Math.max(t, (CALL_MS + CALL_EXTRA_MS) / 1000.0);
@@ -349,8 +364,49 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     int nt = g.bannersNeeded(Side.TOP), nb = g.bannersNeeded(Side.BOTTOM);
     l.add(new String[] { "V", nt == nb ? I18n.t("ui.film.target", nt) : I18n.t("ui.film.targets", I18n.side(g, Side.TOP), nt, I18n.side(g, Side.BOTTOM), nb) });
     l.add(new String[] { "B", sc.designer.isEmpty() ? I18n.t("ui.film.scenario", GAME_PROSE) : I18n.t("ui.film.scenarioBy", GAME_PROSE, sc.designer) });
-    String when = playedOn();
+    if (matchNo() > 0) l.add(new String[] { "B", I18n.t("ui.film.matchLine") });   // a match: two games, the players changing sides
+    String when = matchNo() > 0 ? null : playedOn();   // a match's dates go with each game's heading
     if (when != null) l.add(new String[] { "S", I18n.t("ui.film.playedOn", when), ccue.film.FilmCards.LATE });
+    Map<Side, String> who = players(g);   // who played whom, after the date (core "Battle film title card")
+    if (matchNo() == 0 && who.containsKey(Side.TOP) && who.containsKey(Side.BOTTOM))
+      l.add(new String[] { "S", I18n.t("ui.film.whoPlayed", who.get(Side.TOP), who.get(Side.BOTTOM)), ccue.film.FilmCards.LATE });
+    return l;
+  }
+  /** A match's game heading: "Game 1", who led which fleet, when it was played (core "A match is one film"). */
+  @Override public List<String[]> headingLines() {
+    int match = matchNo(); if (match <= 0) return null;
+    List<String[]> l = new ArrayList<>(); Map<Side, String> who = players(g);
+    l.add(new String[] { "T", I18n.t("ui.film.gameN", match) });
+    if (who.containsKey(Side.TOP) && who.containsKey(Side.BOTTOM))
+      l.add(new String[] { "B", I18n.t("ui.film.whoPlayed", I18n.t("ui.film.playerArmy", who.get(Side.TOP), I18n.side(g, Side.TOP)), I18n.t("ui.film.playerArmy", who.get(Side.BOTTOM), I18n.side(g, Side.BOTTOM))) });
+    else l.add(new String[] { "B", I18n.t("ui.film.armies", I18n.side(g, Side.TOP), I18n.side(g, Side.BOTTOM)) });
+    String when = playedOn();
+    if (when != null) l.add(new String[] { "B", I18n.t("ui.film.playedOn", when) });
+    return l;
+  }
+  /** Which game of a match this film is (-Dmatch, as core FilmRun reads it): 0 none, 1 the first, 2 the return game. */
+  static int matchNo() { return Integer.getInteger("match", 0); }
+  /** The first game of a match, from -Dmatch.first: TOP fleet, player, banners, BOTTOM fleet, player, banners. */
+  static String[] firstGame() { String[] g1 = System.getProperty("match.first", "").split("\t", -1); return g1.length == 6 ? g1 : null; }
+  /** The match summary after the return game's result: each game's result and the match's (core "A match is one film"). */
+  @Override public List<String[]> matchLines() {
+    if (matchNo() != 2) return null;
+    List<String[]> l = new ArrayList<>(); Map<Side, String> who = players(g);
+    l.add(new String[] { "T", I18n.t("ui.film.matchHead") });
+    Map<String, Integer> total = new LinkedHashMap<>();
+    String[] g1 = firstGame();
+    if (g1 != null) {
+      l.add(new String[] { "B", I18n.t("ui.film.matchGame", 1, I18n.t("ui.film.matchSide", g1[1], g1[0], g1[2]), I18n.t("ui.film.matchSide", g1[4], g1[3], g1[5])) });
+      try { total.merge(g1[1], Integer.parseInt(g1[2]), Integer::sum); total.merge(g1[4], Integer.parseInt(g1[5]), Integer::sum); } catch (NumberFormatException e) { total.clear(); }
+    }
+    String p1 = who.getOrDefault(Side.TOP, I18n.side(g, Side.TOP)), p2 = who.getOrDefault(Side.BOTTOM, I18n.side(g, Side.BOTTOM));
+    l.add(new String[] { "B", I18n.t("ui.film.matchGame", 2, I18n.t("ui.film.matchSide", p1, I18n.side(g, Side.TOP), g.banners(Side.TOP)), I18n.t("ui.film.matchSide", p2, I18n.side(g, Side.BOTTOM), g.banners(Side.BOTTOM))) });
+    total.merge(p1, g.banners(Side.TOP), Integer::sum); total.merge(p2, g.banners(Side.BOTTOM), Integer::sum);
+    List<Map.Entry<String, Integer>> t = new ArrayList<>(total.entrySet()); t.sort((x, y) -> y.getValue() - x.getValue());
+    if (g1 != null && t.size() == 2) {
+      l.add(new String[] { "G", "" });
+      l.add(new String[] { "R", t.get(0).getValue().equals(t.get(1).getValue()) ? I18n.t("ui.film.matchLevel", t.get(0).getValue()) : I18n.t("ui.film.matchWon", t.get(0).getKey(), t.get(0).getValue(), t.get(1).getValue()) });
+    }
     return l;
   }
   /** The day the game was played: the log or save's date (core "Battle film title card", line 5). */
@@ -378,6 +434,16 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     l.add(new String[] { "H", "Commands & Colors: Neptune" });
     l.add(new String[] { "B", I18n.t("ui.film.creditGame") });
     l.add(new String[] { "G", "" });
+    Map<Side, String> who = players(g);
+    if (!who.isEmpty()) {   // the players, and in a match the fleet each led in each game
+      String[] g1 = matchNo() == 2 ? firstGame() : null;
+      l.add(new String[] { "H", I18n.t("ui.film.players") });
+      for (Side sd : new Side[] { Side.TOP, Side.BOTTOM }) if (who.containsKey(sd)) {
+        String pl = who.get(sd), was = g1 == null ? null : pl.equals(g1[1]) ? g1[0] : pl.equals(g1[4]) ? g1[3] : null;
+        l.add(new String[] { "B", was == null ? I18n.side(g, sd) + ": " + pl : I18n.t("ui.film.matchPlayer", pl, was, I18n.side(g, sd)) });
+      }
+      l.add(new String[] { "G", "" });
+    }
     l.add(new String[] { "H", I18n.t("ui.film.creditModule") });
     l.add(new String[] { "B", "Commands & Colors: Neptune Ultimate Edition " + ccnepue.vassal.CCNepUEModule.VERSION });
     return l;
@@ -440,6 +506,60 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     return game != null && game.isFile() ? game.lastModified() : 0;
   }
   /** The battlefield as the game ended, as a JPEG {@code width} wide. */
+  /** A report's stills (as CCA UE's, core "Report a game"): the history steps wanted, where they go, and those taken
+   *  ({step, file name}). Each is the film's own frame once the step has played out (its dice settled), the battle log
+   *  strip left off: the report gives the commentary itself. */
+  static Set<Integer> stillSteps; static File stillDir; static final Map<Integer, String> stills = new TreeMap<>();
+  int stillFrom;
+  void keepStill(int next) {
+    try {
+      for (int k = stillFrom; k < next; k++) if (stillSteps.contains(k) && !stills.containsKey(k) && lastFrame != null) {
+        String name = String.format(Locale.ROOT, "step-%04d.jpg", k);
+        int hh = Math.min(lastFrame.getHeight(), stripY());
+        BufferedImage crop = lastFrame.getSubimage(0, 0, lastFrame.getWidth(), Math.max(1, hh));
+        int w1 = Math.min(1280, crop.getWidth()), h1 = (int) Math.round(crop.getHeight() * (w1 / (double) crop.getWidth()));
+        BufferedImage sm = new BufferedImage(w1, h1, BufferedImage.TYPE_INT_RGB);
+        Graphics2D gr = sm.createGraphics();
+        gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        gr.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        gr.drawImage(crop, 0, 0, w1, h1, null); gr.dispose();
+        stillDir.mkdirs(); javax.imageio.ImageIO.write(sm, "jpg", new File(stillDir, name));
+        stills.put(k, name);
+      }
+    } catch (IOException e) { System.out.println("NOTE still: " + e); }
+    stillFrom = next;
+  }
+  /** Films the wanted moments (each step and the one before it played out, no titles kept) to take their stills;
+   *  the film itself is thrown away. Returns step -> file name in {@code dir}. */
+  static Map<Integer, String> filmStills(File game, List<String> hist, Scenario sc, Set<Integer> want, File dir) throws Exception {
+    stills.clear(); if (want.isEmpty()) return stills;
+    List<int[]> segs = new ArrayList<>();
+    for (int k : new TreeSet<>(want)) {
+      int from = k, to = Math.min(hist.size(), k + 1);
+      if (!segs.isEmpty() && from <= segs.get(segs.size() - 1)[1]) segs.get(segs.size() - 1)[1] = Math.max(segs.get(segs.size() - 1)[1], to);
+      else segs.add(new int[] { from, to });
+    }
+    String ff = ffmpeg(); if (ff == null) return stills;
+    GameLog log = read(game.toPath()); if (log == null) return stills;
+    ViewOptions.setQuiet(ViewOptions.Opt.TILT, false);
+    ViewOptions.setQuiet(ViewOptions.Opt.BATTLE_CLOSEUP, false);   // the whole battlefield, not a close-up
+    String tour = System.getProperty("tour"), music = System.getProperty("music");
+    System.setProperty("tour", "0"); System.setProperty("music", "none");
+    stillSteps = want; stillDir = dir;
+    Path work = Files.createTempDirectory(dir.getAbsoluteFile().getParentFile().toPath(), ".stills");
+    try {
+      Game g = new Game(sc, new Random(0));
+      final GameFilm[] f = new GameFilm[1];
+      SwingUtilities.invokeAndWait(() -> f[0] = new GameFilm(g, log, segs, 2560, 1440, 1.0));
+      f[0].stillFrom = segs.get(0)[0];
+      new ccue.film.FilmRun(f[0], ccue.film.FilmStyle.ccn().withProperties(), ff).run(work.resolve("stills").toFile());
+    } finally {
+      stillSteps = null; deleteTree(work);
+      if (tour == null) System.clearProperty("tour"); else System.setProperty("tour", tour);
+      if (music == null) System.clearProperty("music"); else System.setProperty("music", music);
+    }
+    return stills;
+  }
   static void endPicture(Scenario sc, List<String> hist, File to) throws Exception { still(sc, hist, hist.size(), to); }
   /** The battlefield after the first {@code steps} steps, as a JPEG. */
   static void still(Scenario sc, List<String> hist, int steps, File to) throws Exception {
