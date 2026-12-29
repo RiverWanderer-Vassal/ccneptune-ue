@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.37";
+  public static final String VERSION = "0.0.38";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -111,6 +111,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   /** The opponent's client asks for our answer: check it, make the seed, apply the action and send it to everyone. */
   void answerRoll(RequestCmd r) {
+    showAll();   // the opponent's earlier steps first, in order
     String[] p = r.payload.split("\u0001");
     if (p.length != 3 || myCommit == null || !p[2].equals(myCommit)) { GameModule.getGameModule().getServer().sendToOthers(new ReplyCmd(r.id, false)); sendCommit(); return; }
     Action x;
@@ -245,6 +246,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", PREFS_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
     startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
     gm.getPrefs().addOption(PREFS_TAB, startAtBrowserPref);
+    // the check for a new version at start-up (core ModuleUpdate; on by default), once Neptune is released to the public
+    if (updatesPublished()) { updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccnepue.UPDATE_CHECK", st("update.checkPref"), Boolean.TRUE); gm.getPrefs().addOption(PREFS_TAB, updateCheckPref); }
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system, and the Mac's app menu
     ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(I18n.t("ui.about.menu", "Commands & Colors: Neptune UE"), this::showAbout));
     ccnepue.ui.GamePanel.debugHeader = () -> BugReports.environment();   // the debug details start with the module and computer
@@ -410,6 +413,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
     }));
+    // Help › Update this module… (core ModuleUpdate; as CCA and CCN UE), once Neptune is released to the public
+    if (updatesPublished()) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(st("update.menu")) {
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { showUpdate(); }
+    }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
     }));
@@ -539,6 +546,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
 
   @Override public Command getRestoreCommand() {
+    showAll();   // a save holds every step received, shown or not
     if (game == null) return new NullCommand();
     return new StateCmd(scenarioName, game.encodedHistory());
   }
@@ -704,6 +712,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
   void loadState(String scen, List<String> history) {
+    showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     rebuildWhy = null;
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t("ui.module.unknownScenario", scen)); return; }
@@ -726,9 +735,32 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     });
   }
 
+  // ---------------------------------------------------------------- steps shown in turn (cause before effect)
+  /**
+   * Steps from the other player and from a log being stepped through, waiting their turn: each is applied only once the
+   * board has taken in and shown the one before (its dice landed, hits fallen, moves made, sounds heard), as CCA and CCN
+   * UE (core standard "A cause is seen before its effect"; ccue.show.StepQueue with this board's gate, ShowSteps).
+   * On the event thread.
+   */
+  final ccue.show.StepQueue<ActionCmd> showQueue = ccnepue.ui.ShowSteps.queue(
+      () -> panel == null || game == null || panel.board().caughtUp(),
+      () -> panel != null && game != null && (panel.board().busy() || ccnepue.ui.Sounds.pending()),
+      c -> { if (game != null) applyReceived(c); }, System::currentTimeMillis);
+  /** Steps are waiting their turn. */
+  boolean stepsWaiting() { return showQueue.waiting(); }
+  /** Every step waiting applied now, in order (before a save, an undo, this player's own step). */
+  void showAll() { showQueue.flush(); }
   void receive(ActionCmd c) {
     refusedWhy = null;
     if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
+    if (panel != null && SwingUtilities.isEventDispatchThread() && ViewOptions.on(ViewOptions.Opt.ANIMATION) && !GraphicsEnvironment.isHeadless()) { showQueue.offer(c); return; }
+    showAll();
+    applyReceived(c);
+  }
+  /** One step from the other player or a log, applied here. */
+  void applyReceived(ActionCmd c) {
+    refusedWhy = null;
+    if (game == null) return;
     try {
       Action a = Action.decode(c.action);
       game.applyRecorded(a);
@@ -907,6 +939,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     s.privacy = false;   // on About
     s.whatsNewLabel = I18n.t("ui.front.whatsNew", VERSION); s.whatsNew = ccue.ui.FrontDoor.whatsNewAll(changelog(), VERSION);
     s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
+    if (newerRelease != null) { s.updateText = st("start.updateLine", newerRelease.version); s.updateLink = st("start.updateLink"); s.onUpdate = this::showUpdate; }
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> show("game")).always());
     // turn-based games waiting for this player (from CCN UE, as CCA): first, and the default, when there are any
     java.util.List<String> waitingGames = ServerPlay.waiting;
@@ -952,7 +985,25 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     });
   }
   /** The Start Screen after a game closes or from the browser's back button (a closed game's report offered first). */
-  void showFront() { TestReports.startUp(); showFrontCard(); }
+  void showFront() { TestReports.startUp(); showFrontCard(); checkForUpdate(); }
+  /** The start-up check for a newer version (core ModuleUpdate, on by default), once a session. */
+  VASSAL.configure.BooleanConfigurer updateCheckPref;
+  ccue.vassal.ModuleUpdate.Release newerRelease;
+  boolean updateChecked;
+  /** Whether Neptune is released to the public (a GitHub release in vassal-module-issues, tag neptune-v<version>), so
+   *  Update this module and the start-up check are offered. Not yet: dev drops only (as CCA's full build). */
+  static final boolean UPDATES_PUBLISHED = Boolean.getBoolean("ccnepue.updates");
+  static boolean updatesPublished() { return UPDATES_PUBLISHED; }
+  void checkForUpdate() {
+    if (updateChecked || GraphicsEnvironment.isHeadless() || !updatesPublished()) return;
+    updateChecked = true;
+    if (updateCheckPref != null && !Boolean.TRUE.equals(updateCheckPref.getValue())) return;
+    ccue.vassal.ModuleUpdate.checkAtStart("neptune", "full", VERSION, r -> { newerRelease = r; if (frontCard != null && frontCard.isShowing()) showFrontCard(); });
+  }
+  /** Help › Update this module… (core ModuleUpdate). */
+  void showUpdate() {
+    ccue.vassal.ModuleUpdate.showDialog(GameModule.getGameModule().getPlayerWindow(), "neptune", "full", VERSION, newerRelease, (k, x) -> I18n.has(k) ? I18n.t(k, x) : null);
+  }
   /** The Start Screen in the module's window, the default verb on Enter; a new install gets the Quick setup over it. */
   void showFrontCard() {
     if (frontCard != null) holder.remove(frontCard);
@@ -1450,6 +1501,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
 
   @Override public void act(Action a) {
+    showAll();   // never on a position missing a step already received
     Decision d = game.decision();
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0))) && canSeeHand(Side.valueOf(a.arg(0)));
     boolean note = a.type == Action.Type.NOTE && a.args.size() > 1 && canAct(Side.valueOf(a.arg(1))) && (!"VISIT".equals(a.arg(0)) || canSeeHand(Side.valueOf(a.arg(1))));
@@ -1564,6 +1616,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public boolean canUndo() { return undoRefusal() == null; }
   @Override public String undoWhyNot() { return undoRefusal(); }
   @Override public void requestUndo() {
+    showAll();   // Back takes back the last step received too, never one still waiting its turn
     String why = undoRefusal();
     if (why != null) { if (!why.isEmpty()) panelFlash(why); return; }
     List<String> h = game.encodedHistory();
@@ -1584,6 +1637,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   @Override public int redoSteps() { return canRedo() ? redo.size() : 0; }
   /** Redo: the next undone step put back as it was played, with its recorded results (nothing new is rolled or drawn). */
   @Override public void requestRedo() {
+    showAll();
     if (!canRedo()) return;
     String step = redo.redo(game.historySize());
     if (step == null) return;

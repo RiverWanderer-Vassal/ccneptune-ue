@@ -256,6 +256,8 @@ public final class BoardCanvas extends JComponent {
   }
   /** A film jumps ahead (an interlude): nothing of the steps before is still animated. */
   public void forgetShown() { moving.clear(); losses.clear(); anims.clear(); diceRolling = false; closeUpCancel(); followId = null; }
+  /** The board has taken in the last step applied (its refresh has run): a step queue's gate (ShowSteps). */
+  public boolean caughtUp() { Game gm = g(); return gm == null || lastPosHistory == gm.historySize(); }
   public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
 
   void animateNewRolls() {
@@ -823,6 +825,7 @@ public final class BoardCanvas extends JComponent {
     if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
+    paintRetreatLabels(g);
     paintCombatWindow(g);
     if (panel != null && !film) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
     g.dispose();
@@ -900,6 +903,7 @@ public final class BoardCanvas extends JComponent {
       if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(ug);
       if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(ug);
       for (CombatAnim a : anims) a.paint(ug, R);
+      paintRetreatLabels(ug);
       paintCombatWindow(ug);
     } finally { ug.dispose(); }
     if (panel != null && !film) {   // uppermost, lying on the board (core standard "The line of sight on top")
@@ -1020,7 +1024,13 @@ public final class BoardCanvas extends JComponent {
   }
   /** A film's battlefield tour: the hexes its stop lights (FilmTour), or null. */
   public List<Hex> filmLit;
+  /** The lit retreat hexes' labels (how far, or Stay), drawn over the pieces (core HexLabel). */
+  final Map<Hex, String> retreatLabels = new LinkedHashMap<>();
+  void paintRetreatLabels(Graphics2D g) {
+    for (Map.Entry<Hex, String> e : retreatLabels.entrySet()) { Point2D ct = centre(e.getKey()); ccue.ui.HexLabel.paint(g, ct.getX(), ct.getY() - R * 0.80, R * 0.40, null, e.getValue(), null); }
+  }
   void paintHighlights(Graphics2D g) {
+    retreatLabels.clear();
     List<Hex> tour = filmLit != null ? filmLit : panel == null ? Collections.emptyList() : panel.tourHexes();
     if (!tour.isEmpty()) {
       for (Hex h : tour) {
@@ -1047,6 +1057,10 @@ public final class BoardCanvas extends JComponent {
     else if (d.kind == Kind.SOLO_FIRST_STRIKE && selected != null && mine) { hs.addAll(soloFsTargets(g(), g().piece(selected))); col = new Color(230, 60, 40, 120); }
     else if (!d.hexes.isEmpty() && mine) {
       hs.addAll(d.hexes);
+      // core "Point-and-click retreats": each lit hex labelled with how far the ship goes, in the hex labels' look
+      Piece rp = d.subject > 0 ? g().piece(d.subject) : null;
+      if ((d.kind == Kind.RETREAT || d.kind == Kind.EVADE || d.kind == Kind.LEADER_RETREAT) && rp != null && rp.hex != null)
+        for (Hex h : d.hexes) retreatLabels.put(h, h.equals(rp.hex) ? I18n.t("ui.board.stay") : I18n.t("ui.board.retreatHexes", Board.distance(rp.hex, h)));
       col = d.kind == Kind.RETREAT || d.kind == Kind.EVADE || d.kind == Kind.LEADER_RETREAT ? new Color(255, 160, 40, 130) : d.kind == Kind.BONUS_ATTACK ? new Color(230, 60, 40, 120) : new Color(80, 200, 90, 110);
     }
     if (col != null) for (Hex h : hs) {
@@ -1830,7 +1844,7 @@ public final class BoardCanvas extends JComponent {
     int n = gm.diceByRules(a, d), dist = Board.distance(a.hex, h);
     boolean close = dist <= 1;
     ccue.ui.RollPreview.Spec s = new ccue.ui.RollPreview.Spec(close ? I18n.t("ui.roll.preview.close", I18n.piece(gm, a), I18n.piece(gm, d)) : I18n.t("ui.roll.preview.ranged", I18n.piece(gm, a), I18n.piece(gm, d), dist), n);
-    for (Face f : gm.hitFaces(a, d)) s.hit(new ImageIcon(face(f).getScaledInstance(22, 22, Image.SCALE_SMOOTH)), I18n.t("face." + f.name()));
+    for (Face f : gm.hitFaces(a, d)) s.hit(ccue.ui.SharpIcon.of(face(f), 22, 22), I18n.t("face." + f.name()));
     if (d.isLeader()) s.why(I18n.t("ui.roll.preview.leader"));
     else if (d.kind != null) s.flags(I18n.t("ui.roll.preview.flags", I18n.piece(gm, d), d.kind.retreat));
     previewAt = gm.historySize();

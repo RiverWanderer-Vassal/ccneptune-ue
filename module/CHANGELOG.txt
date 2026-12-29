@@ -1,5 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.38 (29 Dec 2026) - Steps shown in turn, End turn warning, scenarios in your language
+- The other player's steps (and a log being stepped through) wait their turn: each is shown only once the battlefield has finished showing the one before, its dice, hits and moves, so a cause is always seen before its effect.
+- Finish movement and Finish combat say what is left: red with "!" and how many ships can still move or battle, green with a tick when none can.
+- Battle names, dates, special rules and fleet names now appear in the chosen language.
+- When a ship must retreat or evade, each hex it may go to is labelled with how far it is (or Stay).
+- The scenario preview's buttons answer every click, even when the pointer moves a little.
+- A finished game's log keeps no player's Vassal password (each is replaced by the side taken); now checked by the module's tests.
+
 0.0.37 (29 Dec 2026) - One film for a match; players in films; 3D preview
 - A match's video is now one film: the titles once, a "Game 1" heading with who led which fleet, the first game and its result, a "Game 2" heading, the return game and its result, then the match summary (each game's banners and the match's winner) and the credits once at the end.
 - Films name the players: "Played by …" in each fleet's panel, who played whom on the title card, and the players in the credits (with the fleet each led in each game of a match).

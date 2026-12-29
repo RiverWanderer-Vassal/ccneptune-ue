@@ -977,6 +977,19 @@ public final class GamePanel extends JPanel {
     askLater = asks && board.busy();   // shown once the board has caught up (the 400 ms timer)
     if (asks && !askLater) ask = g.historySize() + ":" + d.kind + ":" + d.side;
     attention.waiting(ask);
+    // the finish button says what is given up while ships can still act (core "End turn says what is left": red with
+    // "!" and how many are left, green with a tick when none can; as CCN UE)
+    if ((d.kind == Kind.MOVE || d.kind == Kind.COMBAT) && c.canAct(d.side)) {
+      int left = 0;
+      for (Integer id : d.pieces) { Piece p = g.piece(id); if (p != null && !p.gone && !p.isLeader() && (d.kind == Kind.MOVE ? p.moved == 0 : !p.battled)) left++; }
+      String fin = I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishMovement" : "ui.panel.finishCombat");
+      for (JButton b : bs) if (fin.equals(ccue.ui.PromptKit.text(b))) {
+        if (left > 0) {
+          ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.COSTLY, false);
+          ccue.ui.PromptKit.setText(b, I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishLeftMove" : "ui.panel.finishLeftCombat", fin, left));
+        } else ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
+      }
+    }
     // the tag names the step's owner, so the sentence no longer starts with the side's name
     String t = promptText.getText(), side = I18n.side(g, d.side);
     if (t != null && t.startsWith(side + ": ")) promptText.setText(t.substring(side.length() + 2));
