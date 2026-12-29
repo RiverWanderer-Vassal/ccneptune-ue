@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.50: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.51: module description and reuse guide
 
 Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.150.0 (0bb5448)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.50; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Version:** 0.0.51; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.150.0 (0bb5448))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,15 +15,16 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.50
+### What is new in 0.0.51
 
 ```
-0.0.50 (29 Dec 2026) - Manual play, Ask AI
-- New: More… › Manual › Play in Manual…. The rules are switched off and both sides play by hand, as at a real table: drag a ship (with Shift, its Leader) to any hex, right-click a ship to take or recover a hit, order it, move it, attack with it or eliminate it, and use More… › Manual tools to roll dice, draw, discard or take back cards and change Victory Banners. Every change is written in the battle log, and a red RULES OFF strip shows across the battlefield. Online, your opponent is asked to agree first. Tick Supervised and the log also says, for each move and roll, whether the rules allow it.
-- More… › Manual tools › Off the battlefield… lists the ships and Leaders that have left the battlefield: drag one onto a hex to bring it back.
-- Back to the rules (or a click on the RULES OFF strip) first lists anything to put right, such as two ships on one hex or a hand of the wrong size, then turns the rules on again. With a battle left half-fought, play goes on from the start of that side's turn. The computer opponent waits while the table plays in Manual.
-- A Manual change can't be taken back with Back: put it right with another change.
-- New: Help › Ask AI opens the AI notebook for Neptune's rules, or for using this module, in your browser, with a line about your game copied to paste in front of your question.
+0.0.51 (29 Dec 2026) - Clocks, your hand in order, what's new in the log
+- Online games now have a thinking-time clock for each side, beside the player's name. A click on a clock pauses both for a break, and the clocks are kept in saves and logs.
+- Your hand is shown in order: Section cards left, centre, then right, each by orders; then cards for more than one section; then Tactic cards.
+- The battle log puts what happened since your last action on a soft band, which fades over your next action or two. Cards played, Victory Banners and ships lost are in bold.
+- The chat is saved beside the game's log, each line marked with where the game stood.
+- The module remembers where its windows were for each set of screens (laptop alone, or with a second screen) and puts them back.
+- Long tooltips wrap onto two lines.
 ```
 
 ### Materials in the module
@@ -44,7 +45,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2248, de 2248, en 1896, es 2248, fr 2248, it 2248, ja 2248, ko 2248, nl 2248, pl 2248, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2248
+**Translations (keys per language):** da 2253, de 2253, en 1901, es 2253, fr 2253, it 2253, ja 2253, ko 2253, nl 2253, pl 2253, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2253
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 

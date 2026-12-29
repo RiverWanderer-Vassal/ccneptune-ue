@@ -1325,6 +1325,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Chat ({0} new) [ui.chat.titleNew]
 - Show the chat [ui.chat.unfoldTip]
 
+## ui.clock
+
+- {0} (paused) [ui.clock.paused]
+- Clocks paused by {0}. [ui.clock.pausedBy]
+- Clocks started again by {0}. [ui.clock.resumedBy]
+- Thinking time {0}: it runs while the game waits on this fleet. Click the clock to pause both clocks for a break. [ui.clock.tip]
+- Thinking time {0}. Clocks paused by {1}: click the clock, or play on, to start them again. [ui.clock.tipPaused]
+
 ## ui.comment
 
 - About: [ui.comment.about]
