@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Okno walki (ścianki kości)",
  "ui.opt.DICE_ON_BOARD": "Kości rzucane na pole bitwy (zamiast okna walki)",
  "ui.opt.DICE_PREVIEW": "Liczba kości na celach walki",
+ "ui.opt.EDGE_BANNERS": "Sztandary zwycięstwa wzdłuż krawędzi planszy (blok za każdy zdobyty okręt)",
  "ui.opt.EDGE_BANNER_STRENGTH": "Siła każdego bloku",
  "ui.opt.FIGURES": "Pokazuj figurki zamiast bloków",
  "ui.opt.LEADER_NAMES": "Nazwiska dowódców",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
  "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
- "ui.opt.EDGE_BANNERS": "Sztandary zwycięstwa wzdłuż krawędzi planszy (blok za każdy zdobyty okręt)"
+ "ui.pieces.COUNTERS": "Jeden blok na okręt",
+ "ui.opt.STRENGTH_ICONS": "Jeden blok na okręt: ikony bloków na boku zamiast liczby na przodzie"
 }

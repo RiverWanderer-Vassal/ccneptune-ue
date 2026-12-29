@@ -28,4 +28,20 @@ public final class FlagIgnore {
     if (retreatCostsBlock) return m;              // every flag it may: always best, and no choice worth asking
     return ASK;                                   // a full retreat is free: retreating or holding is the player's choice
   }
+
+  /**
+   * The better rule (from CCA UE 0.1.327): the fewest flags that lose no more blocks than ignoring all it may, so the unit
+   * still retreats as far as is free. lost[k]: the blocks the unit loses if it ignores k flags (k = 0 .. all it may ignore
+   * for free), worked out by the game (CCA plays each answer out on a copy). Returns that k, 0 when there is nothing to
+   * ignore, or {@link #ASK} when the player should choose (a card could change it, a classic log answers, or ignoring
+   * saves nothing: a full retreat costs no more, so retreating or holding is their choice).
+   */
+  public static int fewest(int[] lost, boolean cardCouldChange, boolean classicLog) {
+    if (lost == null || lost.length <= 1) return 0;
+    if (classicLog || cardCouldChange) return ASK;
+    int min = Integer.MAX_VALUE; for (int v : lost) min = Math.min(min, v);
+    if (lost[0] == min) return ASK;
+    for (int k = 0; k < lost.length; k++) if (lost[k] == min) return k;
+    return ASK;
+  }
 }

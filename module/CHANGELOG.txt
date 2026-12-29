@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.45 (29 Dec 2026) - One block per ship
+- New choice under Display, Pieces: One block per ship. Each ship stands as a single block with its strength as a number on its face, or, if you tick it, as small block icons up its side.
+
 0.0.44 (29 Dec 2026) - Victory Banners along the board edge
 - New Display option: the Victory Banners each side has won lie along its edge of the board, in the order won: the ship or leader taken (with each ship's strength, a sub-option), then any banners held for now, with an hourglass. With it on, the army's name moves to a small plate at the left.
 - The side bar shows the cards in hand as a card back with their number.

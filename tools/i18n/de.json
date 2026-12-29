@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "Kampffenster (Würfelseiten)",
  "ui.opt.DICE_ON_BOARD": "Würfel aufs Schlachtfeld werfen (statt ins Kampffenster)",
  "ui.opt.DICE_PREVIEW": "Würfelzahl auf Kampfzielen",
+ "ui.opt.EDGE_BANNERS": "Siegesbanner am Spielfeldrand (ein Block für jedes gewonnene Schiff)",
  "ui.opt.EDGE_BANNER_STRENGTH": "Die Stärke jedes Blocks",
  "ui.opt.FIGURES": "Figuren statt Blöcken anzeigen",
  "ui.opt.LEADER_NAMES": "Namen der Anführer",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
  "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
- "ui.opt.EDGE_BANNERS": "Siegesbanner am Spielfeldrand (ein Block für jedes gewonnene Schiff)"
+ "ui.pieces.COUNTERS": "Ein Block je Schiff",
+ "ui.opt.STRENGTH_ICONS": "Ein Block je Schiff: Blocksymbole an der Seite statt einer Zahl auf der Vorderseite"
 }

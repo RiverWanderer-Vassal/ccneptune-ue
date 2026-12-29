@@ -1446,6 +1446,7 @@
  "ui.opt.COMBAT_WINDOW": "战斗窗口（骰面）",
  "ui.opt.DICE_ON_BOARD": "骰子掷到战场上（替代战斗窗口）",
  "ui.opt.DICE_PREVIEW": "在战斗目标上显示骰子数",
+ "ui.opt.EDGE_BANNERS": "沿棋盘边缘显示胜利旗帜(每艘获得的船一个方块)",
  "ui.opt.EDGE_BANNER_STRENGTH": "每个木块的兵力",
  "ui.opt.FIGURES": "以兵人代替方块显示",
  "ui.opt.LEADER_NAMES": "将领姓名",
@@ -2101,5 +2102,6 @@
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
  "why.transportMoved": "运输船每回合要么移动，要么战斗",
- "ui.opt.EDGE_BANNERS": "沿棋盘边缘显示胜利旗帜(每艘获得的船一个方块)"
+ "ui.pieces.COUNTERS": "每艘船一个方块",
+ "ui.opt.STRENGTH_ICONS": "每艘船一个方块:侧面显示方块图标,而不是正面的数字"
 }

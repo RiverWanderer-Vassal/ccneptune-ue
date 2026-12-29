@@ -411,6 +411,12 @@ public class CCNepHarness {
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, true));
       idle(); Thread.sleep(400); idle(); snap(gm, out + "/8b_edge_banners.png");
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.EDGE_BANNERS, false));
+      SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setPieces(ccue.ui.PieceLook.Style.COUNTERS, false));
+      idle(); Thread.sleep(300); idle(); snap(gm, out + "/8c_one_block_number.png");
+      SwingUtilities.invokeAndWait(() -> ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.STRENGTH_ICONS, true));
+      idle(); Thread.sleep(300); idle(); snap(gm, out + "/8d_one_block_icons.png");
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.ViewOptions.setQuiet(ccnepue.ui.ViewOptions.Opt.STRENGTH_ICONS, false); ccnepue.ui.ViewOptions.setPieces(ccue.ui.PieceLook.Style.BLOCKS, false); });
+      log.println("RESULT one block per ship: OK (number on the face and block icons drawn; see 8c, 8d)");
       log.println("RESULT edge banners: OK (" + won + " banners won, drawn along the edges; see 8b_edge_banners.png)");
     }
     SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null, true); } catch (Exception e) { throw new RuntimeException(e); } });

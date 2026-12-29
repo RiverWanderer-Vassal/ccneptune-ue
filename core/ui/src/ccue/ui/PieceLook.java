@@ -112,6 +112,23 @@ public final class PieceLook {
     g.setColor(new Color(58, 120, 205, 225)); g.fill(new java.awt.geom.RoundRectangle2D.Double(cx - w / 2, top, w, h, 5, 5));
     g.setColor(Color.WHITE); g.drawString(nm, (float) (cx - fm.stringWidth(nm) / 2.0), (float) (top + fm.getAscent() * 0.98));
   }
+  /**
+   * A single block's strength on its face (core standard "Strength on a single block"; Mark, 29 Dec 2026, on Medieval
+   * 0.0.70: "your strength count on the single block is excellent"; from CCM UE): the game's own numeral art (CCM: the
+   * classic 2.2.0 module's hits-N pictures) centred at (cx, cy), at the block art's scale; without it, a dark disc with
+   * the white number centred at (discX, discY). The other choice is {@link #strengthIcons} up the block's side.
+   */
+  public static void faceNumber(Graphics2D g, BufferedImage numeral, int n, double cx, double cy, double scale, double discX, double discY) {
+    if (numeral != null) {
+      double w = numeral.getWidth() * scale, h = numeral.getHeight() * scale;
+      g.drawImage(numeral, (int) (cx - w / 2), (int) (cy - h / 2), (int) w, (int) h, null);
+      return;
+    }
+    g.setFont(new Font("SansSerif", Font.BOLD, 12));
+    g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(discX - 9, discY - 9, 18, 18));
+    g.setColor(Color.WHITE); String t = String.valueOf(n); FontMetrics fm = g.getFontMetrics();
+    g.drawString(t, (float) (discX - fm.stringWidth(t) / 2.0), (float) (discY + 4));
+  }
   /** The strength as v4 and v5 show it: a white disc with a black ring and number, centred near (cx, cy). */
   public static void strengthDisc(Graphics2D g, int n, double cornerX, double cornerY, double r) {
     double cx = cornerX - r * 0.45, cy = cornerY - r * 0.35;
