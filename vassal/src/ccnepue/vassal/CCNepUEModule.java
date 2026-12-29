@@ -45,7 +45,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static final String P_POINTER = "CCNEPUEX\t", P_POINTMARK = "CCNEPUEM\t";
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
-  public static final String VERSION = "0.0.49";
+  public static final String VERSION = "0.0.50";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -462,6 +462,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
     // (no web links: commandsandcolors.net and BoardGameGeek have no Neptune pages, so the inherited Ancients links are gone; 29 Dec 2026)
+    // Help › Ask AI (core AiNotebooks, standards "Ask AI", as CCA, CCM and CCN): the AI notebook for the rules and for using
+    // the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("nep").
+    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
@@ -1703,6 +1706,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
   }
 
+  static final ccue.vassal.AiNotebooks AI_NOTEBOOKS = new ccue.vassal.AiNotebooks("nep", java.util.Map.of()).refresh();
+  /** The line copied for Ask AI: the scenario, whose turn and the phase. */
+  String aiContext() {
+    Game g = game;
+    if (g == null || g.scenario == null) return I18n.t("ui.askNb.contextNone");
+    if (g.phase() == Game.Phase.OVER) return I18n.t("ui.askNb.contextOver", g.scenario.name);
+    String side = I18n.side(g, g.active());
+    return I18n.t("ui.askNb.context", g.scenario.name, side == null ? "" : side, g.turn(), ccnepue.ui.GamePanel.phaseText(g));
+  }
+
   @Override public boolean opponentPresent() {
     Side m = mySide();
     if (m == null || GameModule.getGameModule().getServer() == null || !GameModule.getGameModule().getServer().isConnected()) return false;
@@ -1718,6 +1731,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (observer()) return I18n.t("ui.undo.watching");
     if (game.touchMove()) return I18n.t("ui.panel.noUndoTouch");   // touch move: nothing taken back (core PlayFlow)
     if (game.lastStepRevealed()) return I18n.t("ui.module.undoRevealed");
+    if (game.stepCorrection(game.historySize() - 1)) return I18n.t("ui.undo.correction");   // core Undo: a Manual correction stays (Mark, 19 Nov 2026)
     int n = game.historySize();
     if (n != undoCheckedAt || game != undoCheckedGame) {
       undoCheckedAt = n; undoCheckedGame = game; undoOwn = false;
@@ -2022,7 +2036,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  game's start option, only on the computer of the person playing the other side, never while a person holds that
    *  side, and never while a start, roll or request is still being settled. */
   ccue.seat.SeatPlayer.Seat<Game, Action> computerSeatNow(Game g) {
-    if (g == null || pendingOptions != null || serviceBusy || !rollPending.isEmpty() || !awaitingCommit.isEmpty() || observer()) return null;
+    if (g == null || g.anyManual() || pendingOptions != null || serviceBusy || !rollPending.isEmpty() || !awaitingCommit.isEmpty() || observer()) return null;
     ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options());
     if (c == null) return null;
     Side ai; try { ai = Side.valueOf(c.side); } catch (RuntimeException e) { return null; }
