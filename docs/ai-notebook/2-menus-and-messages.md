@@ -708,6 +708,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Which of these boxes do you own? [setup.boxes.head]
 - Kept on this computer only. Change it any time with Quick setup… on the Start Screen. Lessons are open to everyone. [setup.boxes.note]
+- Kept on this computer only. Change it any time with Quick setup… on the Start Screen. [setup.boxes.noteNoLessons]
 - Save [setup.boxes.save]
 - One new question [setup.boxes.step]
 - GMT Games asks that at least one player in each game owns the boxes the battle uses. Battles against the computer, and battles you play on your own, are open when you own their boxes. Playing a person, either player's copy is enough. [setup.boxes.text]
@@ -721,6 +722,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Straight to the scenarios. [setup.experience.BOARD_GAME.text]
 - New to it [setup.experience.NEW]
 - The Player Aids on the Start Screen are a good place to begin, and the hover cards stay on. [setup.experience.NEW.text]
+- The Start Screen offers Start here: a first battle against the computer, with a hint for each step. [setup.experience.NEW.textNoLessons]
 - I've played on Vassal and prefer {0} [setup.experience.RULES_FREE]
 - The next pages start at the most hands-on level. [setup.experience.RULES_FREE.text]
 - I've played it on Vassal [setup.experience.VASSAL]
@@ -2791,7 +2793,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.tourn
 
 - {0} has no game in this round. [ui.tourn.bye]
-- Your user name on commandsandcolors.net, as it shows on your forum posts. It is kept with your Discord sign-in, so it comes with you to any computer you sign in on. [ui.tourn.ccnetAsk]
+- Your user name on commandsandcolors.net, as it shows on your forum posts. On another computer the module finds it again by itself from your sign-up post, since that holds your code. [ui.tourn.ccnetAsk]
 - Your commandsandcolors.net name [ui.tourn.ccnetTitle]
 - Change… [ui.tourn.changeCcnet]
 - Check again [ui.tourn.checkAgain]
