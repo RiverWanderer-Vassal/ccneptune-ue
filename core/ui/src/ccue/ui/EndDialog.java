@@ -26,6 +26,8 @@ public final class EndDialog {
   }
   /** A button: its text, what it does, whether it is the main choice, and whether the window closes after it. */
   static final Color BLUE = new Color(0x2f6db5);
+  /** The lines under the heading wrap at this width (the table and buttons set the rest). */
+  static final int SUB_WIDTH = 560;
   public static final class Button {
     public final String text, tip; public final Runnable run; public final boolean primary, closes, enabled;
     /** Drawn blue, as a link out of the module (Log result… opens commandsandcolors.net). */
@@ -91,8 +93,8 @@ public final class EndDialog {
     JLabel h = new JLabel(m.heading()); h.setFont(h.getFont().deriveFont(Font.BOLD, 22f)); h.setForeground(INK); h.setAlignmentX(0);
     top.add(h);
     String sub = m.sub();
-    if (sub != null && !sub.isEmpty()) {
-      JLabel s = new JLabel("<html>" + sub.replace("\n", "<br>") + "</html>"); s.setFont(s.getFont().deriveFont(Font.PLAIN, 13f)); s.setForeground(INK.brighter()); s.setAlignmentX(0);
+    if (sub != null && !sub.isEmpty()) {   // wrapped: a long lead-in line must not widen the window (Mark, 30 Dec 2026)
+      JLabel s = new JLabel("<html><div style='width:" + SUB_WIDTH + "px'>" + sub.replace("\n", "<br>") + "</div></html>"); s.setFont(s.getFont().deriveFont(Font.PLAIN, 13f)); s.setForeground(INK.brighter()); s.setAlignmentX(0);
       s.setBorder(new EmptyBorder(4, 0, 0, 0)); top.add(s);
     }
     p.add(top, BorderLayout.NORTH);
