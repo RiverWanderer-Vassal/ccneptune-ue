@@ -21,7 +21,11 @@ public final class StartStrings {
       { "start.toolbarTip", "The Start Screen: browse scenarios, join or open a game, report a game, learn, About" },
       { "start.backToGame", "Back to the game" },
       { "start.backToGameTip", "Close the Start Screen and carry on with the game" },
+      { "start.browse", "Browse scenarios" },   // the Start Screen's first verb (Mark, 30 Dec 2026: "Browse Scenarios", not "New game")
+      { "start.browseTip", "Read about the battles, and start one: choose your side and where to play (here, real-time or turn-based)" },
       { "start.report", "Report a game" },
+      { "tools.gameReport", "Make a Game Report…" },   // the Tools item (Mark, 30 Dec 2026: "\"Make a Game Report...\"")
+      { "tools.gameReportTip", "A report of the open game, one file, several logs of one game joined in play order, or a match" },
       { "start.reportTip", "A report of a finished game, from the open game, one file, several logs of one game joined in play order, or a match" },
       { "start.about", "About…" },
       { "start.aboutTip", "Credits, Find a copy, Licence and Privacy" },

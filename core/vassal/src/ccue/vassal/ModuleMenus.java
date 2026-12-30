@@ -84,14 +84,15 @@ public final class ModuleMenus {
   public static final class Help {
     private final Map<Place, List<ChildProxy<?>>> at = new EnumMap<>(Place.class);
     private List<Place> order = HELP_ORDER;
-    private boolean pageInCommunity;
+    private boolean pageInCommunity = true;
     private String aboutTitle; private Runnable about;
     private Consumer<ChildProxy<?>> sink;
 
     /** Another order of the places (a place left out of {@code o} is not shown). Default {@link #HELP_ORDER}. */
     public Help order(List<Place> o) { order = new ArrayList<>(o); return this; }
-    /** The scenario's page as the first entry of Community › instead of its own entry below Rules (open: Mark's
-     *  ruling on where the scenario page sits). Default false, as Napoleonics. */
+    /** The scenario's page as the first entry of Community › (default; Mark, 30 Dec 2026: "Community - providing that
+     *  it is also offered as a button on the game finish as \"log result\""), or false for its own entry below Rules
+     *  (Napoleonics until its game-finish Log result button is approved: it owes the standard). */
     public Help scenarioPageInCommunity(boolean b) { pageInCommunity = b; return this; }
 
     /** An entry at {@code place}, after any already there. Returns its action, so the game can grey it (a menu is
@@ -171,6 +172,9 @@ public final class ModuleMenus {
       items.add(it);
       return it;
     }
+    /** Make a Game Report… with core's words ({@code t}: the game's strings, which copy core's
+     *  {@link ccue.ui.StartStrings} keys {@code tools.gameReport}, {@code tools.gameReportTip}; Mark, 30 Dec 2026). */
+    public JMenuItem gameReport(java.util.function.Function<String, String> t, Runnable run) { return item(t.apply("tools.gameReport"), t.apply("tools.gameReportTip"), run); }
     /** A ready-made entry (a submenu, say). */
     public Tools add(JMenuItem it) { items.add(it); return this; }
     /** The entries (tests). */

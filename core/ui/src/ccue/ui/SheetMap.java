@@ -26,6 +26,8 @@ public final class SheetMap {
   /** -Dccue.sheetDebug=true: each clash counted is printed with the Leaders' names (games' sheet sweeps). */
   static final boolean DEBUG = Boolean.getBoolean("ccue.sheetDebug");
   public static final java.util.concurrent.atomic.AtomicInteger CLASHES = new java.util.concurrent.atomic.AtomicInteger();
+  /** Leaders' names placed away from their own star (see stray), counted for the games' sheet sweeps. */
+  public static final java.util.concurrent.atomic.AtomicInteger STRAYS = new java.util.concurrent.atomic.AtomicInteger();
 
   // ---------------------------------------------------------------- palette (measured from the printed sheets)
   public static final Color TAN = new Color(0xC4A26C), TAN_EDGE = new Color(0x5A4B33), PAPER = Color.WHITE, GRID = new Color(0xBDB8B6);
@@ -58,6 +60,8 @@ public final class SheetMap {
     /** After {@link SheetMap#paint}: how many Leaders' names still cover a unit's type code or another name (0 on a
      *  good sheet). */
     public int clashes;
+    /** Leaders' names that read as not theirs: more than half a hex from the star, or nearer another star or an enemy unit. */
+    public int strays;
     public Sheet(double r) { this.r = r; }
   }
   /** A side's name on a ribbon, centred on (x, y). */
@@ -227,9 +231,11 @@ public final class SheetMap {
     taken.addAll(fixed);
     List<Rectangle2D> hard = new ArrayList<>();   // what a name must never cover: the codes, the names placed
     for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null) hard.add(u[1]);
+    for (int i = 0; i < ll.size(); i++) STARS.put(s.leaders.get(i), new Point2D.Double(ll.get(i)[0].getCenterX(), ll.get(i)[0].getCenterY()));
     for (int i = 0; i < s.leaders.size(); i++) {   // then each Leader's name where it is clear
       taken.remove(ll.get(i)[0]);
-      Rectangle2D[] b = leaderLayout(g, lay, s.leaders.get(i), r, taken, s, hard); ll.set(i, b); taken.add(b[0]); if (b[1] != null) { taken.add(b[1]); hard.add(b[1]); }
+      Rectangle2D[] b = leaderLayout(g, lay, s.leaders.get(i), r, taken, s, hard); ll.set(i, b); taken.add(b[0]);
+      STARS.put(s.leaders.get(i), new Point2D.Double(b[0].getCenterX(), b[0].getCenterY())); if (b[1] != null) { taken.add(b[1]); hard.add(b[1]); }
     }
     taken.removeAll(fixed);
     List<Point2D> at = new ArrayList<>(); List<Label> shown = new ArrayList<>();
@@ -248,11 +254,16 @@ public final class SheetMap {
       }
       Point2D p = (Point2D) c[0]; Label v = (Label) c[1]; at.set(i, p); shown.set(i, v); taken.add(labelBounds(g, v, p));
     }
+    for (int i = 0; i < ll.size(); i++) STARS.put(s.leaders.get(i), new Point2D.Double(ll.get(i)[0].getCenterX(), ll.get(i)[0].getCenterY()));
     s.clashes = 0;   // Leaders' names that still cover a unit's code or another name (checked by the games' sheet sweeps)
     for (int i = 0; i < ll.size(); i++) { Rectangle2D nb = ll.get(i)[1]; if (nb == null) continue;
       for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null && u[1].intersects(nb)) { s.clashes++; if (DEBUG) System.out.println("  code clash: " + s.leaders.get(i).name); }
       for (int j = i + 1; j < ll.size(); j++) if (ll.get(j)[1] != null && ll.get(j)[1].intersects(nb)) { s.clashes++; if (DEBUG) System.out.println("  name clash: " + s.leaders.get(i).name + " / " + s.leaders.get(j).name); } }
     CLASHES.addAndGet(s.clashes);
+    s.strays = 0;
+    for (int i = 0; i < ll.size(); i++) { Rectangle2D nb = ll.get(i)[1]; if (nb == null) continue;
+      String why = stray(s, s.leaders.get(i), ll.get(i)[0], nb);
+      if (why != null) { s.strays++; STRAYS.incrementAndGet(); if (DEBUG) System.out.println("  stray name: " + s.leaders.get(i).name + " (" + why + ")"); } }
     for (int i = 0; i < s.units.size(); i++) unit(g, lay, s.units.get(i), ul.get(i), r, s);
     for (int i = 0; i < s.leaders.size(); i++) leader(g, lay, s.leaders.get(i), ll.get(i), r, s);
     if (s.over != null) { Graphics2D q = (Graphics2D) g.create(); s.over.accept(q); q.dispose(); }
@@ -334,7 +345,7 @@ public final class SheetMap {
       if (firstChoice == null) firstChoice = first;
       if (!clear(sb, taken, l.at, sb0)) continue;
       if (!named) return new Rectangle2D[] { sb, null };
-      for (Rectangle2D b : new Rectangle2D[] { first, other, side }) if (clear(b, taken, null, sb0) && !overWater(s, b)) return new Rectangle2D[] { sb, b };
+      for (Rectangle2D b : new Rectangle2D[] { first, other, side }) if (clear(b, taken, null, sb0) && !overWater(s, b) && stray(s, l, sb, b) == null) return new Rectangle2D[] { sb, b };
     }
     // nowhere clear and off the water: the first clear place, then the first
     for (Point2D c : stars) {
@@ -344,36 +355,86 @@ public final class SheetMap {
       Rectangle2D first = new Rectangle2D.Double(sx - nw / 2, sy + (down ? 1 : -1) * lay.nameDy * r - cap / 2, nw, cap);
       Rectangle2D other = new Rectangle2D.Double(sx - nw / 2, sy - (down ? 1 : -1) * lay.nameDy * r - cap / 2, nw, cap);
       Rectangle2D side = new Rectangle2D.Double(sx < x ? sx - sr - r * 0.06 - nw : sx + sr + r * 0.06, sy - cap / 2, nw, cap);
-      for (Rectangle2D b : new Rectangle2D[] { first, other, side }) if (clear(b, taken, null, sb0)) return new Rectangle2D[] { sb, b };
+      for (Rectangle2D b : new Rectangle2D[] { first, other, side }) if (clear(b, taken, null, sb0) && stray(s, l, sb, b) == null) return new Rectangle2D[] { sb, b };
     }
     Rectangle2D[] fallback = { sb0, named ? firstChoice : null };
-    if (!named || hard == null || clear(fallback[1], hard, null, null)) return fallback;
+    if (!named || hard == null || clear(fallback[1], hard, null, null) && stray(s, l, sb0, fallback[1]) == null) return fallback;
     // still nowhere clear (a crowded row: Samurai Battles MY03, a name over the code of the unit above): slid sideways
-    // from the star, then the star's far side, then a little smaller, so a name never covers a code or another name
-    for (boolean anyFree : new boolean[] { true, false })   // first clear of everything, then clear of codes and names
-    for (double k : new double[] { 1, 0.8 })
-      for (Point2D c : stars) {
-        double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
-        Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
-        if (!clear(sb, taken, l.at, sb0) || !named) continue;
-        for (Rectangle2D b : tries(lay, sx, sy, x, sr, r, w, ch, down, false))
-          if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && (s == null || s.frame == null || s.frame.contains(b))) return new Rectangle2D[] { sb, b };
-      }
+    // from the star, then the star's far side, then a little smaller, so a name never covers a code or another name;
+    // always near its own star (Samurai Battles MY11: a name two hexes off read as another unit's)
+    String[] two = twoLines(l.name);
+    double w2 = two == null ? 0 : Math.max(advance(g, two[0], 0), advance(g, two[1], 0));
+    for (boolean anyFree : new boolean[] { true, false }) {   // first clear of everything, then clear of codes and names
+      for (double k : new double[] { 1, 0.8 })
+        for (Point2D c : stars) {
+          double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
+          Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
+          if (!clear(sb, taken, l.at, sb0) || !named) continue;
+          for (Rectangle2D b : tries(lay, sx, sy, x, sr, r, w, ch, down, false))
+            if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && inFrame(s, b) && stray(s, l, sb, b) == null) return new Rectangle2D[] { sb, b };
+        }
+      // then over two lines beside the star, a little smaller if need be: a smaller name or two lines rather than a
+      // distant one (Mark's coordinator, 30 Dec 2026)
+      if (two != null)
+        for (double k : new double[] { 1, 0.85, 0.7 })
+          for (Point2D c : stars) {
+            double sx = c.getX(), sy = c.getY();
+            Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
+            if (!clear(sb, taken, l.at, sb0)) continue;
+            for (Rectangle2D b : twoLineTries(lay, sx, sy, x, sr, r, w2 * k, cap * k, down, two))
+              if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && inFrame(s, b) && stray(s, l, sb, b) == null) return new Rectangle2D[] { sb, b };
+          }
+    }
     // still nothing (Samurai Battles G04, G34, G38: two Leaders side by side, each star in the other's way): any star
-    // place, further from the star and smaller, clear of the codes and names; else the place that covers least of them
-    Rectangle2D[] best = fallback; double bestOver = overlap(fallback[1], hard);
-    for (double k : new double[] { 1, 0.8, 0.7 })
+    // place, smaller, a step further, on one line or two, clear of the codes and names and still near; else, near, the
+    // place that covers least of them; else the place that covers least
+    // a crowded row of Leaders with long names: then up to a hex off (never nearer another star or an enemy unit)
+    Rectangle2D[] best = fallback, bestNear = null, wider = null; double bestOver = overlap(fallback[1], hard), bestNearOver = Double.MAX_VALUE;
+    if (stray(s, l, sb0, fallback[1], 1) == null) { bestNear = fallback; bestNearOver = bestOver; }
+    for (double k : new double[] { 1, 0.8, 0.7, 0.6 })
       for (Point2D c : stars) {
         double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
         Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
-        for (Rectangle2D b : tries(lay, sx, sy, x, sr, r, w, ch, down, true)) {
-          if (s != null && s.frame != null && !s.frame.contains(b)) continue;
+        List<Rectangle2D> all = tries(lay, sx, sy, x, sr, r, w, ch, down, true);
+        if (two != null) all.addAll(twoLineTries(lay, sx, sy, x, sr, r, w2 * k, ch, down, two));
+        for (Rectangle2D b : all) {
+          if (!inFrame(s, b)) continue;
           double o = overlap(b, hard);
-          if (o == 0) return new Rectangle2D[] { sb, b };
+          if (o == 0 && stray(s, l, sb, b) == null) return new Rectangle2D[] { sb, b };
+          boolean inHex = stray(s, l, sb, b, 1) == null;
+          if (o == 0 && inHex && wider == null) wider = new Rectangle2D[] { sb, b };
+          if (inHex && o < bestNearOver) { bestNearOver = o; bestNear = new Rectangle2D[] { sb, b }; }
           if (o < bestOver) { bestOver = o; best = new Rectangle2D[] { sb, b }; }
         }
       }
-    return best;
+    return wider != null ? wider : bestNear != null ? bestNear : best;
+  }
+  static boolean inFrame(Sheet s, Rectangle2D b) { return s == null || s.frame == null || s.frame.contains(b); }
+  /** A name over two lines: its place, and the words of each line. */
+  static final class TwoLines extends Rectangle2D.Double {
+    final String[] lines; final double cap;
+    TwoLines(double x, double y, double w, double cap, String[] lines) { super(x, y, w, cap * (2 + LINE_GAP)); this.lines = lines; this.cap = cap; }
+  }
+  /** The room between a two-line name's lines, in capital heights. */
+  static final double LINE_GAP = 0.45;
+  /** A name split at the space nearest its middle (null: one word). */
+  static String[] twoLines(String name) {
+    if (name == null) return null;
+    int best = -1;
+    for (int i = name.indexOf(' '); i >= 0; i = name.indexOf(' ', i + 1)) if (best < 0 || Math.abs(i - name.length() / 2.0) < Math.abs(best - name.length() / 2.0)) best = i;
+    return best < 0 ? null : new String[] { name.substring(0, best).trim(), name.substring(best + 1).trim() };
+  }
+  /** The places tried for a two-line name of width w: either side of the star, then under or over it. */
+  static List<Rectangle2D> twoLineTries(Layout lay, double sx, double sy, double x, double sr, double r, double w, double ch, boolean down, String[] two) {
+    List<Rectangle2D> tries = new ArrayList<>(); double h = ch * (2 + LINE_GAP);
+    tries.add(new TwoLines(sx < x ? sx - sr - r * 0.06 - w : sx + sr + r * 0.06, sy - h / 2, w, ch, two));
+    tries.add(new TwoLines(sx < x ? sx + sr + r * 0.06 : sx - sr - r * 0.06 - w, sy - h / 2, w, ch, two));
+    for (int dir : new int[] { down ? 1 : -1, down ? -1 : 1 })
+      for (double f : new double[] { 0, 0.5, -0.5 }) {
+        double top = dir > 0 ? sy + lay.nameDy * r - ch / 2 : sy - lay.nameDy * r + ch / 2 - h;
+        tries.add(new TwoLines(sx - w / 2 + f * w, top, w, ch, two));
+      }
+    return tries;
   }
   /** The places tried for a name of w x ch beside a star at sx, sy: above and below it, slid sideways by half and a
    *  whole name's width, then on either side; far adds rows a further step away. */
@@ -386,6 +447,30 @@ public final class SheetMap {
     tries.add(new Rectangle2D.Double(sx < x ? sx + sr + r * 0.06 : sx - sr - r * 0.06 - w, sy - ch / 2, w, ch));
     return tries;
   }
+  /** Why a name at nb reads as not Leader i's (null: it reads as his): its nearest edge more than one hex from his star
+   *  sb, or nearer another Leader's star or an enemy unit's middle than his star. */
+  static String stray(Sheet s, Leader l, Rectangle2D sb, Rectangle2D nb) { return stray(s, l, sb, nb, NEAR); }
+  /** As stray, with the name's nearest edge up to near hexes from the star. */
+  static String stray(Sheet s, Leader l, Rectangle2D sb, Rectangle2D nb, double near) {
+    if (sb == null || nb == null) return null;
+    double r = s.r, own = gap(nb, sb.getCenterX(), sb.getCenterY());
+    if (own > near * HEX * r) return String.format("%.2f hex from his star", own / (HEX * r));
+    if (s == null || s.leaders == null) return null;
+    for (int j = 0; j < s.leaders.size(); j++) { if (s.leaders.get(j) == l) continue; Point2D o = STARS.get(s.leaders.get(j)); if (o != null && gap(nb, o.getX(), o.getY()) < own) return "nearer " + s.leaders.get(j).name + "'s star"; }
+    for (Unit u : s.units) { if (u.codeAbove == l.top || u.at.distance(l.at) < r * 0.5) continue; if (gap(nb, u.at.getX(), u.at.getY()) < own) return "nearer the enemy unit at " + Math.round(u.at.getX()) + "," + Math.round(u.at.getY()); }
+    return null;
+  }
+  /** How far (x, y) is from the nearest point of b (0: inside it). */
+  static double gap(Rectangle2D b, double x, double y) {
+    return Math.hypot(Math.max(Math.max(b.getMinX() - x, x - b.getMaxX()), 0), Math.max(Math.max(b.getMinY() - y, y - b.getMaxY()), 0));
+  }
+  /** How far a name's nearest edge may be from its star, in hexes (Samurai Battles MY11: a name two hexes off read as
+   *  another unit's). */
+  static final double NEAR = 0.5;
+  /** One hex: the distance between two hexes' centres, in hex radii. */
+  static final double HEX = Math.sqrt(3);
+  /** Each Leader's star centre as placed on the sheet being laid out (for stray). */
+  static final java.util.Map<Leader, Point2D> STARS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
   /** How much of b the rectangles in hard cover (0: none). */
   static double overlap(Rectangle2D b, List<Rectangle2D> hard) {
     double o = 0;
@@ -407,6 +492,13 @@ public final class SheetMap {
     g.setColor(l.fill); g.fill(st);
     g.setColor(l.edge); g.setStroke(new BasicStroke((float) (r * (l.fill.equals(Color.WHITE) ? 0.035 : 0.02)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_MITER)); g.draw(st);
     if (at[1] == null) return;
+    if (at[1] instanceof TwoLines) {
+      TwoLines t = (TwoLines) at[1]; g.setFont(serifCap(Font.ITALIC, t.cap));
+      double halo = Math.max(r * 0.02, haloFor(s, at[1], r));
+      tileText(g, t.lines[0], t.getCenterX(), t.getY() + t.cap, l.ink, 0, halo);
+      tileText(g, t.lines[1], t.getCenterX(), t.getMaxY(), l.ink, 0, halo);
+      return;
+    }
     g.setFont(serifCap(Font.ITALIC, at[1].getHeight()));   // its place's height: the usual cap, or a little smaller where crowded
     tileText(g, l.name, at[1].getCenterX(), at[1].getMaxY(), l.ink, 0, Math.max(r * 0.02, haloFor(s, at[1], r)));
   }
