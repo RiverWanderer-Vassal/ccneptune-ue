@@ -5,6 +5,8 @@ Commands & Colors: Neptune - Ultimate Edition - change log
 - Scenario browser: the battle map now takes as much of the middle column as it can, with the tours and the battle's details below it.
 - Cards at the same sizes as in the other modules: the hand down the left starts at a width that suits your screen and keeps the width you drag it to, and its cards grow with it, overlapping to their titles when the hand is long.
 - Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
+- Back and Reset in the prompt strip while you order, move, battle or choose a card, as in the other modules: Back takes back your last step, Reset goes back to the start of the phase. They grey out, with the reason, once dice have rolled, a card has been drawn or your opponent has answered. They replace the "Un-order" buttons: a second click on a ship while ordering still takes its order back.
+- The hand in a window of its own: the window's title names whose hand it is ("Roman hand") and a band in the army's colour runs round it, so the cards have the whole window.
 
 0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs
 - The buttons in the prompt strip no longer move between presses. On the tour, Back, Next and Start game (or End tour) each keep one place: Back shows greyed on the first page and Next on the last, so a quick second press never lands on the wrong button. The same holds for the browser's tours and for questions that ask the same thing again.
