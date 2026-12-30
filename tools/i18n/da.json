@@ -2019,6 +2019,8 @@
  "ui.privacy.rightsHead": "Dine data",
  "ui.privacy.server": "Vores server hos Cloudflare ser din internetadresse, når modulet kontakter den. Den bruger den kun til at standse strømme af forespørgsler og glemmer den inden for 3 dage.",
  "ui.privacy.serverHead": "Serverlogfiler",
+ "ui.privacy.site": "Når et spil slutter, læser modulet slagets offentlige side på commandsandcolors.net (et websted, vi ikke driver) for at vise dets resultater og se, om dit spil allerede er registreret, og for en turnering, du har tilmeldt dig, læser det tilmeldingssiden for at finde din kode; intet om dig eller dit spil sendes, men som ethvert websted ser siden din internetadresse.",
+ "ui.privacy.siteHead": "commandsandcolors.net",
  "ui.privacy.sum.address": "Vores server glemmer din internetadresse inden for 3 dage.",
  "ui.privacy.sum.ask": "Spørgsmål om dine data? Spørg via Hjælp › Rapportér et problem (vælg \"Anmodning\").",
  "ui.privacy.sum.dice": "Onlineterninger: hvert spils slag gemmes i 12 måneder. Spillerne kan tjekke dem i Terningeregister i deres spil. Ingen navne vises.",

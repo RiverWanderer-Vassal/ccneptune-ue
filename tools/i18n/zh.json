@@ -2019,6 +2019,8 @@
  "ui.privacy.rightsHead": "你的数据",
  "ui.privacy.server": "我们在 Cloudflare 上的服务器会在模块连接时看到你的网络地址。它仅用于阻止大量请求，并在 3 天内忘记。",
  "ui.privacy.serverHead": "服务器记录",
+ "ui.privacy.site": "一局游戏结束时，模块会读取该战役在 commandsandcolors.net（并非由我们运营的网站）上的公开页面，以显示其结果并查看你的这局游戏是否已登记；对于你已报名的锦标赛，它会读取报名页面以找到你的代码。不会发送任何关于你或你游戏的信息，但与任何网站一样，该网站能看到你的网络地址。",
+ "ui.privacy.siteHead": "commandsandcolors.net",
  "ui.privacy.sum.address": "我们的服务器会在 3 天内忘记你的网络地址。",
  "ui.privacy.sum.ask": "对你的数据有疑问？请通过 帮助 › 报告问题（选择“请求”）提出。",
  "ui.privacy.sum.dice": "在线骰子：每局游戏的掷骰结果保存12个月。玩家可在对局的骰子记录中查看。不显示任何名字。",

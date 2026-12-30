@@ -2019,6 +2019,8 @@
  "ui.privacy.rightsHead": "Your data",
  "ui.privacy.server": "Our server, on Cloudflare, sees your internet address when the module contacts it. It uses it only to stop floods of requests and forgets it within 3 days.",
  "ui.privacy.serverHead": "Server records",
+ "ui.privacy.site": "When a game ends, the module reads that battle's public page on commandsandcolors.net (a site we don't run) to show its results and see whether your game is already logged, and for a tournament you've signed up for it reads the sign-up page to find your code; nothing about you or your game is sent, but like any website the site sees your internet address.",
+ "ui.privacy.siteHead": "commandsandcolors.net",
  "ui.privacy.sum.address": "Our server forgets your internet address within 3 days.",
  "ui.privacy.sum.ask": "Questions about your data? Ask through Help › Report an issue (choose \"Request\").",
  "ui.privacy.sum.dice": "Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown.",

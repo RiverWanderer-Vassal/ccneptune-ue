@@ -2019,6 +2019,8 @@
  "ui.privacy.rightsHead": "Deine Daten",
  "ui.privacy.server": "Unser Server bei Cloudflare sieht deine Internetadresse, wenn das Modul ihn kontaktiert. Er nutzt sie nur, um Anfragefluten abzuwehren, und vergisst sie innerhalb von 3 Tagen.",
  "ui.privacy.serverHead": "Serverprotokolle",
+ "ui.privacy.site": "Wenn eine Partie endet, liest das Modul die öffentliche Seite der Schlacht auf commandsandcolors.net (eine Seite, die wir nicht betreiben), um ihre Ergebnisse zu zeigen und zu sehen, ob deine Partie dort schon eingetragen ist, und bei einem Turnier, für das du dich angemeldet hast, liest es die Anmeldeseite, um deinen Code zu finden; nichts über dich oder deine Partie wird gesendet, aber wie jede Website sieht die Seite deine Internetadresse.",
+ "ui.privacy.siteHead": "commandsandcolors.net",
  "ui.privacy.sum.address": "Unser Server vergisst deine Internetadresse innerhalb von 3 Tagen.",
  "ui.privacy.sum.ask": "Fragen zu deinen Daten? Frag über Hilfe › Problem melden (wähle „Anfrage“).",
  "ui.privacy.sum.dice": "Online-Würfel: Die Würfe jeder Partie werden 12 Monate gespeichert. Die Spieler können sie im Würfelprotokoll ihrer Partie prüfen. Es werden keine Namen gezeigt.",

@@ -2019,6 +2019,8 @@
  "ui.privacy.rightsHead": "Tus datos",
  "ui.privacy.server": "Nuestro servidor, en Cloudflare, ve tu dirección de internet cuando el módulo lo contacta. Solo la usa para frenar avalanchas de peticiones y la olvida en 3 días como máximo.",
  "ui.privacy.serverHead": "Registros del servidor",
+ "ui.privacy.site": "Cuando termina una partida, el módulo lee la página pública de esa batalla en commandsandcolors.net (un sitio que no gestionamos) para mostrar sus resultados y ver si tu partida ya está registrada, y para un torneo en el que te has inscrito lee la página de inscripción para encontrar tu código; no se envía nada sobre ti ni sobre tu partida, pero, como cualquier sitio web, el sitio ve tu dirección de internet.",
+ "ui.privacy.siteHead": "commandsandcolors.net",
  "ui.privacy.sum.address": "Nuestro servidor olvida tu dirección de internet en 3 días.",
  "ui.privacy.sum.ask": "¿Preguntas sobre tus datos? Pregunta en Ayuda › Informar de un problema (elige «Solicitud»).",
  "ui.privacy.sum.dice": "Dados en línea: las tiradas de cada partida se guardan durante 12 meses. Los jugadores pueden comprobarlas desde el Registro de dados de su partida. No se muestra ningún nombre.",
