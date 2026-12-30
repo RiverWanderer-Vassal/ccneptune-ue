@@ -4,7 +4,9 @@
 # there, not here.
 # Only the named files go into the folder, and nothing else is made there: each is written beside its old copy under a
 # hidden name (.<name>.new), checked by md5, and renamed over it (a running Vassal keeps its open copy). The files it
-# replaces move into <folder>/Previous, which first loses whatever it held (it keeps only the build before this one).
+# replaces move into <folder>/Previous. Nothing is ever deleted: a file already in Previous under the same name goes to the
+# Bin (~/.Trash, as Finder does) or, where there is no Bin, into Previous/replaced-<date>/; everything else in Previous
+# (older replaced-<date> folders, other files) is left alone (Mark: "delete only files you created").
 # The old version stub (<Module>.txt or <Module>-v*.txt, named after the first file) goes into Previous with it; the
 # new stub is written by the caller afterwards (each game's CLAUDE.md names it). A failure leaves no .new file behind.
 # Usage: tools/deliver.sh <iCloud CCUE/<game> folder> <file>...   e.g.
@@ -26,10 +28,17 @@ for f in "$@"; do   # write and check every file before any rename
   [ "$(md5of "$f")" = "$(md5of "$n")" ] || { echo "DELIVER FAILED: $n does not match $f"; exit 1; }
 done
 mkdir -p "$DEST/Previous"
-find "$DEST/Previous" -mindepth 1 -maxdepth 1 -exec rm -rf {} +   # Previous keeps only the build before this one
-for f in "$@"; do b=$(basename "$f"); [ -f "$DEST/$b" ] && mv -f "$DEST/$b" "$DEST/Previous/$b"; done
+STAMP=$(date +%Y-%m-%d-%H%M%S)
+aside() {   # a file already in Previous under this name: to the Bin, else into Previous/replaced-<date>/ (never deleted)
+  local old="$DEST/Previous/$1"
+  [ -e "$old" ] || return 0
+  if [ -d "$HOME/.Trash" ]; then mv "$old" "$HOME/.Trash/$1.$STAMP"
+  else mkdir -p "$DEST/Previous/replaced-$STAMP"; mv "$old" "$DEST/Previous/replaced-$STAMP/$1"; fi
+}
+to_previous() { local b; b=$(basename "$1"); aside "$b"; mv "$1" "$DEST/Previous/$b"; }
+for f in "$@"; do b=$(basename "$f"); [ -f "$DEST/$b" ] && to_previous "$DEST/$b"; done
 STEM=$(basename "$1"); STEM=${STEM%.*}   # the old build's version stub goes with it (<Module>.txt or <Module>-v<X.Y.Z>.txt)
-for t in "$DEST/$STEM.txt" "$DEST/$STEM"-v*.txt; do [ -f "$t" ] && mv -f "$t" "$DEST/Previous/"; done
+for t in "$DEST/$STEM.txt" "$DEST/$STEM"-v*.txt; do [ -f "$t" ] && to_previous "$t"; done
 for f in "$@"; do
   b=$(basename "$f"); mv -f "$DEST/.$b.new" "$DEST/$b" || { echo "DELIVER FAILED: could not rename .$b.new"; exit 1; }
   echo "DELIVERED $b $(md5of "$DEST/$b") $(wc -c < "$DEST/$b" | tr -d ' ') bytes"
