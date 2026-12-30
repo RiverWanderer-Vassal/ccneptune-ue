@@ -12,7 +12,8 @@
 # nothing on the Mac is installed or changed: `sed -i` without a suffix (BSD sed reads the script as a suffix), `timeout`
 # and `xvfb-run` (not on a Mac; the load check runs on the Mac's own screen, with no Dock icon) get stand-ins on PATH;
 # package.sh runs under a bash 4 or later if one is installed; a cc-ue-core clone beside the repo (package-check.py) is
-# fetched at the pinned tag into the scratch folder and linked for the build only; Vassal is found by vassal-lib.sh.
+# fetched at the pinned tag into the scratch folder and linked for the build only; Vassal is found by vassal-lib.sh;
+# a JDK 17+ is found or fetched into the scratch folder, and a failed main compile stops the build at once.
 # Usage: tools/mac-build.sh <version> [more package.sh arguments]
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -61,6 +62,49 @@ SH
   done
   if [ "$BASH_RUN" = bash ] && [ "$(bash -c 'echo ${BASH_VERSINFO[0]}')" -lt 4 ]; then echo "MAC BUILD: the Mac's own bash 3.2 (package.sh must not use bash 4 features such as \${f,,})"; fi
 fi
+# A JDK 17 or later (Medieval thread, 30 Dec 2026: the MacBook's only JDK was 14, and Vassal's jars are Java 17 classes;
+# the Vassal apps bundle a Java runtime but no javac). Use the one on PATH if new enough, else one the Mac has installed
+# (java_home), else download Eclipse Temurin 17 into the scratch folder for this build only (removed at the end).
+jdk_major() { "$1/bin/javac" -version 2>&1 | sed -nE 's/^javac ([0-9]+).*/\1/p' | head -1; }
+JH=""
+if command -v javac >/dev/null 2>&1; then
+  d=$(cd "$(dirname "$(command -v javac)")/.." 2>/dev/null && pwd -P); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
+  if [ -z "$JH" ] && [ -x /usr/libexec/java_home ]; then   # macOS's /usr/bin/javac is a stub: ask java_home where JDKs are
+    d=$(/usr/libexec/java_home 2>/dev/null || true); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
+  fi
+fi
+if [ -z "$JH" ] && [ -x /usr/libexec/java_home ]; then
+  d=$(/usr/libexec/java_home -v 17+ 2>/dev/null || true); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
+fi
+if [ -z "$JH" ] && [ "$(uname)" = Darwin ]; then
+  case "$(uname -m)" in arm64|aarch64) ARCH=aarch64;; *) ARCH=x64;; esac
+  echo "MAC BUILD: no JDK 17 or later on this Mac; fetching Eclipse Temurin 17 ($ARCH) into the scratch folder"
+  if curl -sSfL -o "$WORK/jdk.tar.gz" "https://api.adoptium.net/v3/binary/latest/17/ga/mac/$ARCH/jdk/hotspot/normal/eclipse" \
+     && mkdir -p "$WORK/jdk" && tar -xzf "$WORK/jdk.tar.gz" -C "$WORK/jdk" && rm -f "$WORK/jdk.tar.gz"; then
+    d=$(ls -d "$WORK"/jdk/*/Contents/Home 2>/dev/null | head -1); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
+  fi
+fi
+if [ -z "$JH" ]; then
+  echo "MAC BUILD FAILED: needs a JDK 17 or later (javac). Install one (e.g. Eclipse Temurin 17 from adoptium.net) and run again."
+  exit 3
+fi
+export JAVA_HOME="$JH" PATH="$JH/bin:$PATH"
+echo "MAC BUILD: JDK $(jdk_major "$JH") at $JH"
+# The main compile must stop the build (Medieval thread, 30 Dec 2026: package.sh's `javac ... || true` went on and
+# failed later at "cp: build/mod/ccue: No such file"): a javac into build/mod that fails ends package.sh at once.
+mkdir -p "$WORK/bin"
+cat > "$WORK/bin/javac" <<SH
+#!/bin/bash
+"$JH/bin/javac" "\$@"; rc=\$?
+if [ \$rc -ne 0 ]; then
+  prev=""; for a in "\$@"; do if [ "\$prev" = "-d" ]; then case "\$a" in */build/mod|*/build/mod/) 
+    echo "MAC BUILD: the compile failed (javac exit \$rc); stopping the build" >&2; : > "$WORK/compile-failed"
+    p=\$(cat "$WORK/package.pid" 2>/dev/null); [ -n "\$p" ] && kill -TERM "\$p" 2>/dev/null;;   # package.sh itself (its children end with their pipes)
+  esac; fi; prev=\$a; done
+fi
+exit \$rc
+SH
+chmod +x "$WORK/bin/javac"; export PATH="$WORK/bin:$PATH"
 CORE_BESIDE="$(cd "$ROOT/.." && pwd)/cc-ue-core"
 if [ ! -e "$CORE_BESIDE" ]; then   # package-check.py and core-drift-check.sh read a cc-ue-core clone beside the repo
   TAG=$(sed -nE 's/^cc-ue-core (v[^ ]+) .*/\1/p' "$ROOT/core/SYNCED_FROM.txt" 2>/dev/null | head -1)
@@ -70,9 +114,11 @@ if [ ! -e "$CORE_BESIDE" ]; then   # package-check.py and core-drift-check.sh re
   else echo "MAC BUILD: no cc-ue-core clone beside the repo and none fetched (package.sh may stop at package-check.py)"; fi
 fi
 export CC_UE_CORE="$CORE_BESIDE"
-(cd "$ROOT" && "$BASH_RUN" tools/package.sh "$@"); rc=$?
+(cd "$ROOT" && exec "$BASH_RUN" -c 'echo $$ > "$0"; exec "$1" tools/package.sh "${@:2}"' "$WORK/package.pid" "$BASH_RUN" "$@"); rc=$?
+if [ -e "$WORK/compile-failed" ]; then rc=4; fi
 if [ $rc -eq 0 ]; then
   echo "MAC BUILD OK. Finished files in $ROOT/build:"
   ls -1 "$ROOT"/build/*.vmod "$ROOT"/build/*-Guide.md "$ROOT"/build/*.bundle 2>/dev/null | sed 's/^/  /'
+elif [ $rc -eq 4 ]; then echo "MAC BUILD FAILED at the compile (errors above); nothing delivered, scratch removed"
 else echo "MAC BUILD FAILED (package.sh exit $rc); nothing delivered, scratch removed"; fi
 exit $rc
