@@ -388,6 +388,20 @@ public final class GamePanel extends JPanel {
     centreSlot.revalidate(); centreSlot.repaint(); board.repaint();
   }
   JPanel tools, north, centre, sidesPanel; JSplitPane left, right; boolean eastPlaced; String placed;
+  /** The hand column's width: as dragged last on this computer, else core CardSizes.startHandWidth for the window. */
+  int handColumnW() {
+    int saved = java.util.prefs.Preferences.userRoot().node("ccnepue/handColumn").getInt("w", -1);
+    Window w = SwingUtilities.getWindowAncestor(this);
+    return saved > 0 ? saved : ccue.ui.CardSizes.startHandWidth(w != null && w.getHeight() > 0 ? w.getHeight() : java.awt.Toolkit.getDefaultToolkit().getScreenSize().height);
+  }
+  boolean handColumnWatched;
+  void watchHandColumn() {
+    if (handColumnWatched) return; handColumnWatched = true;
+    left.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, e -> {
+      if (left.getLeftComponent() == hand && left.getWidth() > 0 && hand.getWidth() > 0 && !placingHands) java.util.prefs.Preferences.userRoot().node("ccnepue/handColumn").putInt("w", left.getDividerLocation());
+    });
+  }
+  boolean placingHands;
   public JDialog handWin;
   /** The layout in use: the player's choice (More… › Hand), Auto choosing the band across the top for Epic battles
    *  (Mark, 12 Nov 2026) and the column down the left otherwise; the CDG Solo display always in the column; a hand
@@ -433,7 +447,7 @@ public final class GamePanel extends JPanel {
       if (!logOut) east.add(logDock, BorderLayout.CENTER);
       east.add(tools, BorderLayout.SOUTH);
       right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false;
-      if (mode.startsWith("COLUMN")) { left.setLeftComponent(hand); left.setRightComponent(right); left.setDividerLocation(HandBar.W); add(left, BorderLayout.CENTER); }
+      if (mode.startsWith("COLUMN")) { left.setLeftComponent(hand); left.setRightComponent(right); watchHandColumn(); placingHands = true; left.setDividerLocation(handColumnW()); SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> placingHands = false)); add(left, BorderLayout.CENTER); }
       else add(right, BorderLayout.CENTER);
     }
     revalidate(); repaint();
@@ -848,6 +862,14 @@ public final class GamePanel extends JPanel {
   }
   /** Shows page {@code i} of the game's tour (-1 ends it); for the harness. */
   public void showTourStep(int i) { tourStep = i; refresh(); }
+  /** The run of questions this step belongs to: named by its kind, never by its labels (core FixedButtons.answers). */
+  String runName() {
+    Game g = c.game(); Decision d = g == null ? null : g.decision();
+    if (g == null) return "none";
+    if (g.historySize() == 0) return "ready";
+    if (flashText != null) return "flash";
+    return d == null ? "none" : "q:" + d.kind + ":" + d.side;
+  }
   void fixButtons() {
     java.util.List<JButton> bs = new ArrayList<>();
     for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x);
@@ -860,11 +882,9 @@ public final class GamePanel extends JPanel {
       for (String[] pl : spec) fixed.place(pl[0], java.util.Arrays.copyOfRange(pl, 1, pl.length));
       for (JButton b : order) for (String[] pl : spec) if (java.util.Arrays.asList(pl).subList(1, pl.length).contains(ccue.ui.PromptKit.text(b))) fixed.put(pl[0], b);
     } else {
-      StringBuilder key = new StringBuilder("q");
-      for (JButton b : order) key.append('\u0001').append(ccue.ui.PromptKit.text(b));
-      fixed.begin(key.toString(), answersLeft);
-      for (int i = 0; i < order.size(); i++) fixed.place("a" + i, ccue.ui.PromptKit.text(order.get(i)));
-      for (int i = 0; i < order.size(); i++) fixed.put("a" + i, order.get(i));
+      String run = runName();
+      // the Finish buttons keep one plain label (counts on the hover); core measures every role's look (v0.178.1)
+      fixed.answers(run, answersLeft, order);   // places last for the whole run of this kind of question (core v0.174.0/v0.176.0)
     }
     fixed.done();
   }
@@ -874,14 +894,18 @@ public final class GamePanel extends JPanel {
   static final java.util.EnumSet<Kind> BUBBLE_KINDS = java.util.EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.BONUS_ATTACK, Kind.ADVANCE, Kind.LEADER_CHECK);
   final JPanel bubble = ccue.ui.ChoiceBubble.panel();
   Board.Hex bubbleHex;
+  final ccue.ui.ChoiceBubble.Held held = new ccue.ui.ChoiceBubble.Held();
   void bubbleUpdate() {
     ccue.ui.ChoiceBubble.hide(bubble); bubbleHex = null;
     Game g = c.game(); Decision d = g == null ? null : g.decision();
-    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canActOn(d) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0 || flashText != null) return;
+    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canActOn(d) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0 || flashText != null) { held.end(); return; }
     Board.Hex h = null;
     if (d.subject > 0) try { Piece p = g.piece(d.subject); if (p != null && !p.gone && p.hex != null) h = p.hex; } catch (RuntimeException e) { }
     if (h == null) for (Integer id : d.pieces) { try { Piece p = g.piece(id); if (p != null && !p.gone && p.hex != null) { h = p.hex; break; } } catch (RuntimeException e) { } }
-    if (h == null || !ccue.ui.ChoiceBubble.show(promptButtons, bubble, board)) return;
+    java.util.List<JButton> bs = new ArrayList<>();
+    for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x);
+    // the bubble's answers in fixed places for the run about this ship (core ChoiceBubble.Held, v0.174.0)
+    if (h == null || !held.show(d.kind.name(), h, answersLeft, ccue.ui.ChoiceBubble.answerOrder(bs, answersLeft), bubble, board)) { held.end(); return; }
     bubbleHex = h;
     positionBubble();
   }
@@ -893,7 +917,7 @@ public final class GamePanel extends JPanel {
     java.awt.geom.Point2D sc0 = board.toScreen(cc.getX(), cc.getY());
     double rr = BoardCanvas.R * board.scaleAt(cc);
     List<java.awt.geom.Point2D> keep = new ArrayList<>(); keep.add(sc0);
-    Rectangle r = ccue.ui.ChoiceBubble.place(ps, sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
+    Rectangle r = held.place(ps, sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
     if (!r.equals(bubble.getBounds())) { bubble.setBounds(r); bubble.validate(); }
     if (board.getComponentZOrder(bubble) != 0) board.setComponentZOrder(bubble, 0);   // above a Command card landing on the battlefield
   }
@@ -945,6 +969,7 @@ public final class GamePanel extends JPanel {
     if (mine) switch (d.kind) {
       case PLAY_CARD:
         if (flashText == null) promptText.setText(I18n.t("ui.panel.clickCard", dp));
+        if (selectedCard == null) backAndReset();
         break;
       case EPIC_PLAY: {   // the sections are chosen on the card itself (HandBar.playButtons)
         if (flashText == null) promptText.setText(I18n.t(selectedCard != null ? "ui.panel.epicPickSection" : d.options.isEmpty() ? "ui.panel.clickCard" : "ui.panel.epicClickMore", dp));
@@ -963,27 +988,27 @@ public final class GamePanel extends JPanel {
         for (Card cd : new LinkedHashSet<>(d.cards)) button(I18n.t("ui.panel.po3Keep", I18n.card(cd)), () -> act(new Action(Action.Type.CHOOSE_CARD, cd.name())), false);
         break;
       case ORDER: {
-        int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
-        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.doneOrderingTip")));
+        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering"), () -> act(new Action(Action.Type.ORDERS_DONE)), true);   // its colour and hover: donePrompt
         else readyButton(g, d);
         Set<String> called = new HashSet<>();
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null && r.reserve != null && called.add(r.reserve)) button(I18n.t("ui.panel.callReserve", r.reserve), () -> act(new Action(Action.Type.ORDER, String.valueOf(id))), false); }
+        backAndReset();
         break;
       }
       case MOVE:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
         if (c.canFinish(d)) button(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.finishMovementTip")));
         else readyButton(g, d);
-        if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, false); }
         if (d.canDecline) button(I18n.t("ui.panel.halt"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);   // after a Diekplus
-        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, false); }
+        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, false)); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, false); }
+        backAndReset();
         break;
       case COMBAT:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
         if (c.canFinish(d)) button(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; act(new Action(Action.Type.COMBAT_DONE)); }, true);
         else readyButton(g, d);
-        if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, false); }
+        backAndReset();
         break;
       case RESPOND: {
         if (d.options.size() == 1 && (d.options.contains("READY") || d.options.contains("SEEN"))) {   // Confirmed rolls: Ready / Seen, always asked (hot seat too)
@@ -1021,7 +1046,7 @@ public final class GamePanel extends JPanel {
         for (Card cd : d.cards) button(I18n.t("ui.panel.po3Keep", I18n.card(cd)), () -> act(new Action(Action.Type.CHOOSE_CARD, cd.name())), false);
         break;
       case IGNORE_FLAGS:
-        for (int i = d.least; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max); }
+        for (int i = d.least; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max).putClientProperty(ccue.ui.FixedButtons.ID, "ignore " + n); }   // one place per count: "1 flag"/"2 flags" change words
         break;
       case LEADER_RETREAT:
         if (d.options.contains("OFF")) button(I18n.t("ui.panel.retreatOff"), () -> act(new Action(Action.Type.LEADER_RETREAT, "OFF")), false);
@@ -1129,7 +1154,7 @@ public final class GamePanel extends JPanel {
     return b;
   }
   static final String[] DECLINE_KEYS = { "ui.chooser.cancel", "ui.panel.tourBack", "ui.panel.epicClear", "ui.panel.epicPass", "ui.panel.epicSkip",
-      "ui.panel.epicNoOrder", "ui.panel.unorder", "ui.panel.dsCancel", "ui.panel.passTurn", "ui.panel.skipCard", "ui.panel.skipTurn",
+      "ui.panel.epicNoOrder", "ui.panel.dsCancel", "ui.panel.passTurn", "ui.panel.skipCard", "ui.panel.skipTurn",
       "ui.panel.skipAlways", "ui.panel.stay", "ui.panel.retreatStop", "ui.panel.noBonusAttack", "ui.panel.firstConcede", "ui.panel.retreatInFull",
       "ui.panel.halt" };
   private java.util.Set<String> declines;
@@ -1162,17 +1187,30 @@ public final class GamePanel extends JPanel {
     if (asks && !askLater) ask = g.historySize() + ":" + d.kind + ":" + d.side;
     attention.waiting(ask);
     // the finish button says what is given up while ships can still act (core "End turn says what is left", core EndTurnCue
-    // through PromptKit's roles: red with
-    // "!" and how many are left, green with a tick when none can; as CCN UE)
+    // through PromptKit's roles: red with "!" while ships can still act, how many on the hover; green with a tick when none can)
+    if (d.kind == Kind.ORDER && c.canAct(d.side)) {   // the same for Done ordering (Mark, 30 Dec 2026: "same for ordering buttons")
+      int ordered = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) ordered++;
+      int more = d.max == 0 ? 0 : d.max < 0 ? d.pieces.size() : Math.min(d.max, d.pieces.size());
+      String fin = I18n.t("ui.panel.doneOrdering");
+      for (JButton b : bs) if (fin.equals(ccue.ui.PromptKit.text(b))) {
+        ccue.ui.PromptKit.setRole(b, more > 0 ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO, more == 0);
+        String tip = I18n.t("ui.panel.orderedTip", ordered) + (more > 0 ? " " + I18n.t("ui.panel.stillOrderTip", more) : "") + " " + I18n.t("ui.panel.doneOrderingTip");
+        b.setToolTipText(ccue.ui.Tip.wrap(tip));
+      }
+    }
     if ((d.kind == Kind.MOVE || d.kind == Kind.COMBAT) && c.canAct(d.side)) {
       int left = 0;
       for (Integer id : d.pieces) { Piece p = g.piece(id); if (p != null && !p.gone && !p.isLeader() && (d.kind == Kind.MOVE ? p.moved == 0 : !p.battled)) left++; }
       String fin = I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishMovement" : "ui.panel.finishCombat");
       for (JButton b : bs) if (fin.equals(ccue.ui.PromptKit.text(b))) {
+        // Mark, 30 Dec 2026 (all games): the label stays plain; "N can still move / battle" goes on the hover
+        String tip = d.kind == Kind.MOVE ? I18n.t("ui.panel.finishMovementTip") : null;
         if (left > 0) {
           ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.COSTLY, false);
-          ccue.ui.PromptKit.setText(b, I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishLeftMove" : "ui.panel.finishLeftCombat", fin, left));
+          String still = I18n.t(d.kind == Kind.MOVE ? "ui.panel.stillMoveTip" : "ui.panel.stillBattleTip", left);
+          tip = tip == null ? still : still + " " + tip;
         } else ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
+        b.setToolTipText(tip == null ? null : ccue.ui.Tip.wrap(tip));
       }
     }
     // the tag names the step's owner, so the sentence no longer starts with the side's name
@@ -1207,6 +1245,26 @@ public final class GamePanel extends JPanel {
     reset.setEnabled(on);
     reset.setToolTipText(ccue.ui.UndoRedo.tip(I18n.t("ui.reset.name"), tip, I18n.t("ui.reset.rule")));
   }
+  /** Reset then ◀ Back in the prompt strip while ordering, moving, battling or choosing a card (core BackReset, v0.180.0;
+   *  Mark, 30 Dec 2026, "back-reset. approved."), in place of the "Un-order <ship>" buttons: a second click on a ship
+   *  while ordering still takes its order back. Greyed, with the reason, after dice, a card draw or the other side's
+   *  answer. */
+  void backAndReset() {
+    if (c.game() == null) return;
+    ccue.ui.BackReset.add(backHost, (k, a) -> I18n.has(k) ? I18n.t(k, a) : null,
+        (label, run) -> button(label, () -> { board.selected = null; run.run(); }, ccue.ui.PromptKit.Role.DECLINE, null), this::refresh);
+  }
+  final ccue.ui.BackReset.Host backHost = new ccue.ui.BackReset.Host() {
+    Game g() { return c.game(); }
+    public int size() { return g() == null ? 0 : g().historySize(); }
+    public Object stepKey(int i) { return GamePanel.stepKey(g(), i); }
+    public Object nowKey() { return g().turn() + ":" + g().phase(); }
+    public boolean revealed(int i) { return g().stepRevealed(i); }
+    public boolean fixed(int i) { return g().stepCorrection(i); }
+    public boolean canUndo() { return c.canUndo() && tourStep < 0; }
+    public void undo() { c.requestUndo(); }
+    public String undoWhyNot() { return c.undoWhyNot(); }
+  };
   /** Reset: Back, step by step, to where this phase (or the one just finished) began. */
   void resetPhase() {
     Game g = c.game(); if (g == null) return;
@@ -1529,6 +1587,10 @@ public final class GamePanel extends JPanel {
     boolean horizontal;
     int w() { return Math.max(W, getWidth()); }
     void size(int H, int n) {
+      if (!horizontal) {   // down a column: Napoleonics' card size (core CardSizes, v0.179.0): seven cards overlapped to their titles fit
+        cw = ccue.ui.CardSizes.columnCardW(w(), H, CW, CH, 2.3, 6 + 42 + 6); ch = cw * CH / CW;
+        return;
+      }
       int byWidth = Math.min(ZOOM_W, w() - 22);
       int avail = H - 6 - 42 - 6 - Math.max(0, n - 1) * GAP;
       int byHeight = (int) (avail / (double) Math.max(1, n) * CW / CH);
@@ -1738,6 +1800,9 @@ public final class GamePanel extends JPanel {
       List<Card> h = shown(g, g.hand(s));
       Decision d = g.decision();
       boolean playable = d != null && (d.kind == Kind.PLAY_CARD || d.kind == Kind.EPIC_PLAY) && d.side == s && c.canActOn(d);
+      // in a window of its own the window names whose hand it is, with a band in the army's colour (core HandWindow,
+      // v0.180.0; Mark, 30 Dec 2026, "French hand (not French: cards). ok."): no name panel beside the cards
+      if (inWindow()) ccue.ui.HandWindow.show(handWin, (JComponent) handWin.getContentPane(), (k, a) -> I18n.has(k) ? I18n.t(k, a) : null, I18n.side(g, s), board.sideColor(s));
       if (horizontal) { paintRow(gr, g, s, h, d, playable); gr.dispose(); return; }
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
@@ -1746,12 +1811,14 @@ public final class GamePanel extends JPanel {
       size(H, h.size());
       int CW = cw, CH = ch, x = (W - CW) / 2, y = 6;
       int headY = fromBottom ? H - 6 - 34 : y;
-      gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
-      gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
-      drawFit(gr, I18n.side(g, s), headY + 15);
-      gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
-      drawFit(gr, I18n.t("ui.panel.handCount", g.handShown(s)), headY + 29);
-      y += 42;
+      if (!inWindow()) {
+        gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
+        gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
+        drawFit(gr, I18n.side(g, s), headY + 15);
+        gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        drawFit(gr, I18n.t("ui.panel.handCount", g.handShown(s)), headY + 29);
+        y += 42;
+      }
       int avail = H - y - 6 - 42;
       int n = h.size();
       boolean anyUp = false; for (Card cd : h) if (faceUp(s, cd)) anyUp = true;
@@ -1780,12 +1847,16 @@ public final class GamePanel extends JPanel {
     }
     /** The hand lying across: the side's name and card count at the left, the cards left to right at the height the band
      *  or window allows, spread out while they fit and overlapping when they don't. */
+    boolean inWindow() { return handWin != null && SwingUtilities.getWindowAncestor(this) == handWin; }
     void paintRow(Graphics2D gr, Game g, Side s, List<Card> h, Decision d, boolean playable) {
-      int H = getHeight(), Wd = getWidth(), head = 78;
-      gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, 6, head - 8, H - 12, 8, 8);
-      gr.setColor(Color.WHITE);
-      gr.setFont(new Font("SansSerif", Font.BOLD, 11)); drawFitIn(gr, I18n.side(g, s), 4, head - 8, H / 2 - 2);
-      gr.setFont(new Font("SansSerif", Font.PLAIN, 10)); drawFitIn(gr, I18n.t("ui.panel.handCount", g.handShown(s)), 4, head - 8, H / 2 + 12);
+      boolean inWin = inWindow();
+      int H = getHeight(), Wd = getWidth(), head = inWin ? 4 : 78;
+      if (!inWin) {
+        gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, 6, head - 8, H - 12, 8, 8);
+        gr.setColor(Color.WHITE);
+        gr.setFont(new Font("SansSerif", Font.BOLD, 11)); drawFitIn(gr, I18n.side(g, s), 4, head - 8, H / 2 - 2);
+        gr.setFont(new Font("SansSerif", Font.PLAIN, 10)); drawFitIn(gr, I18n.t("ui.panel.handCount", g.handShown(s)), 4, head - 8, H / 2 + 12);
+      }
       int CH = Math.max(40, Math.min(ZOOM_W * this.CH / CW, H - 12 - BTN_H / 2)), CW = CH * HandBar.CW / HandBar.CH;
       cw = CW; ch = CH;
       int n = h.size(), x0 = head + 4, avail = Wd - x0 - 6;
@@ -1806,7 +1877,7 @@ public final class GamePanel extends JPanel {
       playButtons.clear();
       for (int j = 0; j < cards.size(); j++) if (lifted(cards.get(j), handIdx.get(j))) paintPlayButtons(gr, g, rects.get(j));
       // the window button: take the hand out into a window of its own (or back), in the side's box so it covers no card
-      winR = new Rectangle(head - 4 - 22, H - 6 - 22, 18, 18);
+      winR = inWin ? new Rectangle(Wd - 6 - 18, 6, 18, 18) : new Rectangle(head - 4 - 22, H - 6 - 22, 18, 18);
       gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(winR.x, winR.y, 18, 18, 5, 5);
       gr.setColor(new Color(255, 255, 255, 210)); gr.drawRect(winR.x + 5, winR.y + 3, 9, 7); gr.drawRect(winR.x + 3, winR.y + 7, 9, 7);
     }
@@ -1921,7 +1992,7 @@ public final class GamePanel extends JPanel {
     int lw() { return (int) Math.round(getWidth() / k); }
     int lh() { return (int) Math.round(getHeight() / k); }
     Point at(MouseEvent e) { return new Point((int) (e.getX() / k), (int) (e.getY() / k)); }
-    final Rectangle play = new Rectangle(12, 24, 112, 164);
+    final Rectangle play = new Rectangle(12, 24, ccue.ui.CardSizes.IN_PLAY_W, ccue.ui.CardSizes.inPlayH(HandBar.CW, HandBar.CH));   // Napoleonics' In Play card (core CardSizes)
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }

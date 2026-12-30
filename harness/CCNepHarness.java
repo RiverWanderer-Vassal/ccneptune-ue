@@ -360,7 +360,7 @@ public class CCNepHarness {
     int[] statesSeen = new int[3];   // grey (spent) ships seen, while others were still lit; the turn's state when snapped
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
-    int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3]; final int[] endTurnSeen = new int[2];
+    int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3]; final int[] endTurnSeen = new int[2]; final String[] backSeen = { null };
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
       if (vsComputer && m.game().decision() != null && m.game().decision().side != me) {   // the computer's decision: wait for it
         int h0 = m.game().historySize(); long tw = System.currentTimeMillis();
@@ -374,6 +374,23 @@ public class CCNepHarness {
           if (bb.getParent() != null && bb.getComponentCount() > 0) { bubbleShot[0] = bb.getComponentCount(); bubbleShot[1] = m.game().decision().kind.ordinal(); } } catch (Exception e) { }
       });
       if (bubbleShot[0] > 0 && bubbleShot[2] == 0) { bubbleShot[2] = 1; idle(); snap(gm, out + "/4c_choice_bubble.png"); log.println("RESULT choices beside the ship: OK (" + bubbleShot[0] + " buttons beside the ship for " + m.game().decision().kind + ")"); }
+      // Back and Reset in the strip (core BackReset; Mark 30 Dec 2026): after a move, Back takes it back; no "Un-order"
+      if (backSeen[0] == null && m.game().decision() != null && m.game().decision().kind == Decision.Kind.MOVE && m.game().historySize() > 0
+          && m.game().encodedHistory().get(m.game().historySize() - 1).startsWith("MOVE")) {
+        idle();
+        SwingUtilities.invokeAndWait(() -> {
+          ccnepue.ui.GamePanel gpr = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+          javax.swing.JButton back = null, reset = null; StringBuilder all = new StringBuilder();
+          for (Component c : gpr.stripButtons()) { String t = ((javax.swing.JButton) c).getText(); all.append('[').append(t).append(t.startsWith("Finish") ? " hover: " + ((javax.swing.JButton) c).getToolTipText() : "").append(']');
+            if (t.equals("\u25c0 Back")) back = (javax.swing.JButton) c;
+            if (t.equals("Reset")) reset = (javax.swing.JButton) c; }
+          if (back == null || reset == null || !back.isEnabled()) { backSeen[0] = "FAIL (strip " + all + (back != null ? ", Back enabled " + back.isEnabled() : "") + ")"; return; }
+          int h0 = m.game().historySize(); back.doClick(); int h1 = m.game().historySize();
+          backSeen[0] = (h1 == h0 - 1 && !all.toString().contains("Un-order") ? "OK" : "FAIL") + " (history " + h0 + " -> " + h1 + "; strip " + all + ")";
+        });
+        idle(); log.println("RESULT back and reset: " + backSeen[0]);
+        continue;
+      }
       final int[] handBefore = { -1 }; final Side[] endSide = { null };
       if (endTurnSeen[0] == 0 && m.game().decision() != null && m.game().decision().kind == Decision.Kind.END_TURN) {   // End turn before the draw
         endSide[0] = m.game().decision().side; handBefore[0] = m.game().hand(endSide[0]).size();
@@ -432,6 +449,7 @@ public class CCNepHarness {
     }
     manualTest(gm, m, out);
     batchATest(gm, m, out);
+    if (backSeen[0] == null) log.println("RESULT back and reset: FAIL (never a move to take back)");
     if (statesSeen[0] == 0) log.println("RESULT unit states: FAIL (no ordered ship went grey while another was still lit)");
     lookTest(gm, m, out);
     if (Boolean.getBoolean("report")) reportTest(gm, out);
@@ -494,16 +512,27 @@ public class CCNepHarness {
       if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
     if (newest != null && m.game() != null && m.game().historySize() > 0) {
       Thread.sleep(1500); idle();   // the background log write lands
-      String txt = ccue.results.GameLog.decode(newest.toPath());
       String key = ccue.results.GameTimes.keyOf(m.game().encodedHistory().get(0));
-      String times = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
+      // the log of the game in play (after the game-over check that is the return game's, which may not be the file
+      // written last: the first game's log is saved again as it closes)
+      // the game in play, else (after the game-over check starts a return game that has no log of its own yet) the
+      // game played this run: the logs written since this run began, the record with the most times
+      String times = "";
+      for (File f : java.nio.file.Files.walk(logs.toPath()).map(java.nio.file.Path::toFile).filter(f -> f.getName().endsWith(".vlog") && f.lastModified() >= RUN_START).toArray(File[]::new)) {
+        String txt = ccue.results.GameLog.decode(f.toPath());
+        String t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
+        if (t.isEmpty()) { java.util.regex.Matcher km = java.util.regex.Pattern.compile("CCNEPUEI\t([0-9a-f]+)\t").matcher(txt); if (km.find()) t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", km.group(1)); }
+        if (t.length() > times.length()) { times = t; newest = f; }
+      }
       java.util.Set<String> idx = new java.util.HashSet<>(); long last = 0;
       for (String e : times.split(",")) { int c = e.indexOf(':'); if (c > 0) { idx.add(e.substring(0, c)); last = Math.max(last, Long.parseLong(e.substring(c + 1))); } }
       boolean brk = times.matches(".*(^|,)R[0-9]+(,|$).*");
-      timesOk = idx.size() >= Math.min(20, m.game().historySize() / 2) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
+      timesOk = idx.size() >= Math.min(20, Math.max(1, m.game().historySize() / 2)) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
       log.println("TIMES " + newest.getName() + ": " + idx.size() + " timed of " + m.game().historySize() + " actions, break " + brk + ", last " + java.time.Instant.ofEpochMilli(last) + " ok=" + timesOk);
     } else log.println("TIMES no log file");
-    log.println(same && logSame && backOk && timesOk ? "RESULT OK" : "RESULT MISMATCH");
+    List<String> drift = ccue.ui.FixedButtons.drift();   // core v0.174.0: no button moved during any run of questions
+    log.println("RESULT fixed buttons, no drift: " + (drift.isEmpty() ? "OK" : "FAIL " + drift));
+    log.println(same && logSame && backOk && timesOk && drift.isEmpty() ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }
@@ -1081,6 +1110,7 @@ public class CCNepHarness {
     throw new NoSuchFieldException(name);
   }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
+  static final long RUN_START = System.currentTimeMillis();
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       try {
@@ -1184,6 +1214,12 @@ public class CCNepHarness {
     SwingUtilities.invokeAndWait(() -> { try { dh.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
     idle(); Thread.sleep(800); idle(); snap(gm, out + "/8_hand_window.png");
     int open = 0; for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) open++;
+    {   // core HandWindow (Mark 30 Dec 2026, "French hand (not French: cards)"): "<army> hand" and the army's band
+      String title = p.handWin == null ? null : p.handWin.getTitle();
+      javax.swing.border.Border b = p.handWin == null ? null : ((javax.swing.JComponent) p.handWin.getContentPane()).getBorder();
+      if (p.handWin != null) snapWindow(p.handWin, out + "/8b_hand_window_alone.png");
+      log.println("RESULT hand window title: " + (title != null && title.endsWith(" hand") && b instanceof javax.swing.border.MatteBorder ? "OK" : "FAIL") + " (" + title + ")");
+    }
     log.println("WINDOWS hand out: dialogs open " + open + "; handWin " + (p.handWin != null) + " showing " + (p.handWin != null && p.handWin.isShowing()) + "; logWin " + (p.logWin != null) + "; hand in " + (p.hand.getParent() == null ? "null" : p.hand.getParent().getClass().getName()) + "; same panel " + (pf.get(m) == p));
     SwingUtilities.invokeAndWait(p::closeWindows);
     idle(); log.println("WINDOWS closed: board width " + p.board().getWidth() + " of " + p.getWidth());
