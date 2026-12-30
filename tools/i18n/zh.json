@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "下一阶段",
  "ui.dblclick.NONE": "关闭",
  "ui.dblclick.UNDOABLE": "下一阶段（可撤销时）",
+ "ui.dblclick.confirm": "结束此阶段？接下来的结果（骰子或卡牌）无法撤回。",
+ "ui.dblclick.confirmTitle": "下一阶段",
  "ui.dblclickTip": "双击棋子：结束本阶段，并在下一阶段用它行动。",
  "ui.dice": "{0|other:#颗骰子}",
  "ui.dice.close": "关闭",

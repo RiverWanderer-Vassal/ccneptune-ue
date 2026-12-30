@@ -990,7 +990,7 @@ public final class GamePanel extends JPanel {
         if (c.canFinish(d)) button(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.finishMovementTip")));
         else readyButton(g, d);
         if (d.canDecline) button(I18n.t("ui.panel.halt"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);   // after a Diekplus
-        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, false); }
+        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, false)); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, false); }
         backAndReset();
         break;

@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "次のフェイズ",
  "ui.dblclick.NONE": "オフ",
  "ui.dblclick.UNDOABLE": "次のフェイズ（取り消せる場合）",
+ "ui.dblclick.confirm": "このフェイズを終えますか？ 次に起こること（ダイスまたはカード）は取り消せません。",
+ "ui.dblclick.confirmTitle": "次のフェイズ",
  "ui.dblclickTip": "駒をダブルクリック：このフェイズを終え、次のフェイズでその駒を使う。",
  "ui.dice": "ダイス{0|other:#個}",
  "ui.dice.close": "閉じる",

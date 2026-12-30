@@ -171,13 +171,15 @@ public final class StandingBlocks {
   }
 
   /**
-   * Where an attached Leader's standard stands on the ground (mm from the hex's centre), taking no block's place: tucked
-   * in just in front of the file's second block, {@link Spec#standardTuck} of the medal over that block's left edge, so
+   * Where an attached Leader's standard stands beside a single file (mm from the hex's centre), taking no block's place:
+   * tucked in just in front of the file's second block, {@link Spec#standardTuck} of the medal over that block's left edge, so
    * the front block passes in front of its staff (Mark, 30 Dec 2026: "leader pennant could be lower into the hex ... make
    * use of space available within the hex"; "tuck the pennant in closer to the unit blocks it can overlap the second
    * block a little"; for every module that shows Leaders as standards). A unit of one block: on the open ground just
    * left of it, as near the front as fits. The staff keeps {@link Spec#standardEdgeMm} inside the hex's side.
    *
+   * A single file only: for two files (foot) keep his place behind them ({@link #ground} with leader = true and
+   * {@link LeaderMark#stand} above their tops); here the second block would be the front row's left one.
    * @param gr   the unit's ground (back rows first, as {@link #ground} gives it) with no Leader place
    * @param n    the unit's blocks in gr
    * @param w    a block's face width (mm)

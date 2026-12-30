@@ -72,3 +72,5 @@ backReset.noUnorder	Back and Reset in the prompt strip: no "Un-order <unit>" but
 doubleClick.core	Clicks: a double-click ends the phase (core DoubleClick)	code	DoubleClick\.judge\(	v0.180.0
 blocks.mountedFile	Blocks stand on the ground of their hex (mounted files at the core spacing)	code	mountedFile\(	v0.181.0	ccnue,ccaue,ccmue,ccsbue
 leader.standardTucked	Leaders as a standard or a block (a standard tucked in beside its unit)	code	standardAt\(	v0.181.0	ccaue,ccmue
+cards.help	Special cards carry a "?" help mark (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue
+unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	UnitMenu\.	v0.183.0

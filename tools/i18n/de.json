@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "Nächste Phase",
  "ui.dblclick.NONE": "Aus",
  "ui.dblclick.UNDOABLE": "Nächste Phase (wenn umkehrbar)",
+ "ui.dblclick.confirm": "Diese Phase beenden? Was folgt (Würfel oder eine Karte), lässt sich nicht zurücknehmen.",
+ "ui.dblclick.confirmTitle": "Nächste Phase",
  "ui.dblclickTip": "Doppelklick auf eine Figur: diese Phase beenden und in der nächsten mit ihr handeln.",
  "ui.dice": "{0|one:# Würfel|other:# Würfel}",
  "ui.dice.close": "Schließen",

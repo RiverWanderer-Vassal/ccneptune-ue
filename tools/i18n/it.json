@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "Fase successiva",
  "ui.dblclick.NONE": "Disattivato",
  "ui.dblclick.UNDOABLE": "Fase successiva (se annullabile)",
+ "ui.dblclick.confirm": "Terminare questa fase? Ciò che segue (dadi o una carta) non si potrà annullare.",
+ "ui.dblclick.confirmTitle": "Fase successiva",
  "ui.dblclickTip": "Doppio clic su un pezzo: finire questa fase e agire con esso nella successiva.",
  "ui.dice": "{0|one:# dado|other:# dadi}",
  "ui.dice.close": "Chiudi",

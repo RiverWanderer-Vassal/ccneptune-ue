@@ -2193,6 +2193,12 @@ public final class BoardCanvas extends JComponent {
    * skip is tried on a copy of the game first: if the piece could not act, or (setting "only if it can be undone") the
    * skip would roll dice or draw cards, nothing happens.
    */
+  /** A copy of the game to try a double-click's skip on (core DoubleClick.Trial). */
+  static final class Trial implements ccue.ui.DoubleClick.Trial<Action> {
+    final Game g; Trial(Game g) { this.g = g; }
+    public void apply(Action a) { g.apply(a); }
+    public boolean lastRevealed() { return g.lastStepRevealed(); }
+  }
   boolean skipToNextPhase(Game gm, Decision d, Hex h, MouseEvent e) {
     String mode = ViewOptions.doubleClick();
     if ("NONE".equals(mode) || !c.canFinish(d)) return false;
@@ -2205,16 +2211,15 @@ public final class BoardCanvas extends JComponent {
       case MOVE: skip.add(new Action(Action.Type.MOVES_DONE)); break;
       default: return false;
     }
-    Game copy;
-    try {
-      copy = Game.replay(gm.scenario, gm.encodedHistory());
-      for (Action a : skip) {
-        copy.apply(a);
-        if ("UNDOABLE".equals(mode) && copy.lastStepRevealed()) return true;   // would reveal dice or cards: no action
-      }
-    } catch (RuntimeException ex) { return false; }
-    Decision nd = copy.decision();
-    if (nd == null || !nd.pieces.contains(p.id) || !(nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT)) return true;   // not eligible: no action
+    // core DoubleClick (v0.183.0; Mark, 30 Dec 2026, "End movement anyway"): ordering always ends; movement ends
+    // whenever the side can battle at all, the piece then gets its single click in the new phase
+    final Scenario sc = gm.scenario; final List<String> hist = gm.encodedHistory();
+    ccue.ui.DoubleClick.Verdict v = ccue.ui.DoubleClick.judge(mode, skip, d.kind == Kind.ORDER, () -> new Trial(Game.replay(sc, hist)),
+        t -> { Decision nd = t.g.decision(); return nd != null && (nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT) && !nd.pieces.isEmpty(); });
+    if (v == ccue.ui.DoubleClick.Verdict.PASS) return false;
+    if (v == ccue.ui.DoubleClick.Verdict.NOTHING) return true;
+    if (v == ccue.ui.DoubleClick.Verdict.ASK && JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick.confirmTitle"),
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) != JOptionPane.OK_OPTION) return true;
     for (Action a : skip) act(a);
     Decision now = g().decision();
     if (now != null && c.canActOn(now)) { selected = null; click(h, new MouseEvent(this, MouseEvent.MOUSE_CLICKED, e.getWhen(), e.getModifiersEx(), e.getX(), e.getY(), 1, false, e.getButton())); }
@@ -2414,6 +2419,13 @@ public final class BoardCanvas extends JComponent {
     JPopupMenu m = new JPopupMenu();
     JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
     Piece au = gm.unitAt(h);
+    // the ship's actions in its menu (core UnitMenu, v0.183.0; Mark, 30 Dec 2026, "right-click, choose option, release"):
+    // one of my ships while I move is selected as by a click, and the strip's buttons for it are offered here too
+    Decision dd = gm.decision();
+    if (panel != null && au != null && dd != null && dd.kind == Kind.MOVE && au.side == dd.side && c.canActOn(dd) && dd.pieces.contains(au.id)) {
+      selected = au.id; repaint(); panel.refresh();
+      ccue.ui.UnitMenu.mirror(m, panel.answers);
+    }
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
     // Manual: this side's pieces are changed at once, each a logged override, no reason asked and no agreement
     if (panel != null && gm.historySize() > 0 && gm.anyManual()) {

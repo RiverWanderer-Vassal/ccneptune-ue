@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "Volgende fase",
  "ui.dblclick.NONE": "Uit",
  "ui.dblclick.UNDOABLE": "Volgende fase (indien omkeerbaar)",
+ "ui.dblclick.confirm": "Deze fase beëindigen? Wat volgt (dobbelstenen of een kaart) kan niet worden teruggedraaid.",
+ "ui.dblclick.confirmTitle": "Volgende fase",
  "ui.dblclickTip": "Dubbelklik op een stuk: deze fase beëindigen en ermee handelen in de volgende.",
  "ui.dice": "{0|one:# dobbelsteen|other:# dobbelstenen}",
  "ui.dice.close": "Sluiten",

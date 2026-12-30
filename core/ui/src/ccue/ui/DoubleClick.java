@@ -55,7 +55,10 @@ public final class DoubleClick {
    * @param skip       the actions that end the phase, in order (empty: PASS)
    * @param endOrders  the skip ends the ordering (always goes ahead)
    * @param copy       a fresh copy of the game, or null when none can be made (PASS)
-   * @param actsNext   on the copy after the skip: can the double-clicked piece act there?
+   * @param actsNext   on the copy after the skip: can the side act there at all (any piece to order, move or battle with)?
+   *                   Not only the double-clicked piece (Mark, 30 Dec 2026, on Ancients: a double-click on a unit that had
+   *                   just moved and had no target did nothing; he chose "End movement anyway"). The piece still gets its
+   *                   single click in the new phase, which does nothing when it cannot act there.
    */
   public static <A, T extends Trial<A>> Verdict judge(String mode, List<A> skip, boolean endOrders, Supplier<T> copy, Predicate<T> actsNext) {
     if (mode == null || "NONE".equals(mode) || skip == null || skip.isEmpty()) return Verdict.PASS;

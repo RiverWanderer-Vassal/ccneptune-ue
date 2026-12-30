@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "Następna faza",
  "ui.dblclick.NONE": "Wyłączone",
  "ui.dblclick.UNDOABLE": "Następna faza (jeśli odwracalne)",
+ "ui.dblclick.confirm": "Zakończyć tę fazę? Tego, co nastąpi (kości lub karta), nie da się cofnąć.",
+ "ui.dblclick.confirmTitle": "Następna faza",
  "ui.dblclickTip": "Podwójne kliknięcie pionu: zakończ fazę i działaj nim w następnej.",
  "ui.dice": "{0|one:# kość|few:# kości|many:# kości|other:# kości}",
  "ui.dice.close": "Zamknij",

@@ -1191,6 +1191,8 @@
  "ui.dblclick.ALWAYS": "Next phase",
  "ui.dblclick.NONE": "Off",
  "ui.dblclick.UNDOABLE": "Next phase (if undoable)",
+ "ui.dblclick.confirm": "End this phase? What comes next (dice or a card) cannot be taken back.",
+ "ui.dblclick.confirmTitle": "Next phase",
  "ui.dblclickTip": "Double-click a piece: end this phase and act with it in the next.",
  "ui.dice": "{0|one:# die|other:# dice}",
  "ui.dice.close": "Close",
