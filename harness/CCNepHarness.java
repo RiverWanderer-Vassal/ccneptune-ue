@@ -793,6 +793,19 @@ public class CCNepHarness {
     SwingUtilities.invokeAndWait(() -> b.setLosMode(false)); idle();
     boolean ok = blkA != null && clrA != null && mid != null && shared && lf.get(b) == null;
     log.println("RESULT line of sight: " + (ok ? "OK" : "FAIL") + " (blocked " + blkA + "->" + blkB + " by " + mid + "; clear " + clrA + "->" + clrB + "; shared " + shared + ")");
+    {   // the forced-retreat notice (core "A forced retreat is announced"): drawn for a ship and a two-hex way, then gone
+      Piece ship = null; for (Piece q : g.pieces()) if (!q.gone && q.hex != null && !q.isLeader()) { ship = q; break; }
+      java.util.List<Board.Hex> way = new java.util.ArrayList<>(); way.add(ship.hex);
+      for (Board.Hex n : g.board.neighbours(ship.hex)) { if (!g.occupied(n)) { way.add(n); break; } }
+      java.lang.reflect.Field ff = b.getClass().getDeclaredField("forced"); ff.setAccessible(true);
+      long now = ccue.show.Clock.now(); final Object[] f = { ship.id, way, now, now + 4000 };
+      SwingUtilities.invokeAndWait(() -> { try { ff.set(b, f); b.repaint(); } catch (Exception e) { throw new RuntimeException(e); } });
+      Thread.sleep(400); snap(gm, out + "/3f_forced_retreat.png");
+      boolean shown = ff.get(b) != null;
+      Thread.sleep(4200); SwingUtilities.invokeAndWait(b::repaint); Thread.sleep(300);
+      boolean gone = ff.get(b) == null;
+      log.println("RESULT forced retreat notice: " + (shown && gone && way.size() == 2 ? "OK" : "FAIL") + " (shown " + shown + ", gone after " + gone + ")");
+    }
   }
   /** The tilted 3D battlefield (core TiltView): a snapshot, every hex found again under its own centre, a ship found by
    *  a click on its upright picture above the hex, the camera turned, and back to flat. */
