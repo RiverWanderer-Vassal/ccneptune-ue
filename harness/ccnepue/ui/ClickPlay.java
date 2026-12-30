@@ -143,7 +143,7 @@ public final class ClickPlay {
         int[] n = new int[3]; for (int i = 0; i < d.max; i++) n[r.nextInt(3)]++;
         sit(g, d, h -> Seats.meets(h, Seats.forDecision(g, d)));
         p.refreshPrompt(); boolean shown = false;
-        for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton && ((JButton) c).getText().equals(I18n.t("ui.panel.epicAllot"))) shown = true;
+        for (Component c : p.stripButtons()) if (((JButton) c).getText().equals(I18n.t("ui.panel.epicAllot"))) shown = true;
         if (!shown) throw new IllegalStateException("no share-out button");
         p.act(new Action(Action.Type.ALLOT, "" + n[0], "" + n[1], "" + n[2])); clicks++; return;   // (the dialog's OK)
       }
@@ -209,8 +209,8 @@ public final class ClickPlay {
       sit(g, d, h -> Seats.meets(h, fin ? Seats.toFinish(g, d) : Seats.forDecision(g, d)));
     }
     p.refreshPrompt();
-    for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton && ((JButton) c).getText().startsWith(text.trim())) { clicks++; ((JButton) c).doClick(); return; }
-    StringBuilder sb = new StringBuilder(); for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton) sb.append('[').append(((JButton) c).getText()).append(']');
+    for (Component c : p.stripButtons()) if (c.isEnabled() && ((JButton) c).getText().startsWith(text.trim())) { clicks++; ((JButton) c).doClick(); return; }
+    StringBuilder sb = new StringBuilder(); for (Component c : p.stripButtons()) sb.append('[').append(((JButton) c).getText()).append(']');
     throw new IllegalStateException("no button '" + text + "' in " + sb);
   }
 }

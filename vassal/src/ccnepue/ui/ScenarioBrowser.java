@@ -671,6 +671,29 @@ public final class ScenarioBrowser extends JPanel {
   final JLabel tourText = new JLabel();
   final JPanel tourButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)), tourSteps = new JPanel(new BorderLayout(8, 0));
   int tourMode = Tour.OBJECTIVES, tourStep = -1; Game tourGame;
+  /** Back, Next and End tour in fixed places (core FixedButtons, standard "Fixed buttons"): Back greyed on the first page,
+   *  nothing moves between presses. */
+  final ccue.ui.FixedButtons tourNav = new ccue.ui.FixedButtons();
+  void tourNavStep() {
+    tourNav.begin("browserTour", false).place("back", "\u2190").place("next", "\u2192").place("end", I18n.t("ui.browser.tours.end"));
+    tourNav.put("back", tourBack).put("next", tourNext).put("end", tourEnd).done();
+  }
+  /** Core's step-through check over every browser tour of the selected scenario: each page forward and back again; the
+   *  places that moved (empty: none). */
+  public List<String> tourMoved() {
+    List<String> out = new ArrayList<>();
+    if (selected == null) { out.add("no scenario"); return out; }
+    for (int mode : new int[] { Tour.TUTORIAL, Tour.OBJECTIVES, Tour.UNITS, Tour.LEADERS, Tour.TERRAIN }) {
+      startTour(mode);
+      int n = tourGame == null ? 0 : Tour.steps(tourGame, mode).size();
+      List<Runnable> steps = new ArrayList<>();
+      for (int i = 0; i < n; i++) { final int k = i; steps.add(() -> tour(k)); }
+      for (int i = n - 2; i >= 0; i--) { final int k = i; steps.add(() -> tour(k)); }
+      for (String m : ccue.ui.FixedButtons.moved(tourNav, Math.max(tourNav.getPreferredSize().width, tourNav.getWidth()), steps)) out.add(tourName() + ": " + m);
+      tour(-1);
+    }
+    return out;
+  }
   JComponent tourBar() {
     JPanel bar = new JPanel(new BorderLayout()); bar.setOpaque(false);
     tourButtons.setOpaque(false); tourSteps.setOpaque(false);
@@ -682,8 +705,7 @@ public final class ScenarioBrowser extends JPanel {
     unitsTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.unitsTip"))); leadersTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.leadersTip"))); terrainTour.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours.terrainTip")));
     tourBack.addActionListener(e -> tour(tourStep - 1)); tourNext.addActionListener(e -> tour(tourStep + 1)); tourEnd.addActionListener(e -> tour(-1));
     tourText.setVerticalAlignment(SwingConstants.TOP); tourText.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tour.keysTip")));
-    JPanel nav = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0)); nav.setOpaque(false); nav.add(tourBack); nav.add(tourNext); nav.add(tourEnd);
-    tourSteps.add(tourText, BorderLayout.CENTER); tourSteps.add(nav, BorderLayout.EAST); tourSteps.setVisible(false);
+    tourSteps.add(tourText, BorderLayout.CENTER); tourSteps.add(tourNav, BorderLayout.EAST); tourSteps.setVisible(false);
     bar.add(tourButtons, BorderLayout.NORTH); bar.add(tourSteps, BorderLayout.CENTER);
     KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::tourKey);
     return bar;
@@ -716,6 +738,7 @@ public final class ScenarioBrowser extends JPanel {
     int w = Math.max(300, preview.getWidth() - 200);
     tourText.setText("<html><div style='width:" + w + "px'>" + I18n.t("ui.browser.tours.step", tourName(), tourStep + 1, steps.size(), st[1]) + "</div></html>");
     tourBack.setEnabled(tourStep > 0);
+    tourNavStep();
     revalidate(); repaint();
   }
   /** → or Page Down next, ← or Page Up back, Esc ends the tour (while it runs and the browser shows). */

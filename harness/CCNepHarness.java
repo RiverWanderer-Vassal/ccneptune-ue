@@ -122,6 +122,12 @@ public class CCNepHarness {
         log.println("RESULT browser tours: " + (ok ? "OK" : "FAIL " + Arrays.toString(tt)));
       } else log.println("RESULT browser tours: FAIL (no browser)");
     }
+    {   // Fixed buttons (core standard, Mark 30 Dec 2026): every browser tour, each page forward and back, nothing moves
+      final Component[] sb = { null }; final List<String> mv = new ArrayList<>();
+      SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+      if (sb[0] != null) SwingUtilities.invokeAndWait(() -> mv.addAll(((ccnepue.ui.ScenarioBrowser) sb[0]).tourMoved())); else mv.add("no browser");
+      log.println("RESULT fixed buttons, browser tours: " + (mv.isEmpty() ? "OK" : "FAIL " + mv));
+    }
     {   // Confirmed rolls: the browser's tick, on by default for a real-time game online, off for a game here
       final Component[] sb = { null }; final String[] r = { "" };
       SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
@@ -261,6 +267,20 @@ public class CCNepHarness {
     idle(); Thread.sleep(800); idle();
     log.println("SET OUT: " + m.game().scenario.name + " history " + m.game().historySize());
     snap(gm, out + "/2_set_out.png");
+    {   // Fixed buttons over the game's own tour (Back, Next, Start game in fixed places), forward and back
+      final List<String> mv = new ArrayList<>();
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gt = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        if (gt == null) mv.add("no game panel"); else mv.addAll(gt.tourMoved()); });
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gt = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        if (gt != null) gt.showTourStep(0); });
+      idle(); Thread.sleep(300); idle(); snap(gm, out + "/2a_tour_first.png");
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gt = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        if (gt != null) gt.showTourStep(1); });
+      idle(); Thread.sleep(300); idle(); snap(gm, out + "/2b_tour_second.png");
+      SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gt = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        if (gt != null) gt.showTourStep(-1); });
+      log.println("RESULT fixed buttons, game tour: " + (mv.isEmpty() ? "OK" : "FAIL " + mv));
+    }
     SwingUtilities.invokeAndWait(() -> m.startGame());
     idle(); Thread.sleep(800); idle();
     log.println("STARTED: decision " + m.game().decision() + " players " + Seats.players(m.game()) + " seats TOP " + m.seats(Side.TOP) + " BOTTOM " + m.seats(Side.BOTTOM) + " label " + m.sideLabel());
@@ -315,8 +335,8 @@ public class CCNepHarness {
       idle(); Thread.sleep(400); idle(); snap(gm, out + "/3a_answers_left.png");
       SwingUtilities.invokeAndWait(() -> { ccnepue.ui.GamePanel gp1 = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
         try { java.lang.reflect.Field f = gp1.getClass().getDeclaredField("promptRow"); f.setAccessible(true); javax.swing.JPanel row = (javax.swing.JPanel) f.get(gp1);
-          java.lang.reflect.Field fb = gp1.getClass().getDeclaredField("promptButtons"); fb.setAccessible(true);
-          al[0] = row.getComponent(0) == fb.get(gp1) ? "OK" : "FAIL"; } catch (Exception e) { al[0] = "FAIL " + e; }
+          java.lang.reflect.Field fb = gp1.getClass().getDeclaredField("answers"); fb.setAccessible(true);
+          al[0] = ((BorderLayout) row.getLayout()).getLayoutComponent(BorderLayout.WEST) == fb.get(gp1) ? "OK" : "FAIL"; } catch (Exception e) { al[0] = "FAIL " + e; }
         ccnepue.ui.GamePanel.setAnswersLeft(false); });
       log.println("RESULT answers on the left: " + al[0]);
       {   // the first battle's hints: a small window of its own beside the game (FirstBattle.watch, as against the computer)
