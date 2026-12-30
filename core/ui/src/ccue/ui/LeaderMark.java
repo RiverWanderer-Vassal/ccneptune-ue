@@ -23,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <li>{@link Look#BLOCK}: his own block, a full block standing behind the unit (Napoleonics; core
  * {@link StandingBlocks} gives his place on the ground).</li>
  * </ul>
+ * A standard stands beside the unit's blocks where the hex has room ({@link StandingBlocks#leaderBeside}); else behind
+ * them, its staff long enough that the medal is wholly above their tops ({@link #stand}), his name to its side
+ * ({@link #name}).
  * Tilted, both follow the board's perspective: draw in the hex's upright graphics at the scale
  * {@link StandingBlocks#standOn} gives for his place (further back, smaller).
  */
@@ -60,12 +63,48 @@ public final class LeaderMark {
    * swallow-tailed ribbons of the army's colour, its shadow on the ground. face: from {@link #face} (null: the army's
    * colour only). Ancients' drawing (CCA BoardCanvas.paintLeaderBadge), unchanged.
    */
-  public static void standard(Graphics2D g0, BufferedImage face, Color army, double x, double y, double dia) {
+  public static void standard(Graphics2D g0, BufferedImage face, Color army, double x, double y, double dia) { standard(g0, face, army, x, y, dia, dia * STAFF); }
+
+  /** The staff's usual length below the medal, for a medal of 1. */
+  public static final double STAFF = 0.8;
+  /** Clear air between the medal and the tops of the blocks it stands behind, for a medal of 1. */
+  public static final double ABOVE = 0.08;
+
+  /**
+   * Where a standard stands (Mark, 30 Dec 2026, on Medieval 0.0.115: "needs to be in the background poking up above
+   * blocks (if there's too many to stand besides) icon fully above, name to the side"): its foot on the ground at
+   * (footX, footY) in the drawing. blocksTop: the highest drawn top of the blocks in front of it, or NaN when it stands
+   * beside them with nothing in front. Behind blocks, the staff grows so the whole medal is above their tops.
+   * Returns {medal centre x, medal centre y, staff length below the medal}.
+   */
+  public static double[] stand(double footX, double footY, double dia, double blocksTop) {
+    double r = dia / 2, y = footY - dia * STAFF - r;
+    if (!Double.isNaN(blocksTop)) y = Math.min(y, blocksTop - dia * ABOVE - r);
+    return new double[] { footX, y, footY - y - r };
+  }
+
+  /** The Leader's name to the side of his medal: left-aligned just right of it, centred on its height, with a light
+   *  halo so it reads on any ground or block. */
+  public static void name(Graphics2D g0, String text, java.awt.Font font, Color ink, double x, double y, double dia) {
+    if (text == null || text.isEmpty()) return;
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    g.setFont(font); java.awt.FontMetrics fm = g.getFontMetrics();
+    float tx = (float) (x + dia / 2 + Math.max(3, dia * 0.1)), ty = (float) (y + (fm.getAscent() - fm.getDescent()) / 2.0);
+    g.setColor(new Color(255, 250, 235, 200));
+    for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) if (dx != 0 || dy != 0) g.drawString(text, tx + dx, ty + dy);
+    g.setColor(ink); g.drawString(text, tx, ty);
+    g.dispose();
+  }
+
+  /** As {@link #standard(Graphics2D, BufferedImage, Color, double, double, double)}, the staff staffLen long below
+   *  the medal (from {@link #stand}). */
+  public static void standard(Graphics2D g0, BufferedImage face, Color army, double x, double y, double dia, double staffLen) {
     Graphics2D g = (Graphics2D) g0.create();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     double r = dia / 2, ring = Math.max(2.5, dia * 0.09), rim = Math.max(1.5, dia * 0.045);
-    double staff = dia * 0.8, sw = Math.max(1.6, dia * 0.07), bar = dia * 0.62, by = y + r + dia * 0.12;
+    double staff = staffLen, sw = Math.max(1.6, dia * 0.07), bar = dia * 0.62, by = y + r + dia * 0.12;
     Color gilt = new Color(214, 172, 62);
     g.setColor(new Color(0, 0, 0, 70)); g.fill(new Rectangle2D.Double(x - sw / 2 + 2, y + 3, sw, r + staff));             // the staff's shadow
     g.setColor(new Color(92, 62, 28)); g.fill(new Rectangle2D.Double(x - sw / 2, y, sw, r + staff));                         // the staff
@@ -95,7 +134,25 @@ public final class LeaderMark {
     return new double[] { x - Math.max(dia, bar) / 2, y - dia / 2, Math.max(dia, bar) + 2, dia / 2 + h };
   }
 
-  /** A crown or rank marker {@link #CROWN} of the medal, centred above it, just overlapping its top. */
+  /**
+   * A crown or rank marker laid flat on the board below the standard (Mark, 30 Dec 2026, on Medieval 0.0.115's King
+   * Henry: "on the board, laid down below the standard"): {@link #CROWN} of the medal across, centred on (footX, footY):
+   * the staff's foot when it stands beside the unit, else the nearest open ground in view below the standard (the game
+   * knows its clear spots), drawn before the blocks. squash is the board's foreshortening there: 1 flat, sin of the
+   * camera's elevation tilted (TiltView.elevation()), so it lies on the ground in perspective.
+   */
+  public static void crownOnGround(Graphics2D g0, BufferedImage crown, double footX, double footY, double dia, double squash) {
+    if (crown == null) return;
+    double s = dia * CROWN, h = s * crown.getHeight() / Math.max(1, crown.getWidth()) * Math.max(0.05, Math.min(1, squash));
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.setColor(new Color(0, 0, 0, 60)); g.fill(new Ellipse2D.Double(footX - s / 2 + 1.5, footY - h / 2 + 1.5, s, h));   // its shadow on the ground
+    StandingBlocks.drawArt(g, crown, footX - s / 2, footY - h / 2, s, h);
+    g.dispose();
+  }
+
+  /** A crown or rank marker {@link #CROWN} of the medal, centred above it, just overlapping its top (upright; on the
+   *  battlefield it lies on the ground instead, {@link #crownOnGround}). */
   public static void crown(Graphics2D g, BufferedImage crown, double x, double y, double dia) {
     if (crown == null) return;
     double s = dia * CROWN, h = s * crown.getHeight() / Math.max(1, crown.getWidth());
