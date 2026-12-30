@@ -62,6 +62,7 @@ public final class FairPlaySignIn {
       { "ui.signin.failed", "The server could not be asked ({0})." },
       { "ui.signin.why", "<html><body style='width:420px;color:#555'>Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer.</body></html>" },
       { "ui.fairplay.secureTitle", "Online dice" },
+      { "ui.fairplay.onlineTip", "Each roll is made online, so neither player can change it." },
       { "ui.fairplay.signInAsk", "Online dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked ⚠ in the log. Sign in now, and your next games use online dice again." },
       { "ui.fairplay.signInYes", "Sign in with Discord…" },
       { "ui.fairplay.signInNo", "Not now (roll on this computer, marked ⚠)" },

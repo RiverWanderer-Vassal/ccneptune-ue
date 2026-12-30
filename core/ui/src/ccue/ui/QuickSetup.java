@@ -436,7 +436,6 @@ public final class QuickSetup extends JPanel {
       n.setOpaque(false); n.setForeground(FrontDoor.CREAM); n.setBorder(BorderFactory.createEmptyBorder(0, 28, 6, 0)); n.setAlignmentX(LEFT_ALIGNMENT);
       n.addActionListener(e -> p.resultsName = n.isSelected()); c.add(n);
     }
-    c.add(Box.createVerticalStrut(4)); c.add(text(t("setup.share.note"), MUTED));
   }
   JComponent tick(String key, boolean on, Consumer<Boolean> set, boolean withText) {
     JCheckBox b = new JCheckBox("<html><body style='width:" + css(TEXT_W - 40) + "px'><b>" + esc(t(key)) + "</b>" + (withText ? "<br><span style='color:#b9b3a4'>" + esc(t(key + ".text")) + "</span>" : "") + "</body></html>", on);
