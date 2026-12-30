@@ -149,8 +149,43 @@ public final class MatchScore {
   /** The end of the id of a Match begun with core v0.189.0 or later. Ids are the games' own hex numbers, so an older one
    *  never ends so; it is in both games' options, and older modules read it as part of the id. */
   static final String NEW = "z";
-  /** A new Match's id, from the game's own name for the game (letters and digits are kept). */
-  public static String newId(String gameId) { return gameId.replaceAll("[^A-Za-z0-9]", "") + NEW; }
+  /**
+   * The tie-breaks of one Match, the same for both players: those of the player who started it, fixed when it started
+   * (Mark, 30 Dec 2026: "tie break settings apply to both but any variations should be clear to players before the start").
+   * They travel in the Match's id ("1a2btBLz": capital letters, which the games' hex ids never have), so both games of the
+   * Match and both players' modules have them, and an older module reads them as part of the id.
+   */
+  public static final class Rule {
+    public final Set<Tie> ties;
+    /** Does the Leaders tie-break count the Guard too? */
+    public final boolean guard;
+    public Rule(Collection<Tie> ties, boolean guard) {
+      EnumSet<Tie> e = EnumSet.noneOf(Tie.class); e.addAll(ties);
+      this.ties = Collections.unmodifiableSet(e); this.guard = guard && e.contains(Tie.LEADERS);
+    }
+    /** The accepted tie-breaks and nothing else? Anything else is told to both players before the start. */
+    public boolean standard() { return ties.equals(STANDARD); }
+    /** As the id carries it: "tBL" (B blocks, L luck, O objectives, C Leaders, G the Guard with them). */
+    public String code() {
+      StringBuilder b = new StringBuilder("t");
+      for (Tie t : ties) b.append(LETTERS.charAt(t.ordinal()));
+      return b.append(guard ? "G" : "").toString();
+    }
+    /** The tie-breaks in a Match's id, or null: a Match begun before they were fixed (each player's own settings decide). */
+    public static Rule of(String matchId) {
+      java.util.regex.Matcher m = matchId == null ? null : RULE.matcher(matchId);
+      if (m == null || !m.find()) return null;
+      EnumSet<Tie> e = EnumSet.noneOf(Tie.class);
+      for (Tie t : Tie.values()) if (m.group(1).indexOf(LETTERS.charAt(t.ordinal())) >= 0) e.add(t);
+      return new Rule(e, m.group(1).indexOf('G') >= 0);
+    }
+    @Override public boolean equals(Object o) { return o instanceof Rule && ((Rule) o).code().equals(code()); }
+    @Override public int hashCode() { return code().hashCode(); }
+  }
+  private static final String LETTERS = "BLOC";   // Tie's order
+  private static final java.util.regex.Pattern RULE = java.util.regex.Pattern.compile("t([A-Z]*)" + NEW + "$");
+  /** A new Match's id, carrying its tie-breaks. */
+  public static String newId(String gameId, Rule rule) { return gameId.replaceAll("[^A-Za-z0-9]", "") + rule.code() + NEW; }
   /** Was this Match (its id) begun before core v0.189.0? It is decided as it would have been then. */
   public static boolean begunBefore(String matchId) { return matchId != null && !matchId.endsWith(NEW); }
   /** {match id, game number, game 1's figures or null} from a game's options, or null when it is not in a Match. */

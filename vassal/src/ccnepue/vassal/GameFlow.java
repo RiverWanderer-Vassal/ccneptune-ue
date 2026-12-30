@@ -39,6 +39,7 @@ final class GameFlow implements GameOver.Host {
   /** After each refresh: the game has just ended here (not while a log is stepped through): the window, once. */
   void afterAction() {
     Game g = m.game;
+    if (g != null && g.phase() != Game.Phase.OVER && g.historySize() > 0 && !m.replayingLog()) over.matchBegins();
     if (g == null || g.phase() != Game.Phase.OVER || m.replayingLog() || g.historySize() == 0) return;
     if (over.gameEnded(g.encodedHistory().get(0) + "#" + g.historySize())) battleLog();
   }
@@ -146,8 +147,9 @@ final class GameFlow implements GameOver.Host {
    *  are asked first. */
   @Override public void restart(boolean swap, boolean asMatch) {
     Game g = m.game; if (g == null || m.scenarioName == null) return;
+    String tag = asMatch ? over.matchTag() : "";   // the starter's tie-breaks, for both players (Mark, 30 Dec 2026)
     if (!Lobby.others().isEmpty() && m.mySide() != null) {
-      String id = CCNepUEModule.REQ + "-x" + (++m.requestSeq);
+      String id = CCNepUEModule.REQ + "-x" + (++m.requestSeq) + tag;
       String kind = asMatch ? "MATCH" : swap ? "SWAP" : "SAME";
       pending.put(id, new Object[] { swap, asMatch });
       GameModule.getGameModule().getServer().sendToOthers(new CCNepUEModule.RequestCmd(id, "RESTART", m.mySide().name(), kind));
@@ -164,6 +166,7 @@ final class GameFlow implements GameOver.Host {
     String kind = r.payload;
     String who = I18n.side(g, Side.valueOf(r.from));
     String q = I18n.t("MATCH".equals(kind) ? "ui.flow.askMatch" : "SWAP".equals(kind) ? "ui.flow.askSwap" : "ui.flow.askRestart", who);
+    if ("MATCH".equals(kind)) q = over.askMatch(q, r.id);   // tie-breaks that differ from the standard, told before the start (Mark, 30 Dec 2026)
     int ok = JOptionPane.showConfirmDialog(m.holder, q, I18n.t("ui.flow.restartTitle"), JOptionPane.YES_NO_OPTION);
     boolean yes = ok == JOptionPane.YES_OPTION;
     if (yes && !"SAME".equals(kind)) swapMySeat();
@@ -201,7 +204,7 @@ final class GameFlow implements GameOver.Host {
       }
       o.add(x);
     }
-    if (asMatch) o.add(GameOver.nextMatchOption(g.options(), Integer.toHexString(g.encodedHistory().get(0).hashCode() & 0x7fffffff), figures(g)));
+    if (asMatch) o.add(over.nextMatchOption(Integer.toHexString(g.encodedHistory().get(0).hashCode() & 0x7fffffff), figures(g)));
     if (swap && mySwap && m.mySide() != null) swapMySeat();
     over.close();
     battleLog();
