@@ -236,6 +236,16 @@ public class CCNepHarness {
         boolean ok = wm && "Chat/true".equals(chat) && !ccue.ui.ChatPlace.offBoard;   // on the battlefield: Window › Chat first, live (core v0.158.0)
         r[0] = (ok ? "OK" : "FAIL") + " (Window menu " + wm + ", first item " + chat + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
+      final String[] hm = { "no Help menu" };   // the Help menu in core's order (standards "Help menu")
+      SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar(); if (mb == null) return;
+        for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Help".equals(mb.getMenu(i).getText())) {
+          javax.swing.JMenu h = mb.getMenu(i); List<String> items = new ArrayList<>(); boolean notesOn = false;
+          for (int k = 0; k < h.getItemCount(); k++) { javax.swing.JMenuItem it = h.getItem(k); if (it == null) continue; items.add(it.getText()); if ("Battle notes of this game".equals(it.getText())) notesOn = it.isEnabled(); }
+          boolean ok = items.contains("Community") && items.contains("Player Aids") && notesOn && !items.contains("Licence") && !items.contains("Copy debug details")
+              && items.indexOf("Player Aids") < items.indexOf("Battle notes of this game") && items.indexOf("Battle notes of this game") < items.indexOf("Community");
+          hm[0] = (ok ? "OK" : "FAIL") + " (" + items + ", Battle notes live " + notesOn + ")";
+        } });
+      log.println("RESULT help menu: " + hm[0]);
       // player aids as whole sheets (core AidViewer, v0.156.0): both sheets sharp, wheel zoom and drag
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.PlayerAids.show(gm.getPlayerWindow()));
       idle(); Thread.sleep(1500); idle();
