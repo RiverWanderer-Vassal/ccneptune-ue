@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.76 (30 Dec 2026) - Labels fill their blocks
+- One block per ship: each ship's and admiral's label now fills its block less a 1 mm margin all round, with no outline; the block's own colour makes the margin.
+
 0.0.75 (30 Dec 2026) - Strength numbers follow the view
 - Labels and One block per ship show a ship's strength as a bold number again; the small black disc stays for Blocks and Tilted blocks. The edge banners and the Banner track show it the same way as the board.
 
