@@ -10,7 +10,9 @@
 # tools/deliver.sh, which writes only those files into iCloud CCUE.
 # On a Mac (Medieval thread, 30 Dec 2026, first run), package.sh's Linux habits are met in the scratch folder, and
 # nothing on the Mac is installed or changed: `sed -i` without a suffix (BSD sed reads the script as a suffix), `timeout`
-# and `xvfb-run` (not on a Mac; the load check runs on the Mac's own screen, with no Dock icon) get stand-ins on PATH;
+# get stand-ins on PATH; `xvfb-run` does not, so package.sh skips the load check and any window test on a Mac (Mark,
+# 29 Dec 2026: never run tests on his screen; the cloud's LOADCHECK covers it). MAC_SCREEN_TESTS=1 opts in to running
+# them on the Mac's own screen, with no Dock icon (only when Mark asks);
 # package.sh runs under a bash 4 or later if one is installed; a cc-ue-core clone beside the repo (package-check.py) is
 # fetched at the pinned tag into the scratch folder and linked for the build only; Vassal is found by vassal-lib.sh;
 # a JDK 17+ is found or fetched into the scratch folder, and a failed main compile stops the build at once.
@@ -48,6 +50,7 @@ SH
 # timeout SECONDS COMMAND...: perl's alarm (macOS has no timeout).
 t=${1%s}; shift; exec perl -e 'alarm shift; exec @ARGV or die "timeout: $ARGV[0]: $!\n"' "$t" "$@"
 SH
+  if [ "${MAC_SCREEN_TESTS:-}" = 1 ]; then   # opt-in only: these open windows on the Mac's screen
   cat > "$WORK/bin/xvfb-run" <<'SH'
 #!/bin/bash
 # xvfb-run [-a] [-s args] COMMAND...: a Mac has a screen; Java runs with no Dock icon or menu bar.
@@ -55,7 +58,8 @@ while [ $# -gt 0 ]; do case "$1" in -a) shift;; -s|-n|-e|-f) shift 2;; *) break;
 if [ "${1:-}" = java ]; then shift; exec java -Dapple.awt.UIElement=true "$@"; fi
 exec "$@"
 SH
-  chmod +x "$WORK/bin/sed" "$WORK/bin/timeout" "$WORK/bin/xvfb-run"
+  fi
+  chmod +x "$WORK"/bin/*
   export PATH="$WORK/bin:$PATH"
   for b in /opt/homebrew/bin/bash /usr/local/bin/bash "$HOME/bin/bash" /opt/local/bin/bash; do
     if [ -x "$b" ] && [ "$("$b" -c 'echo ${BASH_VERSINFO[0]}')" -ge 4 ]; then BASH_RUN=$b; break; fi
