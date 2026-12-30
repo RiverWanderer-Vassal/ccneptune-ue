@@ -4,9 +4,9 @@
 # there, not here.
 # Only the named files go into the folder, and nothing else is made there: each is written beside its old copy under a
 # hidden name (.<name>.new), checked by md5, and renamed over it (a running Vassal keeps its open copy). The files it
-# replaces move into <folder>/Previous. Nothing is ever deleted: a file already in Previous under the same name goes to the
-# Bin (~/.Trash, as Finder does) or, where there is no Bin, into Previous/replaced-<date>/; everything else in Previous
-# (older replaced-<date> folders, other files) is left alone (Mark: "delete only files you created").
+# replaces move into <folder>/Previous. Nothing is ever deleted: a file already in Previous under the same name moves into
+# Previous/replaced-<date>/; everything else in Previous (older replaced-<date> folders, other files) is left alone
+# (Mark: "delete only files you created"; the coordinator, 30 Dec 2026).
 # The old version stub (<Module>.txt or <Module>-v*.txt, named after the first file) goes into Previous with it; the
 # new stub is written by the caller afterwards (each game's CLAUDE.md names it). A failure leaves no .new file behind.
 # Usage: tools/deliver.sh <iCloud CCUE/<game> folder> <file>...   e.g.
@@ -29,11 +29,10 @@ for f in "$@"; do   # write and check every file before any rename
 done
 mkdir -p "$DEST/Previous"
 STAMP=$(date +%Y-%m-%d-%H%M%S)
-aside() {   # a file already in Previous under this name: to the Bin, else into Previous/replaced-<date>/ (never deleted)
+aside() {   # a file already in Previous under this name: into Previous/replaced-<date>/ (never deleted)
   local old="$DEST/Previous/$1"
   [ -e "$old" ] || return 0
-  if [ -d "$HOME/.Trash" ]; then mv "$old" "$HOME/.Trash/$1.$STAMP"
-  else mkdir -p "$DEST/Previous/replaced-$STAMP"; mv "$old" "$DEST/Previous/replaced-$STAMP/$1"; fi
+  mkdir -p "$DEST/Previous/replaced-$STAMP"; mv "$old" "$DEST/Previous/replaced-$STAMP/$1"
 }
 to_previous() { local b; b=$(basename "$1"); aside "$b"; mv "$1" "$DEST/Previous/$b"; }
 for f in "$@"; do b=$(basename "$f"); [ -f "$DEST/$b" ] && to_previous "$DEST/$b"; done
