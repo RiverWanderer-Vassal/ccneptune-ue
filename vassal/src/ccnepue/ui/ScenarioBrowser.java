@@ -434,9 +434,10 @@ public final class ScenarioBrowser extends JPanel {
       secs = Seats.held(n, pos).replace("O", "");
     }
     final Side fs = side; final String fsecs = secs;
-    final boolean tilt = previewTilt, flip = (fs == Side.TOP) ^ swapView, bare = terrainOnly;
-    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs + "|" + tilt + "|" + flip + "|" + bare,
-        k -> BoardCanvas.preview(new Game(Scenario.parse(bare ? terrainOnlySource(s.source) : s.source)), 1600, flip, fs, fsecs, tilt));
+    final boolean sheet = sheetView, tilt = previewTilt && !sheet, flip = (fs == Side.TOP) ^ swapView, bare = terrainOnly;
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + side + "|" + secs + "|" + tilt + "|" + flip + "|" + bare + "|" + sheet,
+        k -> sheet ? SetupSheet.render(new Game(Scenario.parse(bare ? terrainOnlySource(s.source) : s.source)), 1600, flip)
+                   : BoardCanvas.preview(new Game(Scenario.parse(bare ? terrainOnlySource(s.source) : s.source)), 1600, flip, fs, fsecs, tilt));
   }
   /** The scenario with its ships and Leaders taken off (the map buttons' Terrain only). */
   static String terrainOnlySource(String src) {
@@ -477,6 +478,9 @@ public final class ScenarioBrowser extends JPanel {
   static boolean swapView;
   /** The map without its ships and Leaders. */
   static boolean terrainOnly;
+  /** The map drawn as a printed set-up sheet (core SheetMap, v0.160.0) in place of the Vassal battlefield. */
+  static boolean sheetView;
+  void setSheetView(boolean v) { sheetView = v; refreshPreview(); }
   /** The Game pieces list shown in place of the map. */
   static boolean listOn;
   final ScenarioPieces pieces = new ScenarioPieces();
@@ -565,15 +569,16 @@ public final class ScenarioBrowser extends JPanel {
    */
   ccue.ui.MapButtons mapButtons(boolean detached) {
     ccue.ui.MapButtons.Kind[] shown = detached
-        ? new ccue.ui.MapButtons.Kind[] { MB.SWAP, MB.TILT, MB.TERRAIN_ONLY, MB.WINDOW }
-        : new ccue.ui.MapButtons.Kind[] { MB.SWAP, MB.TILT, MB.TERRAIN_ONLY, MB.LIST, MB.SAVE_LIST, MB.WINDOW };
+        ? new ccue.ui.MapButtons.Kind[] { MB.SWAP, MB.VIEW, MB.TILT, MB.TERRAIN_ONLY, MB.WINDOW }
+        : new ccue.ui.MapButtons.Kind[] { MB.SWAP, MB.VIEW, MB.TILT, MB.TERRAIN_ONLY, MB.LIST, MB.SAVE_LIST, MB.WINDOW };
     return new ccue.ui.MapButtons(new ccue.ui.MapButtons.Host() {
       boolean listShown() { return listOn && !detached; }
       boolean touring() { return tourStep >= 0; }
       @Override public void press(ccue.ui.MapButtons.Kind k) {
         switch (k) {
           case SWAP: if (!listShown()) swap(); break;
-          case TILT: if (!listShown() && !touring() && !ViewOptions.heavyOff(ViewOptions.Opt.TILT)) toggleTilt(); break;
+          case VIEW: if (!listShown() && !touring()) setSheetView(!sheetView); break;
+          case TILT: if (!listShown() && !touring() && !sheetView && !ViewOptions.heavyOff(ViewOptions.Opt.TILT)) toggleTilt(); break;
           case TERRAIN_ONLY: if (!listShown() && !touring()) setTerrainOnly(!terrainOnly); break;
           case LIST: if (!touring()) setList(!listOn); break;
           case SAVE_LIST: if (listOn && selected != null) ScenarioPieces.save(ScenarioBrowser.this, pieces); break;
@@ -585,7 +590,8 @@ public final class ScenarioBrowser extends JPanel {
         boolean l = listShown();
         switch (k) {
           case SWAP: return !l;
-          case TILT: return !l && !touring() && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
+          case VIEW: return !l && !touring();
+          case TILT: return !l && !touring() && !sheetView && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
           case TERRAIN_ONLY: return !l && !touring();
           case LIST: return !touring();
           case SAVE_LIST: return listOn && selected != null;
@@ -593,26 +599,28 @@ public final class ScenarioBrowser extends JPanel {
         }
       }
       @Override public boolean on(ccue.ui.MapButtons.Kind k) {
-        return k == MB.LIST && listShown() || k == MB.TILT && previewTilt && !touring() && !listShown() && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
+        return k == MB.LIST && listShown() || k == MB.TILT && previewTilt && !sheetView && !touring() && !listShown() && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
       }
       @Override public String tip(ccue.ui.MapButtons.Kind k) {
         switch (k) {
           case SWAP: return I18n.t("ui.browser.btn.swap");
+          case VIEW: return I18n.t(sheetView ? "ui.browser.btn.toVassal" : "ui.browser.btn.toGmt");
           case TERRAIN_ONLY: return I18n.t(terrainOnly ? "ui.browser.btn.showPieces" : "ui.browser.btn.terrainOnly");
           case LIST: return I18n.t(listOn ? "ui.browser.btn.listOff" : "ui.browser.btn.listOn");
           case SAVE_LIST: return I18n.t(listOn ? "ui.browser.btn.savePieces" : "ui.browser.btn.savePiecesOff");
           case WINDOW: return I18n.t(BattlefieldWindow.isOpen() ? "ui.battleWin.backTip" : "ui.battleWin.openTip");
-          case TILT: return I18n.t(touring() || listShown() || ViewOptions.heavyOff(ViewOptions.Opt.TILT) ? "ui.browser.btn.tiltOff" : previewTilt ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
+          case TILT: return I18n.t(touring() || listShown() || sheetView || ViewOptions.heavyOff(ViewOptions.Opt.TILT) ? "ui.browser.btn.tiltOff" : previewTilt ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
           default: return null;
         }
       }
       @Override public boolean terrainOnly() { return terrainOnly; }
+      @Override public boolean sheetShown() { return sheetView; }
       @Override public boolean tilted() { return previewTilt; }
       @Override public boolean windowOpen() { return BattlefieldWindow.isOpen(); }
     }, shown);
   }
   /** (short for the map buttons' kinds) */
-  interface MB { ccue.ui.MapButtons.Kind SWAP = ccue.ui.MapButtons.Kind.SWAP, TILT = ccue.ui.MapButtons.Kind.TILT, TERRAIN_ONLY = ccue.ui.MapButtons.Kind.TERRAIN_ONLY,
+  interface MB { ccue.ui.MapButtons.Kind VIEW = ccue.ui.MapButtons.Kind.VIEW, SWAP = ccue.ui.MapButtons.Kind.SWAP, TILT = ccue.ui.MapButtons.Kind.TILT, TERRAIN_ONLY = ccue.ui.MapButtons.Kind.TERRAIN_ONLY,
     LIST = ccue.ui.MapButtons.Kind.LIST, SAVE_LIST = ccue.ui.MapButtons.Kind.SAVE_LIST, WINDOW = ccue.ui.MapButtons.Kind.WINDOW; }
 
   // ---------------------------------------------------------------- the tours (as CCA UE: Tutorial, Objectives, Ships, Leaders, Terrain)

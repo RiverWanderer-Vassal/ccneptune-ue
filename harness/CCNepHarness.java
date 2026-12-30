@@ -120,7 +120,13 @@ public class CCNepHarness {
           ccue.ui.MapButtons mb = (ccue.ui.MapButtons) mf.get(sb[0]);
           st[0] = mb.isShowing() + "/" + mb.kinds().length;
           Object a0 = im.get(pv); mm.apply("swap").invoke(sb[0]); st[1] = im.get(pv) != a0;
-          a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
+          a0 = im.get(pv); mm.apply("setSheetView").invoke(sb[0], true); st[7] = im.get(pv) != a0;   // the set-up map (core SheetMap, v0.160.0)
+        } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1c2_browser_setup_map.png");
+        SwingUtilities.invokeAndWait(() -> { try {
+          Object pv = pf.get(sb[0]); java.lang.reflect.Field im = pv.getClass().getDeclaredField("im"); im.setAccessible(true);
+          mm.apply("setSheetView").invoke(sb[0], false);
+          Object a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
         } catch (Exception e) { throw new RuntimeException(e); } });
         idle(); snap(gm, out + "/1d_browser_terrain_only.png");
         SwingUtilities.invokeAndWait(() -> { try {
@@ -140,7 +146,7 @@ public class CCNepHarness {
         SwingUtilities.invokeAndWait(() -> { try { mm.apply("toggleBattlefield").invoke(sb[0]); st[6] = !ccue.ui.BattlefieldWindow.isOpen(); } catch (Exception e) { throw new RuntimeException(e); } });
         idle();
         String txt = String.valueOf(st[4]);
-        boolean ok = "true/6".equals(st[0]) && Boolean.TRUE.equals(st[1]) && Boolean.TRUE.equals(st[2]) && String.valueOf(st[3]).startsWith("true/")
+        boolean ok = "true/7".equals(st[0]) && Boolean.TRUE.equals(st[7]) && Boolean.TRUE.equals(st[1]) && Boolean.TRUE.equals(st[2]) && String.valueOf(st[3]).startsWith("true/")
             && txt.contains("Light Ship") && Boolean.TRUE.equals(st[5]) && Boolean.TRUE.equals(st[6]);
         r[0] = ok ? "OK" : "FAIL " + Arrays.toString(st);
         log.println("PIECES TEXT:\n" + txt);
@@ -236,6 +242,16 @@ public class CCNepHarness {
         boolean ok = wm && "Chat/true".equals(chat) && !ccue.ui.ChatPlace.offBoard;   // on the battlefield: Window › Chat first, live (core v0.158.0)
         r[0] = (ok ? "OK" : "FAIL") + " (Window menu " + wm + ", first item " + chat + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
+      final String[] hm = { "no Help menu" };   // the Help menu in core's order (standards "Help menu")
+      SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar(); if (mb == null) return;
+        for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Help".equals(mb.getMenu(i).getText())) {
+          javax.swing.JMenu hmenu = mb.getMenu(i); List<String> items = new ArrayList<>(); boolean notesOn = false;
+          for (int k = 0; k < hmenu.getItemCount(); k++) { javax.swing.JMenuItem it = hmenu.getItem(k); if (it == null) continue; items.add(it.getText()); if ("Battle notes of this game".equals(it.getText())) notesOn = it.isEnabled(); }
+          boolean ok = items.contains("Community") && items.contains("Player Aids") && notesOn && !items.contains("Licence") && !items.contains("Copy debug details") && !items.contains("BGG Game Page")
+              && items.indexOf("Player Aids") < items.indexOf("Battle notes of this game") && items.indexOf("Battle notes of this game") < items.indexOf("Community");
+          hm[0] = (ok ? "OK" : "FAIL") + " (" + items + ", Battle notes live " + notesOn + ")";
+        } });
+      log.println("RESULT help menu: " + hm[0]);
       // player aids as whole sheets (core AidViewer, v0.156.0): both sheets sharp, wheel zoom and drag
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.PlayerAids.show(gm.getPlayerWindow()));
       idle(); Thread.sleep(1500); idle();

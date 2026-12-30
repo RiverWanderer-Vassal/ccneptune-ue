@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.61 (30 Dec 2026) - Set-up maps; Help menu in the standard order
+- A new map button in the scenario chooser shows any scenario, your own included, drawn as a set-up map in the style of GMT's printed set-up sheets: white sea, the islands and shoals, each side's name on a ribbon, each ship's sticker with its class (LS, MS, HS, SHS, TR) and the Leaders as stars. Press it again for the Vassal battlefield.
+- The privacy notice and the note by the start button say once that the game uses online dice, in plainer words.
+- Help now lists Player Aids, Ask AI, Battle notes of this game (greyed with no game open), Community › (Neptune on commandsandcolors.net, Commands & Colors: Ancients on BoardGameGeek, the Vassal module support forum; the first two used to sit loose at the top of Help), Report an issue…, Privacy… in the same order as the other Ultimate Edition modules. Copy debug details stays on More…, and the Licence in About, as in the other modules.
+
 0.0.60 (30 Dec 2026) - Ships standing on the tilted sea
 - In the tilted view with Blocks, each ship's blocks now stand on the sea inside their own hex, solid blocks in the fleet's colour with the ship on the face, the blocks further back a little smaller, each casting a crisp shadow, as on the GMT box. An attached Leader stands on his own block behind his ship. The flat view is unchanged.
 - Quick setup's last page no longer ends with a note. The Online dice tick box in the scenario chooser has a short hover text; what is kept, and for how long, is in the privacy notice only, in new plain words.

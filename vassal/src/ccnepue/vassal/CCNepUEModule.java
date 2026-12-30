@@ -473,21 +473,36 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
   }
 
-  /** Help menu entries (after the buildFile's links): player aids and this scenario's page. */
+  /** Battle notes in Help, greyed with no game open. */
+  final AbstractAction battleNotesAction = new AbstractAction("") {
+    @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (game != null) BattleNotes.show(GameModule.getGameModule().getPlayerWindow(), game); }
+  };
+  /** Help menu, in core's order (standards "Help menu"): Player Aids, Ask AI, Battle notes, Community ›, Report an
+   *  issue…, Privacy…, Update this module… (once public); About where the system puts it. */
   void addHelpMenu() {
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
-    // (no web links: commandsandcolors.net and BoardGameGeek have no Neptune pages, so the inherited Ancients links are gone; 29 Dec 2026)
-    // Help › Ask AI (core AiNotebooks, standards "Ask AI", as CCA, CCM and CCN): the AI notebook for the rules and for using
-    // the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("nep").
-    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
+    // Help › Ask AI (core AiNotebooks, standards "Ask AI", as CCA, CCM and CCN): the AI notebook for the rules and for using
+    // the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("nep").
+    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
     // (no Find a copy: Neptune is an unofficial variant whose cards are not sold; Mark, 29 Dec 2026: "leave it out")
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuBattleNotes")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (game != null) BattleNotes.show(GameModule.getGameModule().getPlayerWindow(), game); }
-    }));
+    // Battle notes: greyed with no game open (core standards "Help menu", "Unavailable menu items"; built once, never rebuilt)
+    battleNotesAction.putValue(javax.swing.Action.NAME, I18n.t("ui.module.menuBattleNotes")); battleNotesAction.setEnabled(game != null);
+    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(battleNotesAction));
+    // Community › (standards "Help menu"): Neptune's topic in the commandsandcolors.net forum, BoardGameGeek's page for
+    // Ancients (Neptune's base game) and Vassal's module support forum. No scenario page or Rules FAQ: the site has none for Neptune
+    VASSAL.tools.menu.MenuProxy community = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.module.menuCommunity"));
+    for (String[] l : new String[][] {   // (were loose links at the top of Help, from the buildFile)
+        { I18n.t("ui.module.menuNeptuneForum"), "https://www.commandsandcolors.net/ancients/forum-main.html?view=topic&catid=13&id=1609" },
+        { I18n.t("ui.module.menuBggAncients"), "https://boardgamegeek.com/boardgame/14105/commands-colors-ancients" },
+        { I18n.t("ui.module.menuVassalForum"), "https://forum.vassalengine.org/c/module-support/11" } })
+      community.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(l[0]) {
+        @Override public void actionPerformed(java.awt.event.ActionEvent e) { try { java.awt.Desktop.getDesktop().browse(new java.net.URI(l[1])); } catch (Exception ex) { GameModule.getGameModule().warn(ex.getMessage()); } }
+      }));
+    mm.addToSection("Documentation.Module", community);
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
     }));
@@ -498,15 +513,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
     }));
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.panel.copyDebug")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) {
-        if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.noGameDebug")); return; }
-        ccnepue.ui.GamePanel.copyDebug(game); GameModule.getGameModule().warn(I18n.t("ui.panel.copiedDebug"));
-      }
-    }));
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuLicence")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { showLicence(); }
-    }));
+    // (Copy debug details is on More…; Credits and Licence are in About: standards "Help menu")
   }
   /** Help > Licence: LICENSE.txt from the module, in English (the legal text is not translated). */
   void showLicence() {
@@ -1003,7 +1010,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   // ---------------------------------------------------------------- UI
 
   void show(String card) {
-    ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
+    ccue.ui.ChatPlace.offBoard = !"game".equals(card);
+    battleNotesAction.setEnabled("game".equals(card) && game != null);   // Help › Battle notes greyed off the battlefield   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
     ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;

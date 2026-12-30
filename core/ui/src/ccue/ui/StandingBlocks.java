@@ -183,6 +183,18 @@ public final class StandingBlocks {
     return true;
   }
 
+  /** The Leader's place (the last of ground, n blocks before it) shares no width with any block: he stands beside the
+   *  unit, nothing in front of him; else he stands behind it (a standard then rises above the blocks, LeaderMark.stand). */
+  public boolean leaderBeside(double[][] ground, int n, double w) {
+    if (ground.length <= n) return true;
+    double[] l = ground[ground.length - 1]; double lw = spec.leaderMm;
+    for (int i = 0; i < n; i++) {
+      double[] o = ground[i];
+      if (o[0] - w / 2 < l[0] + lw / 2 && l[0] - lw / 2 < o[0] + w / 2) return false;   // their faces share width
+    }
+    return true;
+  }
+
   /**
    * The same places moved as far back in the hex as they fit, leaving the ground in front clear (Napoleonics: for the
    * square counter, which lies there). A copy. The places from index n on are Leader blocks.
