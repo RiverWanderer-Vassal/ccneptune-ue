@@ -4,6 +4,7 @@ Commands & Colors: Neptune - Ultimate Edition - change log
 - Buttons now keep their places for the whole run of a question, even when their words change between presses (Ignore 2 flags, then Ignore 1 flag). An answer that is no longer offered shows greyed in its place, and a place never gets narrower while the question lasts.
 - The same holds for the buttons beside the ship: the bubble stays on the same side of the ship and keeps its size until the question moves on.
 - Game over: a new line, "Luck better than this share of games", says how lucky each side's dice were (50% is average luck). Under the heading, a short line now says how the luck ran and how close the battle was.
+- Scenario browser: the battle map now takes as much of the middle column as it can, with the tours and the battle's details below it.
 - Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
 
 0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs

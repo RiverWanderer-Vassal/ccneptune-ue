@@ -867,7 +867,18 @@ public final class GamePanel extends JPanel {
       fixed.begin(name, answersLeft);
       for (String[] pl : spec) fixed.place(pl[0], java.util.Arrays.copyOfRange(pl, 1, pl.length));
       for (JButton b : order) for (String[] pl : spec) if (java.util.Arrays.asList(pl).subList(1, pl.length).contains(ccue.ui.PromptKit.text(b))) fixed.put(pl[0], b);
-    } else fixed.answers(runName(), answersLeft, order);   // places last for the whole run of this kind of question (core v0.174.0/v0.176.0)
+    } else {
+      String run = runName();
+      Game g = c.game(); Decision d = g == null ? null : g.decision();
+      if (d != null && (d.kind == Kind.MOVE || d.kind == Kind.COMBAT)) {
+        // the finish button changes between "Finish movement" (tick) and "Finish movement (3 can still move)" (!): both
+        // labels named at the run's start, so its place is measured once and never grows part way (FixedButtons.drift)
+        if (!run.equals(fixed.dialogue())) fixed.begin(run, answersLeft);
+        String fin = I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishMovement" : "ui.panel.finishCombat");
+        fixed.reserve(fin, fin, I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishLeftMove" : "ui.panel.finishLeftCombat", fin, 88));
+      }
+      fixed.answers(run, answersLeft, order);   // places last for the whole run of this kind of question (core v0.174.0/v0.176.0)
+    }
     fixed.done();
   }
   // ------------------------------------------------------------------ choices beside the unit (core ChoiceBubble, v0.140.0, as CCN UE #130)

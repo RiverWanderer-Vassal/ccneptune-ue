@@ -345,9 +345,12 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JPanel pv = new JPanel(new BorderLayout(0, 4)); pv.setOpaque(false); pv.add(previewPane(), BorderLayout.CENTER); pv.add(tourBar(), BorderLayout.SOUTH);
-    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pv, ds);
-    split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
+    // the map as large as the column allows (core BrowserMapFit, v0.178.0, Napoleonics' layout): the map above the split,
+    // the tours bar then the battle's details below it
+    JComponent pv = previewPane(); JComponent tb = tourBar();
+    JPanel lower = new JPanel(new BorderLayout(0, 4)); lower.setOpaque(false); lower.add(tb, BorderLayout.NORTH); lower.add(ds, BorderLayout.CENTER);
+    split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pv, lower);
+    ccue.ui.BrowserMapFit.install(split, pv, () -> preview.im, () -> tb.getPreferredSize().height, () -> details.getFontMetrics(details.getFont()).getHeight(), () -> 3);
     right.add(split, BorderLayout.CENTER);
     right.add(tournBar, BorderLayout.NORTH);   // the tournament bar above the preview (core TournamentBar), only on a round
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
@@ -546,6 +549,7 @@ public final class ScenarioBrowser extends JPanel {
     }
   };
   /** The preview pane: the map or the Game pieces list, with the map buttons at the right under the zoom buttons. */
+  JSplitPane split;
   JComponent previewPane() {
     JScrollPane ps = new JScrollPane(pieces);
     ps.setBorder(new javax.swing.border.CompoundBorder(new javax.swing.border.EmptyBorder(0, 0, 0, ccue.ui.MapButtons.W + 10), new javax.swing.border.LineBorder(new Color(0x8c7a52), 1)));
@@ -947,5 +951,6 @@ public final class ScenarioBrowser extends JPanel {
     }
     sb.append("</div></html>");
     details.setText(sb.toString());
+    if (split != null) SwingUtilities.invokeLater(() -> ccue.ui.BrowserMapFit.fit(split));
   }
 }

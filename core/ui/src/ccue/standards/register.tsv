@@ -63,3 +63,4 @@ gameTimes.record	Every action's time in the game's files: each action timed here
 gameTimes.inFiles	Every action's time in the game's files: the record written into saves and logs	code	GameTimes\.all\(\)	v0.175.0
 logResult.core	Log the result on commandsandcolors.net: the game-over Host says the game has pages and gives the scenario's page	code	scenarioPage\(\)	v0.177.0	ccnue,ccaue,ccmue,ccsbue
 logResult.luck	Log the result on commandsandcolors.net: each side's dice for "Luck better than this share of games"	code	dieChances\(	v0.177.0	ccnue,ccaue,ccmue,ccsbue
+browser.mapFit	Scenario browser: the map as large as it can be (core BrowserMapFit divides the middle column)	code	BrowserMapFit\b	v0.178.0

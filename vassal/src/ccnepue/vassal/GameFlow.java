@@ -75,6 +75,7 @@ final class GameFlow implements GameOver.Host {
   }
   // the lead-in and the luck row (core v0.177.0); Neptune has no commandsandcolors.net pages, so sitePages() stays false
   @Override public String botName() { return m.game != null && ccue.seat.SeatPlayers.choice(m.game.options()) != null ? CCNepUEModule.BOT_NAME : null; }
+  @Override public String armyName(int side) { return m.game == null ? "" : I18n.text().armies(m.game, SIDES[side]); }
   @Override public java.time.LocalDate endDate() { return ccue.results.GameEnd.live(0L).date(); }
   @Override public String gameKey() { String f = m.game == null ? null : m.game.firstAction(); return f == null ? "" : f; }
   /** Each die thrown for hits, as its chance: the faces that would have hit, over six (Leader checks and other rolls not

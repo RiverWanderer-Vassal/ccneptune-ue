@@ -188,6 +188,12 @@ public final class Text {
     return raw == null ? "" : rawOr("army." + raw, raw);
   }
 
+  /** A side as a sentence names it after "the" (plural: "the Athenians"); the side's name where none is given. */
+  public String armies(Game g, Side s) {
+    String raw = g.scenario.sideName.get(s);
+    return raw == null ? "" : rawOr("armies." + raw, side(g, s));
+  }
+
   /** The place only: a terrain phrase ("a hill", "open ground") or a named place. */
   public String place(Game g, Hex h) {
     String lbl = g.board.label(h);
