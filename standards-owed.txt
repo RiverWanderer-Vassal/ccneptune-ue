@@ -2,5 +2,4 @@
 # asked of Mark through the coordinator as exceptions (30 Dec 2026): Neptune has no Community scenarios and no Guest build
 community.label
 guest.welcome
-# core v0.188.0 (30 Dec 2026): the play-mode tiles at the top of the browser's set-up column; next Neptune build
-browser.playModes
+browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"

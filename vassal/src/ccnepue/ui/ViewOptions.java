@@ -55,18 +55,17 @@ public final class ViewOptions {
     WHEEL_ZOOM(true),
     ACCESSIBLE_TEXT(HighContrast.on()),
     /** The Match tie-breaks (core GameOver), in their order; in the module's settings and the Match window, not the Display menu. */
-    // core v0.189.0 (Mark, 30 Dec 2026): blocks lost first and the only one on by default (MatchScore.Tie.standard())
-    MATCH_TB_BLOCKS(true),
-    MATCH_TB_LUCK(false),
-    MATCH_TB_OBJECTIVES(false),
-    MATCH_TB_LEADERS(false);
+    // Mark, 30 Dec 2026: total banners over both games, then blocks lost, are the accepted defaults; the others offered, off, under review
+    // named MATCH_BY_ since 30 Dec 2026 (MATCH_TB_ before): Vassal saves every setting at its first save, so new defaults need a new name
+    MATCH_BY_BLOCKS(ccue.results.MatchScore.Tie.BLOCKS.standard()),
+    MATCH_BY_LUCK(ccue.results.MatchScore.Tie.LUCK.standard()),
+    MATCH_BY_OBJECTIVES(ccue.results.MatchScore.Tie.OBJECTIVES.standard()),
+    MATCH_BY_LEADERS(ccue.results.MatchScore.Tie.LEADERS.standard());
     public final boolean def;
     Opt(boolean d) { def = d; }
     /** The label in the UI language. */
-    public String text() {
-      if (name().startsWith("MATCH_TB_"))   // "Match tie-break 1. Blocks lost: fewer wins" (core GameOver.tieLabel)
-        return ccue.ui.GameOver.tieLabel(I18n::t, ccue.results.MatchScore.Tie.valueOf(name().substring(9)), false);
-      return I18n.t("ui.opt." + name());
+    public String text() {   // a tie-break says that it is one: "Match tie-break 1. Blocks lost: fewer wins" (core)
+      return setupOnly(this) ? ccue.ui.GameOver.tieLabel(I18n::t, ccue.results.MatchScore.Tie.valueOf(name().substring("MATCH_BY_".length())), false) : I18n.t("ui.opt." + name());
     }
   }
   private static final EnumMap<Opt, Boolean> vals = new EnumMap<>(Opt.class);
@@ -90,7 +89,7 @@ public final class ViewOptions {
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
   static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.STRENGTH_ICONS, Opt.STRENGTH); }
   /** Kept in the module's settings only (the Match tie-breaks), not on the Display menu. */
-  public static boolean setupOnly(Opt o) { return o.name().startsWith("MATCH_TB_"); }
+  public static boolean setupOnly(Opt o) { return o.name().startsWith("MATCH_BY_"); }
   public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || on(p); }
   public static void set(Opt o, boolean v) { setQuiet(o, v); if (saver != null) saver.accept(o, v); }
   /** Set without saving (used when the host's own preference changes). */

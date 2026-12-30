@@ -1526,7 +1526,7 @@
  "ui.flow.tie.LEADERS_ONLY": "Chefs perdus : le moins gagne",
  "ui.flow.tie.LUCK": "Chance aux dés (seulement si l'écart dépasse 10 %) : le joueur le moins chanceux gagne",
  "ui.flow.tie.OBJECTIVES": "Bannières d'objectif : le plus gagne",
- "ui.flow.tieName": "Départage du Match {0}",
+ "ui.flow.tieName": "Départage du match {0}",
  "ui.flow.tieTip.BLOCKS": "Blocs perdus sur les deux parties, unités éliminées comprises.",
  "ui.flow.tieTip.LEADERS": "Chefs et unités d'infanterie ou de cavalerie de la Garde éliminés sur les deux parties ; la Vieille Garde compte double. Les unités sorties du champ de bataille ne sont pas perdues.",
  "ui.flow.tieTip.LEADERS_ONLY": "Chefs perdus sur les deux parties, aux dés de combat ou à un test de perte du chef.",

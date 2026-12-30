@@ -1526,7 +1526,7 @@
  "ui.flow.tie.LEADERS_ONLY": "损失将领：较少者获胜",
  "ui.flow.tie.LUCK": "骰运（仅当相差超过10%时）：运气较差的玩家获胜",
  "ui.flow.tie.OBJECTIVES": "目标胜利旗：多者胜",
- "ui.flow.tieName": "比赛决胜条件 {0}",
+ "ui.flow.tieName": "比赛平局决胜{0}",
  "ui.flow.tieTip.BLOCKS": "两局中损失的方块，包括被消灭的部队。",
  "ui.flow.tieTip.LEADERS": "两局中被消灭的将领和近卫步兵或骑兵部队；老近卫军计两次。离开战场的部队不算损失。",
  "ui.flow.tieTip.LEADERS_ONLY": "两局中因战斗骰或将领伤亡检定而损失的将领。",

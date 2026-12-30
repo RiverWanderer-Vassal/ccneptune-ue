@@ -1526,7 +1526,7 @@
  "ui.flow.tie.LEADERS_ONLY": "Generali persi: vince chi ne perde meno",
  "ui.flow.tie.LUCK": "Fortuna ai dadi (solo se differisce di più del 10%): vince il giocatore meno fortunato",
  "ui.flow.tie.OBJECTIVES": "Stendardi di obiettivo: vince chi ne ha di più",
- "ui.flow.tieName": "Spareggio del Match {0}",
+ "ui.flow.tieName": "Spareggio del match {0}",
  "ui.flow.tieTip.BLOCKS": "Blocchi persi nelle due partite, unità eliminate comprese.",
  "ui.flow.tieTip.LEADERS": "Generali e unità di fanteria o cavalleria della Guardia eliminati nelle due partite; la Vecchia Guardia conta doppio. Le unità uscite dal campo di battaglia non sono perse.",
  "ui.flow.tieTip.LEADERS_ONLY": "Generali persi in entrambe le partite, per dadi di battaglia o una Verifica perdite del Generale.",

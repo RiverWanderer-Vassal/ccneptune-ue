@@ -2,7 +2,8 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
 0.0.72 (30 Dec 2026) - The chat only during a game, Match tie-breaks named
 - The chat shows only on the battlefield, never on the Start Screen or in the scenario browser. A new – button on its heading puts it away; Window › Chat (or F4) brings it back, and meanwhile that menu entry counts the new lines.
-- Settings: the Match tie-breaks now say what they are ("Match tie-break 1. Blocks lost: fewer wins"). Blocks lost comes first and is the only one on by default, as in the other modules; settings you changed yourself are kept.
+- Match tie-breaks: every option now says that it is one ("Match tie-break 1. Blocks lost: fewer wins"), in the module's settings and in the Match window, in all 11 languages.
+- A Match (two games, changing sides) is won on total Victory Banners over both games; if level, by fewer blocks lost. These two are the accepted way and the default. Dice luck, objective banners and Leaders lost are still offered, but start unticked while they are under review. Your earlier ticks are not carried over: tick them again if you both want them.
 - The module's description in Vassal's module list is now "Taking Neptune fun to another level!".
 
 0.0.71 (30 Dec 2026) - A new name, your settings kept
