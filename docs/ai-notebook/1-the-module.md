@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.70: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.71: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
-- **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.70; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
+- **Version:** 0.0.71; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.186.0 (f3e8f28))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,11 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.70
+### What is new in 0.0.71
 
 ```
-0.0.70 (30 Dec 2026) - The scenario browser laid out as in the other modules
-- Scenario browser: the middle column is now laid out by the same code as the other modules, so the battle map takes all the height left at any window size, with the tour buttons and Battle notes in one row at the foot, and no empty band under them. Greyed buttons in the prompt strip are easier to read.
+0.0.71 (30 Dec 2026) - A new name, your settings kept
+- The module is now called "Commands & Colors: Neptune - Ultimate Edition for Vassal", the same pattern as the other modules, in its title, About, films and reports. Your settings carry over from the earlier name, including your Vassal password (so your seats in games under way stay yours), so nothing needs setting again.
 ```
 
 ### Materials in the module
@@ -47,14 +47,14 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2609, de 2609, en 2208, es 2609, fr 2609, it 2609, ja 2609, ko 2609, nl 2609, pl 2609, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2609
+**Translations (keys per language):** da 2611, de 2611, en 2210, es 2611, fr 2611, it 2611, ja 2611, ko 2611, nl 2611, pl 2611, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2611
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
 <details><summary>CREDITS.txt</summary>
 
 ```
-Commands & Colors: Neptune Ultimate Edition (CCNep UE) - credits (licence terms: LICENSE.txt)
+Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE) - credits (licence terms: LICENSE.txt)
 
 Game
 - Neptune: a community galley-battle variant of Commands & Colors: Ancients, designed by Mark McGilchrist
