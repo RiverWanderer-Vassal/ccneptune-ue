@@ -42,8 +42,10 @@ public final class PieceSizes {
   public static final double BORDER_MM = 0.8;
   /** The least room between any piece and the hex's edge (mm). */
   public static final double EDGE_MM = 1.0;
-  /** A marker stands this clear of the unit and its Leader (mm; Mark 16:37 "space the marker away from the pieces"). */
-  public static final double MARKER_GAP_MM = 1.5;
+  /** A marker stands this far from the unit and from its Leader, the same from both in every case, measured from what
+   *  shows of each, block sides included (mm; Mark 16:37 "space the marker away from the pieces", 17:37 "use the same
+   *  relative spacing away from the other 2 in all cases"). */
+  public static final double MARKER_GAP_MM = 2.5;
   /** How much of a Leader shows behind his unit at most (share of his face). */
   public static final double LEADER_SHOWS = 0.92;
   static final double HEX_MM = 54, DEPTH_MM = 1.75;
@@ -100,6 +102,13 @@ public final class PieceSizes {
     double w = Math.min(ax + aw / 2, bx + bw / 2) - Math.max(ax - aw / 2, bx - bw / 2), h = Math.min(ay + ah / 2, by + bh / 2) - Math.max(ay - ah / 2, by - bh / 2);
     return w > 0 && h > 0 ? w * h : 0;
   }
+  /** The gap between two pieces as they show (mm): their boxes, each with its block's sides (depth d) up and to the
+   *  left, as solve() works turned round. 0 when they touch or overlap. */
+  static double gap(double ax, double ay, double aw, double ah, double bx, double by, double bw, double bh, double d) {
+    double gx = Math.max(Math.max(ax - aw / 2 - d - (bx + bw / 2), bx - bw / 2 - d - (ax + aw / 2)), 0);
+    double gy = Math.max(Math.max(ay - ah / 2 - d - (by + bh / 2), by - bh / 2 - d - (ay + ah / 2)), 0);
+    return Math.hypot(gx, gy);
+  }
   static Places solve(Kind unit, Kind leader, boolean block) {
     double uw = unit.wMm, uh = unit.hMm, lw = leader.wMm, lh = leader.hMm, mk = Kind.MARKER.wMm, rc = HEX_MM / Math.sqrt(3);
     java.util.List<double[]> cands = new java.util.ArrayList<>();   // {shows, margin, ux, uy, lx, ly}
@@ -117,15 +126,32 @@ public final class PieceSizes {
       }
     }
     cands.sort((p, q) -> p[0] != q[0] ? Double.compare(q[0], p[0]) : Double.compare(q[1], p[1]));
-    double[] best = null; double bestM = -1, bestS = -1;
-    for (int i = 0; i < Math.min(400, cands.size()); i++) {
-      double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5], g = 2 * MARKER_GAP_MM;
-      for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk; mx += 0.5) for (double my = -rc; my <= uy; my += 0.5) {
-        if (overlap(mx, my, mk + g, mk + g, ux, uy, uw, uh) + overlap(mx, my, mk + g, mk + g, lx, ly, lw, lh) > 0) continue;
+    // the marker: the same gap (MARKER_GAP_MM) from the unit and from the Leader, measured between what shows of each
+    // (a block's sides included), as high and as far out as the hex allows (Mark 17:37: "up a bit, off to the left a
+    // bit more. use the same relative spacing away from the other 2 in all cases")
+    double[] best = null; double bestM = -1, bestS = -1, bestH = -1e9;
+    double d = block ? DEPTH_MM : 0, G = MARKER_GAP_MM;
+    for (int i = 0; i < cands.size() && (i < 400 || best == null); i++) {   // past the best 400 only if none fits yet
+      double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
+      for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += 0.25) for (double my = -rc; my <= uy; my += 0.25) {
+        double gu = gap(mx, my, mk, mk, ux, uy, uw, uh, d), gl = gap(mx, my, mk, mk, lx, ly, lw, lh, d);
+        if (Math.abs(gu - G) > 0.13 || Math.abs(gl - G) > 0.13) continue;
         double mm = boxMargin(mx, my, mk, mk, block);
         if (mm < EDGE_MM) continue;
-        double m = Math.round(Math.min(c[1], mm) * 10) / 10.0;
-        if (c[0] > bestS || (c[0] == bestS && m > bestM)) { bestS = c[0]; bestM = m; best = new double[] { ux, uy, lx, ly, mx, my }; }
+        double m = Math.round(c[1] * 10) / 10.0, high = mx - my;   // the unit's and Leader's room first, then the marker out (right, turned round) and up
+        if (c[0] > bestS || (c[0] == bestS && (m > bestM || (m == bestM && high > bestH)))) { bestS = c[0]; bestM = m; bestH = high; best = new double[] { ux, uy, lx, ly, mx, my }; }
+      }
+    }
+    if (best == null) {   // no room for the gap (Ancients' large blocks with a Leader in One block): as far from both as it can
+      double far = -1;
+      for (int i = 0; i < cands.size(); i++) {
+        double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
+        if (lx > ux - uw / 4) continue;              // he still stands to the side (right, once turned round)
+        for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += 0.25) for (double my = -rc; my <= uy; my += 0.25) {
+          if (overlap(mx, my, mk, mk, ux, uy, uw, uh) + overlap(mx, my, mk, mk, lx, ly, lw, lh) > 0 || boxMargin(mx, my, mk, mk, block) < EDGE_MM) continue;
+          double g = c[0] * 1000 + Math.min(gap(mx, my, mk, mk, ux, uy, uw, uh, d), gap(mx, my, mk, mk, lx, ly, lw, lh, d)) * 10 + (mx - my) * 0.001;
+          if (g > far) { far = g; best = new double[] { ux, uy, lx, ly, mx, my }; }
+        }
       }
     }
     if (best == null) throw new IllegalStateException("no places for " + unit + " and " + leader);
@@ -185,11 +211,11 @@ public final class PieceSizes {
     g.setStroke(old); g.setColor(oc);
   }
 
-  /** The strength's disc (mm): Napoleonics' small black disc with its white number, the standard in every view and
-   *  game, on the board and on the edge (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
+  /** The strength's disc (mm): Napoleonics' small black disc with its white number, the standard in the multi-block
+   *  (Blocks) and Figures views, on the board and on the edge (Mark, 30 Dec 2026: "let's make the existing small number
+   *  icon standard", then 17:38: "that's fine for the multi block format. keep to the other labelling for single label
+   *  and block displays"); Labels and One block keep Medieval's numeral ({@link #numeralOn}). */
   public static final double STRENGTH_MM = 7.5;
-  /** The disc's clearance inside a label's or One block's picture corner (mm). */
-  public static final double STRENGTH_GAP_MM = 0.6;
   /** The strength on a piece whose face (its picture) ends at cornerX, cornerY (its lower right corner), in board units. */
   public static void strengthBadge(Graphics2D g, int n, double cornerX, double cornerY, double unitsPerMm) {
     double d = STRENGTH_MM * unitsPerMm;
@@ -228,19 +254,15 @@ public final class PieceSizes {
     g.setColor(new Color(10, 10, 10)); g.fill(sh);
     g.dispose();
   }
-  /** The strength on a sticker whose picture (inside any frame drawn into its art) is at picX, picY, picW, picH: the
-   *  small black disc ({@link #STRENGTH_MM}), {@link #STRENGTH_GAP_MM} inside the picture's lower right corner, the
-   *  same in every game (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
-  public static void strengthOn(Graphics2D g, int n, double picX, double picY, double picW, double picH, double unitsPerMm) {
-    double d = STRENGTH_MM * unitsPerMm, gap = STRENGTH_GAP_MM * unitsPerMm;
-    strengthDisc(g, String.valueOf(n), picX + picW - gap - d / 2, picY + picH - gap - d / 2, d);
-  }
-  /** Before v0.196.0 Medieval's numeral; now the small black disc, sized from the face (a mounted unit's 21 mm). Games
-   *  call {@link #strengthOn} with their units per mm. */
-  @Deprecated
+  /** The strength in the Labels and One block views: Medieval's numeral on a sticker whose picture (inside any frame
+   *  drawn into its art) is at picX, picY, picW, picH, at the same distance from the picture's lower right corner in
+   *  every game (Mark 16:48), as on Ancients' framed stickers. faceH = the height of the face it stands on (the label
+   *  in Labels, the block in One block); onBlock = One block. The small black disc is the multi-block (and Figures)
+   *  view's (Mark, 30 Dec 2026, 17:38: "that's fine for the multi block format. keep to the other labelling for single
+   *  label and block displays"). */
   public static void numeralOn(Graphics2D g, int n, double picX, double picY, double picW, double picH, double faceH, boolean onBlock) {
-    double upm = faceH / Kind.MOUNTED.hMm;
-    strengthOn(g, n, picX, picY, picW, picH, upm);
+    double gap = faceH * (onBlock ? 0.071 : 0.133);
+    numeralCentred(g, n, picX + picW - gap, picY + picH - gap - faceH * 0.01, faceH * 0.30);
   }
   /** The numeral's centre: at the lower right of the face. */
   public static Point2D numeralAt(double faceCx, double faceCy, double faceW, double faceH) {

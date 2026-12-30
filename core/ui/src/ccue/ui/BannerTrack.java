@@ -75,6 +75,8 @@ public final class BannerTrack extends JComponent {
     BufferedImage banner();
     /** Anything the game does to its windows (a client property, a key binding). */
     default void decorate(JDialog d) {}
+    /** True while the board shows Labels or One block: strengths in Medieval's numeral, else the small black disc. */
+    default boolean numeral() { return false; }
   }
 
   private static final Map<Side, Window> open = new EnumMap<>(Side.class);
@@ -178,7 +180,7 @@ public final class BannerTrack extends JComponent {
         drawFit(gr, m.bannerArt ? vb : m.art, m.scale >= 1 ? cell : shrink(cell, m.scale));
         if (m.corner) drawFit(gr, vb, new Rectangle(cell.x + cell.width / 2, cell.y + cell.height / 2, cell.width / 2, cell.height / 2));
         if (m.hourglass) hourglass(gr, cell);
-        if (m.badge != null) badge(gr, m.badge, cell, num);
+        if (m.badge != null) badge(gr, m.badge, cell, num, h.numeral());
         if (m.under != null && !m.under.isEmpty()) {
           gr.setColor(new Color(255, 255, 255, 200));
           if (isTemp) fitCentre(gr, small, m.under, x + sz / 2, y + sz, sz + 4);
@@ -204,9 +206,13 @@ public final class BannerTrack extends JComponent {
     gr.drawImage(im, r.x + (r.width - w) / 2, r.y + (r.height - h) / 2, w, h, null);
   }
   public static void slotBack(Graphics2D gr, Rectangle r, Color c) { gr.setColor(c != null ? c : SHADE); gr.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8); }
-  /** A unit's strength at r's lower right: the small black disc of the board's units (core standard "Strength: the
-   *  small black disc"; Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
-  public static void badge(Graphics2D gr, String t, Rectangle r, Font f) {
+  /** A unit's strength at r's lower right as the board shows it in the multi-block and Figures views: the small black
+   *  disc (core standard "Strength numbers"; Mark, 30 Dec 2026). */
+  public static void badge(Graphics2D gr, String t, Rectangle r, Font f) { badge(gr, t, r, f, false); }
+  /** The same, as the view in use shows it: numeral = the Labels and One block views, Medieval's numeral at the lower
+   *  right of r (Mark, 30 Dec 2026, 17:38: "keep to the other labelling for single label and block displays"). */
+  public static void badge(Graphics2D gr, String t, Rectangle r, Font f, boolean numeral) {
+    if (numeral) { PieceSizes.numeral(gr, Integer.parseInt(t.trim()), r.getCenterX(), r.getCenterY(), r.width, r.height); return; }
     double d = Math.max(12, gr.getFontMetrics(f).getHeight() * 0.8);
     PieceSizes.strengthDisc(gr, t, r.x + r.width - 0.33 * d, r.y + r.height - 0.5 * d, d);
   }

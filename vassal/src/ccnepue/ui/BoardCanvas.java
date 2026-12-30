@@ -1133,7 +1133,7 @@ public final class BoardCanvas extends JComponent {
         double k = Math.min(r.getWidth() / im.getWidth(), r.getHeight() / im.getHeight()) * (p == null ? 0.62 : 1), w = im.getWidth() * k, h = im.getHeight() * k;
         g.drawImage(im, (int) Math.round(r.getCenterX() - w / 2), (int) Math.round(r.getCenterY() - h / 2), (int) Math.round(w), (int) Math.round(h), null);
         if (p != null && !p.isLeader() && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) {
-          ccue.ui.BannerTrack.badge(g, String.valueOf(p.startBlocks), r.getBounds(), f);   // the board's small black disc (core v0.196.0)
+          ccue.ui.BannerTrack.badge(g, String.valueOf(p.startBlocks), r.getBounds(), f, numeralView());   // as the board shows it (core v0.197.0)
         }
       }
     }
@@ -1627,7 +1627,7 @@ public final class BoardCanvas extends JComponent {
   /**
    * Pieces: Counters, one block per ship (core standard "Strength on a single block", v0.137.0): the ship's block, a
    * little larger than one of its blocks, with a dark side face; its strength a number on the face (core
-   * PieceSizes.strengthOn: the small black disc, v0.196.0) or, by choice, block icons up the side
+   * PieceSizes.numeralOn, Medieval's numeral, v0.197.0) or, by choice, block icons up the side
    * (PieceLook.strengthIcons).
    */
   void paintSingle(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im, double iw0, double ih0) {
@@ -1653,14 +1653,14 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
-    else ccue.ui.PieceSizes.strengthOn(g, u.blocks, x, y, iw, ih, UPM);   // the small black disc (core v0.196.0, Mark 30 Dec 2026)
+    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, x, y, iw, ih, ih, true);   // Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
   /**
    * Pieces: Labels (core PieceLook, as the classic counters): one counter per ship, its sticker in a frame of its army's
-   * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength as
-   * core's small black disc inside the picture's lower right corner (v0.196.0).
+   * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength in
+   * Medieval's numeral at the picture's lower right (core PieceSizes.numeralOn, v0.197.0).
    */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
@@ -1673,7 +1673,7 @@ public final class BoardCanvas extends JComponent {
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.strengthOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // the small black disc (core v0.196.0)
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, h, false);   // Medieval's numeral (core v0.197.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
     g.setComposite(old);
     paintMarkers(g, u, x + side + 2, y + band + 2);
@@ -1724,6 +1724,8 @@ public final class BoardCanvas extends JComponent {
   }
 
   /** Markers on the front block (special unit gold star, no ranged weapons, bows) and the block count. */
+  /** Labels and One block show the strength in Medieval's numeral; the other views the small black disc (core v0.197.0). */
+  static boolean numeralView() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS || ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS; }
   /** Board units per mm in the flat views (the 54 mm hex, core TrueSize). */
   static final double UPM = ccue.ui.TrueSize.unitsPerMm(R, HEX_MM);
   /** A unit's markers and its strength: core's small black disc, 7.5 mm at the front block's lower right corner (core
