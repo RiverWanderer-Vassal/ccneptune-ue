@@ -1161,6 +1161,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} nye)",
  "ui.chat.unfoldTip": "Vis chatten",
+ "ui.chat.minimiseTip": "Minimer chatten. Vindue › Chat, eller F4, henter den tilbage.",
  "ui.clock.paused": "{0} (sat på pause)",
  "ui.clock.pausedBy": "Urene er sat på pause af {0}.",
  "ui.clock.resumedBy": "Urene er startet igen af {0}.",

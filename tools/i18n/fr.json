@@ -1161,6 +1161,7 @@
  "ui.chat.title": "Discussion",
  "ui.chat.titleNew": "Discussion ({0} nouveaux)",
  "ui.chat.unfoldTip": "Afficher la discussion",
+ "ui.chat.minimiseTip": "Réduire le chat. Fenêtre › Discussion, ou F4, le fait revenir.",
  "ui.clock.paused": "{0} (en pause)",
  "ui.clock.pausedBy": "Pendules arrêtées par {0}.",
  "ui.clock.resumedBy": "Pendules relancées par {0}.",

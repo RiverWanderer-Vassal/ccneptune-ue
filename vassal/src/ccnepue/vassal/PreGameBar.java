@@ -6,8 +6,6 @@ import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import java.awt.Window;
-import javax.swing.JDialog;
 import javax.swing.JToolBar;
 import javax.swing.SwingUtilities;
 
@@ -45,14 +43,13 @@ final class PreGameBar {
   static JToolBar toolbar;
   /** What the Start Screen hid that was showing: shown again when it goes. */
   static final List<Component> hiddenHere = new ArrayList<>();
-  static final java.util.Map<javax.swing.JSplitPane, Integer> dividers = new java.util.HashMap<>();
   static void set(boolean offBoard) {
     on = offBoard;
-    ccue.ui.ChatPlace.offBoard = offBoard;   // no chat here: the Window menu's Chat greyed, F4 does nothing (core v0.158.0)
     if (SwingUtilities.isEventDispatchThread()) apply(); else SwingUtilities.invokeLater(PreGameBar::apply);
   }
   /** Shows each part as the card and its own rule say; call again whenever a game part's own rule changes. */
   static void apply() {
+    ccue.ui.ChatPlace.offBoard(on);   // no chat off the battlefield: core takes it out and puts it back as it was (v0.191.0)
     Container parent = null; boolean changed = false;
     for (Component c : game) { boolean v = !on && wanted.test(c); if (c.isVisible() != v) { c.setVisible(v); changed = true; } if (parent == null) parent = c.getParent(); }
     for (Component c : pre) { boolean v = false; if (c.isVisible() != v) { c.setVisible(v); changed = true; } if (parent == null) parent = c.getParent(); }
@@ -67,29 +64,15 @@ final class PreGameBar {
     if (changed && parent != null) { parent.revalidate(); parent.repaint(); }
   }
 
-  /** Off the battlefield, hides Vassal's toolbar buttons and the chat (and remembers them); off it, shows them again. */
+  /** Off the battlefield, hides Vassal's toolbar buttons (and remembers them; the chat is core's, ChatPlace.offBoard); off it, shows them again. */
   static boolean startScreen() {
     boolean changed = false;
     if (on) {
       if (toolbar != null) for (Component c : toolbar.getComponents())
         if (!game.contains(c) && !pre.contains(c) && c.isVisible()) { c.setVisible(false); hiddenHere.add(c); changed = true; }
-      for (Window w : Window.getWindows()) {
-        if (!w.isShowing()) continue;
-        Component box = named(w, "ccue.chatBox");
-        if (box == null) continue;
-        if (w instanceof JDialog) { w.setVisible(false); hiddenHere.add(w); changed = true; }   // the chat in its own window
-        else if (box.isVisible()) {
-          box.setVisible(false); hiddenHere.add(box); changed = true;
-          Container p = box.getParent();
-          if (p instanceof javax.swing.JSplitPane) { javax.swing.JSplitPane sp = (javax.swing.JSplitPane) p; dividers.put(sp, sp.getDividerSize()); sp.setDividerSize(0); }   // no bare divider
-          if (p != null) { p.revalidate(); p.repaint(); }
-        }
-      }
     } else if (!hiddenHere.isEmpty()) {
       for (Component c : hiddenHere) { c.setVisible(true); Container p = c.getParent(); if (p != null) { p.revalidate(); p.repaint(); } }
       hiddenHere.clear(); changed = true;
-      for (java.util.Map.Entry<javax.swing.JSplitPane, Integer> e : dividers.entrySet()) e.getKey().setDividerSize(e.getValue());
-      dividers.clear();
     }
     return changed;
   }

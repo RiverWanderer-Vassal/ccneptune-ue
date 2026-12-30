@@ -1161,6 +1161,7 @@
  "ui.chat.title": "채팅",
  "ui.chat.titleNew": "채팅 (새 메시지 {0})",
  "ui.chat.unfoldTip": "채팅 보기",
+ "ui.chat.minimiseTip": "채팅을 최소화합니다. 창 › 채팅 또는 F4로 다시 표시합니다.",
  "ui.clock.paused": "{0} (일시 정지)",
  "ui.clock.pausedBy": "{0}님이 시계를 일시 정지했습니다.",
  "ui.clock.resumedBy": "{0}님이 시계를 다시 시작했습니다.",

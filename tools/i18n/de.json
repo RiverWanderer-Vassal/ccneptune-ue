@@ -1161,6 +1161,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} neu)",
  "ui.chat.unfoldTip": "Chat anzeigen",
+ "ui.chat.minimiseTip": "Den Chat minimieren. Fenster › Chat oder F4 holt ihn zurück.",
  "ui.clock.paused": "{0} (angehalten)",
  "ui.clock.pausedBy": "Uhren angehalten von {0}.",
  "ui.clock.resumedBy": "Uhren wieder gestartet von {0}.",

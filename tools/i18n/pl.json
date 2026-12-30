@@ -1161,6 +1161,7 @@
  "ui.chat.title": "Czat",
  "ui.chat.titleNew": "Czat (nowe: {0})",
  "ui.chat.unfoldTip": "Pokaż czat",
+ "ui.chat.minimiseTip": "Zminimalizuj czat. Okno › Czat lub F4 przywraca go.",
  "ui.clock.paused": "{0} (wstrzymany)",
  "ui.clock.pausedBy": "Zegary wstrzymał(a) {0}.",
  "ui.clock.resumedBy": "Zegary wznowił(a) {0}.",
