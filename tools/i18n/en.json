@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Terrain only: hide the ships and Leaders",
  "ui.browser.btn.tilt": "Tilted 3D view: the battlefield as seen from your chair at the table, the ships standing up",
  "ui.browser.btn.tiltOff": "The tours show the battlefield flat",
+ "ui.browser.btn.toGmt": "GMT view: the scenario drawn in the style of GMT's printed set-up sheets",
+ "ui.browser.btn.toVassal": "Vassal view: the battlefield as painted in this module",
  "ui.browser.by.army": "Armies",
  "ui.browser.by.collection": "Collection",
  "ui.browser.by.year": "Year",

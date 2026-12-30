@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Alleen terrein: verberg de schepen en leiders",
  "ui.browser.btn.tilt": "Gekantelde 3D-weergave: het slagveld gezien vanaf je stoel aan tafel, met de schepen rechtop",
  "ui.browser.btn.tiltOff": "De rondleidingen tonen het slagveld plat",
+ "ui.browser.btn.toGmt": "GMT-weergave: het scenario getekend in de stijl van GMT's gedrukte opstellingsbladen",
+ "ui.browser.btn.toVassal": "Vassal-weergave: het slagveld zoals deze module het schildert",
  "ui.browser.by.army": "Legers",
  "ui.browser.by.collection": "Collectie",
  "ui.browser.by.year": "Jaar",

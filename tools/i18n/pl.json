@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Tylko teren: ukryj okręty i dowódców",
  "ui.browser.btn.tilt": "Pochylony widok 3D: pole bitwy widziane z twojego miejsca przy stole, okręty stoją",
  "ui.browser.btn.tiltOff": "Wycieczki pokazują pole bitwy płasko",
+ "ui.browser.btn.toGmt": "Widok GMT: scenariusz narysowany w stylu drukowanych arkuszy rozstawienia GMT",
+ "ui.browser.btn.toVassal": "Widok Vassal: pole bitwy tak, jak maluje je ten moduł",
  "ui.browser.by.army": "Armie",
  "ui.browser.by.collection": "Kolekcja",
  "ui.browser.by.year": "Rok",

@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Kun terræn: skjul skibe og ledere",
  "ui.browser.btn.tilt": "Vippet 3D-visning: slagmarken set fra din stol ved bordet, med skibene stående",
  "ui.browser.btn.tiltOff": "Rundvisningerne viser slagmarken fladt",
+ "ui.browser.btn.toGmt": "GMT-visning: scenariet tegnet i stil med GMT's trykte opstillingsark",
+ "ui.browser.btn.toVassal": "Vassal-visning: slagmarken som malet i dette modul",
  "ui.browser.by.army": "Hære",
  "ui.browser.by.collection": "Samling",
  "ui.browser.by.year": "År",

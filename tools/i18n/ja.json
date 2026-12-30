@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "地形のみ：艦船と指揮官を隠す",
  "ui.browser.btn.tilt": "傾けた3D表示：テーブルの席から見た戦場、艦は立った状態",
  "ui.browser.btn.tiltOff": "ツアーでは戦場を平面で表示します",
+ "ui.browser.btn.toGmt": "GMTビュー：GMTの印刷された配置シートの様式で描いたシナリオ",
+ "ui.browser.btn.toVassal": "Vassalビュー：このモジュールで描いた戦場",
  "ui.browser.by.army": "軍",
  "ui.browser.by.collection": "コレクション",
  "ui.browser.by.year": "年",

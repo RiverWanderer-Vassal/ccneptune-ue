@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Nur Gelände: Schiffe und Anführer ausblenden",
  "ui.browser.btn.tilt": "3D-Ansicht: das Schlachtfeld wie von deinem Platz am Tisch gesehen, die Schiffe aufrecht",
  "ui.browser.btn.tiltOff": "Die Touren zeigen das Schlachtfeld flach",
+ "ui.browser.btn.toGmt": "GMT-Ansicht: das Szenario im Stil der gedruckten Aufstellungsblätter von GMT",
+ "ui.browser.btn.toVassal": "Vassal-Ansicht: das Schlachtfeld, wie dieses Modul es malt",
  "ui.browser.by.army": "Armeen",
  "ui.browser.by.collection": "Sammlung",
  "ui.browser.by.year": "Jahr",

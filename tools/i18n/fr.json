@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "Terrain seul : masquer les navires et les chefs",
  "ui.browser.btn.tilt": "Vue 3D inclinée : le champ de bataille vu de votre place à la table, les navires debout",
  "ui.browser.btn.tiltOff": "Les visites montrent le champ de bataille à plat",
+ "ui.browser.btn.toGmt": "Vue GMT : le scénario dessiné dans le style des feuilles de mise en place imprimées de GMT",
+ "ui.browser.btn.toVassal": "Vue Vassal : le champ de bataille tel que ce module le peint",
  "ui.browser.by.army": "Armées",
  "ui.browser.by.collection": "Collection",
  "ui.browser.by.year": "Année",

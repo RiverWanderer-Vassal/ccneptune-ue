@@ -979,6 +979,8 @@
  "ui.browser.btn.terrainOnly": "仅地形：隐藏舰船和将领",
  "ui.browser.btn.tilt": "倾斜3D视图：从你桌边座位看到的战场，舰船立起",
  "ui.browser.btn.tiltOff": "导览以平面显示战场",
+ "ui.browser.btn.toGmt": "GMT视图：按GMT印刷布阵图的样式绘制的剧本",
+ "ui.browser.btn.toVassal": "Vassal视图：本模块绘制的战场",
  "ui.browser.by.army": "军队",
  "ui.browser.by.collection": "合集",
  "ui.browser.by.year": "年份",
