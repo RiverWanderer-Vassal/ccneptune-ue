@@ -20,6 +20,7 @@ tours.dontShow	Tours: "Don't show these in future games"	text	[Dd]on.t show thes
 stride.core	Figures walk (core Stride)	code	Stride\.	v0.162.0	ccnue,ccaue,ccmue,ccsbue
 community.label	"(Community)" wherever a Community scenario is offered	text	\(Community\)	v0.162.0
 ruleTags.core	Battle Notes rule tags and FAQ (core RuleTags)	code	RuleTags\.	v0.162.0	ccnue,ccaue,ccmue,ccsbue
+# ruleTags.core: Ancients excepted (its standards-exceptions.txt, PR 84). Mark, 30 Dec 2026: "if they do not existing on cca .net then we shan't have them, shall we ?"
 where.realTime	Same words: Where › Here / Real-time / Turn-based	text	(?m)^Real-time$	v0.162.0
 vassalTools.hidden	Tools: Vassal's Load Continuation, Refresh Counters and Debug Window hidden	code	hideVassalTools|VassalHooks\.hide|ModuleMenus\.Tools	v0.162.0
 pregame.bar	The pre-game bar (no Vassal buttons or chat before a game)	code	PreGameBar	v0.162.0
@@ -48,3 +49,11 @@ menus.core	Help menu / Module utilities in Tools: built by core ModuleMenus	code
 firstRun.core	First battle path: the first run opens one window at a time (core FirstRun)	code	FirstRun\b	v0.167.0
 starters.rule	First battle path: starters by rule (core StartHere.starters)	code	StartHere\.starters\(	v0.167.0
 startHere.start	First battle path: Start here ends in the battle (StartHere.Host.start)	code	\.start\s*=\s*(c|code|s)\s*->|\.start\s*=\s*this::	v0.167.0
+help.scenarioPage	Help menu (the scenario page in Community ›)	no-code	scenarioPageInCommunity\(false\)	v0.172.0
+tools.gameReport.core	Module menus: Make a Game Report under Tools (core words and item)	code	"tools\.gameReport"|\.gameReport\(	v0.172.0
+start.browse	The Start Screen and About (Browse scenarios first)	no-text	^New game…?$	v0.172.0
+settings.fourTabs	Settings in four tabs	text	^Game Manual$	v0.172.0
+settings.noModuleTab	Settings in four tabs (no tab named after the module)	no-text	^(CC[A-Z]+|Neptune) (Ultimate Edition|UE)(: .*)?$	v0.172.0
+prompt.aboveBars	The two side bars share the width half each (prompt strip above them)	screen	the prompt strip above the side bars	v0.172.0
+fixedButtons.core	Fixed buttons (core FixedButtons in the prompt strip)	code	FixedButtons\b	v0.173.0
+fixedButtons.walk	Fixed buttons (step every tour and question run: no button moves)	screen	FixedButtons.moved over each tour and question run	v0.173.0
