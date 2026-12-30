@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.64";
+  public static final String VERSION = "0.0.65";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -784,7 +784,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   // "Module versions: joining and opening")
   static final String P_VERSION = "CCNEPUEV\t";
   // ---------------------------------------------------------------- seat record (core standards "Seat record", as CCN)
-  static final String P_SEATS = "CCNEPUES\t";
+  static final String P_SEATS = "CCNEPUE6\t";   // not "S": that is the state
   /** Who took each seat (roster side to name), sent with each seat taken and saved after the state. */
   public static final class SeatsCmd extends Command {
     final Map<String, String> names;

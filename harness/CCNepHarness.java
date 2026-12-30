@@ -631,7 +631,7 @@ public class CCNepHarness {
     boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
     log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
     {   // the seat record (core standards "Seat record"): in the log, in the saved state, read back; a password clash watches
-      boolean inLog = text.contains("CCNEPUES\t");
+      boolean inLog = text.contains("CCNEPUE6\t");
       String enc = gm.encode(m.getRestoreCommand());
       java.lang.reflect.Field sn = CCNepUEModule.class.getDeclaredField("seatNames"); sn.setAccessible(true);
       @SuppressWarnings("unchecked") Map<String, String> seats = (Map<String, String>) sn.get(m);
