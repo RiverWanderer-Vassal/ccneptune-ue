@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.82: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.83: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.8 (dca13a7)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.82; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.83; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.199.8 (dca13a7))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,11 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.82
+### What is new in 0.0.83
 
 ```
-0.0.82 (30 Dec 2026) - Order 1 unit only with none on the board
-- New games: a card that orders one kind of ship (Order Light, Medium or Heavy Ships, and the other cards that name a ship type) orders 1 ship of your choice only when you have none of that kind anywhere on the battlefield. In Epic battles such a card can't be given to sections with none of those ships while you still have some elsewhere. Games already started keep the rule they began with.
+0.0.83 (30 Dec 2026) - Each card's alternative as printed
+- Metopon never offers "order 1 unit of your choice", since the card doesn't print one.
 ```
 
 ### Materials in the module
