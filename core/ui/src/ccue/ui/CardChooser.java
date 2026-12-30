@@ -34,6 +34,31 @@ public final class CardChooser {
     return Math.max(260, Math.min(420, sb.height / 3));
   }
 
+  /** The least card height before the cards go onto a second row. */
+  public static final int MIN_H = 200, GAP = 12, MARGIN = 40;
+
+  /** The card height for these cards (each {width, height}) so that one row fits {@code screenW * 0.95} (Samurai Battles,
+   *  30 Dec 2026: six Dragon cards at a third of a 1200 px screen made a 2401 px window, the last card off the screen);
+   *  never under {@link #MIN_H}, where {@link #perRow} puts them on more rows instead. */
+  public static int fitHeight(int h, List<int[]> sizes, int screenW) {
+    double room = screenW * 0.95 - MARGIN, ratio = 0; int n = 0;
+    for (int[] d : sizes) { if (d == null || d[1] <= 0) continue; ratio += d[0] / (double) d[1]; n++; }
+    if (n == 0) return h;
+    int fit = (int) Math.floor((room - (GAP + 4) * n - GAP) / ratio);   // each button adds its 2 px edges and a gap
+    return Math.max(Math.min(MIN_H, h), Math.min(h, fit));
+  }
+  /** How many cards a row holds at card height {@code h} within {@code screenW * 0.95} (at least one). */
+  public static int perRow(int h, List<int[]> sizes, int screenW) {
+    double room = screenW * 0.95 - MARGIN, used = GAP; int k = 0, most = 0;
+    for (int[] d : sizes) {
+      if (d == null || d[1] <= 0) continue;
+      double cw = d[0] * (double) h / d[1] + 4 + GAP;   // the button's edge and the gap
+      if (used + cw > room && k > 0) { most = Math.max(most, k); k = 0; used = GAP; }
+      used += cw; k++;
+    }
+    return Math.max(1, Math.max(most, k));
+  }
+
   /**
    * Show (or refresh) the chooser.
    * @param key      the kind of choice ("keep", "discard"...): the window opens where this kind was last left
@@ -59,8 +84,13 @@ public final class CardChooser {
       open.addComponentListener(new ComponentAdapter() { @Override public void componentMoved(ComponentEvent e) { if (open != null && open.isShowing()) PLACES.put(openKey, open.getLocation()); } });
     }
     open.setTitle(title);
-    int h = cardHeight(owner);
-    JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 8));
+    GraphicsConfiguration gc = owner == null ? null : owner.getGraphicsConfiguration();
+    Rectangle screen = gc == null ? new Rectangle(0, 0, 1440, 875) : gc.getBounds();
+    List<int[]> sizes = new ArrayList<>(); for (BufferedImage im : faces) sizes.add(im == null ? null : new int[] { im.getWidth(), im.getHeight() });
+    int h = fitHeight(cardHeight(owner), sizes, screen.width);
+    int across = perRow(h, sizes, screen.width), shown = 0; for (BufferedImage im : faces) if (im != null) shown++;
+    JPanel row = across >= shown ? new JPanel(new FlowLayout(FlowLayout.CENTER, GAP, 8)) : new JPanel(new GridLayout(0, across, GAP, 8));
+    row.setBorder(BorderFactory.createEmptyBorder(8, GAP, 8, GAP));
     for (int i = 0; i < faces.size(); i++) {
       BufferedImage im = faces.get(i); if (im == null) continue;
       int cw = Math.max(1, im.getWidth() * h / im.getHeight());
@@ -86,6 +116,8 @@ public final class CardChooser {
     open.setContentPane(all); open.pack();
     Point at = PLACES.get(key);
     if (at != null) open.setLocation(at); else open.setLocationRelativeTo(w);
+    Rectangle r = open.getBounds();   // all of it on the screen
+    open.setLocation(Math.max(screen.x, Math.min(r.x, screen.x + screen.width - r.width)), Math.max(screen.y, Math.min(r.y, screen.y + screen.height - r.height)));
     if (!open.isShowing()) open.setVisible(true);
     open.revalidate(); open.repaint();
   }

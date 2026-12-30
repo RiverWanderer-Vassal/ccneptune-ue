@@ -55,14 +55,19 @@ public final class ViewOptions {
     WHEEL_ZOOM(true),
     ACCESSIBLE_TEXT(HighContrast.on()),
     /** The Match tie-breaks (core GameOver), in their order; in the module's settings and the Match window, not the Display menu. */
-    MATCH_TB_LUCK(true),
-    MATCH_TB_OBJECTIVES(true),
-    MATCH_TB_LEADERS(true),
-    MATCH_TB_BLOCKS(true);
+    // core v0.189.0 (Mark, 30 Dec 2026): blocks lost first and the only one on by default (MatchScore.Tie.standard())
+    MATCH_TB_BLOCKS(true),
+    MATCH_TB_LUCK(false),
+    MATCH_TB_OBJECTIVES(false),
+    MATCH_TB_LEADERS(false);
     public final boolean def;
     Opt(boolean d) { def = d; }
     /** The label in the UI language. */
-    public String text() { return I18n.t("ui.opt." + name()); }
+    public String text() {
+      if (name().startsWith("MATCH_TB_"))   // "Match tie-break 1. Blocks lost: fewer wins" (core GameOver.tieLabel)
+        return ccue.ui.GameOver.tieLabel(I18n::t, ccue.results.MatchScore.Tie.valueOf(name().substring(9)), false);
+      return I18n.t("ui.opt." + name());
+    }
   }
   private static final EnumMap<Opt, Boolean> vals = new EnumMap<>(Opt.class);
   private static BiConsumer<Opt, Boolean> saver;

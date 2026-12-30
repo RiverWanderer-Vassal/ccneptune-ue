@@ -24,6 +24,7 @@ ruleTags.core	Battle Notes rule tags and FAQ (core RuleTags)	code	RuleTags\.	v0.
 where.realTime	Same words: Where › Here / Real-time / Turn-based	text	(?m)^Real-time$	v0.162.0
 vassalTools.hidden	Tools: Vassal's Load Continuation, Refresh Counters and Debug Window hidden	code	hideVassalTools|VassalHooks\.hide|ModuleMenus\.Tools	v0.162.0
 pregame.bar	The pre-game bar (no Vassal buttons or chat before a game)	code	PreGameBar	v0.162.0
+chat.offBoard	The chat only during a game (core ChatPlace.offBoard)	code	ChatPlace\.offBoard\(	v0.191.0
 launch.fit	The window fits the page at launch	code	fitWindow	v0.162.0
 tooltip.stays	Hover text stays up while the pointer is on the control	code	setDismissDelay	v0.162.0
 diceAnim.words	Same words: the dice animation choice	text	Dice animation	v0.162.0
@@ -75,3 +76,5 @@ leader.standardTucked	Leaders as a standard or a block (a standard tucked in bes
 cards.help	Special cards carry a "?" help mark (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue
 unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	UnitMenu\.	v0.183.0
 browser.column	Scenario browser: one middle column for every game (core BrowserColumn)	code	BrowserColumn\(	v0.186.0
+browser.playModes	Scenario browser: one question first (core PlayModes)	code	PlayModes\(	v0.188.0
+tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0

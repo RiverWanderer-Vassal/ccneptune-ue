@@ -29,6 +29,9 @@ import javax.swing.text.Document;
  * window's room, and gives it back when the battlefield returns. A line arriving while the chat cannot be seen (folded,
  * or its window minimised or behind) is counted on the heading and in the window's title, and the computer is asked
  * once to draw attention to it.
+ * <p>The chat shows <b>only during a game</b> (Mark, 30 Dec 2026): off the battlefield ({@link #offBoard(boolean)}) it is
+ * taken out of the window altogether, wherever it sits, and comes back as it was. The heading's – button
+ * ({@link #minimise}) puts it away during a game, until the Window menu's Chat or F4 ({@link #show}) brings it back.
  *
  * <pre>  JComponent root = ChatPlace.install(holder, gm.getChatter(), I18n::t);
  *  controlPanel.add(root, BorderLayout.CENTER);</pre>
@@ -79,6 +82,7 @@ public final class ChatPlace {
       { "ui.chat.detachTip", "The chat in a window you can put anywhere, on another screen too. Close it to put the chat back." },
       { "ui.chat.dock", "Back into the main window" },
       { "ui.chat.unfoldTip", "Show the chat" },
+      { "ui.chat.minimiseTip", "Minimise the chat. Window › Chat, or F4, brings it back." },
       { "ui.chat.menu", "Chat" },
       { "ui.chat.menuTip", "Show the chat, ready to type in, wherever it sits (F4)" },
     };
@@ -103,13 +107,15 @@ public final class ChatPlace {
   static JPanel box;           // heading + chat
   static JPanel heading;
   static JLabel title, badge;
-  static JButton placeButton, detachButton;
+  static JButton placeButton, detachButton, minimiseButton;
   static JScrollPane lines;    // the chat's own scroll pane (hidden for LINE)
   static JTextField input;     // the chat's typing line
   static JSplitPane split;
   static JDialog win;
   static Place place = Place.BELOW;
   static boolean away;         // the battlefield is in its own window
+  static boolean offBoard;     // no battlefield showing: no chat
+  static boolean minimised;    // put away by the player, kept on this computer
   static boolean adjusting;    // the divider is being set by this class, not dragged
   static int unread;
 
@@ -150,6 +156,7 @@ public final class ChatPlace {
     box.add(chat, BorderLayout.CENTER);
     watchLines();
     place = Place.of(prefs().get("place", null), Place.BELOW);
+    minimised = prefs().getBoolean("minimised", false);
     layout();
     return root;
   }
@@ -175,7 +182,10 @@ public final class ChatPlace {
     detachButton = small("⧉", t("ui.chat.detachTip"));   // ⧉
     detachButton.setName("ccue.chatDetachButton");
     detachButton.addActionListener(e -> setPlace(place == Place.WINDOW ? lastDock() : Place.WINDOW));
-    right.add(placeButton); right.add(detachButton);
+    minimiseButton = small("–", t("ui.chat.minimiseTip"));   // – put away
+    minimiseButton.setName("ccue.chatMinimiseButton");
+    minimiseButton.addActionListener(e -> minimise(true));
+    right.add(placeButton); right.add(detachButton); right.add(minimiseButton);
     heading.add(left, BorderLayout.CENTER); heading.add(right, BorderLayout.EAST);
     MouseAdapter unfold = new MouseAdapter() {
       @Override public void mouseClicked(MouseEvent e) { if (place == Place.LINE && !away) setPlace(lastDock()); }
@@ -206,7 +216,7 @@ public final class ChatPlace {
     int i = 0;
     for (Place p : Place.values()) {
       JRadioButtonMenuItem it = new JRadioButtonMenuItem(t("ui.chat.place." + p.name()), p == place);
-      it.addActionListener(e -> setPlace(p));
+      it.addActionListener(e -> { setPlace(p); minimise(false); });   // a place chosen is a chat wanted
       g.add(it); out[i++] = it;
     }
     return out;
@@ -275,14 +285,49 @@ public final class ChatPlace {
   /** The place shown now: while the battlefield is away, the typing line opens out below. */
   static Place effective() { return away && place == Place.LINE ? Place.BELOW : place; }
 
+  /** Whether the chat has a place on the screen now: on the battlefield, and not minimised. */
+  static boolean shown() { return !offBoard && !minimised; }
+  public static boolean minimised() { return minimised; }
+
+  /**
+   * Puts the chat away (true), docked or in its own window, the battlefield taking its room, or brings it back where it
+   * was (Mark, 30 Dec 2026: "provide a minimise option whereby the chat window is dismissed but can be recovered from
+   * the Window menu"). Kept on this computer; new lines are counted on the Window menu's Chat entry meanwhile. Going
+   * online brings it back ({@link #openAtLeast}), so an opponent's words are not missed.
+   */
+  public static void minimise(boolean on) {
+    if (on == minimised) return;
+    minimised = on;
+    prefs().putBoolean("minimised", on);
+    layout();
+  }
+
+  /**
+   * Off the battlefield (true: Start Screen, scenario browser) or on it. There is no chat off it (Mark, 13 and 30 Dec
+   * 2026: "only display during a game"): it leaves the window, or its own window closes, and comes back as it was; the
+   * Window menu's Chat is greyed and {@link #show} does nothing. The game calls it as it changes screens, from any
+   * thread; it hides nothing of the chat's itself.
+   */
+  public static void offBoard(boolean off) {
+    if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(() -> offBoard(off)); return; }
+    if (off == offBoard) return;
+    offBoard = off;
+    layout();
+  }
+
   /** Lays the window out for the place now. */
   static void layout() {
     if (root == null || box == null) return;
     Place p = effective();
-    if (p != Place.WINDOW && isWindowOpen()) closeWindow();
+    if ((p != Place.WINDOW || !shown()) && isWindowOpen()) closeWindow();
     if (split != null) { split.removeAll(); split = null; }
     if (box.getParent() != null && box.getParent() != root) { Container c = box.getParent(); c.remove(box); c.revalidate(); c.repaint(); }
     root.removeAll();
+    if (!shown()) {   // the game alone; the chat goes on taking lines, out of the window
+      root.add(game, BorderLayout.CENTER);
+      root.revalidate(); root.repaint();
+      return;
+    }
     if (lines != null) lines.setVisible(p != Place.LINE);
     placeButton.setVisible(p != Place.WINDOW);
     detachButton.setText(p == Place.WINDOW ? "⇲" : "⧉");   // ⇲ back, ⧉ out
@@ -368,6 +413,11 @@ public final class ChatPlace {
    * window or folded to the typing line, nothing changes: the player chose that.
    */
   public static void openAtLeast(int h) {
+    if (!shown()) {   // not in the window now: the strip comes back at least this high; minimised, it comes back now
+      if (place == Place.BELOW && prefs().getInt("below", BELOW_DEFAULT) < h) prefs().putInt("below", h);
+      minimise(false);
+      return;
+    }
     if (split == null || effective() != Place.BELOW || away) return;
     if (chatSize(split) >= h) return;
     int total = split.getHeight() - split.getDividerSize();
@@ -393,11 +443,6 @@ public final class ChatPlace {
   /** F4 (the game binds it): the chat shown, ready to type in ({@link #show}). */
   public static void focus() { show(); }
 
-  /**
-   * Off the battlefield (Start Screen, scenario browser): no chat there (Mark, 13 Dec 2026), so {@link #show} and the
-   * Window menu's Chat entry do nothing. The game sets it as it changes screens (CCN: PreGameBar).
-   */
-  public static volatile boolean offBoard;
   /** Whether the chat can be shown now: installed, and on the battlefield. */
   public static boolean available() { return root != null && input != null && !offBoard; }
   /** The chat's least open size, docked, below or beside: a thin strip is opened out to at least this. */
@@ -408,17 +453,14 @@ public final class ChatPlace {
    * the chat window these days, it is generally missing"): the main window brought forward; folded to the typing line,
    * opened out where it was last docked; docked but squeezed to a thin strip (or collapsed with the divider's arrows),
    * opened to the size the player last gave it, at least {@link #SHOWN_MIN}; in its own window, that window opened (if
-   * closed) and brought to the front; left hidden by the game, shown. Then the typing line takes the keys. The Window
+   * closed) and brought to the front; minimised, back where it was. Then the typing line takes the keys. The Window
    * menu's Chat entry and F4 both do this. Returns false where there is no chat (not installed, or off the battlefield).
    */
   public static boolean show() {
     if (!available()) return false;
     Window main = SwingUtilities.getWindowAncestor(root);
     if (main != null) WindowFront.bring(main);
-    if (!box.isVisible()) {   // hidden by a screen that has no chat, and not given back
-      box.setVisible(true);
-      if (box.getParent() instanceof JSplitPane && ((JSplitPane) box.getParent()).getDividerSize() <= 0) ((JSplitPane) box.getParent()).setDividerSize(UIManager.getInt("SplitPane.dividerSize") > 0 ? UIManager.getInt("SplitPane.dividerSize") : 8);
-    }
+    minimise(false);
     if (place == Place.LINE && !away) setPlace(lastDock());
     if (effective() == Place.WINDOW) {
       if (!isWindowOpen()) layout();
@@ -500,6 +542,7 @@ public final class ChatPlace {
 
   /** Whether the player can see the chat's lines now. */
   static boolean seen() {
+    if (!shown()) return false;
     Place p = effective();
     if (p == Place.LINE) return false;
     if (p == Place.WINDOW) return win != null && win.isShowing() && win.isActive();
@@ -529,7 +572,7 @@ public final class ChatPlace {
   }
   /** Lines came in: counted while the chat cannot be seen. */
   static void arrived(int n) {
-    if (n <= 0 || seen()) return;
+    if (n <= 0 || offBoard || seen()) return;
     boolean first = unread == 0;
     unread = Math.min(999, unread + n);
     showUnread();
@@ -571,6 +614,6 @@ public final class ChatPlace {
   static void reset() {
     closeWindow();
     root = null; game = null; chat = null; box = null; heading = null; split = null; lines = null; input = null;
-    place = Place.BELOW; away = false; unread = 0; pending = 0; countQueued = false; onChange = null; offBoard = false;
+    place = Place.BELOW; away = false; unread = 0; pending = 0; countQueued = false; onChange = null; offBoard = false; minimised = false;
   }
 }

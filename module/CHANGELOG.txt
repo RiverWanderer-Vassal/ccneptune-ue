@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.72 (30 Dec 2026) - The chat only during a game, Match tie-breaks named
+- The chat shows only on the battlefield, never on the Start Screen or in the scenario browser. A new – button on its heading puts it away; Window › Chat (or F4) brings it back, and meanwhile that menu entry counts the new lines.
+- Settings: the Match tie-breaks now say what they are ("Match tie-break 1. Blocks lost: fewer wins"). Blocks lost comes first and is the only one on by default, as in the other modules; settings you changed yourself are kept.
+
 0.0.71 (30 Dec 2026) - A new name, your settings kept
 - The module is now called "Commands & Colors: Neptune - Ultimate Edition for Vassal", the same pattern as the other modules, in its title, About, films and reports. Your settings carry over from the earlier name, including your Vassal password (so your seats in games under way stay yours), so nothing needs setting again.
 
