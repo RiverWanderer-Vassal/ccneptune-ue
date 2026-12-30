@@ -848,6 +848,14 @@ public final class GamePanel extends JPanel {
   }
   /** Shows page {@code i} of the game's tour (-1 ends it); for the harness. */
   public void showTourStep(int i) { tourStep = i; refresh(); }
+  /** The run of questions this step belongs to: named by its kind, never by its labels (core FixedButtons.answers). */
+  String runName() {
+    Game g = c.game(); Decision d = g == null ? null : g.decision();
+    if (g == null) return "none";
+    if (g.historySize() == 0) return "ready";
+    if (flashText != null) return "flash";
+    return d == null ? "none" : "q:" + d.kind + ":" + d.side;
+  }
   void fixButtons() {
     java.util.List<JButton> bs = new ArrayList<>();
     for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x);
@@ -859,13 +867,7 @@ public final class GamePanel extends JPanel {
       fixed.begin(name, answersLeft);
       for (String[] pl : spec) fixed.place(pl[0], java.util.Arrays.copyOfRange(pl, 1, pl.length));
       for (JButton b : order) for (String[] pl : spec) if (java.util.Arrays.asList(pl).subList(1, pl.length).contains(ccue.ui.PromptKit.text(b))) fixed.put(pl[0], b);
-    } else {
-      StringBuilder key = new StringBuilder("q");
-      for (JButton b : order) key.append('\u0001').append(ccue.ui.PromptKit.text(b));
-      fixed.begin(key.toString(), answersLeft);
-      for (int i = 0; i < order.size(); i++) fixed.place("a" + i, ccue.ui.PromptKit.text(order.get(i)));
-      for (int i = 0; i < order.size(); i++) fixed.put("a" + i, order.get(i));
-    }
+    } else fixed.answers(runName(), answersLeft, order);   // places last for the whole run of this kind of question (core v0.174.0/v0.176.0)
     fixed.done();
   }
   // ------------------------------------------------------------------ choices beside the unit (core ChoiceBubble, v0.140.0, as CCN UE #130)
@@ -874,14 +876,18 @@ public final class GamePanel extends JPanel {
   static final java.util.EnumSet<Kind> BUBBLE_KINDS = java.util.EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.BONUS_ATTACK, Kind.ADVANCE, Kind.LEADER_CHECK);
   final JPanel bubble = ccue.ui.ChoiceBubble.panel();
   Board.Hex bubbleHex;
+  final ccue.ui.ChoiceBubble.Held held = new ccue.ui.ChoiceBubble.Held();
   void bubbleUpdate() {
     ccue.ui.ChoiceBubble.hide(bubble); bubbleHex = null;
     Game g = c.game(); Decision d = g == null ? null : g.decision();
-    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canActOn(d) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0 || flashText != null) return;
+    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canActOn(d) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0 || flashText != null) { held.end(); return; }
     Board.Hex h = null;
     if (d.subject > 0) try { Piece p = g.piece(d.subject); if (p != null && !p.gone && p.hex != null) h = p.hex; } catch (RuntimeException e) { }
     if (h == null) for (Integer id : d.pieces) { try { Piece p = g.piece(id); if (p != null && !p.gone && p.hex != null) { h = p.hex; break; } } catch (RuntimeException e) { } }
-    if (h == null || !ccue.ui.ChoiceBubble.show(promptButtons, bubble, board)) return;
+    java.util.List<JButton> bs = new ArrayList<>();
+    for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) bs.add((JButton) x);
+    // the bubble's answers in fixed places for the run about this ship (core ChoiceBubble.Held, v0.174.0)
+    if (h == null || !held.show(d.kind.name(), h, answersLeft, ccue.ui.ChoiceBubble.answerOrder(bs, answersLeft), bubble, board)) { held.end(); return; }
     bubbleHex = h;
     positionBubble();
   }
@@ -893,7 +899,7 @@ public final class GamePanel extends JPanel {
     java.awt.geom.Point2D sc0 = board.toScreen(cc.getX(), cc.getY());
     double rr = BoardCanvas.R * board.scaleAt(cc);
     List<java.awt.geom.Point2D> keep = new ArrayList<>(); keep.add(sc0);
-    Rectangle r = ccue.ui.ChoiceBubble.place(ps, sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
+    Rectangle r = held.place(ps, sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
     if (!r.equals(bubble.getBounds())) { bubble.setBounds(r); bubble.validate(); }
     if (board.getComponentZOrder(bubble) != 0) board.setComponentZOrder(bubble, 0);   // above a Command card landing on the battlefield
   }
@@ -1021,7 +1027,7 @@ public final class GamePanel extends JPanel {
         for (Card cd : d.cards) button(I18n.t("ui.panel.po3Keep", I18n.card(cd)), () -> act(new Action(Action.Type.CHOOSE_CARD, cd.name())), false);
         break;
       case IGNORE_FLAGS:
-        for (int i = d.least; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max); }
+        for (int i = d.least; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.max).putClientProperty(ccue.ui.FixedButtons.ID, "ignore " + n); }   // one place per count: "1 flag"/"2 flags" change words
         break;
       case LEADER_RETREAT:
         if (d.options.contains("OFF")) button(I18n.t("ui.panel.retreatOff"), () -> act(new Action(Action.Type.LEADER_RETREAT, "OFF")), false);

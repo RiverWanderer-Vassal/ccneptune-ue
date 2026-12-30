@@ -503,7 +503,9 @@ public class CCNepHarness {
       timesOk = idx.size() >= Math.min(20, m.game().historySize() / 2) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
       log.println("TIMES " + newest.getName() + ": " + idx.size() + " timed of " + m.game().historySize() + " actions, break " + brk + ", last " + java.time.Instant.ofEpochMilli(last) + " ok=" + timesOk);
     } else log.println("TIMES no log file");
-    log.println(same && logSame && backOk && timesOk ? "RESULT OK" : "RESULT MISMATCH");
+    List<String> drift = ccue.ui.FixedButtons.drift();   // core v0.174.0: no button moved during any run of questions
+    log.println("RESULT fixed buttons, no drift: " + (drift.isEmpty() ? "OK" : "FAIL " + drift));
+    log.println(same && logSame && backOk && timesOk && drift.isEmpty() ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }

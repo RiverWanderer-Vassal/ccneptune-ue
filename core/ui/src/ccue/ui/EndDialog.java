@@ -25,9 +25,14 @@ public final class EndDialog {
     public Row(String label, String a, String b) { this(label, a, b, null, false, null); }
   }
   /** A button: its text, what it does, whether it is the main choice, and whether the window closes after it. */
+  static final Color BLUE = new Color(0x2f6db5);
   public static final class Button {
-    public final String text, tip; public final Runnable run; public final boolean primary, closes;
-    public Button(String text, String tip, Runnable run, boolean primary, boolean closes) { this.text = text; this.tip = tip; this.run = run; this.primary = primary; this.closes = closes; }
+    public final String text, tip; public final Runnable run; public final boolean primary, closes, enabled;
+    /** Drawn blue, as a link out of the module (Log result… opens commandsandcolors.net). */
+    public boolean blue;
+    public Button(String text, String tip, Runnable run, boolean primary, boolean closes) { this(text, tip, run, primary, closes, true); }
+    /** A button that may be greyed: a greyed one still shows its hover (why it is greyed). */
+    public Button(String text, String tip, Runnable run, boolean primary, boolean closes, boolean enabled) { this.text = text; this.tip = tip; this.run = run; this.primary = primary; this.closes = closes; this.enabled = enabled; }
   }
   /** What the window shows; asked again after each tick. */
   public interface Model {
@@ -44,6 +49,8 @@ public final class EndDialog {
     List<Button> buttons();
     /** A tick in row i changed. */
     default void ticked(int row, boolean on) { }
+    /** The hover on column i's heading, or null. */
+    default String columnTip(int i) { return null; }
   }
 
   static final Color PARCH = new Color(0xf3ecd6), INK = new Color(0x2e2414), DARK = new Color(0x2f3b2a), GOLD = new Color(0xd9a520), LINE = new Color(0xcdbf98), WIN = new Color(0xf7e4a8);
@@ -58,11 +65,21 @@ public final class EndDialog {
     Runnable[] fill = new Runnable[1];
     fill[0] = () -> { root.removeAll(); root.add(content(d, m, fill[0])); root.revalidate(); root.repaint(); };
     fill[0].run();
+    d.getRootPane().putClientProperty(REFILL, fill[0]);
     d.pack();
     d.setMinimumSize(new Dimension(Math.max(520, d.getWidth()), d.getHeight()));
     d.setLocationRelativeTo(owner);
     d.setVisible(true);
     return d;
+  }
+
+  static final String REFILL = "ccue.endDialog.refill";
+  /** Ask the model again and redraw (something it shows arrived later, e.g. a web page read off the event thread). */
+  public static void refresh(JDialog d) {
+    if (d == null) return;
+    if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(() -> refresh(d)); return; }
+    Object r = d.getRootPane().getClientProperty(REFILL);
+    if (r instanceof Runnable && d.isDisplayable()) { ((Runnable) r).run(); Dimension was = d.getSize(); d.pack(); d.setSize(Math.max(was.width, d.getWidth()), Math.max(was.height, d.getHeight())); }
   }
 
   /** The window's content (also used to draw it for checks and screenshots). */
@@ -84,7 +101,12 @@ public final class EndDialog {
     String[] cols = m.columns(); int win = m.winnerColumn();
     GridBagConstraints c = new GridBagConstraints(); c.gridy = 0; c.fill = GridBagConstraints.BOTH; c.insets = new Insets(0, 0, 0, 0);
     c.gridx = 0; c.weightx = 1; t.add(cell("", false, false, true), c);
-    for (int i = 0; i < 2; i++) { c.gridx = 1 + i; c.weightx = 0; t.add(cell(cols[i], true, i == win, true), c); }
+    for (int i = 0; i < 2; i++) {
+      c.gridx = 1 + i; c.weightx = 0;
+      JComponent hd = cell(cols[i], true, i == win, true);
+      String tip = m.columnTip(i); if (tip != null) hd.setToolTipText(Tip.wrap(tip));
+      t.add(hd, c);
+    }
     List<Row> rows = m.rows();
     for (int r = 0; r < rows.size(); r++) {
       Row row = rows.get(r); c.gridy = r + 1;
@@ -110,8 +132,25 @@ public final class EndDialog {
 
     JPanel b = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); b.setOpaque(false);
     for (Button x : m.buttons()) {
-      JButton jb = new ReadableButton(x.text);
+      JButton jb = !x.blue ? new ReadableButton(x.text) : new ReadableButton(x.text) {
+        @Override protected void paintComponent(Graphics g0) {
+          if (!isEnabled()) { super.paintComponent(g0); return; }
+          Graphics2D g = (Graphics2D) g0.create();
+          try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth(), h = getHeight(), arc = Math.min(12, h - 2);
+            g.setColor(getModel().isPressed() ? BLUE.darker() : getModel().isRollover() ? BLUE.brighter() : BLUE);
+            g.fillRoundRect(1, 1, w - 3, h - 3, arc, arc);
+            g.setColor(BLUE.darker()); g.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            ReadableButton.label(this, g, Color.WHITE);
+          } finally { g.dispose(); }
+        }
+        @Override protected void paintBorder(Graphics g) { if (!isEnabled()) super.paintBorder(g); }
+      };
       if (x.tip != null) jb.setToolTipText(Tip.wrap(x.tip));
+      jb.setEnabled(x.enabled);
+      if (x.blue) jb.setRolloverEnabled(true);
       if (x.primary) { jb.setFont(jb.getFont().deriveFont(Font.BOLD)); if (d != null) d.getRootPane().setDefaultButton(jb); }
       jb.addActionListener(e -> { if (x.closes && d != null) d.dispose(); x.run.run(); });
       b.add(jb);

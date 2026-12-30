@@ -1,6 +1,8 @@
 package ccue.ui;
 
+import ccue.results.LuckShare;
 import ccue.results.MatchScore;
+import ccue.results.SiteResults;
 import ccue.results.MatchScore.Tie;
 import java.awt.Component;
 import java.text.MessageFormat;
@@ -68,6 +70,59 @@ public final class GameOver {
     default boolean withGuard() { return hasGuard(); }
     /** Is the board still showing the last step? The window waits for it (core {@code ccue.show.Shown.busy()}). */
     default boolean busy() { return false; }
+
+    // ---- commandsandcolors.net and the lead-in (Mark, 30 Dec 2026, thread "Prototype a Log result button")
+
+    /** Does this game have scenario pages on commandsandcolors.net (CCN, CCA, CCM, CCSB: yes; Neptune: none)? Without,
+     *  the window shows no Top/Bottom Army tags and no Log result button. */
+    default boolean sitePages() { return false; }
+    /** This scenario's page on commandsandcolors.net, or null when it has none (the Log result button is then greyed). */
+    default String scenarioPage() { return null; }
+    /** Names the module knows for this game's players (Vassal, Discord, commandsandcolors.net), to find the game in the
+     *  page's list of logged games. Default: the two players' names. */
+    default Collection<String> knownNames() { List<String> l = new ArrayList<>(); for (int s = 0; s < 2; s++) if (player(s) != null) l.add(player(s)); return l; }
+    /** The day the game ended ({@link ccue.results.GameEnd}: its last action's time), or null for today. */
+    default java.time.LocalDate endDate() { return null; }
+    /** The computer's name when it played a side (Bernabotte, Varrobot), or null. */
+    default String botName() { return null; }
+    /** Did one player hold both sides (at one table, by hand)? */
+    default boolean bothSides() { String a = player(0); return a != null && a.equals(player(1)) && botName() == null; }
+    /** Each die a side threw for hits, as its chance of a hit (hit faces over faces, as the game decided for that roll),
+     *  for "Luck better than this share of games"; null: the row is left out. */
+    default double[] dieChances(int side) { return null; }
+    /** The scenario's figures on commandsandcolors.net as the module carries them: {games logged, Top Army wins, Bottom
+     *  Army wins}, or null. The live page, when it can be read, takes their place. */
+    default int[] siteFigures() { return null; }
+    /** The most Victory Banners this side was behind at any point in the game (a comeback), or -1 if unknown. */
+    default int worstDeficit(int side) { return -1; }
+    /** How the last banner came, from the game's final turn, for the first line under the heading; null: the log's
+     *  closing line ({@link #endLine}) as before. */
+    default Finish finish() { return null; }
+    /** Names this game (any text, e.g. its first action), so each game picks its own wording and a replay reads the same. */
+    default String gameKey() { return ""; }
+  }
+
+  /**
+   * How a game's last banner came (the game reads its final turn): what kind of ending, and the words it needs. Units are
+   * named by the game's formal type with their nation ("a British Line Infantry unit"): Mark, 30 Dec 2026, "please always use
+   * the formal nomenclature from the game when describing a unit".
+   */
+  public static final class Finish {
+    public enum Kind {
+      /** Several banners in the winner's last turn ({@link #banners} of them). */ STORM,
+      /** A weakened enemy unit ({@link #unit}) finished off. */ PICKED_OFF,
+      /** An enemy unit ({@link #unit}) lost because it could not retreat. */ NO_RETREAT,
+      /** Objective banners at the start of the winner's turn ({@link #place}). */ OBJECTIVE,
+      /** An enemy Leader lost with the last hit. */ LEADER,
+      /** None of these: the winning banner as an attack ({@link #attackers}), or the log's closing line. */ OTHER }
+    public final Kind kind;
+    /** The unit that gave up the banner, with its article ("a British Line Infantry unit", "an Austrian Leader"); the
+     *  objective's name; the banners in the last turn. */
+    public String unit, place; public int banners;
+    /** The deciding attack: who made it ("French Line Infantry and Heavy Cavalry in melee"), and its chance of scoring
+     *  the hit(s) it needed (-1 unknown: {@link LuckShare#atLeast}). */
+    public String attackers; public double chance = -1;
+    public Finish(Kind kind) { this.kind = kind; }
   }
 
   /** English for every key. */
@@ -117,6 +172,73 @@ public final class GameOver {
       { "ui.flow.tieTip.LEADERS", "Leaders and Guard infantry or cavalry units eliminated over both games; the Old Guard counts twice. Units that left the battlefield are not lost." },
       { "ui.flow.tieTip.BLOCKS", "Blocks lost over both games, eliminated units included." },
       { "ui.flow.tieTip.LEADERS_ONLY", "Leaders lost over both games, to battle dice or a Leader casualty check." },
+      // Top Army / Bottom Army and Log result (Mark, 30 Dec 2026)
+      { "ui.flow.top", "↑ Top Army" },
+      { "ui.flow.bottom", "↓ Bottom Army" },
+      { "ui.flow.topTip", "The {0} are orientated from the top edge on commandsandcolors.net." },
+      { "ui.flow.bottomTip", "The {0} are orientated from the bottom edge on commandsandcolors.net." },
+      { "ui.flow.btn.log", "Log result…" },
+      { "ui.flow.log.tip", "Open this scenario''s page on commandsandcolors.net to log the result: sign in there, press + beside Total Plays, and enter the players and each army''s Victory Banners (VP)." },
+      { "ui.flow.log.tipSolo", "Open this scenario''s page on commandsandcolors.net to log the result. You played both sides: tick Solo and choose Both sides (Solo)." },
+      { "ui.flow.log.tipBot", "Open this scenario''s page on commandsandcolors.net to log the result. Your opponent was {0}: tick Solo." },
+      { "ui.flow.log.checking", "Looking for this game on commandsandcolors.net…" },
+      { "ui.flow.log.logged", "Already logged on commandsandcolors.net: {0} ({1}) vs {2} ({3}), {4}." },
+      { "ui.flow.log.noPage", "This scenario has no page on commandsandcolors.net, so there is nowhere to log the result." },
+      { "ui.flow.log.offline", "commandsandcolors.net can''t be reached just now (offline, or the site is down)." },
+      { "ui.flow.row.luckShare", "Luck better than this share of games" },
+      { "ui.flow.row.luckShareTip", "Worked out from the dice each side threw: in 100 games with those same dice, how many would have scored fewer hits (a tie counts half). 50%: average luck." },
+      { "ui.flow.row.bonus", "Bonus combat dice used" },
+      // the lead-in: fixed rules over the game's figures, several wordings each (picked by the game: a replay reads the same)
+      { "ui.flow.lead.storm.1", "A barnstorming last turn: the {0} took {2} banners to finish it." },
+      { "ui.flow.lead.storm.2", "The {0} finished with a flourish: {2} banners in the final turn." },
+      { "ui.flow.lead.storm.3", "{2} banners in the last turn settled it for the {0}." },
+      { "ui.flow.lead.pickedOff.1", "The {0} picked off {1}, already down to its last block, for the winning banner." },
+      { "ui.flow.lead.pickedOff.2", "The winning banner came from {1}, weakened and finished off." },
+      { "ui.flow.lead.pickedOff.3", "Down to its last block, {1} gave the {0} the winning banner." },
+      { "ui.flow.lead.noRetreat.1", "The last banner came from {1} that could not retreat." },
+      { "ui.flow.lead.noRetreat.2", "Hemmed in with nowhere to retreat, {1} gave up the winning banner." },
+      { "ui.flow.lead.noRetreat.3", "With no way back, {1} was lost, and the battle with it." },
+      { "ui.flow.lead.objective.1", "The {0} won at the start of their turn, holding {1} for the last banners." },
+      { "ui.flow.lead.objective.2", "Holding {1} at the start of their turn gave the {0} the win." },
+      { "ui.flow.lead.objective.3", "{1} held: the objective banners at the start of their turn won it for the {0}." },
+      { "ui.flow.lead.leader.1", "{1} fell with the last hit, and with him the battle." },
+      { "ui.flow.lead.leader.2", "The winning banner was {1}." },
+      { "ui.flow.lead.leader.3", "The loss of {1} decided it." },
+      { "ui.flow.lead.potshot.1", "A lucky potshot: {0}, {1}." },
+      { "ui.flow.lead.potshot.2", "Against the odds, it fell to {0}: {1}." },
+      { "ui.flow.lead.overwhelm.1", "An overwhelming attack: {0}." },
+      { "ui.flow.lead.overwhelm.2", "There was no escaping it: {0}." },
+      { "ui.flow.lead.attack", "It fell to {0}." },
+      { "ui.flow.lead.oneIn", "one chance in {0}" },
+      { "ui.flow.lead.aboutOneIn", "about one chance in {0}" },
+      { "ui.flow.lead.expected.1", "As expected: the {0} have won {1}% of the {2} games logged on commandsandcolors.net." },
+      { "ui.flow.lead.expected.2", "The favourites came through: the {0} have won {1}% of the {2} games logged on commandsandcolors.net." },
+      { "ui.flow.lead.upset.1", "An upset: the {0} have won {1}% of the {2} games logged on commandsandcolors.net." },
+      { "ui.flow.lead.upset.2", "Against the run of history: the {0} have won {1}% of the {2} games logged on commandsandcolors.net." },
+      { "ui.flow.lead.luckBig.1", "Luck was a big factor: the dice favoured the {0} ({1}% against {2}%)." },
+      { "ui.flow.lead.luckBig.2", "The dice won it for the {0} ({1}% against {2}%)." },
+      { "ui.flow.lead.luckBig.3", "Fortune smiled on the {0} ({1}% against {2}%)." },
+      { "ui.flow.lead.luckLean.1", "The dice leaned towards the {0} ({1}% against {2}%)." },
+      { "ui.flow.lead.luckLean.2", "The {0} had the better of the dice ({1}% against {2}%)." },
+      { "ui.flow.lead.luckLean.3", "The rolls ran a little in favour of the {0} ({1}% against {2}%)." },
+      { "ui.flow.lead.luckAgainstBig.1", "The {0} won against the dice: the {3} rolled far better ({2}% against {1}%)." },
+      { "ui.flow.lead.luckAgainstBig.2", "A win in the teeth of the dice: the {3} rolled far better ({2}% against {1}%)." },
+      { "ui.flow.lead.luckAgainstBig.3", "The {0} overcame some cruel dice ({2}% against {1}%)." },
+      { "ui.flow.lead.luckAgainst.1", "The {0} won despite the dice: the {3} rolled better ({2}% against {1}%)." },
+      { "ui.flow.lead.luckAgainst.2", "The {3} had the better dice ({2}% against {1}%), but not the win." },
+      { "ui.flow.lead.luckAgainst.3", "The rolls ran in favour of the {3} ({2}% against {1}%), yet the {0} prevailed." },
+      { "ui.flow.lead.luckUsual.1", "The dice did nothing out of the ordinary." },
+      { "ui.flow.lead.luckUsual.2", "Just the usual ups and downs of the dice." },
+      { "ui.flow.lead.luckUsual.3", "The dice played no special part." },
+      { "ui.flow.lead.luckEven.1", "Luck was even." },
+      { "ui.flow.lead.luckEven.2", "Neither side could blame the dice." },
+      { "ui.flow.lead.luckEven.3", "The dice were fair to both sides." },
+      { "ui.flow.lead.comeback.1", "The {0} came back from {1}–{2} down." },
+      { "ui.flow.lead.comeback.2", "The {0} recovered from {1} banners behind." },
+      { "ui.flow.lead.close.1", "It went to the last banner." },
+      { "ui.flow.lead.close.2", "It could not have been closer." },
+      { "ui.flow.lead.clear.1", "A clear win." },
+      { "ui.flow.lead.clear.2", "A decisive victory." },
     };
     for (String[] e : s) EN.put(e[0], e[1]);
   }
@@ -126,6 +248,12 @@ public final class GameOver {
   JDialog open;
   /** The game the game-over window was shown for, so it opens by itself once. */
   String shownFor;
+
+  /** What the scenario's page on commandsandcolors.net says, for the Log result button and the lead-in. */
+  enum SiteState { CHECKING, LIVE, LOGGED, NO_PAGE, OFFLINE }
+  volatile SiteState site = SiteState.CHECKING;
+  volatile SiteResults siteResults;
+  volatile SiteResults.Row loggedRow;
 
   public GameOver(Host host) { this.host = host; }
 
@@ -170,7 +298,32 @@ public final class GameOver {
     if (java.awt.GraphicsEnvironment.isHeadless()) return;
     if (!SwingUtilities.isEventDispatchThread()) { SwingUtilities.invokeLater(this::showOver); return; }
     close();
+    startSiteCheck();
     open = EndDialog.show(host.owner(), overModel(this));
+  }
+
+  /** Reads the scenario's page off the event thread (8 s at most), then redraws the window: Log result greyed when the
+   *  game is already in the page's list, or the site can't be reached; the lead-in takes the page's figures. */
+  void startSiteCheck() {
+    if (!host.sitePages()) return;
+    String url = host.scenarioPage();
+    if (url == null || url.isEmpty()) { site = SiteState.NO_PAGE; return; }
+    site = SiteState.CHECKING;
+    Thread t = new Thread(() -> {
+      SiteResults r = SiteResults.fetch(url, 8000);
+      siteDone(r);
+      EndDialog.refresh(open);
+    }, "ccue-site-results");
+    t.setDaemon(true); t.start();
+  }
+
+  /** The page was read (null: it could not be). */
+  void siteDone(SiteResults r) {
+    siteResults = r;
+    if (r == null) { site = SiteState.OFFLINE; return; }
+    MatchScore.Figures f = host.figures();
+    loggedRow = r.logged(f.banners[0], f.banners[1], host.endDate() != null ? host.endDate() : java.time.LocalDate.now(), host.knownNames());
+    site = loggedRow != null ? SiteState.LOGGED : SiteState.LIVE;
   }
 
   /** Show the Match-over window (game 2 of a Match is over). */
@@ -199,16 +352,24 @@ public final class GameOver {
       @Override public String title() { return go.t("ui.flow.over.title"); }
       @Override public String heading() { return f.winner < 0 ? go.t("ui.flow.over.draw") : h.winsLine(f.winner); }
       @Override public String sub() {
-        String end = h.endLine();
+        String end = finishLine(go, f);
+        if (end == null) end = h.endLine();
         if (end != null && end.trim().equals(heading().trim())) end = null;   // a plain banner win: never the heading twice
-        String s = (end == null || end.isEmpty() ? "" : end + "\n") + go.t("ui.flow.over.length", h.turns(), h.actions());
+        String lead = f.winner < 0 ? "" : lead(go, f);
+        String s = (end == null || end.isEmpty() ? "" : end + "\n") + (lead.isEmpty() ? "" : lead + "\n") + go.t("ui.flow.over.length", h.turns(), h.actions());
         if (match != null) s += "\n" + go.t(second ? "ui.flow.over.match2" : "ui.flow.over.match1");
         return s;
       }
-      @Override public String[] columns() { return new String[] { column(h.sideName(0), h.player(0)), column(h.sideName(1), h.player(1)) }; }
+      @Override public String[] columns() {
+        if (!h.sitePages()) return new String[] { column(h.sideName(0), h.player(0)), column(h.sideName(1), h.player(1)) };
+        return new String[] { column(h.sideName(0), h.player(0), go.t("ui.flow.top"), "#1d7a3a"), column(h.sideName(1), h.player(1), go.t("ui.flow.bottom"), "#b02a2a") };
+      }
+      @Override public String columnTip(int i) { return h.sitePages() ? go.t(i == 0 ? "ui.flow.topTip" : "ui.flow.bottomTip", h.sideName(i)) : null; }
       @Override public int winnerColumn() { return f.winner; }
       @Override public List<EndDialog.Row> rows() {
         List<EndDialog.Row> r = scoreRows(go, f, h.bannersNeeded(), h.hasGuard());
+        int[] share = luckShares(h, f);
+        if (share != null) r.add(2, new EndDialog.Row(go.t("ui.flow.row.luckShare"), share[0] + "%", share[1] + "%", null, false, go.t("ui.flow.row.luckShareTip")));   // its own line, under the luck row (Mark, 30 Dec 2026)
         List<EndDialog.Row> more = h.extraRows();
         if (more != null) r.addAll(more);
         return r;
@@ -220,12 +381,135 @@ public final class GameOver {
         EndDialog.Button matchBtn = second
             ? new EndDialog.Button(go.t("ui.flow.btn.matchResult"), null, go::showMatch, true, true)
             : new EndDialog.Button(go.t("ui.flow.btn.swap"), go.t("ui.flow.btn.swapTip"), () -> h.restart(true, true), match == null, true);
-        if (!h.canStart() && !second) return EndDialog.buttons(exit, close);   // a Guest module never starts a game
+        EndDialog.Button log = logButton(go);
+        if (!h.canStart() && !second) return EndDialog.buttons(log, exit, close);   // a Guest module never starts a game
         return EndDialog.buttons(
             new EndDialog.Button(go.t("ui.flow.btn.replay"), go.t("ui.flow.btn.replayTip"), () -> h.restart(false, false), false, true),
-            matchBtn, exit, close);
+            matchBtn, log, exit, close);
       }
     };
+  }
+
+  /** The Log result button (null in a game with no site pages): live, or greyed with the reason as its hover. */
+  static EndDialog.Button logButton(GameOver go) {
+    Host h = go.host;
+    if (!h.sitePages()) return null;
+    String url = h.scenarioPage();
+    String text = go.t("ui.flow.btn.log");
+    switch (go.site) {
+      case LIVE: {
+        String tip = h.bothSides() ? go.t("ui.flow.log.tipSolo") : h.botName() != null ? go.t("ui.flow.log.tipBot", h.botName()) : go.t("ui.flow.log.tip");
+        EndDialog.Button b = new EndDialog.Button(text, tip, () -> Boxes.open(url), false, false, true);
+        b.blue = true;
+        return b;
+      }
+      case LOGGED: {
+        SiteResults.Row r = go.loggedRow;
+        return new EndDialog.Button(text, go.t("ui.flow.log.logged", r.top, r.topVp, r.bottom, r.bottomVp, r.date == null ? "" : r.date.toString()), () -> { }, false, false, false);
+      }
+      case NO_PAGE: return new EndDialog.Button(text, go.t("ui.flow.log.noPage"), () -> { }, false, false, false);
+      case OFFLINE: return new EndDialog.Button(text, go.t("ui.flow.log.offline"), () -> { }, false, false, false);
+      default: return new EndDialog.Button(text, go.t("ui.flow.log.checking"), () -> { }, false, false, false);
+    }
+  }
+
+  /** "Luck better than this share of games" for each side, or null when the game gives no dice. */
+  static int[] luckShares(Host h, MatchScore.Figures f) {
+    double[] a = h.dieChances(0), b = h.dieChances(1);
+    if (a == null || b == null) return null;
+    int x = LuckShare.betterThan(a, f.hits[0]), y = LuckShare.betterThan(b, f.hits[1]);
+    return x < 0 || y < 0 ? null : new int[] { x, y };
+  }
+
+  /** One of a line's wordings (keys key.1, key.2 ...), picked from the game: different games read differently, a replay
+   *  the same. Falls back to key.1. */
+  static String pick(GameOver go, String key, Object... args) {
+    int n = 0;
+    while (EN.containsKey(key + "." + (n + 1)) || hasWords(go, key + "." + (n + 1))) n++;
+    if (n == 0) return go.t(key, args);
+    String g = go.host.gameKey() == null ? "" : go.host.gameKey();
+    int i = Math.floorMod((g + key).hashCode(), n) + 1;
+    return go.t(key + "." + i, args);
+  }
+  static boolean hasWords(GameOver go, String key) { try { String v = go.host.text(key); return v != null && !v.equals(key); } catch (RuntimeException e) { return false; } }
+
+  /** How the last banner came (Host#finish), with the deciding attack where one decided it; null: none known. */
+  static String finishLine(GameOver go, MatchScore.Figures f) {
+    Host h = go.host;
+    Finish x = f.winner < 0 ? null : h.finish();
+    if (x == null) return null;
+    String w = h.sideName(f.winner), l = h.sideName(1 - f.winner);
+    String first;
+    switch (x.kind) {
+      case STORM: first = pick(go, "ui.flow.lead.storm", w, l, x.banners); break;
+      case PICKED_OFF: first = x.unit == null ? null : pick(go, "ui.flow.lead.pickedOff", w, x.unit); break;
+      case NO_RETREAT: first = x.unit == null ? null : pick(go, "ui.flow.lead.noRetreat", w, x.unit); break;
+      case OBJECTIVE: first = x.place == null ? null : pick(go, "ui.flow.lead.objective", w, x.place); break;
+      case LEADER: first = x.unit == null ? null : pick(go, "ui.flow.lead.leader", w, x.unit); break;
+      default: first = null;
+    }
+    String attack = x.kind == Finish.Kind.OBJECTIVE ? null : attackLine(go, x);
+    if (first == null && attack == null) return null;
+    return first == null ? attack : attack == null ? first : first + " " + attack;
+  }
+
+  /** The deciding attack: under 40% a lucky potshot, over 85% overwhelming, else who made it (Mark, 30 Dec 2026). */
+  static String attackLine(GameOver go, Finish x) {
+    if (x.attackers == null || x.attackers.isEmpty()) return null;
+    if (x.chance >= 0 && x.chance < 0.4) {
+      int[] one = LuckShare.oneIn(x.chance);
+      return pick(go, "ui.flow.lead.potshot", x.attackers, go.t(one[1] == 1 ? "ui.flow.lead.oneIn" : "ui.flow.lead.aboutOneIn", one[0]));
+    }
+    if (x.chance > 0.85) return pick(go, "ui.flow.lead.overwhelm", x.attackers);
+    return go.t("ui.flow.lead.attack", x.attackers);
+  }
+
+  /** Banner gap thresholds for the luck line, in points of "luck better than" (Mark, 30 Dec 2026: under 10 even, 10 to
+   *  19 the usual ups and downs; by chance alone the two sides differ by 20 or more in about 64% of games, 50 or more in
+   *  about 25%). */
+  static final int LUCK_EVEN = 10, LUCK_LEAN = 20, LUCK_BIG = 50;
+  /** Favoured side: at least this many games logged, and one army winning at least this share. */
+  static final int SITE_GAMES = 10, SITE_FAVOURED = 60;
+
+  /** The lead-in under the heading: favoured side, luck, comeback, margin; fixed rules over the game's figures (no AI). */
+  static String lead(GameOver go, MatchScore.Figures f) {
+    Host h = go.host;
+    int w = f.winner, l = 1 - w;
+    String W = h.sideName(w), L = h.sideName(l);
+    List<String> out = new ArrayList<>();
+    int[] site = siteNow(go);
+    if (site != null && site[0] >= SITE_GAMES && site[1] + site[2] > 0) {
+      int topPct = (int) Math.round(100.0 * site[1] / (site[1] + site[2]));
+      int fav = topPct >= 50 ? 0 : 1, favPct = Math.max(topPct, 100 - topPct);
+      if (favPct >= SITE_FAVOURED) out.add(pick(go, w == fav ? "ui.flow.lead.expected" : "ui.flow.lead.upset", h.sideName(fav), favPct, site[0]));
+    }
+    int[] share = luckShares(h, f);
+    if (share != null) {
+      int gap = share[w] - share[l];
+      if (gap >= LUCK_BIG) out.add(pick(go, "ui.flow.lead.luckBig", W, share[w], share[l], L));
+      else if (gap >= LUCK_LEAN) out.add(pick(go, "ui.flow.lead.luckLean", W, share[w], share[l], L));
+      else if (gap <= -LUCK_BIG) out.add(pick(go, "ui.flow.lead.luckAgainstBig", W, share[w], share[l], L));
+      else if (gap <= -LUCK_LEAN) out.add(pick(go, "ui.flow.lead.luckAgainst", W, share[w], share[l], L));
+      else if (Math.abs(gap) < LUCK_EVEN) out.add(pick(go, "ui.flow.lead.luckEven"));
+      else out.add(pick(go, "ui.flow.lead.luckUsual"));
+    }
+    int behind = h.worstDeficit(w);
+    if (behind >= 2) out.add(pick(go, "ui.flow.lead.comeback", W, worstScore(h, w)[0], worstScore(h, w)[1], behind));
+    int m = f.banners[w] - f.banners[l];
+    if (m == 1) out.add(pick(go, "ui.flow.lead.close"));
+    else if (f.banners[w] > 0 && f.banners[l] * 2 <= f.banners[w]) out.add(pick(go, "ui.flow.lead.clear"));
+    return String.join(" ", out);
+  }
+  /** {winner's banners, loser's banners} at the winner's worst moment (Host#worstScore), or {0, deficit}. */
+  static int[] worstScore(Host h, int w) { int[] s = h instanceof WorstScore ? ((WorstScore) h).worstScore(w) : null; return s != null ? s : new int[] { 0, h.worstDeficit(w) }; }
+  /** A Host that can say the score at the winner's worst moment ("came back from 2–5 down"); else "from 2 banners behind". */
+  public interface WorstScore { int[] worstScore(int side); }
+
+  /** {games logged, Top Army wins, Bottom Army wins}: the live page when read, else what the module carries. */
+  static int[] siteNow(GameOver go) {
+    SiteResults r = go.siteResults;
+    if (r != null && r.plays > 0 && r.topPct >= 0 && r.bottomPct >= 0) return new int[] { r.plays, r.topPct, r.bottomPct };
+    return go.host.siteFigures();
   }
 
   /** The score rows every game shows, in the Match tie-breaks' order: banners, luck, objectives, Leaders, blocks. */
@@ -317,6 +601,10 @@ public final class GameOver {
     return Math.round(hits) + " / " + String.format(Locale.ROOT, "%.1f", expected) + "  (" + Math.round(100 * hits / expected) + "%)";
   }
   static String pct(double v) { return Double.isNaN(v) ? "–" : Math.round(100 * v) + "%"; }
+  static String column(String side, String player, String tag, String colour) {
+    return "<html><center>" + esc(side) + (player == null ? "" : "<br><span style='font-weight:normal'>" + esc(player) + "</span>")
+        + "<br><span style='font-size:90%;color:" + colour + "'>" + esc(tag) + "</span></center></html>";
+  }
   static String column(String side, String player) { return "<html><center>" + esc(side) + (player == null ? "" : "<br><span style='font-weight:normal'>" + esc(player) + "</span>") + "</center></html>"; }
   static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;"); }
 }

@@ -73,6 +73,22 @@ final class GameFlow implements GameOver.Host {
     for (int i = l.size() - 1; i >= 0; i--) if (END.contains(l.get(i).key)) return "log.wins".equals(l.get(i).key) ? null : I18n.r(g, l.get(i));   // a win on banners: the heading says it all
     return null;
   }
+  // the lead-in and the luck row (core v0.177.0); Neptune has no commandsandcolors.net pages, so sitePages() stays false
+  @Override public String botName() { return m.game != null && ccue.seat.SeatPlayers.choice(m.game.options()) != null ? CCNepUEModule.BOT_NAME : null; }
+  @Override public java.time.LocalDate endDate() { return ccue.results.GameEnd.live(0L).date(); }
+  @Override public String gameKey() { String f = m.game == null ? null : m.game.firstAction(); return f == null ? "" : f; }
+  /** Each die thrown for hits, as its chance: the faces that would have hit, over six (Leader checks and other rolls not
+   *  made for hits carry no hit faces and are left out, as in the figures' luck). */
+  @Override public double[] dieChances(int side) {
+    Game g = m.game; if (g == null) return null;
+    List<Double> l = new ArrayList<>();
+    for (Game.Roll r : g.rolls) {
+      if (r.hits < 0 || r.hitFaces == null || r.hitFaces.isEmpty() || r.faces.isEmpty() || (r.side == Side.TOP ? 0 : 1) != side) continue;
+      for (int i = 0; i < r.faces.size(); i++) l.add(r.hitFaces.size() / 6.0);
+    }
+    double[] out = new double[l.size()]; for (int i = 0; i < out.length; i++) out[i] = l.get(i);
+    return out;
+  }
   @Override public int turns() { return m.game == null ? 0 : (m.game.turn() + 1) / 2; }
   @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
   @Override public MatchScore.Figures figures() { return figures(m.game); }

@@ -53,7 +53,13 @@ help.scenarioPage	Help menu (the scenario page in Community ›)	no-code	scenari
 tools.gameReport.core	Module menus: Make a Game Report under Tools (core words and item)	code	"tools\.gameReport"|\.gameReport\(	v0.172.0
 start.browse	The Start Screen and About (Browse scenarios first)	no-text	^New game…?$	v0.172.0
 settings.fourTabs	Settings in four tabs	text	^Game Manual$	v0.172.0
-settings.noModuleTab	Settings in four tabs (no tab named after the module)	no-text	^(CC[A-Z]+|Neptune) (Ultimate Edition|UE)(: .*)?$	v0.172.0
+settings.noModuleTab	Settings in four tabs (no tab named after the module; the whole text is the module name alone, so chat lines such as "CCM UE: last step undone." do not count)	no-text	^(CC[A-Z]+|Neptune) (Ultimate Edition|UE)$	v0.172.0
 prompt.aboveBars	The two side bars share the width half each (prompt strip above them)	screen	the prompt strip above the side bars	v0.172.0
 fixedButtons.core	Fixed buttons (core FixedButtons in the prompt strip)	code	FixedButtons\b	v0.173.0
 fixedButtons.walk	Fixed buttons (step every tour and question run: no button moves)	screen	FixedButtons.moved over each tour and question run	v0.173.0
+fixedButtons.drift	Fixed buttons (a question run keeps its places when its labels change; soaks and harness games end with FixedButtons.drift() empty)	screen	FixedButtons.drift() empty after played games	v0.174.0
+fixedButtons.bubble	Fixed buttons beside the unit (ChoiceBubble.Held: same side, never smaller, places kept while the run lasts)	screen	ChoiceBubble.Held for the bubble's answers	v0.174.0
+gameTimes.record	Every action's time in the game's files: each action timed here	code	GameTimes\.seen\(	v0.175.0
+gameTimes.inFiles	Every action's time in the game's files: the record written into saves and logs	code	GameTimes\.all\(\)	v0.175.0
+logResult.core	Log the result on commandsandcolors.net: the game-over Host says the game has pages and gives the scenario's page	code	scenarioPage\(\)	v0.177.0	ccnue,ccaue,ccmue,ccsbue
+logResult.luck	Log the result on commandsandcolors.net: each side's dice for "Luck better than this share of games"	code	dieChances\(	v0.177.0	ccnue,ccaue,ccmue,ccsbue
