@@ -1,36 +1,25 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.69: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.70: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.183.0 (1ded21c)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.69; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.183.0 (1ded21c))
+- **Version:** 0.0.70; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.186.0 (f3e8f28))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.69
+### What is new in 0.0.70
 
 ```
-0.0.69 (30 Dec 2026) - Back and Reset, buttons that stay put, luck at the end of a game, right-click actions
-- Buttons now keep their places for the whole run of a question, even when their words change between presses (Ignore 2 flags, then Ignore 1 flag). An answer that is no longer offered shows greyed in its place, and a place never gets narrower while the question lasts.
-- The same holds for the buttons beside the ship: the bubble stays on the same side of the ship and keeps its size until the question moves on.
-- Game over: a new line, "Luck better than this share of games", says how lucky each side's dice were (50% is average luck). Under the heading, a short line now says how the luck ran and how close the battle was.
-- Scenario browser: the battle map now takes as much of the middle column as it can, with the tours and the battle's details below it.
-- Cards at the same sizes as in the other modules: the hand down the left starts at a width that suits your screen and keeps the width you drag it to, and its cards grow with it, overlapping to their titles when the hand is long.
-- Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
-- Back and Reset in the prompt strip while you order, move, battle or choose a card, as in the other modules: Back takes back your last step, Reset goes back to the start of the phase. They grey out, with the reason, once dice have rolled, a card has been drawn or your opponent has answered. They replace the "Un-order" buttons: a second click on a ship while ordering still takes its order back.
-- Done ordering, Finish movement and Finish combat: red with "!" while ships can still be ordered, move or battle, green with a tick when none can. The labels now stay short; how many are ordered, and how many more can be ordered, move or battle, shows when you hover over the button. The prompt now names the button you actually see ("then Finish movement", "Finish combat to end the turn", "Done ordering"), never a plain "Done" that isn't there.
-- Double-click a ship while moving: movement now ends whenever any of your ships can battle, not only the one you clicked (it then battles if it can). When ending the phase would roll dice or draw a card and can't be taken back, you are asked first (with "Double-click: Always").
-- Right-click one of your ships while moving: it is selected, and its actions from the prompt strip (such as moving off the battlefield) are in the menu: right-click, choose, release.
-- The hand in a window of its own: the window's title names whose hand it is ("Roman hand") and a band in the army's colour runs round it, so the cards have the whole window.
-- Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"), that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information Commissioner's Office. In all 11 languages.
+0.0.70 (30 Dec 2026) - The scenario browser laid out as in the other modules
+- Scenario browser: the middle column is now laid out by the same code as the other modules, so the battle map takes all the height left at any window size, with the tour buttons and Battle notes in one row at the foot, and no empty band under them. Greyed buttons in the prompt strip are easier to read.
 ```
 
 ### Materials in the module
