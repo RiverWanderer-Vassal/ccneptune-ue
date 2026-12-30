@@ -486,7 +486,24 @@ public class CCNepHarness {
     File logs = new File(System.getProperty("user.home"), "Documents/C&C Ultimate Edition for Vassal/Neptune");
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
-    log.println(same && logSame && backOk ? "RESULT OK" : "RESULT MISMATCH");
+    // the game's times in its own log (core standard "Every action's time in the game's files"; tag CCNEPUEI): the newest
+    // log holds a time for (nearly) every action, and the last time is now; a session break after the reload when played on
+    boolean timesOk = false;
+    File newest = null;
+    for (File f : java.nio.file.Files.walk(logs.toPath()).map(java.nio.file.Path::toFile).filter(f -> f.getName().endsWith(".vlog")).toArray(File[]::new))
+      if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
+    if (newest != null && m.game() != null && m.game().historySize() > 0) {
+      Thread.sleep(1500); idle();   // the background log write lands
+      String txt = ccue.results.GameLog.decode(newest.toPath());
+      String key = ccue.results.GameTimes.keyOf(m.game().encodedHistory().get(0));
+      String times = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
+      java.util.Set<String> idx = new java.util.HashSet<>(); long last = 0;
+      for (String e : times.split(",")) { int c = e.indexOf(':'); if (c > 0) { idx.add(e.substring(0, c)); last = Math.max(last, Long.parseLong(e.substring(c + 1))); } }
+      boolean brk = times.matches(".*(^|,)R[0-9]+(,|$).*");
+      timesOk = idx.size() >= Math.min(20, m.game().historySize() / 2) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
+      log.println("TIMES " + newest.getName() + ": " + idx.size() + " timed of " + m.game().historySize() + " actions, break " + brk + ", last " + java.time.Instant.ofEpochMilli(last) + " ok=" + timesOk);
+    } else log.println("TIMES no log file");
+    log.println(same && logSame && backOk && timesOk ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }
