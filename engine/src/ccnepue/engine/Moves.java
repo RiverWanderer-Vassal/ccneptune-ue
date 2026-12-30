@@ -441,6 +441,7 @@ final class Moves {
     g.log("log.rams", Msg.p(p), Msg.p(t));
     if (rammingSpeedCheck(g, p)) return;
     g.push(new Combat.Ram(p.id, t.id));
+    if (g.confirmRolls() && !p.gone && !t.gone) g.push(new Combat.Confirm(p.side, p.id, t.id, Combat.ramDiceOf(g, p), "prompt.confirmRam", "READY"));   // Confirmed rolls: the rammer's Ready
   }
 
   /** DIEKPLUS|ship|approach|enemy: through the enemy hex into the hex opposite; dice on the way; the ship may go on. */

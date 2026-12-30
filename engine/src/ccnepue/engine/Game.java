@@ -276,6 +276,11 @@ public final class Game {
   /** Touch move (core PlayFlow.undoAllowed, v0.143.0; standard "Touch move", as CCN): a game option chosen at the start;
    *  nothing can be taken back, a Command card's play included. */
   public static final String TOUCH_MOVE = "TOUCH_MOVE";
+  /** Confirmed rolls (core docs/confirmed-rolls.md, as CCN, Ancients and Medieval UE): before each roll the side about to
+   *  roll presses Ready, and the other side sees each roll coming (the defender stands or answers, and sees a fire,
+   *  Archers, a Battle Back or a ram back) before the dice fall. A tick in the browser for a game against a person. */
+  public static final String CONFIRM_ROLLS = "CONFIRM_ROLLS";
+  public boolean confirmRolls() { return options.contains(CONFIRM_ROLLS); }
   // ------------------------------------------------------------------ the Manual level (as CCA UE #32 / CCN UE #282)
   /** The sides playing in Manual, and those of them Supervised (the rules monitor reports). */
   final java.util.EnumSet<Side> manual = java.util.EnumSet.noneOf(Side.class), supervised = java.util.EnumSet.noneOf(Side.class);
@@ -776,6 +781,7 @@ public final class Game {
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
     if (touchMove()) log("log.touchMove");
+    if (confirmRolls()) log("log.optConfirmRolls");
     if (!scenario.optionals.isEmpty() && options.contains(OPTIONAL_RULES)) log("log.optionalRulesOn");
     if (Seats.players(this) > 2) { log("log.teamGuide", Seats.players(this)); if (option("HISTORICAL_COMMAND")) log("log.teamHistorical"); }
     active = scenario.first; turn = 1;

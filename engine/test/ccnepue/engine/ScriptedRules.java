@@ -31,6 +31,7 @@ public final class ScriptedRules {
     corvusAndShoals();
     actiumExit();
     rams();
+    confirmedRolls();
     diekplus();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
@@ -361,6 +362,79 @@ public final class ScriptedRules {
   // ------------------------------------------------------------------ rams and Diekplus (0.0.5)
 
   static void ram(Game g, Piece a, String from, String target, String faces) { act(g, "RAM|" + a.id + "|" + from + "|" + target, faces); }
+  static String ls(int n) { StringBuilder b = new StringBuilder(); for (int i = 0; i < n; i++) b.append('L'); return b.toString(); }
+  static void noReplyCards(Game g) { for (Side sd : Side.values()) { g.hands.get(sd).removeIf(c -> c == Card.ARCHERS || c == Card.REINFORCED_RAMS); while (g.hands.get(sd).size() < 4) { Card c = g.deck.remove(0); if (c != Card.ARCHERS && c != Card.REINFORCED_RAMS) g.hands.get(sd).add(c); else g.deck.add(c); } } }
+  /** Confirmed rolls (CONFIRM_ROLLS, core docs/confirmed-rolls.md, as Ancients UE): the attacker's Ready, the defender's
+   *  answer, the Battle Back seen; a fire seen by the target's side; a ram: Ready, the target's answer, a ram back seen;
+   *  the bot goes on at once; a replay plays alike; without the option nothing changes. */
+  static void confirmedRolls() {
+    Game g = gameWith("CONFIRM_ROLLS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+    noReplyCards(g);
+    Piece a = at(g, "6,6"), d = at(g, "6,5");
+    yes("Confirmed rolls: said in the log", String.join("\n", g.log()).contains("Confirmed rolls"));
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    attack(g, a, "6,5", "");
+    eq("Confirmed rolls: the attacker is asked first: Ready", List.of("READY"), g.decision().options);
+    eq("Confirmed rolls: the attacker's Ready", Side.BOTTOM, g.decision().side);
+    eq("Confirmed rolls: the attacker's dice shown", Combat.diceByRules(g, a, d), ((Number) g.decision().msg.args[2]).intValue());
+    yes("Confirmed rolls: no dice before Ready", g.rolls.isEmpty());
+    eq("Confirmed rolls: the bot presses Ready at once", "READY", new HeuristicBot().choose(g, new Random(1)).arg(0));
+    act(g, "RESPOND|READY");
+    eq("Confirmed rolls: then the defender answers, even with only Stand", List.of("STAND"), g.decision().options);
+    eq("Confirmed rolls: the defender's answer", Side.TOP, g.decision().side);
+    act(g, "RESPOND|STAND", ls(Combat.diceByRules(g, a, d)));
+    eq("Confirmed rolls: the Battle Back seen by the attacker", List.of("SEEN"), g.decision().options);
+    eq("Confirmed rolls: seen by the attacking side", Side.BOTTOM, g.decision().side);
+    int bb = ((Number) g.decision().msg.args[2]).intValue(), before = g.rolls.size();
+    act(g, "RESPOND|SEEN", ls(bb));
+    eq("Confirmed rolls: the Battle Back rolls the dice shown", bb, g.rolls.get(before).faces.size());
+    eq("Confirmed rolls: replayed alike", g.encodedHistory(), Game.replay(g.scenario, g.encodedHistory()).encodedHistory());
+
+    Game f = gameWith("CONFIRM_ROLLS", "unit: BOTTOM HS 6,7", "unit: TOP MS 6,5");
+    noReplyCards(f);
+    play(f, Card.PROBE_CENTER); order(f, at(f, "6,7")); movesDone(f);
+    attack(f, at(f, "6,7"), "6,5", "");
+    eq("Confirmed rolls: Ready before a fire", List.of("READY"), f.decision().options);
+    act(f, "RESPOND|READY");
+    eq("Confirmed rolls: the fire seen by the target's side", List.of("SEEN"), f.decision().options);
+    eq("Confirmed rolls: seen by the target's side", Side.TOP, f.decision().side);
+    eq("Confirmed rolls: the bot sees it at once", "SEEN", new HeuristicBot().choose(f, new Random(1)).arg(0));
+    act(f, "RESPOND|SEEN", "MS");
+    eq("Confirmed rolls: the fire rolled", 2, f.rolls.get(f.rolls.size() - 1).faces.size());
+
+    Game r = gameWith("CONFIRM_ROLLS", "unit: BOTTOM MS 6,8", "unit: TOP MS 6,5");
+    noReplyCards(r);
+    Piece ra = at(r, "6,8");
+    play(r, Card.PROBE_CENTER); order(r, ra);
+    act(r, "RAM|" + ra.id + "|6,6|6,5");
+    eq("Confirmed rolls: Ready before a ram", List.of("READY"), r.decision().options);
+    eq("Confirmed rolls: the rammer's Ready", Side.BOTTOM, r.decision().side);
+    yes("Confirmed rolls: no ram dice before Ready", r.rolls.isEmpty());
+    act(r, "RESPOND|READY");
+    eq("Confirmed rolls: the rammed ship answers, even with only Stand", List.of("STAND"), r.decision().options);
+    eq("Confirmed rolls: the target's answer", Side.TOP, r.decision().side);
+    act(r, "RESPOND|STAND", "RLLL");
+    eq("Confirmed rolls: the ram rolled", 1, r.rolls.size());
+    // Reinforced Rams: the rammer sees the ram back coming
+    Game rr = gameWith("CONFIRM_ROLLS", "unit: BOTTOM MS 6,8", "unit: TOP MS 6,5");
+    noReplyCards(rr); rr.hands.get(Side.TOP).set(0, Card.REINFORCED_RAMS);
+    Piece rra = at(rr, "6,8");
+    play(rr, Card.PROBE_CENTER); order(rr, rra);
+    act(rr, "RAM|" + rra.id + "|6,6|6,5");
+    act(rr, "RESPOND|READY");
+    yes("Confirmed rolls: Reinforced Rams offered", rr.decision().options.contains("RRAMS"));
+    act(rr, "RESPOND|RRAMS");
+    eq("Confirmed rolls: the ram back seen by the rammer", List.of("SEEN"), rr.decision().options);
+    eq("Confirmed rolls: seen by the rammer's side", Side.BOTTOM, rr.decision().side);
+    act(rr, "RESPOND|SEEN", "LLLLLLLL");
+    eq("Confirmed rolls: both rams rolled", 2, rr.rolls.size());
+
+    Game n = game("unit: BOTTOM HS 6,7", "unit: TOP MS 6,5");
+    noReplyCards(n);
+    play(n, Card.PROBE_CENTER); order(n, at(n, "6,7")); movesDone(n);
+    strike(n, at(n, "6,7"), "6,5", "MS");
+    yes("Confirmed rolls off: the fire rolls at once", !n.rolls.isEmpty());
+  }
   static void rams() {
     Game g = game("unit: BOTTOM MS 6,8", "unit: TOP MS 6,5");
     Piece a = at(g, "6,8"), d = at(g, "6,5");

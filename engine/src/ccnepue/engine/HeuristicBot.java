@@ -52,7 +52,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       case ORDER: return order(g, d);
       case MOVE: return move(g, d);
       case COMBAT: return combat(g, d);
-      case RESPOND: return respond(g, d);
+      case RESPOND: if (d.options.size() == 1 && (d.options.contains("READY") || d.options.contains("SEEN"))) return new Action(Action.Type.RESPOND, d.options.get(0)); return respond(g, d);   // Confirmed rolls: the bot goes on at once
       case IGNORE_FLAGS: reason = "ignores " + d.max + " flag(s)"; return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(d.max));
       case RETREAT: case EVADE: return retreat(g, d);
       case LEADER_RETREAT: return leaderRetreat(g, d);

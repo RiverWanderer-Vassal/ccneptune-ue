@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.65";
+  public static final String VERSION = "0.0.66";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -858,6 +858,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         if (o.equals(ccnepue.engine.HiddenHands.OPTION)) v = max(v, "0.0.13");
         else if (o.equals("AUTO_IGNORE")) v = max(v, "0.0.43");
         else if (o.equals(Game.END_DRAW) || o.equals(Game.TOUCH_MOVE)) v = max(v, "0.0.49");
+        else if (o.equals(Game.CONFIRM_ROLLS)) v = max(v, "0.0.66");   // Confirmed rolls
         else if (o.equals("FEWEST_IGNORE")) v = max(v, "0.0.54");
       }
       else if (a.startsWith("OVERRIDE|MANUAL") || a.startsWith("OVERRIDE|ORDER") || a.startsWith("OVERRIDE|DRAW") || a.startsWith("OVERRIDE|DISCARD")) v = max(v, "0.0.50");
