@@ -433,7 +433,10 @@ public final class ScenarioBrowser extends JPanel {
   /** Start here's battle (FirstBattle): the next browser opens on this scenario, Random side, against the computer
    *  (its first level), here. */
   static String firstBattle;
-  public static void presetFirstBattle(String code) { firstBattle = code; }
+  public static void presetFirstBattle(String code) { presetFirstBattle(code, false); }
+  /** The first battle chosen in Start here; {@code startNow}: started at once, as set (Start here ends in the battle). */
+  public static void presetFirstBattle(String code, boolean startNow) { firstBattle = code; firstBattleStart = startNow; }
+  static boolean firstBattleStart;
   void applyFirstBattle() {
     String code = firstBattle; firstBattle = null;
     if (code == null) return;
@@ -445,6 +448,10 @@ public final class ScenarioBrowser extends JPanel {
     soloEnable(); opponentEnable();
     if (opponent.isEnabled() && opponent.getItemCount() > 1) opponent.setSelectedIndex(1);
     refreshPreview();
+    if (firstBattleStart) { firstBattleStart = false; int[] tries = { 0 };   // once the chooser is on screen: Start (side at random, against the computer)
+      javax.swing.Timer t = new javax.swing.Timer(100, null);
+      t.addActionListener(e -> { if (isShowing()) { t.stop(); if (start.isEnabled()) start.doClick(); } else if (++tries[0] > 50) t.stop(); });
+      t.start(); }
   }
 
   BufferedImage previewImage(Scenario s) {

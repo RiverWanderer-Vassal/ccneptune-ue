@@ -20,7 +20,7 @@ import javax.swing.*;
 public class CCNepHarness {
   static PrintStream log;
   public static void main(String[] a) throws Exception {
-    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]);
+    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]); OUT = out;
     new File(out).mkdirs();
     { File us = new File(out, "my-scenarios"); us.mkdirs(); for (File f : us.listFiles()) f.delete(); System.setProperty("ccnepue.userScenarios", us.getPath()); }   // My scenarios: the harness's own folder
     log = new PrintStream(new FileOutputStream(out + "/harness.log"), true, "UTF-8");
@@ -62,7 +62,22 @@ public class CCNepHarness {
         for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing() && "Your first sea battle".equals(((JDialog) x).getTitle())) {
           win = true; List<JButton> bs = new ArrayList<>(); buttons(((JDialog) x).getContentPane(), bs);
           for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to")) n01 = true;
-          snapWindow(x, out + "/0e_start_here.png"); SwingUtilities.invokeAndWait(x::dispose); }
+          snapWindow(x, out + "/0e_start_here.png");
+          if (Boolean.getBoolean("startHereGo")) {   // core v0.167.0: a starter's button goes straight into the battle
+            JButton go = null; for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to") && go == null) go = b;
+            final JButton fg = go; if (fg != null) SwingUtilities.invokeAndWait(fg::doClick);
+            boolean started = false; Object cs = null;
+            for (int k = 0; k < 100 && !started; k++) { Thread.sleep(200); idle();
+              try { java.lang.reflect.Field gf = CCNepUEModule.class.getDeclaredField("game"); gf.setAccessible(true); Object gg = gf.get(m);
+                java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("pendingOptions"); pf.setAccessible(true); Object po = pf.get(m);
+                cs = po == null ? null : po.toString();   // set out on the battlefield, Varrobot to play the other side at Start game
+                started = gg != null && po != null && po.toString().contains("AI:"); } catch (Exception e) { e.printStackTrace(log); break; } }
+            try { java.lang.reflect.Field gf = CCNepUEModule.class.getDeclaredField("game"); gf.setAccessible(true); Object gg = gf.get(m); log.println("START HERE GAME " + (gg == null ? null : ((ccnepue.engine.Game) gg).options())); } catch (Exception e) { }
+            log.println("RESULT start here goes into the battle: " + (started ? "OK" : "FAIL") + " (options " + cs + ")");
+            snapWindow(gm.getPlayerWindow(), out + "/0f_start_here_battle.png");
+            log.println("RESULT OK (start here only)"); log.flush(); System.exit(0);
+          }
+          SwingUtilities.invokeAndWait(x::dispose); }
         log.println("RESULT start here: " + (verb[0] && win && n01 ? "OK" : "FAIL") + " (verb " + verb[0] + ", window " + win + ", starters " + n01 + ")");
       }
       SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("openQuickSetup"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
@@ -254,6 +269,15 @@ public class CCNepHarness {
           hm[0] = (ok ? "OK" : "FAIL") + " (" + items + ", Battle notes live " + notesOn + ")";
         } });
       log.println("RESULT help menu: " + hm[0]);
+      // every line of Help and Tools with its hover, visible and live, for a before/after comparison (core ModuleMenus)
+      SwingUtilities.invokeAndWait(() -> { javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar(); if (mb == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < mb.getMenuCount(); i++) { javax.swing.JMenu mm = mb.getMenu(i); if (mm == null || !("Help".equals(mm.getText()) || "Tools".equals(mm.getText()))) continue;
+          mm.getPopupMenu(); for (javax.swing.event.MenuListener ml : mm.getMenuListeners()) ml.menuSelected(new javax.swing.event.MenuEvent(mm));
+          sb.append("== ").append(mm.getText()).append('\n'); dumpMenu(mm, "  ", sb); }
+        try { java.nio.file.Files.write(new File(OUT, "menus.txt").toPath(), sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); } catch (Exception e) { }
+      });
+      if (Boolean.getBoolean("menusOnly")) { log.println("RESULT OK (menus only)"); log.flush(); System.exit(0); }
       // player aids as whole sheets (core AidViewer, v0.156.0): both sheets sharp, wheel zoom and drag
       SwingUtilities.invokeAndWait(() -> ccnepue.ui.PlayerAids.show(gm.getPlayerWindow()));
       idle(); Thread.sleep(1500); idle();
@@ -1083,5 +1107,15 @@ public class CCNepHarness {
     boolean bwBack = !ccue.ui.BattlefieldWindow.isOpen() && javax.swing.SwingUtilities.isDescendingFrom(p.board(), p);
     log.println("WINDOWS battlefield window: opened " + bwOpen + " holds board " + bwHolds + "; back " + bwBack + " board width " + p.board().getWidth());
     if (!(bwOpen && bwBack)) throw new IllegalStateException("battlefield window failed");
+  }
+  static String OUT = "/tmp";
+  static void dumpMenu(javax.swing.JMenu m, String ind, StringBuilder sb) {
+    for (java.awt.Component c : m.getMenuComponents()) {
+      if (c instanceof javax.swing.JSeparator) { if (c.isVisible()) sb.append(ind).append("----\n"); continue; }
+      if (!(c instanceof javax.swing.JMenuItem)) continue;
+      javax.swing.JMenuItem it = (javax.swing.JMenuItem) c; if (!it.isVisible()) continue;
+      sb.append(ind).append(it.getText()).append(it.isEnabled() ? "" : " [greyed]").append(it.getToolTipText() == null ? "" : "  | " + it.getToolTipText().replace('\n', ' ')).append('\n');
+      if (it instanceof javax.swing.JMenu) dumpMenu((javax.swing.JMenu) it, ind + "  ", sb);
+    }
   }
 }

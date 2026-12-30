@@ -7,9 +7,8 @@ import ccnepue.engine.Game;
 import ccnepue.engine.Scenario;
 import java.awt.Container;
 import java.awt.Window;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
+import javax.swing.JDialog;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -25,20 +24,33 @@ import java.util.function.Supplier;
 public final class FirstBattle {
   private FirstBattle() {}
 
-  /** The starter battles: Neptune's own battles that play as published and are small (five or six banners; review of
-   *  30 Dec 2026: Ecnomus, ten banners, is no first battle), in code order. */
+  /** The starter battles by core's rule (StartHere.starters, core v0.167.0): Neptune's own battles that play as published
+   *  against the computer, never a tournament round, the smallest first (size = banners to win, then ships). Only small
+   *  ones (six banners or fewer; review of 30 Dec 2026: Ecnomus, ten banners, is no first battle). No box is needed and
+   *  no balance is known, so every battle counts as owned and as even as the next. */
   public static List<Scenario> starters(Collection<Scenario> all) {
+    Set<String> rounds = new HashSet<>();
+    for (ccue.tournament.Schedule t : Tournaments.schedules()) for (ccue.tournament.Schedule.Round r : t.rounds) rounds.add(r.scenario);
+    Map<String, Scenario> by = new LinkedHashMap<>();
+    List<ccue.ui.StartHere.Candidate> c = new ArrayList<>();
+    for (Scenario s : all) {
+      if (!s.code.startsWith("N") || s.banners > 6) continue;
+      by.put(s.code, s);
+      c.add(new ccue.ui.StartHere.Candidate(s.code, label(s), s.ready(), rounds.contains(s.code), true, s.banners * 100 + s.units.size(), 0.5));
+    }
     List<Scenario> l = new ArrayList<>();
-    for (Scenario s : all) if (s.ready() && s.code.startsWith("N") && s.banners >= 5 && s.banners <= 6) l.add(s);
-    l.sort(java.util.Comparator.comparing(s -> s.code));
+    for (ccue.ui.StartHere.Starter st : ccue.ui.StartHere.starters(c, null, 3)) l.add(by.get(st.code));
     return l;
   }
+  static String label(Scenario s) { return "<html><b>" + BattleNotes.esc(ScenarioBrowser.name(s)) + "</b> &nbsp;·&nbsp; " + I18n.t("ui.first.scenario", s.banners) + "</html>"; }
 
   /** What the Start here window needs from the module. */
   public static final class Host {
     public Collection<Scenario> scenarios = new ArrayList<>();
     /** Open the scenario browser on this starter, a side at random, against the computer. */
     public Consumer<String> play = c -> { };
+    /** Start this starter's battle at once, a side at random, against the computer (core StartHere.Host.start, v0.167.0). */
+    public Consumer<String> start;
     public BooleanSupplier hintsOn = () -> true;
     public Consumer<Boolean> setHints = v -> { };
     /** "Don't show Start here again". */
@@ -49,13 +61,13 @@ public final class FirstBattle {
   public static void goldFrame(Container page, String label) { ccue.ui.StartHere.goldFrame(page, label); }
 
   /** The Start here window (one at a time): the battle step alone. */
-  public static void show(Window owner, Host h) {
+  public static JDialog show(Window owner, Host h) {
     ccue.ui.StartHere.Host c = new ccue.ui.StartHere.Host();
     c.words = I18n::t; c.rulesStep = false; c.moduleStep = false;
     List<ccue.ui.StartHere.Starter> st = new ArrayList<>();
-    for (Scenario s : starters(h.scenarios)) st.add(new ccue.ui.StartHere.Starter(s.code, "<html><b>" + BattleNotes.esc(ScenarioBrowser.name(s)) + "</b> &nbsp;·&nbsp; " + I18n.t("ui.first.scenario", s.banners) + "</html>"));
-    c.starters = st; c.play = h.play; c.hintsOn = h.hintsOn; c.setHints = h.setHints; c.never = h.never; c.windowKey = "ccnep.firstBattle";
-    ccue.ui.StartHere.show(owner, c);
+    for (Scenario s : starters(h.scenarios)) st.add(new ccue.ui.StartHere.Starter(s.code, label(s)));
+    c.starters = st; c.play = h.play; c.start = h.start; c.hintsOn = h.hintsOn; c.setHints = h.setHints; c.never = h.never; c.windowKey = "ccnep.firstBattle";
+    return ccue.ui.StartHere.show(owner, c);
   }
 
   // ------------------------------------------------------------------ the hints in the first battles (core StartHere.Hints)

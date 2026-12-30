@@ -16,6 +16,8 @@ import java.util.function.Supplier;
 final class NepQuickSetup implements QuickSetupGame {
   final Supplier<Profile> stored;
   NepQuickSetup(Supplier<Profile> stored) { this.stored = stored; }
+  /** Neptune has no lessons: Quick setup speaks of Start here instead (core v0.167.0). */
+  @Override public boolean hasLessons() { return false; }
 
   static boolean on(Opt o) { return ViewOptions.on(o); }
 

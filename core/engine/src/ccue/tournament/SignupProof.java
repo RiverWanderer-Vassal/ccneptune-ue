@@ -54,25 +54,44 @@ public final class SignupProof {
 
   /** Whether the page has a post by {@code name} whose text holds {@code code} (case and spacing aside). */
   public static boolean postedBy(String html, String name, String code) {
-    if (html == null || code == null || key(name).isEmpty()) return false;
-    String want = code.toUpperCase(Locale.ROOT).replace(PREFIX, "");
-    if (want.length() < 6) return false;
-    // the posts: from each new post number to the next
-    List<int[]> starts = new ArrayList<>();
-    Matcher a = ANCHOR.matcher(html);
-    String last = null;
-    while (a.find()) { if (!a.group(1).equals(last)) starts.add(new int[] { a.start() }); last = a.group(1); }
-    for (int i = 0; i < starts.size(); i++) {
-      int from = starts.get(i)[0], to = i + 1 < starts.size() ? starts.get(i + 1)[0] : html.length();
-      String post = html.substring(from, to);
-      Matcher p = PROFILE.matcher(post);
-      if (!p.find() || !key(p.group(1)).equals(key(name))) continue;
-      String text = post.substring(p.end()).replaceAll("(?s)<blockquote.*?</blockquote>", " ").replaceAll("<[^>]*>", " ").toUpperCase(Locale.ROOT);
-      Matcher c = Pattern.compile("(?<![0-9A-Z])(?:UE\\s*-?\\s*)?" + Pattern.quote(want) + "(?![0-9A-Z])").matcher(text);
-      if (c.find()) return true;
-    }
+    if (key(name).isEmpty()) return false;
+    for (String a : authorsWithCode(html, code)) if (key(a).equals(key(name))) return true;
     return false;
   }
+
+  /**
+   * The authors of the page's posts whose text holds {@code code}, in page order, each once: how a player's
+   * commandsandcolors.net name is found again on another computer (their code is the same everywhere, and only a
+   * post they wrote can hold it as theirs). The name is the author link's words, else its address's name part.
+   */
+  public static List<String> authorsWithCode(String html, String code) {
+    List<String> out = new ArrayList<>();
+    if (html == null || code == null) return out;
+    String want = code.toUpperCase(Locale.ROOT).replace(PREFIX, "");
+    if (want.length() < 6) return out;
+    Pattern codeRx = Pattern.compile("(?<![0-9A-Z])(?:UE\\s*-?\\s*)?" + Pattern.quote(want) + "(?![0-9A-Z])");
+    // the posts: from each new post number to the next
+    List<Integer> starts = new ArrayList<>();
+    Matcher a = ANCHOR.matcher(html);
+    String last = null;
+    while (a.find()) { if (!a.group(1).equals(last)) starts.add(a.start()); last = a.group(1); }
+    Set<String> seen = new HashSet<>();
+    for (int i = 0; i < starts.size(); i++) {
+      int from = starts.get(i), to = i + 1 < starts.size() ? starts.get(i + 1) : html.length();
+      String post = html.substring(from, to);
+      Matcher p = PROFILE.matcher(post);
+      if (!p.find()) continue;
+      String text = post.substring(p.end()).replaceAll("(?s)<blockquote.*?</blockquote>", " ").replaceAll("<[^>]*>", " ").toUpperCase(Locale.ROOT);
+      if (!codeRx.matcher(text).find()) continue;
+      String slug = p.group(1), name = slug;
+      Matcher w = LINK_WORDS.matcher(post.substring(p.end()));
+      if (w.lookingAt()) { String t = w.group(1).replace("&amp;", "&").trim(); if (!t.isEmpty() && key(t).equals(key(slug))) name = t; }
+      if (seen.add(key(name))) out.add(name);
+    }
+    return out;
+  }
+  /** The words of the author link, right after its address. */
+  static final Pattern LINK_WORDS = Pattern.compile("[^>]*>\\s*([^<]{1,60})</a>", Pattern.CASE_INSENSITIVE);
 
   /** The thread's other pages that the page links to (Kunena's "?start=" and "/page-N" links), at most {@code max}. */
   public static List<String> otherPages(String html, String threadUrl, int max) {

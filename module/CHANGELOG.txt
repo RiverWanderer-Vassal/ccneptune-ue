@@ -1,5 +1,12 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.64 (30 Dec 2026) - Help and Tools from the shared core; one window at a time on first run
+- Help and Tools are now built by the shared core, the same way in every module. Help's order is now Rules, Ask AI, Player Aids, Battle notes, Community, Report an issue, Privacy.
+- First run: Quick setup comes first; once it closes, Start here opens. No windows are stacked on top of each other.
+- Start here now goes straight into the battle: a side at random against the computer, with no stop at the scenario chooser.
+- First battles are picked by the same rule as the other modules: small battles you can play against the computer, never a tournament round.
+- Quick setup no longer promises lessons that Neptune doesn't have; it points to Start here instead.
+
 0.0.63 (30 Dec 2026) - Tournaments, the standards check, tours and window fixes
 - Tournaments come from the shared core: once a published schedule includes Neptune, Group by gains "🏆 Tournament" with your round, its locked side and settings, the sign-up steps and the forum result to copy at the end. Until then nothing about tournaments shows.
 - Every tour card has "Don't show these in future games"; the module's Settings can turn tours back on.

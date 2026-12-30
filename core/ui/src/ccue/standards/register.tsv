@@ -21,7 +21,7 @@ stride.core	Figures walk (core Stride)	code	Stride\.	v0.162.0	ccnue,ccaue,ccmue,
 community.label	"(Community)" wherever a Community scenario is offered	text	\(Community\)	v0.162.0
 ruleTags.core	Battle Notes rule tags and FAQ (core RuleTags)	code	RuleTags\.	v0.162.0	ccnue,ccaue,ccmue,ccsbue
 where.realTime	Same words: Where › Here / Real-time / Turn-based	text	(?m)^Real-time$	v0.162.0
-vassalTools.hidden	Tools: Vassal's Load Continuation, Refresh Counters and Debug Window hidden	code	hideVassalTools|VassalHooks\.hide	v0.162.0
+vassalTools.hidden	Tools: Vassal's Load Continuation, Refresh Counters and Debug Window hidden	code	hideVassalTools|VassalHooks\.hide|ModuleMenus\.Tools	v0.162.0
 pregame.bar	The pre-game bar (no Vassal buttons or chat before a game)	code	PreGameBar	v0.162.0
 launch.fit	The window fits the page at launch	code	fitWindow	v0.162.0
 tooltip.stays	Hover text stays up while the pointer is on the control	code	setDismissDelay	v0.162.0
@@ -44,3 +44,7 @@ quickSetup.questions	Quick setup questions	screen	Quick setup asks core's questi
 startScreen.verbs	Start Screen verbs	screen	Start Screen: Browse scenarios or New game (awaiting Mark's ruling), Learn	v0.162.0
 wrap.never	Wrap, never truncate	screen	no button or label cut short with "…" (Ancients' tool strip "R…")	v0.162.0
 where.noOnline	Same words: Where never says "Online" or "By email"	screen	browser Where row: Here / Real-time / Turn-based only	v0.162.0
+menus.core	Help menu / Module utilities in Tools: built by core ModuleMenus	code	ModuleMenus\.(Help|Tools)	v0.165.0
+firstRun.core	First battle path: the first run opens one window at a time (core FirstRun)	code	FirstRun\b	v0.167.0
+starters.rule	First battle path: starters by rule (core StartHere.starters)	code	StartHere\.starters\(	v0.167.0
+startHere.start	First battle path: Start here ends in the battle (StartHere.Host.start)	code	\.start\s*=\s*(c|code|s)\s*->|\.start\s*=\s*this::	v0.167.0

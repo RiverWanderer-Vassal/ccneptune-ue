@@ -126,7 +126,12 @@ public final class QuickSetup extends JPanel {
     JLabel l = new JLabel(new javax.swing.ImageIcon(out)); l.setName("setup.picture"); return l;
   }
 
-  String t(String key, Object... a) { return SetupStrings.t((k, x) -> strings == null ? null : strings.t(k, x), key, a); }
+  String t(String key, Object... a) {
+    if (game != null && !game.hasLessons() && NO_LESSONS.contains(key)) key = key + "NoLessons";   // no promise of lessons a module does not have
+    return SetupStrings.t((k, x) -> strings == null ? null : strings.t(k, x), key, a);
+  }
+  /** The texts that speak of lessons, with a "NoLessons" twin for a module without them (QuickSetupGame.hasLessons). */
+  static final java.util.Set<String> NO_LESSONS = new java.util.HashSet<>(java.util.Arrays.asList("setup.experience.NEW.text", "setup.boxes.note"));
   /** The boxes question alone. */
   final boolean onlyBoxes;
   /** The number of question pages (not the welcome or the summary). */

@@ -140,23 +140,45 @@ public final class Players {
   }
   public final Map<String, List<SignupProof.Registration>> regs = new java.util.concurrent.ConcurrentHashMap<>();
   final Set<String> checked = java.util.concurrent.ConcurrentHashMap.newKeySet();
-  /** Looked already since the module started (a tournament is looked at when opened, never on a timer). */
-  public boolean checked(Schedule s) { return checked.contains(s.id); }
+  /** Looked already for this sign-in since the module started (looked at by itself when the tournament is opened, after
+   *  a sign-in and after a name is entered; never on a timer). */
+  public boolean checked(Schedule s) { String[] a = account.get(); return a != null && a[0] != null && checked.contains(a[0] + "|" + s.id); }
+  /** The names whose posts hold this player's code, when more than one does (the player picks theirs); else empty. */
+  public final Map<String, List<String>> candidates = new java.util.concurrent.ConcurrentHashMap<>();
+  /** Whether {@link #check} has something to look for now: the Discord list, or the forum for this player's post. */
+  public boolean worthChecking(Schedule s) {
+    if (code(s) == null) return false;
+    if (registry != null) return true;
+    return Schedule.CCNET.equals(s.idKind) && s.links.get("forum") != null && !proven(s);
+  }
   /**
    * Looks again, off the event thread: the names registered on Discord, and for a commandsandcolors.net tournament
    * the forum thread for a post by the player's name holding their code (remembered once found).
    */
   public void check(Schedule s) {
-    checked.add(s.id);
     String code = code(s); String[] a = account.get();
     if (code == null || a == null || a[0] == null) return;
+    checked.add(a[0] + "|" + s.id);
     if (registry != null) { String j = fetch.apply(registry + s.id); if (j != null) regs.put(s.id, SignupProof.registrations(j)); }
     String name = ccnetName(), url = s.links.get("forum");
-    if (!Schedule.CCNET.equals(s.idKind) || name == null || url == null || proven(s)) return;
+    if (!Schedule.CCNET.equals(s.idKind) || url == null || proven(s)) return;
+    // every post holding the player's code, on every page: their name is the author's (so on another computer, with
+    // no name entered yet, it is found again: the code is the same everywhere; Mark, 30 Dec 2026)
     String html = fetch.apply(url);
-    boolean ok = SignupProof.postedBy(html, name, code);
-    for (String u : SignupProof.otherPages(html, url, 20)) { if (ok) break; ok = SignupProof.postedBy(fetch.apply(u), name, code); }
-    if (ok) { Properties p = props(); p.setProperty("proof." + a[0] + "." + s.id, SignupProof.key(name) + "|" + code); save(p); }
+    List<String> authors = new ArrayList<>(SignupProof.authorsWithCode(html, code));
+    for (String u : SignupProof.otherPages(html, url, 20)) for (String x : SignupProof.authorsWithCode(fetch.apply(u), code)) {
+      boolean have = false; for (String y : authors) have |= SignupProof.key(y).equals(SignupProof.key(x));
+      if (!have) authors.add(x);
+    }
+    candidates.remove(s.id);
+    if (name == null) {
+      if (authors.size() == 1) { name = authors.get(0); setCcnetName(name); checked.add(a[0] + "|" + s.id); }
+      else { if (authors.size() > 1) candidates.put(s.id, authors); return; }   // more than one: the player says which is theirs
+    }
+    for (String x : authors) if (SignupProof.key(x).equals(SignupProof.key(name))) {
+      Properties p = props(); p.setProperty("proof." + a[0] + "." + s.id, SignupProof.key(name) + "|" + code); save(p);
+      return;
+    }
   }
   String get(String url) {
     try {
@@ -179,6 +201,7 @@ public final class Players {
   public void setCcnetName(String name) {
     String[] a = account.get(); if (a == null || a[0] == null) return;
     Properties p = props(); p.setProperty("ccnet." + a[0], name == null ? "" : name.trim()); save(p);
+    checked.removeIf(k -> k.startsWith(a[0] + "|"));   // a new name: look again by itself
   }
   public boolean signupOpen(Schedule s) { return s.signupOpen(today.get()); }
   Properties props() {

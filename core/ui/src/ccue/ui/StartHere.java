@@ -77,6 +77,10 @@ public final class StartHere {
     public Consumer<String> openCourse = c -> { };
     /** Open the scenario browser on this starter, a side at random, against the computer. */
     public Consumer<String> play = c -> { };
+    /** Start this starter's battle at once, a side at random, against the computer (core v0.167.0; the 30 Dec 2026
+     *  review: "Start here stops one page short", the player still had to find Start in the browser). When set it is
+     *  used in place of {@link #play}: Start here ends in the battle. */
+    public Consumer<String> start;
     public BooleanSupplier hintsOn = () -> true;
     public Consumer<Boolean> setHints = v -> { };
     /** "Don't show Start here again". */
@@ -87,6 +91,38 @@ public final class StartHere {
      *  steps left are shown in order, and the game's own words (ui.first.intro, ui.first.stepN) number them, e.g. with
      *  neither course the battle alone, under the game's "Your first battle" words. */
     public boolean rulesStep = true, moduleStep = true;
+  }
+
+  /** A battle the game could offer as a first battle, with what the rule needs to know (core v0.167.0; the 30 Dec 2026
+   *  review: Medieval offered a new player a tournament round that needs the Crusades box). */
+  public static final class Candidate {
+    public final String code, labelHtml;
+    /** Whether it can be played against the computer, whether it is a tournament round (or a special event), whether
+     *  the player owns every box it needs. */
+    public final boolean vsComputer, tournament, boxesOwned;
+    /** Its size (units on the board, or any measure where smaller is easier), and how even it is: 0 for even, larger
+     *  the more one side is favoured (for example |wins A - wins B| / games), unknown as 0.5. */
+    public final int size; public final double lopsided;
+    public Candidate(String code, String labelHtml, boolean vsComputer, boolean tournament, boolean boxesOwned, int size, double lopsided) {
+      this.code = code; this.labelHtml = labelHtml; this.vsComputer = vsComputer; this.tournament = tournament;
+      this.boxesOwned = boxesOwned; this.size = size; this.lopsided = lopsided;
+    }
+  }
+  /** The first battles by rule, the same in every game: only battles that can be played against the computer, that are
+   *  not tournament rounds, and whose boxes the player owns (the base game's always); of those the most even, then the
+   *  smallest, then by code; at most {@code max}. A game may name its own starters ahead of the rest ({@code first},
+   *  each still checked against the rule). */
+  public static List<Starter> starters(List<Candidate> all, List<String> first, int max) {
+    List<Candidate> ok = new ArrayList<>();
+    for (Candidate c : all) if (c.vsComputer && !c.tournament && c.boxesOwned) ok.add(c);
+    List<Candidate> named = new ArrayList<>();
+    if (first != null) for (String code : first) for (Candidate c : ok) if (c.code.equals(code) && !named.contains(c)) named.add(c);
+    List<Candidate> rest = new ArrayList<>(ok); rest.removeAll(named);
+    rest.sort(Comparator.<Candidate>comparingDouble(c -> Math.round(c.lopsided * 10) / 10.0).thenComparingInt(c -> c.size).thenComparing(c -> c.code));
+    List<Starter> out = new ArrayList<>();
+    for (Candidate c : named) if (out.size() < max) out.add(new Starter(c.code, c.labelHtml));
+    for (Candidate c : rest) if (out.size() < max) out.add(new Starter(c.code, c.labelHtml));
+    return out;
   }
 
   /** How many steps the window shows (1 to 3), for the Start Screen's "step N of M". */
@@ -124,7 +160,7 @@ public final class StartHere {
     at++;
     JPanel battles = new JPanel(new GridLayout(0, 1, 0, 4)); battles.setOpaque(false);
     for (Starter s : h.starters) {
-      JButton b = button(s.labelHtml, () -> { d.dispose(); h.play.accept(s.code); });
+      JButton b = button(s.labelHtml, () -> { d.dispose(); (h.start != null ? h.start : h.play).accept(s.code); });
       b.setName("first.play." + s.code); b.setHorizontalAlignment(SwingConstants.LEFT);
       battles.add(b);
     }

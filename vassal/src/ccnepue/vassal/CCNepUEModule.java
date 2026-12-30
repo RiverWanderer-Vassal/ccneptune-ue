@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.63";
+  public static final String VERSION = "0.0.64";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -432,49 +432,28 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     try {
       JMenuBar mb = GameModule.getGameModule().getPlayerWindow().getJMenuBar();
       if (mb == null) return;
-      JMenu tools = null;
-      String toolsName = VASSAL.i18n.Resources.getString("General.tools");
-      for (int i = 0; i < mb.getMenuCount(); i++) { JMenu m = mb.getMenu(i); if (m != null && toolsName.equals(m.getText())) tools = m; }
+      // the module's utilities below Tools' dividing line, Vassal's unused entries hidden (core ModuleMenus.Tools, v0.165.0;
+      // standards "Module utilities in Tools")
+      ccue.vassal.ModuleMenus.Tools t = new ccue.vassal.ModuleMenus.Tools();
+      t.item(st("start.title"), null, this::showFront);
+      t.item(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu"), ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"),
+          () -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null));
+      t.item(I18n.t("ui.discord.notesMenu"), ccue.ui.Tip.wrap(I18n.t("ui.discord.menuTip")), () -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
+      t.item(I18n.t("ui.server.menu"), ccue.ui.Tip.wrap(I18n.t("ui.server.menuTip")), () -> server.choose(GameModule.getGameModule().getPlayerWindow()));
+      JMenuItem claim = t.item(I18n.t("ui.server.claim"), null, () -> server.claim(GameModule.getGameModule().getPlayerWindow()));
+      // Find an opponent… (core v0.145.0 Offer and Join, as CCM and CCN): the battle on the board put up in a room of its own
+      JMenuItem offer = t.item(I18n.t("ui.offer.menu"), ccue.ui.Tip.wrap(I18n.t("ui.offer.menuTip")),
+          () -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, mySide() == Side.TOP ? 1 : 0); });
+      t.item(I18n.t("ui.module.resync"), ccue.ui.Tip.wrap(I18n.t("ui.module.resyncTip")), this::resync);
+      t.item(I18n.t("ui.report.menu"), st("start.reportTip"), () -> showReportDialog(null));
+      t.item(I18n.t("ui.film.fromLog"), ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")), this::videoFromLog);
+      JMenu tools = t.install(mb);
       if (tools == null) return;
-      for (int i = 0; i < tools.getItemCount(); i++) if (tools.getItem(i) != null && I18n.t("ui.server.menu").equals(tools.getItem(i).getText())) return;
-      int at = -1;
-      for (int i = tools.getMenuComponentCount() - 1; i >= 0; i--) if (tools.getMenuComponent(i) instanceof JSeparator) { at = i + 1; break; }
-      if (at < 0) { tools.addSeparator(); at = tools.getMenuComponentCount(); }
-      JMenuItem front = new JMenuItem(st("start.title")); front.addActionListener(e -> showFront());
-      JMenuItem signIn = new JMenuItem(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu")); signIn.setToolTipText(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"));
-      signIn.addActionListener(e -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null));
-      JMenuItem turns = new JMenuItem(I18n.t("ui.server.menu")); turns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.server.menuTip")));
-      turns.addActionListener(e -> server.choose(GameModule.getGameModule().getPlayerWindow()));
-      JMenuItem claim = new JMenuItem(I18n.t("ui.server.claim")); claim.addActionListener(e -> server.claim(GameModule.getGameModule().getPlayerWindow()));
-      JMenuItem notes = new JMenuItem(I18n.t("ui.discord.notesMenu")); notes.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.discord.menuTip")));
-      notes.addActionListener(e -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
-      tools.addMenuListener(new javax.swing.event.MenuListener() {
-        @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setEnabled(server.mayClaim()); }
-        @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
-        @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
-      JMenuItem rs = new JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.resyncTip"))); rs.addActionListener(e -> resync());
-      // Tools › Find an opponent… (core v0.145.0 Offer and Join, as CCM and CCN): the battle on the board put up in a room of
-      // its own on the Vassal server; the first player to come in plays it
-      JMenuItem offer = new JMenuItem(I18n.t("ui.offer.menu")); offer.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.offer.menuTip")));
-      offer.addActionListener(e -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, mySide() == Side.TOP ? 1 : 0); });
-      tools.addMenuListener(new javax.swing.event.MenuListener() {
-        @Override public void menuSelected(javax.swing.event.MenuEvent e) { offer.setEnabled(game != null && game.phase() != Game.Phase.OVER && !OnlineOffer.channels().isEmpty()); }
-        @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
-        @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
-      tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(offer, at + 5); tools.insert(rs, at + 6);
-      // the film and the game report with the module's own utilities below the line, not in File (core standards "Module
-      // utilities in Tools"; as CCA)
-      JMenuItem film = new JMenuItem(I18n.t("ui.film.fromLog")); film.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")));
-      film.addActionListener(e -> videoFromLog());
-      JMenuItem rep = new JMenuItem(I18n.t("ui.report.menu")); rep.setToolTipText(st("start.reportTip"));
-      rep.addActionListener(e -> showReportDialog(null));
-      tools.insert(rep, at + 7); tools.insert(film, at + 8);
-      // Vassal's own Load Continuation, Refresh Counters and debug window kept out (as CCA; Vassal rebuilds the menu, so
-      // they are hidden each time it opens)
-      final JMenu tm = tools;
-      hideVassalTools(tm);
-      tm.addMenuListener(new javax.swing.event.MenuListener() {
-        @Override public void menuSelected(javax.swing.event.MenuEvent e) { hideVassalTools(tm); }
+      tools.addMenuListener(new javax.swing.event.MenuListener() {   // greyed while they cannot be used (built once, never rebuilt)
+        @Override public void menuSelected(javax.swing.event.MenuEvent e) {
+          claim.setEnabled(server.mayClaim());
+          offer.setEnabled(game != null && game.phase() != Game.Phase.OVER && !OnlineOffer.channels().isEmpty());
+        }
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
       // Window: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0, as CCN UE)
@@ -483,72 +462,44 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
   }
 
-  static void hideVassalTools(JMenu tools) {
-    java.util.Set<String> hide = new java.util.HashSet<>();
-    for (String k : new String[] { "GameState.load_continuation", "GameState.load_game_old", "GameRefresher.refresh_counters", "Debug.show_debug_window", "Debug.component_type", "General.refresh" })
-      try { hide.add(VASSAL.i18n.Resources.getString(k).trim()); } catch (RuntimeException e) { }
-    for (int i = 0; i < tools.getItemCount(); i++) {
-      JMenuItem m = tools.getItem(i); if (m == null || m.getText() == null) continue;
-      String t = m.getText().trim();
-      if (hide.contains(t) || t.startsWith("Refresh") || t.toLowerCase(java.util.Locale.ROOT).contains("debug window")) m.setVisible(false);
-    }
-    boolean seen = false; java.awt.Component last = null;   // no dividing line left with nothing above it, or two in a row
-    for (int i = 0; i < tools.getMenuComponentCount(); i++) {
-      java.awt.Component c = tools.getMenuComponent(i);
-      if (c instanceof JSeparator) { c.setVisible(seen && !(last instanceof JSeparator)); if (c.isVisible()) last = c; }
-      else if (c.isVisible()) { seen = true; last = c; }
-    }
-  }
-
   /** Battle notes in Help, greyed with no game open. */
   final AbstractAction battleNotesAction = new AbstractAction("") {
     @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (game != null) BattleNotes.show(GameModule.getGameModule().getPlayerWindow(), game); }
   };
-  /** Help menu, in core's order (standards "Help menu"): Player Aids, Ask AI, Battle notes, Community ›, Report an
-   *  issue…, Privacy…, Update this module… (once public); About where the system puts it. */
   /** Help › Rules (core RuleBooks, standard "Every module has its rule books"): Neptune plays on the Commands & Colors:
    *  Ancients rules, so GMT's published rule book in the browser, as GMT's Fan Creation Policy asks. */
   static final ccue.vassal.RuleBooks RULE_BOOKS = new ccue.vassal.RuleBooks("ccnepue", I18n::t)
       .add("ui.rules.ancients", "", "https://www.gmtgames.com/living_rules/CC_Rules_2009.pdf");
+  /** Help menu, in core's order (ModuleMenus): Rules ›, Ask AI ›, Player Aids, Battle notes, Community ›, Report an
+   *  issue…, Privacy…, Update this module… (once public); About where the system puts it. */
   void addHelpMenu() {
-    VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
+    // Help in the standard order, built by core (ModuleMenus.Help, v0.165.0; standards "Help menu"): Neptune fills its places
+    ccue.vassal.ModuleMenus.Help h = new ccue.vassal.ModuleMenus.Help();
     VASSAL.tools.menu.MenuProxy rules = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.rules.menu"));
     for (ccue.vassal.RuleBooks.Book b : RULE_BOOKS.offered()) rules.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t(b.labelKey)) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { RULE_BOOKS.open(GameModule.getGameModule().getPlayerWindow(), b); }
     }));
-    mm.addToSection("Documentation.Module", rules);   // first in Help (standards "Help menu")
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
-    }));
-    // Help › Ask AI (core AiNotebooks, standards "Ask AI", as CCA, CCM and CCN): the AI notebook for the rules and for using
-    // the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("nep").
-    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
+    h.menu(ccue.vassal.ModuleMenus.Place.RULES, rules);
+    // (no scenario page: commandsandcolors.net has none for Neptune)
+    // Ask AI › (core AiNotebooks): the notebook for the rules and for using the module; links from vassal-module-issues ai/notebooks.json ("nep")
+    h.menu(ccue.vassal.ModuleMenus.Place.ASK_AI, AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
+    h.item(ccue.vassal.ModuleMenus.Place.PLAYER_AIDS, I18n.t("ui.module.menuPlayerAids"), () -> PlayerAids.show(GameModule.getGameModule().getPlayerWindow()));
     // (no Find a copy: Neptune is an unofficial variant whose cards are not sold; Mark, 29 Dec 2026: "leave it out")
-    // Battle notes: greyed with no game open (core standards "Help menu", "Unavailable menu items"; built once, never rebuilt)
+    // Battle notes: greyed with no game open (standards "Unavailable menu items"; built once, never rebuilt)
     battleNotesAction.putValue(javax.swing.Action.NAME, I18n.t("ui.module.menuBattleNotes")); battleNotesAction.setEnabled(game != null);
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(battleNotesAction));
-    // Community › (standards "Help menu"): Neptune's topic in the commandsandcolors.net forum, BoardGameGeek's page for
-    // Ancients (Neptune's base game) and Vassal's module support forum. No scenario page or Rules FAQ: the site has none for Neptune
-    VASSAL.tools.menu.MenuProxy community = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.module.menuCommunity"));
-    for (String[] l : new String[][] {   // (were loose links at the top of Help, from the buildFile)
+    h.menu(ccue.vassal.ModuleMenus.Place.OWN_AIDS, new VASSAL.tools.menu.MenuItemProxy(battleNotesAction));
+    // Community ›: Neptune's topic in the commandsandcolors.net forum, BoardGameGeek's page for Ancients (Neptune's base game)
+    // and Vassal's module support forum. No Rules FAQ: the site has none for Neptune
+    h.links(ccue.vassal.ModuleMenus.Place.COMMUNITY, I18n.t("ui.module.menuCommunity"), new String[][] {
         { I18n.t("ui.module.menuNeptuneForum"), "https://www.commandsandcolors.net/ancients/forum-main.html?view=topic&catid=13&id=1609" },
         { I18n.t("ui.module.menuBggAncients"), "https://boardgamegeek.com/boardgame/14105/commands-colors-ancients" },
-        { I18n.t("ui.module.menuVassalForum"), "https://forum.vassalengine.org/c/module-support/11" } })
-      community.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(l[0]) {
-        @Override public void actionPerformed(java.awt.event.ActionEvent e) { try { java.awt.Desktop.getDesktop().browse(new java.net.URI(l[1])); } catch (Exception ex) { GameModule.getGameModule().warn(ex.getMessage()); } }
-      }));
-    mm.addToSection("Documentation.Module", community);
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
-    }));
-    // Help › Update this module… (core ModuleUpdate; as CCA and CCN UE), once Neptune is released to the public
-    if (updatesPublished()) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(st("update.menu")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { showUpdate(); }
-    }));
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
-    }));
+        { I18n.t("ui.module.menuVassalForum"), "https://forum.vassalengine.org/c/module-support/11" } });
+    h.item(ccue.vassal.ModuleMenus.Place.REPORT, I18n.t("ui.module.menuReportIssue"), BugReports::reportManually);
+    h.item(ccue.vassal.ModuleMenus.Place.PRIVACY, I18n.t("ui.privacy.menu"), () -> ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t));
+    // Update this module… (core ModuleUpdate), once Neptune is released to the public
+    if (updatesPublished()) h.item(ccue.vassal.ModuleMenus.Place.UPDATE, st("update.menu"), this::showUpdate);
+    h.install();   // About is installed with the module's other parts (core ModuleAbout, below)
     // (Copy debug details is on More…; Credits and Licence are in About: standards "Help menu")
   }
   /** Help > Licence: LICENSE.txt from the module, in English (the legal text is not translated). */
@@ -1268,7 +1219,17 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     JButton def = ccue.ui.FrontDoor.defaultButton(frontCard);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
     if (!(game != null && game.phase() != Game.Phase.OVER) && frontWaiting == 0 && offerFirstBattle()) ccnepue.ui.FirstBattle.goldFrame(frontCard, I18n.t("ui.first.button"));   // Start here outlined in gold
-    if (quickSetup != null && quickSetup.showAtStart(newInstall)) { newInstall = false; SwingUtilities.invokeLater(this::openQuickSetup); }
+    // the first run, one window at a time (core FirstRun, v0.167.0): Quick setup over the Start Screen, then Start here
+    if (quickSetup != null && quickSetup.showAtStart(newInstall)) {
+      newInstall = false;
+      new ccue.ui.FirstRun()
+          .step("setup", this::openQuickSetup)
+          .step("startHere", next -> {
+            JDialog d = frontShown() && offerFirstBattle() ? showFirstBattle() : null;
+            if (d == null) next.run(); else d.addWindowListener(ccue.ui.FirstRun.closed(next));
+          })
+          .run();
+    }
   }
   // ------------------------------------------------------------------ Start here (core StartHere, as CCN UE's FirstBattle)
   VASSAL.configure.BooleanConfigurer firstDonePref, firstHintsPref, firstNeverPref;
@@ -1283,14 +1244,17 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (ccue.seat.SeatPlayers.levels().isEmpty() || ccnepue.ui.FirstBattle.starters(Scenarios.all().values().stream().map(t -> { try { return Scenario.parse(t); } catch (RuntimeException e) { return null; } }).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList())).isEmpty()) return false;
     return !on(firstDonePref, false) && !on(firstNeverPref, false);
   }
-  void showFirstBattle() {
+  JDialog showFirstBattle() {
     ccnepue.ui.FirstBattle.Host h = new ccnepue.ui.FirstBattle.Host();
     for (String t : Scenarios.all().values()) try { h.scenarios.add(Scenario.parse(t)); } catch (RuntimeException e) { }
     h.play = code -> { ScenarioBrowser.presetFirstBattle(code); if (startCard != null) { holder.remove(startCard); startCard = null; } newGame(); };
+    // Start here ends in the battle (core StartHere.Host.start, v0.167.0): the chooser set to this starter, a side at
+    // random against the computer, and started at once
+    h.start = code -> { ScenarioBrowser.presetFirstBattle(code, true); if (startCard != null) { holder.remove(startCard); startCard = null; } newGame(); };
     h.hintsOn = () -> on(firstHintsPref, true);
     h.setHints = x -> { if (firstHintsPref != null) firstHintsPref.setValue(x); if (!x) ccnepue.ui.FirstBattle.closeHints(); savePrefsQuietly(); };
     h.never = () -> { if (firstNeverPref != null) firstNeverPref.setValue(Boolean.TRUE); savePrefsQuietly(); showFrontCard(); };
-    ccnepue.ui.FirstBattle.show(GameModule.getGameModule().getPlayerWindow(), h);
+    return ccnepue.ui.FirstBattle.show(GameModule.getGameModule().getPlayerWindow(), h);
   }
   void savePrefsQuietly() { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } }
   /** The side the computer plays in this game, or null. */
@@ -1369,10 +1333,14 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ccue.ui.ScrollingCredits.show(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.module.menuCredits"), html.toString(), I18n.t("ui.module.close"));
   }
   /** The Quick setup over the module's window; the Start Screen refreshed after it. */
-  void openQuickSetup() {
-    if (quickSetup == null || ccue.ui.OneWindow.front("ccnep.quicksetup")) return;
-    JDialog d = quickSetup.open(GameModule.getGameModule().getPlayerWindow(), new NepQuickSetup(() -> quickSetup.stored()), I18n::t, aboutPicture(), p -> { if (frontShown()) showFrontCard(); });
-    if (d != null) ccue.ui.OneWindow.track("ccnep.quicksetup", d);
+  void openQuickSetup() { openQuickSetup(() -> { }); }
+  /** The Quick setup; {@code next} once it is closed, whatever the answer (the first run's next step). */
+  void openQuickSetup(Runnable next) {
+    if (quickSetup == null || ccue.ui.OneWindow.front("ccnep.quicksetup")) { next.run(); return; }
+    boolean[] done = { false };
+    Runnable once = () -> { if (!done[0]) { done[0] = true; next.run(); } };
+    JDialog d = quickSetup.open(GameModule.getGameModule().getPlayerWindow(), new NepQuickSetup(() -> quickSetup.stored()), I18n::t, aboutPicture(), p -> { if (frontShown()) showFrontCard(); once.run(); });
+    if (d != null) { ccue.ui.OneWindow.track("ccnep.quicksetup", d); d.addWindowListener(ccue.ui.FirstRun.closed(once)); } else once.run();
   }
   void maximiseOnce() {
     if (windowSized) return;
