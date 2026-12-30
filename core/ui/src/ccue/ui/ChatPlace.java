@@ -30,8 +30,10 @@ import javax.swing.text.Document;
  * or its window minimised or behind) is counted on the heading and in the window's title, and the computer is asked
  * once to draw attention to it.
  * <p>The chat shows <b>only during a game</b> (Mark, 30 Dec 2026): off the battlefield ({@link #offBoard(boolean)}) it is
- * taken out of the window altogether, wherever it sits, and comes back as it was. The heading's – button
- * ({@link #minimise}) puts it away during a game, until the Window menu's Chat or F4 ({@link #show}) brings it back.
+ * taken out of the window altogether, wherever it sits, and comes back as it was. Minimised
+ * ({@link #minimise}), it is put away during a game until the Window menu's Chat or F4 ({@link #show}) brings it back: with
+ * the system's own minimise button on its own window ({@link #minimisable}), docked with a button on the heading drawn
+ * like it ({@link MinimiseIcon}).
  *
  * <pre>  JComponent root = ChatPlace.install(holder, gm.getChatter(), I18n::t);
  *  controlPanel.add(root, BorderLayout.CENTER);</pre>
@@ -111,7 +113,7 @@ public final class ChatPlace {
   static JScrollPane lines;    // the chat's own scroll pane (hidden for LINE)
   static JTextField input;     // the chat's typing line
   static JSplitPane split;
-  static JDialog win;
+  static Window win;           // the chat's own window: a dialog on the Mac, a frame elsewhere (minimisable)
   static Place place = Place.BELOW;
   static boolean away;         // the battlefield is in its own window
   static boolean offBoard;     // no battlefield showing: no chat
@@ -182,7 +184,10 @@ public final class ChatPlace {
     detachButton = small("⧉", t("ui.chat.detachTip"));   // ⧉
     detachButton.setName("ccue.chatDetachButton");
     detachButton.addActionListener(e -> setPlace(place == Place.WINDOW ? lastDock() : Place.WINDOW));
-    minimiseButton = small("–", t("ui.chat.minimiseTip"));   // – put away
+    minimiseButton = small("", t("ui.chat.minimiseTip"));   // put away, as a window's own minimise button does
+    minimiseButton.setIcon(new MinimiseIcon(LosThread.MAC));
+    if (LosThread.MAC) { minimiseButton.setContentAreaFilled(false); minimiseButton.setBorderPainted(false); minimiseButton.setOpaque(false); }
+    minimiseButton.getAccessibleContext().setAccessibleName(t("ui.chat.minimiseTip"));
     minimiseButton.setName("ccue.chatMinimiseButton");
     minimiseButton.addActionListener(e -> minimise(true));
     right.add(placeButton); right.add(detachButton); right.add(minimiseButton);
@@ -201,6 +206,33 @@ public final class ChatPlace {
     b.setFont(b.getFont().deriveFont(Math.max(10f, b.getFont().getSize2D() - 1f)));
     b.putClientProperty("JButton.buttonType", "square");   // the Mac's look: small and square
     return b;
+  }
+
+  /**
+   * The minimise control of the player's own system (Mark, 30 Dec 2026: "i hope you mean the standard window minimise
+   * button ?"), for the docked chat, which has no title bar: the Mac's yellow disc with its dash, elsewhere the low bar.
+   */
+  static final class MinimiseIcon implements Icon {
+    final boolean mac;
+    MinimiseIcon(boolean mac) { this.mac = mac; }
+    @Override public int getIconWidth() { return 13; }
+    @Override public int getIconHeight() { return 13; }
+    @Override public void paintIcon(Component c, Graphics g0, int x, int y) {
+      Graphics2D g = (Graphics2D) g0.create();
+      try {
+        g.translate(x, y);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        if (mac) {
+          g.setColor(new Color(0xd89e24)); g.fill(new java.awt.geom.Ellipse2D.Double(0.5, 0.5, 12, 12));
+          g.setColor(new Color(0xfebc2e)); g.fill(new java.awt.geom.Ellipse2D.Double(1, 1, 11, 11));
+          g.setColor(new Color(0x7a4a00)); g.fill(new java.awt.geom.RoundRectangle2D.Double(3.25, 5.75, 6.5, 1.5, 1, 1));
+        } else {
+          g.setColor(c != null && c.getForeground() != null ? c.getForeground() : Color.BLACK);
+          g.fill(new java.awt.geom.Rectangle2D.Double(1.5, 9, 10, 1.5));
+        }
+      } finally { g.dispose(); }
+    }
   }
 
   /** The placement menu: the five places, the current one ticked. Also for a game's More… menu ({@link #menuItems}). */
@@ -330,6 +362,7 @@ public final class ChatPlace {
     }
     if (lines != null) lines.setVisible(p != Place.LINE);
     placeButton.setVisible(p != Place.WINDOW);
+    minimiseButton.setVisible(p != Place.WINDOW);   // its own window has the system's
     detachButton.setText(p == Place.WINDOW ? "⇲" : "⧉");   // ⇲ back, ⧉ out
     detachButton.setToolTipText(t(p == Place.WINDOW ? "ui.chat.dock" : "ui.chat.detachTip"));
     heading.setCursor(p == Place.LINE ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
@@ -493,28 +526,82 @@ public final class ChatPlace {
 
   // ------------------------------------------------------------------------------------------------ the window
 
+  /**
+   * The chat's own window, with the system's own minimise button (Mark, 30 Dec 2026). On the Mac a dialog of the main
+   * window, as it always was, so it stays in front of it and keeps the menu bar: the Mac gives a dialog the yellow button
+   * when its root pane asks (Window.minimizable). Elsewhere a dialog cannot have one, so it is a frame that behaves as the
+   * dialog did ({@link #follow}).
+   */
+  static Window minimisable(Window owner, boolean mac) {
+    if (mac) {
+      JDialog d = new JDialog(owner, t("ui.chat.title"));
+      d.setModalityType(Dialog.ModalityType.MODELESS);
+      d.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+      d.getRootPane().putClientProperty("Window.minimizable", Boolean.TRUE);
+      return d;
+    }
+    JFrame f = new JFrame(t("ui.chat.title"));
+    if (owner != null) f.setIconImages(owner.getIconImages());
+    f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+    if (owner != null) follow(owner, f);
+    return f;
+  }
+  /** The frame w in front of owner, away while owner is minimised, gone with it: what a dialog of owner's does by itself. */
+  private static void follow(Window owner, Window w) {
+    WindowAdapter a = new WindowAdapter() {
+      @Override public void windowActivated(WindowEvent e) {
+        if (win != w || !w.isShowing()) return;
+        w.setAutoRequestFocus(false);   // in front, the keys staying with the main window
+        try { w.toFront(); } finally { w.setAutoRequestFocus(true); }
+      }
+      @Override public void windowIconified(WindowEvent e) { if (win == w) w.setVisible(false); }
+      @Override public void windowDeiconified(WindowEvent e) {
+        if (win != w || w.isShowing()) return;
+        w.setAutoRequestFocus(false);
+        if (w instanceof Frame) ((Frame) w).setExtendedState(Frame.NORMAL);
+        try { w.setVisible(true); } finally { w.setAutoRequestFocus(true); }
+      }
+      @Override public void windowClosed(WindowEvent e) { if (win == w) closeWindow(); }
+    };
+    owner.addWindowListener(a);
+    w.addWindowListener(new WindowAdapter() { @Override public void windowClosed(WindowEvent e) { owner.removeWindowListener(a); } });
+  }
+  static void setTitle(Window w, String s) { if (w instanceof Frame) ((Frame) w).setTitle(s); else if (w instanceof Dialog) ((Dialog) w).setTitle(s); }
+
+  /** How long after the chat's window is minimised to see whether the main one was too (all windows minimised at once). */
+  static final int ALL_MS = 200;
+
   static void openWindow() {
     if (isWindowOpen()) { win.toFront(); return; }
     Window owner = SwingUtilities.getWindowAncestor(root);
-    win = new JDialog(owner, t("ui.chat.title"));
+    win = minimisable(owner, LosThread.MAC);
     win.setName("ccue.chatWindow");
-    win.setModalityType(Dialog.ModalityType.MODELESS);
-    win.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-    win.getContentPane().add(box, BorderLayout.CENTER);
+    ((RootPaneContainer) win).getContentPane().add(box, BorderLayout.CENTER);
     java.util.prefs.Preferences p = prefs();
     Rectangle at = owner != null ? owner.getBounds() : new Rectangle(80, 80, 1000, 700);
     Rectangle b = new Rectangle(p.getInt("x", at.x + at.width - 440), p.getInt("y", at.y + 80), Math.max(260, p.getInt("w", 420)), Math.max(160, p.getInt("h", 480)));
     if (!onScreen(b)) b.setLocation(at.x + Math.max(0, at.width - b.width - 40), at.y + 80);
     win.setBounds(b);
-    final JDialog w = win;
+    final Window w = win;
     w.addComponentListener(new ComponentAdapter() {
-      void save() { if (!w.isShowing()) return; Rectangle r = w.getBounds(); java.util.prefs.Preferences q = prefs(); q.putInt("x", r.x); q.putInt("y", r.y); q.putInt("w", r.width); q.putInt("h", r.height); }
+      void save() {
+        if (!w.isShowing() || w instanceof Frame && ((Frame) w).getExtendedState() != Frame.NORMAL) return;
+        Rectangle r = w.getBounds();
+        if (r.x <= -30000 || r.y <= -30000) return;   // where Windows puts a minimised window
+        java.util.prefs.Preferences q = prefs(); q.putInt("x", r.x); q.putInt("y", r.y); q.putInt("w", r.width); q.putInt("h", r.height);
+      }
       @Override public void componentMoved(ComponentEvent e) { save(); }
       @Override public void componentResized(ComponentEvent e) { save(); }
     });
     w.addWindowListener(new WindowAdapter() {
       @Override public void windowActivated(WindowEvent e) { clearUnread(); }
-      @Override public void windowDeiconified(WindowEvent e) { clearUnread(); }
+      @Override public void windowIconified(WindowEvent e) {   // the system's minimise button does what ours does
+        Timer later = new Timer(ALL_MS, x -> {   // unless every window went at once: then it comes back with the main one
+          if (win != w || owner instanceof Frame && (((Frame) owner).getExtendedState() & Frame.ICONIFIED) != 0) return;
+          minimise(true);
+        });
+        later.setRepeats(false); later.start();
+      }
       @Override public void windowClosed(WindowEvent e) {
         if (win != w) return;   // closed by layout() for another place
         win = null;
@@ -524,8 +611,8 @@ public final class ChatPlace {
     w.setVisible(true);
   }
   static void closeWindow() {
-    JDialog w = win; win = null;
-    if (w != null) { w.getContentPane().remove(box); w.dispose(); }
+    Window w = win; win = null;
+    if (w != null) { ((RootPaneContainer) w).getContentPane().remove(box); w.dispose(); }
   }
   static boolean onScreen(Rectangle b) {
     try {
@@ -581,7 +668,7 @@ public final class ChatPlace {
   static void clearUnread() { if (unread == 0) return; unread = 0; showUnread(); }
   static void showUnread() {
     if (badge != null) { badge.setText(t("ui.chat.new", unread)); badge.setVisible(unread > 0); }
-    if (win != null) win.setTitle(unread > 0 ? t("ui.chat.titleNew", unread) : t("ui.chat.title"));
+    if (win != null) setTitle(win, unread > 0 ? t("ui.chat.titleNew", unread) : t("ui.chat.title"));
   }
   /** Once, as the first unseen line comes in: the Dock or taskbar marks the window (no sound of ours). */
   static void attention() {
