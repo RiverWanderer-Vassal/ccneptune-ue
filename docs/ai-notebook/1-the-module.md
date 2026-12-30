@@ -1,26 +1,26 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.78: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.79: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.0 (6661d1f)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.6 (83e5b26)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.78; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.199.0 (6661d1f))
+- **Version:** 0.0.79; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.199.6 (83e5b26))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.78
+### What is new in 0.0.79
 
 ```
-0.0.78 (30 Dec 2026) - One strength number, admirals' names on a plate
-- A ship's strength is now the same bold number at one size in Labels, One block per ship, Blocks and Tilted blocks (on the front block), and on the edge banners and the Banner track.
-- Admirals' names are off by default. Turn on Leader names in Settings to show each name on a small cream plate above the admiral.
+0.0.79 (30 Dec 2026) - Commands back under the battle log
+- With the hand in a band across the top, the commands panel (Back, Reset, More… and the rest) is back in the bottom right corner under the battle log, instead of taking height in the band.
+- Admirals' name plates stay small and inside their own hex.
 ```
 
 ### Materials in the module

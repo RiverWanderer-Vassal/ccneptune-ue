@@ -2,6 +2,10 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.79 (30 Dec 2026) - Commands back under the battle log
+- With the hand in a band across the top, the commands panel (Back, Reset, More… and the rest) is back in the bottom right corner under the battle log, instead of taking height in the band.
+- Admirals' name plates stay small and inside their own hex.
+
 0.0.78 (30 Dec 2026) - One strength number, admirals' names on a plate
 - A ship's strength is now the same bold number at one size in Labels, One block per ship, Blocks and Tilted blocks (on the front block), and on the edge banners and the Banner track.
 - Admirals' names are off by default. Turn on Leader names in Settings to show each name on a small cream plate above the admiral.
