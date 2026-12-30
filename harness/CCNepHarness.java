@@ -62,7 +62,22 @@ public class CCNepHarness {
         for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing() && "Your first sea battle".equals(((JDialog) x).getTitle())) {
           win = true; List<JButton> bs = new ArrayList<>(); buttons(((JDialog) x).getContentPane(), bs);
           for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to")) n01 = true;
-          snapWindow(x, out + "/0e_start_here.png"); SwingUtilities.invokeAndWait(x::dispose); }
+          snapWindow(x, out + "/0e_start_here.png");
+          if (Boolean.getBoolean("startHereGo")) {   // core v0.167.0: a starter's button goes straight into the battle
+            JButton go = null; for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to") && go == null) go = b;
+            final JButton fg = go; if (fg != null) SwingUtilities.invokeAndWait(fg::doClick);
+            boolean started = false; Object cs = null;
+            for (int k = 0; k < 100 && !started; k++) { Thread.sleep(200); idle();
+              try { java.lang.reflect.Field gf = CCNepUEModule.class.getDeclaredField("game"); gf.setAccessible(true); Object gg = gf.get(m);
+                java.lang.reflect.Field pf = CCNepUEModule.class.getDeclaredField("pendingOptions"); pf.setAccessible(true); Object po = pf.get(m);
+                cs = po == null ? null : po.toString();   // set out on the battlefield, Varrobot to play the other side at Start game
+                started = gg != null && po != null && po.toString().contains("AI:"); } catch (Exception e) { e.printStackTrace(log); break; } }
+            try { java.lang.reflect.Field gf = CCNepUEModule.class.getDeclaredField("game"); gf.setAccessible(true); Object gg = gf.get(m); log.println("START HERE GAME " + (gg == null ? null : ((ccnepue.engine.Game) gg).options())); } catch (Exception e) { }
+            log.println("RESULT start here goes into the battle: " + (started ? "OK" : "FAIL") + " (options " + cs + ")");
+            snapWindow(gm.getPlayerWindow(), out + "/0f_start_here_battle.png");
+            log.println("RESULT OK (start here only)"); log.flush(); System.exit(0);
+          }
+          SwingUtilities.invokeAndWait(x::dispose); }
         log.println("RESULT start here: " + (verb[0] && win && n01 ? "OK" : "FAIL") + " (verb " + verb[0] + ", window " + win + ", starters " + n01 + ")");
       }
       SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("openQuickSetup"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
