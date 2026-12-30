@@ -2,6 +2,12 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.67 (30 Dec 2026) - Forced retreats shown, stay with a click, hand count, plainer words
+- A retreat the game makes for you, with only one way open, is now shown first: the ship is ringed, its way drawn and its end hex lit, with "No choice: one way open" over it, before it moves.
+- When a ship may take the hex or make a bonus Close Combat, click the ship itself to stay, or click the next ship to fight to stay and pick it. The Stay button is still there.
+- The hand count no longer drops by one when you play your card: it keeps the card played until the turn's draw.
+- Plainer words: the Join and Find an opponent hovers no longer talk about a server.
+
 0.0.66 (30 Dec 2026) - Confirmed rolls
 - New game option for games between people: Confirmed rolls. Before each roll the side about to roll presses Ready, with the dice it will roll shown to both players. The defender always answers (stand, evade, Archers or Reinforced Rams), even with nothing to play, so the pause gives nothing away. The other side then presses Seen for each fire, Archers, Battle Back or ram back before its dice fall. It is on by default for a new real-time game online. Varrobot answers at once.
 
