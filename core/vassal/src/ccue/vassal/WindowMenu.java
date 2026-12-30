@@ -18,7 +18,7 @@ import ccue.ui.ChatPlace;
  *  From v0.158.0 it always starts with Chat (Mark, 29 Dec 2026: "how am i supposed to bring up the chat window these
  *  days ... should it be a standard option in the Window menu ?"): the chat shown, ready to type in, wherever it sits
  *  ({@link ChatPlace#show}); greyed off the battlefield, where there is no chat; left out where the game has no
- *  ChatPlace. Its words: ChatPlace keys ui.chat.menu and ui.chat.menuTip. */
+ *  ChatPlace. The way back for a minimised chat, with its count of new lines (30 Dec 2026). Its words: ChatPlace keys ui.chat.menu and ui.chat.menuTip. */
 public final class WindowMenu {
   private WindowMenu() { }
 
@@ -62,7 +62,8 @@ public final class WindowMenu {
   static void fill(JMenu menu, String noneText) {
     menu.removeAll();
     if (ChatPlace.installed()) {   // first, always: the chat, wherever it sits (a docked chat has no window to list)
-      JMenuItem chat = new JMenuItem(ChatPlace.t("ui.chat.menu"));
+      int n = ChatPlace.minimised() ? ChatPlace.unread() : 0;   // put away: how much came in meanwhile
+      JMenuItem chat = new JMenuItem(n > 0 ? ChatPlace.t("ui.chat.titleNew", n) : ChatPlace.t("ui.chat.menu"));
       chat.setToolTipText(ChatPlace.t("ui.chat.menuTip"));
       chat.setEnabled(ChatPlace.available());
       chat.addActionListener(e -> ChatPlace.show());

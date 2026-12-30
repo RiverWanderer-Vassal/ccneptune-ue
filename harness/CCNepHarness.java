@@ -294,7 +294,7 @@ public class CCNepHarness {
           for (javax.swing.event.MenuListener ml : wmn.getMenuListeners()) ml.menuSelected(new javax.swing.event.MenuEvent(wmn));   // the menu fills itself when opened
           if (wmn.getItemCount() > 0 && wmn.getItem(0) != null) chat = wmn.getItem(0).getText() + "/" + wmn.getItem(0).isEnabled();
         }
-        boolean ok = wm && "Chat/true".equals(chat) && !ccue.ui.ChatPlace.offBoard;   // on the battlefield: Window › Chat first, live (core v0.158.0)
+        boolean ok = wm && "Chat/true".equals(chat) && ccue.ui.ChatPlace.available();   // on the battlefield: Window › Chat first, live (core v0.158.0)
         r[0] = (ok ? "OK" : "FAIL") + " (Window menu " + wm + ", first item " + chat + "; " + ccue.ui.GraphicsCards.line() + ")"; });
       log.println("RESULT window menu: " + r[0]);
       final String[] hm = { "no Help menu" };   // the Help menu in core's order (standards "Help menu")

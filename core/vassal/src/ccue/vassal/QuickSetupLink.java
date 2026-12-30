@@ -172,6 +172,7 @@ public final class QuickSetupLink {
     public boolean offersResults() { return game.offersResults(); }
     public String accountName() { return QuickSetupLink.accountName(); }
     public java.util.List<String> boxes() { return game.boxes(); }
+    public boolean hasLessons() { return game.hasLessons(); }
     public Profile suggested() { Profile s = suggested.get(); return s != null ? s : game.suggested(); }
   }
 }
