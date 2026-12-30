@@ -367,7 +367,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     aids.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.playerAidsTip")));
     PlayerAids.game = () -> game;
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
-    gm.getToolBar().add(aids);
+    gm.getToolBar().add(aids); PreGameBar.toolbar = gm.getToolBar(); PreGameBar.game.add(aids); PreGameBar.apply();   // nothing of the game's, Vassal's or the chat off the battlefield
     // (no Play online… or Resync on the toolbar: New game › Where: Online hosts in one step, the Start Screen's Join
     // comes in, and Tools › Resync sends this copy to the others; core standards "Starting up: Learn, New game, Join, Open")
   }
@@ -416,19 +416,6 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** File › Make a video from a game log…, above the last group (Quit). VASSAL's player has no menu marker in the File
    *  menu for modules, so the item goes straight into the menu once the window has it. */
   void addFileMenuVideo() {
-    try {
-      JMenuBar mb = GameModule.getGameModule().getPlayerWindow().getJMenuBar();
-      if (mb == null || mb.getMenuCount() == 0 || mb.getMenu(0) == null) return;
-      JMenu file = mb.getMenu(0);
-      for (int i = 0; i < file.getItemCount(); i++) if (file.getItem(i) != null && I18n.t("ui.film.fromLog").equals(file.getItem(i).getText())) return;
-      JMenuItem it = new JMenuItem(I18n.t("ui.film.fromLog")); it.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")));
-      it.addActionListener(e -> videoFromLog());
-      JMenuItem rep = new JMenuItem(I18n.t("ui.report.menu")); rep.setToolTipText(st("start.reportTip"));
-      rep.addActionListener(e -> showReportDialog(null));
-      int at = file.getItemCount();
-      for (int i = file.getItemCount() - 1; i > 0; i--) if (file.getMenuComponent(i) instanceof JSeparator) { at = i; break; }
-      file.insert(rep, at); file.insert(it, at);
-    } catch (RuntimeException e) { /* the More… menu has it too */ }
     addToolsMenu();
   }
   /** Tools: Start Screen, Sign in with Discord…, Discord notes…, Turn-based games… and Claim the game, below the line
@@ -467,10 +454,42 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
       tools.insert(front, at); tools.insert(signIn, at + 1); tools.insert(notes, at + 2); tools.insert(turns, at + 3); tools.insert(claim, at + 4); tools.insert(offer, at + 5); tools.insert(rs, at + 6);
+      // the film and the game report with the module's own utilities below the line, not in File (core standards "Module
+      // utilities in Tools"; as CCA)
+      JMenuItem film = new JMenuItem(I18n.t("ui.film.fromLog")); film.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")));
+      film.addActionListener(e -> videoFromLog());
+      JMenuItem rep = new JMenuItem(I18n.t("ui.report.menu")); rep.setToolTipText(st("start.reportTip"));
+      rep.addActionListener(e -> showReportDialog(null));
+      tools.insert(rep, at + 7); tools.insert(film, at + 8);
+      // Vassal's own Load Continuation, Refresh Counters and debug window kept out (as CCA; Vassal rebuilds the menu, so
+      // they are hidden each time it opens)
+      final JMenu tm = tools;
+      hideVassalTools(tm);
+      tm.addMenuListener(new javax.swing.event.MenuListener() {
+        @Override public void menuSelected(javax.swing.event.MenuEvent e) { hideVassalTools(tm); }
+        @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
+        @Override public void menuCanceled(javax.swing.event.MenuEvent e) { } });
       // Window: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0, as CCN UE)
       { String help = null; try { help = VASSAL.i18n.Resources.getString("General.help"); } catch (RuntimeException e) { }
         ccue.vassal.WindowMenu.install(mb, I18n.t("ui.window.menu"), I18n.t("ui.window.none"), help); }
     } catch (RuntimeException e) { /* Vassal's menu not as expected: the Start Screen still opens turn-based games */ }
+  }
+
+  static void hideVassalTools(JMenu tools) {
+    java.util.Set<String> hide = new java.util.HashSet<>();
+    for (String k : new String[] { "GameState.load_continuation", "GameState.load_game_old", "GameRefresher.refresh_counters", "Debug.show_debug_window", "Debug.component_type", "General.refresh" })
+      try { hide.add(VASSAL.i18n.Resources.getString(k).trim()); } catch (RuntimeException e) { }
+    for (int i = 0; i < tools.getItemCount(); i++) {
+      JMenuItem m = tools.getItem(i); if (m == null || m.getText() == null) continue;
+      String t = m.getText().trim();
+      if (hide.contains(t) || t.startsWith("Refresh") || t.toLowerCase(java.util.Locale.ROOT).contains("debug window")) m.setVisible(false);
+    }
+    boolean seen = false; java.awt.Component last = null;   // no dividing line left with nothing above it, or two in a row
+    for (int i = 0; i < tools.getMenuComponentCount(); i++) {
+      java.awt.Component c = tools.getMenuComponent(i);
+      if (c instanceof JSeparator) { c.setVisible(seen && !(last instanceof JSeparator)); if (c.isVisible()) last = c; }
+      else if (c.isVisible()) { seen = true; last = c; }
+    }
   }
 
   /** Battle notes in Help, greyed with no game open. */
@@ -479,9 +498,18 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   };
   /** Help menu, in core's order (standards "Help menu"): Player Aids, Ask AI, Battle notes, Community ›, Report an
    *  issue…, Privacy…, Update this module… (once public); About where the system puts it. */
+  /** Help › Rules (core RuleBooks, standard "Every module has its rule books"): Neptune plays on the Commands & Colors:
+   *  Ancients rules, so GMT's published rule book in the browser, as GMT's Fan Creation Policy asks. */
+  static final ccue.vassal.RuleBooks RULE_BOOKS = new ccue.vassal.RuleBooks("ccnepue", I18n::t)
+      .add("ui.rules.ancients", "", "https://www.gmtgames.com/living_rules/CC_Rules_2009.pdf");
   void addHelpMenu() {
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
+    VASSAL.tools.menu.MenuProxy rules = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.rules.menu"));
+    for (ccue.vassal.RuleBooks.Book b : RULE_BOOKS.offered()) rules.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t(b.labelKey)) {
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { RULE_BOOKS.open(GameModule.getGameModule().getPlayerWindow(), b); }
+    }));
+    mm.addToSection("Documentation.Module", rules);   // first in Help (standards "Help menu")
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
@@ -637,7 +665,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (game == null) return new NullCommand();
     List<String> h = new ArrayList<>(game.encodedHistory());
     for (ActionCmd w : showQueue.pending()) h.add(w.action);
-    Command c = new StateCmd(scenarioName, h);
+    Command c = new VersionCmd(VERSION, minVersion(h)).append(new StateCmd(scenarioName, h));   // checked before the game is opened (core "Module versions: joining and opening")
     if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too (core PlayerClocks)
     return c;
   }
@@ -646,6 +674,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public String encode(Command c) {
     if (c instanceof ActionCmd) return P_ACTION + ((ActionCmd) c).side + "\t" + ((ActionCmd) c).action;
+    if (c instanceof VersionCmd) return P_VERSION + ((VersionCmd) c).made + "\t" + ((VersionCmd) c).min;
     if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + withText(s.scenario) + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
@@ -658,6 +687,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public Command decode(String s) {
     if (s.startsWith(P_ACTION)) { String[] p = s.substring(P_ACTION.length()).split("\t", 2); return new ActionCmd(p[0], p[1]); }
+    if (s.startsWith(P_VERSION)) { String[] p = s.substring(P_VERSION.length()).split("\t", 2); return new VersionCmd(p[0], p.length > 1 ? p[1] : p[0]); }
     if (s.startsWith(P_STATE)) {
       String[] p = s.substring(P_STATE.length()).split("\t", 2);
       List<String> h = p.length < 2 || p[1].isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(p[1].split("\u0001")));
@@ -788,6 +818,47 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
   }
   /** Whole-game state: scenario code + action history (saves, joins, resync, undo). */
+  // ---------------------------------------------------------------- module versions (as CCA UE #47; core standards
+  // "Module versions: joining and opening")
+  static final String P_VERSION = "CCNEPUEV\t";
+  /** The module a game was made with and the oldest that can play it: sent and saved just before the game's state (older
+   *  modules ignore it). A module older than the game's oldest refuses it in plain words instead of failing part-way. */
+  public static final class VersionCmd extends Command {
+    final String made, min;
+    VersionCmd(String made, String min) { this.made = made; this.min = min; }
+    @Override protected void executeCommand() { if (instance != null) instance.versionAhead = this; }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  VersionCmd versionAhead;
+  /** The oldest module that can play a game: from the options in its start and the steps it uses, each with the version
+   *  that brought it in. */
+  static String minVersion(List<String> history) {
+    String v = "0.0.1";
+    for (String a : history) {
+      if (a.startsWith("CONCEDE|START")) for (String o : a.split("\\|")) {
+        if (o.equals(ccnepue.engine.HiddenHands.OPTION)) v = max(v, "0.0.13");
+        else if (o.equals("AUTO_IGNORE")) v = max(v, "0.0.43");
+        else if (o.equals(Game.END_DRAW) || o.equals(Game.TOUCH_MOVE)) v = max(v, "0.0.49");
+        else if (o.equals("FEWEST_IGNORE")) v = max(v, "0.0.54");
+      }
+      else if (a.startsWith("OVERRIDE|MANUAL") || a.startsWith("OVERRIDE|ORDER") || a.startsWith("OVERRIDE|DRAW") || a.startsWith("OVERRIDE|DISCARD")) v = max(v, "0.0.50");
+    }
+    return v;
+  }
+  static String max(String a, String b) { return ccue.ui.FrontDoor.compareVersions(b, a) > 0 ? b : a; }
+  /** This module refused the game in front of it as too new: said once, not again each time the table sends it. */
+  boolean refusedGame;
+  boolean versionOk() {
+    VersionCmd v = versionAhead; versionAhead = null;
+    if (v == null || ccue.ui.FrontDoor.compareVersions(v.min, VERSION) <= 0) { refusedGame = false; return true; }
+    if (refusedGame) return false;
+    refusedGame = true;
+    String msg = I18n.t("ui.version.needs", v.min, VERSION);
+    GameModule.getGameModule().warn(msg);
+    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(holder, "<html><body style='width:380px'>" + msg.replace("&", "&amp;").replace("<", "&lt;") + "</body></html>", I18n.t("ui.version.title"), JOptionPane.WARNING_MESSAGE));
+    return false;
+  }
+
   public static final class StateCmd extends Command {
     final String scenario; final List<String> history;
     StateCmd(String scenario, List<String> history) { this.scenario = scenario; this.history = history; }
@@ -840,6 +911,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
   void loadState(String scen, List<String> history) {
+    if (!versionOk()) return;   // a game this module is too old for
     showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     rebuildWhy = null;
     String text = textFor(scen);
@@ -909,6 +981,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     scenarioName = code; game = new Game(Scenario.parse(text));
     // set out on the battlefield, with its tour if wanted; nothing is dealt or rolled until "Start game"
     pendingOptions = new TreeSet<>(options);
+    startManual = pendingOptions.remove(ccnepue.ui.ScenarioBrowser.PLAY_MANUAL);   // set out by the rules, then the whole table in Manual (as CCA UE #32)
     if (panel != null) panel.resetTour();
     showGame();
   }
@@ -990,10 +1063,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       r.seats(game.historySize(), s.name(), n <= 2 || held.equals(Seats.ALL) ? "*" : held);
     }
   }
+  /** The chooser's Play in Manual: the battle set out by the rules, then the whole table in Manual from the first move. */
+  boolean startManual;
   void afterStart() {
     startedHere = true;
+    if (startManual) { startManual = false; SwingUtilities.invokeLater(() -> {
+      if (game != null && !game.allManual()) try { requestOverride(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", "1", I18n.t("ui.manual.startedIn"))); } catch (IllegalArgumentException e) { }
+      if (panel != null) panel.refresh();
+    }); }
     Tours.played(scenarioName);
-    GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, game.encodedHistory()));   // the opening deal travels with it
+    GameModule.getGameModule().sendAndLog(new VersionCmd(VERSION, minVersion(game.encodedHistory())).append(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it
     showGame();
     String ln = logName();
     SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Neptune)
@@ -1003,14 +1082,14 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** Send our full state to everyone (recovery if clients drift). */
   public void resync() {
     if (game == null) return;
-    GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, game.encodedHistory()));
+    GameModule.getGameModule().sendAndLog(new VersionCmd(VERSION, minVersion(game.encodedHistory())).append(new StateCmd(scenarioName, game.encodedHistory())));
     GameModule.getGameModule().warn(I18n.t("ui.module.resyncSent"));
   }
 
   // ---------------------------------------------------------------- UI
 
   void show(String card) {
-    ccue.ui.ChatPlace.offBoard = !"game".equals(card);
+    PreGameBar.card(card);   // the toolbar and chat on the battlefield only (sets ChatPlace.offBoard too)
     battleNotesAction.setEnabled("game".equals(card) && game != null);   // Help › Battle notes greyed off the battlefield   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
     ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
@@ -1886,7 +1965,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     List<String> back = new ArrayList<>(h.subList(0, h.size() - 1));
     redo.undone(h.get(h.size() - 1), h.size()); redoGame = h.get(0);
     loadState(scenarioName, back);
-    GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, back));
+    GameModule.getGameModule().sendAndLog(new VersionCmd(VERSION, minVersion(back)).append(new StateCmd(scenarioName, back)));
     server.undone(back.size());   // a turn-based game: its room takes back the same step
     GameModule.getGameModule().warn(I18n.t("ui.module.undone"));
   }
