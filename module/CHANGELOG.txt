@@ -1,5 +1,10 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+Next build
+- Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),
+  that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information
+  Commissioner's Office. In all 11 languages (Mark, 30 Dec 2026).
+
 0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs
 - The buttons in the prompt strip no longer move between presses. On the tour, Back, Next and Start game (or End tour) each keep one place: Back shows greyed on the first page and Next on the last, so a quick second press never lands on the wrong button. The same holds for the browser's tours and for questions that ask the same thing again.
 - The prompt strip now runs across the top of the window, above both sides' bars.
