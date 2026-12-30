@@ -1178,17 +1178,20 @@ public final class GamePanel extends JPanel {
     if (asks && !askLater) ask = g.historySize() + ":" + d.kind + ":" + d.side;
     attention.waiting(ask);
     // the finish button says what is given up while ships can still act (core "End turn says what is left", core EndTurnCue
-    // through PromptKit's roles: red with
-    // "!" and how many are left, green with a tick when none can; as CCN UE)
+    // through PromptKit's roles: red with "!" while ships can still act, how many on the hover; green with a tick when none can)
     if ((d.kind == Kind.MOVE || d.kind == Kind.COMBAT) && c.canAct(d.side)) {
       int left = 0;
       for (Integer id : d.pieces) { Piece p = g.piece(id); if (p != null && !p.gone && !p.isLeader() && (d.kind == Kind.MOVE ? p.moved == 0 : !p.battled)) left++; }
       String fin = I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishMovement" : "ui.panel.finishCombat");
       for (JButton b : bs) if (fin.equals(ccue.ui.PromptKit.text(b))) {
+        // Mark, 30 Dec 2026 (all games): the label stays plain; "N can still move / battle" goes on the hover
+        String tip = d.kind == Kind.MOVE ? I18n.t("ui.panel.finishMovementTip") : null;
         if (left > 0) {
           ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.COSTLY, false);
-          ccue.ui.PromptKit.setText(b, I18n.t(d.kind == Kind.MOVE ? "ui.panel.finishLeftMove" : "ui.panel.finishLeftCombat", fin, left));
+          String still = I18n.t(d.kind == Kind.MOVE ? "ui.panel.stillMoveTip" : "ui.panel.stillBattleTip", left);
+          tip = tip == null ? still : still + " " + tip;
         } else ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
+        b.setToolTipText(tip == null ? null : ccue.ui.Tip.wrap(tip));
       }
     }
     // the tag names the step's owner, so the sentence no longer starts with the side's name
