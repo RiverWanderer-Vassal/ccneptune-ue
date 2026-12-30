@@ -34,6 +34,7 @@ public final class PrivacyNotice {
     sec(null, "ui.privacy.intro"),
     sec("ui.privacy.fairHead", "ui.privacy.fair"),
     sec("ui.privacy.tournHead", "ui.privacy.sum.tourn"),   // v0.168.0: only in a game that fetches tournament schedules
+    sec("ui.privacy.siteHead", "ui.privacy.site"),   // v0.184.0 (Mark, 30 Dec 2026): only in a game that reads commandsandcolors.net pages
     sec("ui.privacy.reportHead", "ui.privacy.report"),
     sec("ui.privacy.testHead", "ui.privacy.test"),
     sec("ui.privacy.learnHead", "ui.privacy.learn"),   // v0.117.0 (Mark, 26 Dec 2026): teaching the computer opponent from game files
@@ -48,8 +49,15 @@ public final class PrivacyNotice {
    *  ({@code ui.privacy.sum.learn}) shown. A game that sets it also says so in its {@code ui.privacy.test} text. */
   private static volatile boolean learnsFromGames;
   public static void learnFromGames() { learnsFromGames = true; }
+  /** The game reads public pages on commandsandcolors.net (v0.184.0; Mark, 30 Dec 2026): the game-over window's Log
+   *  result check and the tournament sign-up check. Only then is the section "commandsandcolors.net"
+   *  ({@code ui.privacy.siteHead}, {@code .site}) shown, in the full notice only (no summary point). GameOver sets it
+   *  for a game whose Host has site pages, so no game calls it itself. */
+  private static volatile boolean readsSite;
+  public static void readsSitePages() { readsSite = true; }
   static boolean shown(String key) {
     if (key.equals("ui.privacy.sum.tourn") || key.equals("ui.privacy.tournHead")) return tournaments();
+    if (key.equals("ui.privacy.site") || key.equals("ui.privacy.siteHead")) return readsSite;
     return learnsFromGames || !(key.equals("ui.privacy.learn") || key.equals("ui.privacy.sum.learn"));
   }
   /** The game fetches tournament schedules once a day (v0.168.0; Samurai Battles found its notice did not say so): true
@@ -83,6 +91,8 @@ public final class PrivacyNotice {
     NEW_KEYS.put("ui.privacy.sum.dice", "Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown.");
     NEW_KEYS.put("ui.privacy.sum.tourn", "Tournaments: once a day the module downloads the tournament schedules from GitHub. Nothing about you is sent with it.");
     NEW_KEYS.put("ui.privacy.tournHead", "Tournament schedules");
+    NEW_KEYS.put("ui.privacy.siteHead", "commandsandcolors.net");
+    NEW_KEYS.put("ui.privacy.site", "When a game ends, the module reads that battle's public page on commandsandcolors.net (a site we don't run) to show its results and see whether your game is already logged, and for a tournament you've signed up for it reads the sign-up page to find your code; nothing about you or your game is sent, but like any website the site sees your internet address.");
     NEW_KEYS.put("ui.privacy.sum.discord", "Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move.");
     NEW_KEYS.put("ui.privacy.sum.report", "Reports and feedback go on a public issue. An email you give stays private.");
     NEW_KEYS.put("ui.privacy.sum.files", "Game files you send for support are kept privately, seen only by those fixing the modules.");

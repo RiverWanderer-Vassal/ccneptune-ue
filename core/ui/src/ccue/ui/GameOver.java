@@ -258,7 +258,10 @@ public final class GameOver {
   volatile SiteResults siteResults;
   volatile SiteResults.Row loggedRow;
 
-  public GameOver(Host host) { this.host = host; }
+  public GameOver(Host host) {
+    this.host = host;
+    try { if (host.sitePages()) PrivacyNotice.readsSitePages(); } catch (RuntimeException ignored) { }   // the notice names the site (v0.184.0)
+  }
 
   String t(String key, Object... args) { return t(host, key, args); }
   static String t(Host h, String key, Object... args) {
