@@ -900,6 +900,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Back to the Start Screen: browse, join or open a game, report a game, learn [start.backTip]
 - Back to the game [start.backToGame]
 - Close the Start Screen and carry on with the game [start.backToGameTip]
+- Browse scenarios [start.browse]
+- Read about the battles, and start one: choose your side and where to play (here, real-time or turn-based) [start.browseTip]
 - Report a game [start.report]
 - A report of a finished game, from the open game, one file, several logs of one game joined in play order, or a match [start.reportTip]
 - Start at the scenario browser next time [start.startAtBrowser]
@@ -1011,6 +1013,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - River [terrain.RIVER]
 - Seacoast [terrain.SEACOAST]
 - Water [terrain.WATER]
+
+## tools
+
+- Make a Game Report… [tools.gameReport]
+- A report of the open game, one file, several logs of one game joined in play order, or a match [tools.gameReportTip]
 
 ## ui.about
 
@@ -1961,7 +1968,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Connect to the Vassal server and show the rooms and players (Vassal's server panel) [ui.module.playOnlineTip]
 - The Neptune reference sheets, Terrain Chart and expansion cards [ui.module.playerAidsTip]
 - CCNep UE: could not rebuild the game: {0} [ui.module.rebuildFailed]
-- Neptune UE: step redone. [ui.module.redone]
+- Step redone. [ui.module.redone]
 - Neptune Ultimate Edition — request [ui.module.requestTitle]
 - Resync [ui.module.resync]
 - CCNep UE: full game state sent to all players. [ui.module.resyncSent]
@@ -2277,7 +2284,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Normal [ui.prefs.aiPace.normal]
 - Slow [ui.prefs.aiPace.slow]
 - Computer opponent: say why it made each choice (in the chat) [ui.prefs.aiWhy]
-- Neptune Ultimate Edition [ui.prefs.tab]
+- Game Setup [ui.prefs.tabGame]
+- Game Manual [ui.prefs.tabManual]
+- Game System [ui.prefs.tabSystem]
+- Game Display [ui.prefs.tabUi]
 
 ## ui.privacy
 
@@ -2767,7 +2777,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Test report sent: it joins the game's issue on the tracker. [ui.testPrompt.joined]
 - Vassal closed during your last game ({0}), before it ended. [ui.testPrompt.lastRun]
 - Not now [ui.testPrompt.notNow]
-- You can turn test reports off in the module's Settings (Neptune Ultimate Edition tab). [ui.testPrompt.off]
+- You can turn test reports off in the module's Settings (Game Setup tab). [ui.testPrompt.off]
 - You are closing a game that is over. [ui.testPrompt.over]
 - Your test report could not be sent just now ({0}): it is kept on this computer and goes by itself the next time the module is online. [ui.testPrompt.queued]
 - Send [ui.testPrompt.send]
