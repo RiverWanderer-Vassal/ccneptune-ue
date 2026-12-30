@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.76: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.77: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.198.0 (0edcb0e)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.76; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.77; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.198.0 (0edcb0e))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,11 +15,12 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.76
+### What is new in 0.0.77
 
 ```
-0.0.76 (30 Dec 2026) - Labels fill their blocks
-- One block per ship: each ship's and admiral's label now fills its block less a 1 mm margin all round, with no outline; the block's own colour makes the margin.
+0.0.77 (30 Dec 2026) - GMT sizes for Labels and One block
+- In Labels and One block per ship, ships are now drawn at the size of GMT's wide block (26 x 21 mm on the 54 mm hex), and an admiral is a 21 x 26 mm piece standing behind his ship at its upper right, as in the other Commands & Colors modules.
+- In every block view (Blocks, Tilted blocks, One block per ship), each ship's and admiral's label now fills its block less a 1 mm margin of the block's colour all round, with no outline round the label.
 ```
 
 ### Materials in the module
