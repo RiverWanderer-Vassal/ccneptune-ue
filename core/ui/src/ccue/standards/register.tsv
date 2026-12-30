@@ -1,0 +1,46 @@
+# Core's register of checkable standards (docs/standards-register.md). One line per item, tab-separated:
+# id	standard (docs/standards.md row)	kind	pattern	since	games (blank: all; else the game packages it applies to)
+# Kinds: text / code (must match), no-text / no-code (must not match), screen (the screen walk checks it; listed only).
+# The game's own exceptions, with Mark's words: standards-exceptions.txt in its repository. Started 30 Dec 2026 from the
+# review of the five modules (38 rows found missing or different).
+title.noRulesEnforced	The title line	no-text	rules-enforced	v0.162.0
+title.forVassal	The title line	text	Ultimate Edition for Vassal	v0.162.0
+versions.record	Versions: a game records the module that made it and the oldest that can play it	code	minVersion|oldest.*can play|madeWith	v0.162.0
+stats.tab	Statistics tab in Player Aids	text	(?m)^Statistics$	v0.162.0
+unitStates.core	Unit states as outlines (core UnitStates)	code	UnitStates\.	v0.162.0
+diceEffect.core	Rings only on dice that took effect (core DiceEffect)	code	DiceEffect\.	v0.162.0
+handOrder.core	One order for every hand (core HandOrder)	code	HandOrder\.	v0.162.0
+endTurnCue.core	End turn says what is left (core EndTurnCue)	code	EndTurnCue	v0.162.0
+seats.record	The seat record	code	SeatRecord|seatRecord|CCN6P|SEATS_CMD|P_SEATS	v0.162.0
+credits.core	Credits (core ScrollingCredits)	code	ScrollingCredits	v0.162.0
+confirmRolls.option	Confirmed rolls game option	text	Confirm(ed)? rolls	v0.162.0
+findCopy.words	Find a copy	text	Find a copy	v0.162.0	ccnue,ccaue,ccmue,ccsbue
+findCopy.noBuy	Find a copy (never "Buy the game")	no-text	Buy the game	v0.162.0	ccnue,ccaue,ccmue,ccsbue
+tours.dontShow	Tours: "Don't show these in future games"	text	[Dd]on.t show these in future games	v0.162.0
+stride.core	Figures walk (core Stride)	code	Stride\.	v0.162.0	ccnue,ccaue,ccmue,ccsbue
+community.label	"(Community)" wherever a Community scenario is offered	text	\(Community\)	v0.162.0
+ruleTags.core	Battle Notes rule tags and FAQ (core RuleTags)	code	RuleTags\.	v0.162.0	ccnue,ccaue,ccmue,ccsbue
+where.realTime	Same words: Where › Here / Real-time / Turn-based	text	(?m)^Real-time$	v0.162.0
+vassalTools.hidden	Tools: Vassal's Load Continuation, Refresh Counters and Debug Window hidden	code	hideVassalTools|VassalHooks\.hide	v0.162.0
+pregame.bar	The pre-game bar (no Vassal buttons or chat before a game)	code	PreGameBar	v0.162.0
+launch.fit	The window fits the page at launch	code	fitWindow	v0.162.0
+tooltip.stays	Hover text stays up while the pointer is on the control	code	setDismissDelay	v0.162.0
+diceAnim.words	Same words: the dice animation choice	text	Dice animation	v0.162.0
+handLayout.words	Same words: the hand layout choice	text	Hand layout	v0.162.0
+scenario.save	Save scenario and New scenario in the browser	text	Save scenario	v0.162.0
+scenario.new	Save scenario and New scenario in the browser	text	New scenario	v0.162.0
+guest.welcome	Guest welcome (core GuestIntro)	code	GuestIntro	v0.162.0
+menus.greyed	Unavailable menu items are greyed out, not hidden	screen	Tools › Claim the game (out of time): greyed, present	v0.162.0
+help.rules	Rules menu in Help	screen	Help › Rules ›	v0.162.0
+help.order	Help order	screen	Help: Rules ›, Player Aids, own aids, Community › (with the scenario page), Submit ›, Report an issue…, Privacy…, Update…, About; no loose links	v0.162.0
+help.noUserGuide	Help: no Vassal User's Guide	screen	Help has no "Vassal User's Guide"	v0.162.0
+tools.noPlayOnline	No Play online	screen	Tools has no "Play online…"	v0.162.0
+tools.gameReport	Make a Game Report… in Tools	screen	Tools › Make a Game Report…	v0.162.0
+settings.tabs	Settings tabs	screen	Settings: Display / Game set-up / System (awaiting Mark's ruling on three or four tabs)	v0.162.0
+browser.frame	The scenario browser's frame	screen	browser: list left, heading, map, armies, details; Join / Open a file / New scenario	v0.162.0
+browser.offer	Offer and Join in the browser (Where › Offer)	screen	browser: Where › Real-time offers the game (no Tools › Find an opponent…)	v0.162.0
+startHere.steps	Start here	screen	Start here ends in the battle; no promise of lessons where none exist	v0.162.0
+quickSetup.questions	Quick setup questions	screen	Quick setup asks core's questions	v0.162.0
+startScreen.verbs	Start Screen verbs	screen	Start Screen: Browse scenarios or New game (awaiting Mark's ruling), Learn	v0.162.0
+wrap.never	Wrap, never truncate	screen	no button or label cut short with "…" (Ancients' tool strip "R…")	v0.162.0
+where.noOnline	Same words: Where never says "Online" or "By email"	screen	browser Where row: Here / Real-time / Turn-based only	v0.162.0

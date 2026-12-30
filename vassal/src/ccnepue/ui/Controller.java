@@ -57,6 +57,10 @@ public interface Controller {
   default void startGame() { }
   /** Whether the scenario tour should be shown before this game starts (the tour setting). */
   default boolean tourWanted() { return true; }
+  /** Tours are switched off for future games. */
+  default boolean toursOff() { return false; }
+  /** "Don't show these in future games" on a tour card: tours off (or back on) from the next game. */
+  default void setToursOff(boolean off) { }
   /** True when the local player controls both sides. */
   default boolean isHotSeat() { return true; }
   /** Watching, not playing (the only case where the battlefield may be turned by hand). */

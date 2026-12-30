@@ -24,6 +24,12 @@ import java.util.function.IntFunction;
 public final class ScenarioGroups {
   /** The browser's groupings, in the order of its "Group by" choice. */
   public static final int BY_BOX = 0, BY_ARMY = 1, BY_YEAR = 2;
+  /**
+   * By tournament (Mark, 30 Dec 2026, core): each tournament a heading, its rounds' battles under it in round order,
+   * each entry with the tournament's settings ({@code ccue.tournament.Schedule.locks}). A battle may appear in several
+   * tournaments and rounds; its own place under the other groupings is unchanged. Games add it as their 4th choice.
+   */
+  public static final int BY_TOURNAMENT = 3;
   static final char SEP = '\u0001';
   static final String COMMUNITY_MARK = "✎ ";
   private final List<String> boxes;

@@ -67,7 +67,8 @@ final class AutoLog {
   static File nextFile(File dir) {
     String[] nm = null; try { nm = names.get(); } catch (RuntimeException ignored) { }
     if (nm != null && nm.length > 3 && nm[3] != null && !nm[3].isEmpty()) {
-      String name = ccue.vassal.LogNames.name("CCNep", nm[0], nm[1], nm[2], nm[3]);
+      // a tournament game: the tournament's own name for it, as its forum asks ("NT01-R1-G1-Anna-v-Bob"), with the key
+      String name = nm.length > 4 && nm[4] != null ? nm[4] + "-" + nm[3] : ccue.vassal.LogNames.name("CCNep", nm[0], nm[1], nm[2], nm[3]);
       File game = new File(dir, name);
       if (!game.isDirectory() && !game.mkdirs()) return ccue.vassal.LogNames.session(dir, name);
       return ccue.vassal.LogNames.session(game, name);

@@ -1,5 +1,15 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.63 (30 Dec 2026) - Tournaments, the standards check, tours and window fixes
+- Tournaments come from the shared core: once a published schedule includes Neptune, Group by gains "🏆 Tournament" with your round, its locked side and settings, the sign-up steps and the forum result to copy at the end. Until then nothing about tournaments shows.
+- Every tour card has "Don't show these in future games"; the module's Settings can turn tours back on.
+- Hover text stays up while the pointer is on the control, long enough to read.
+- The window opens fitted to the Start Screen or the scenario chooser, within the screen; the battlefield still opens full screen.
+- Same words as the other modules: Hand layout (Auto, Above the battlefield, Column) and "Dice animation: to the table".
+- A scenario's year is read from its date the right way even when the date starts with the day of the month (for sorting and the By year groups).
+- The set-up maps never put a Leader's name over a ship's code.
+- Each build now checks the shared list of standards and names what Neptune still owes.
+
 0.0.62 (30 Dec 2026) - From the review of all five modules
 - Help › Rules opens the Commands & Colors: Ancients rule book on GMT's site, the rules Neptune plays on.
 - Tools holds the film and game report items (they were in File); Vassal's own Load Continuation, Refresh Counters and debug window no longer show there.

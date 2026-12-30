@@ -34,21 +34,79 @@ public final class Schedule {
   public final String reporting;
   public final boolean film;
 
-  /** The settings every game of the tournament is played with (a round may override them). */
+  /**
+   * The settings every game of the tournament is played with (a round may override them). A schedule may preset some
+   * settings and leave the rest to the players, or preset them all (Mark, 30 Dec 2026: "they may be options-locked
+   * (partially or entirely preset)"): {@code options} are switched on and locked, {@code off} switched off and locked,
+   * {@code secureDice} and {@code touchMove} locked only when the schedule names them, and {@code lockAll} switches
+   * every other option off and locks it.
+   */
   public static final class Standard {
     /** Game option keys switched on, as the game names them. */
     public final List<String> options;
+    /** Game option keys switched off and locked. */
+    public final List<String> off;
     public final boolean secureDice, touchMove;
-    Standard(List<String> options, boolean secureDice, boolean touchMove) { this.options = options; this.secureDice = secureDice; this.touchMove = touchMove; }
+    /** Whether the schedule names secureDice / touchMove (else the players choose). */
+    public final boolean secureDiceSet, touchMoveSet;
+    /** Every option the schedule doesn't switch on is off and locked. */
+    public final boolean lockAll;
+    Standard(List<String> options, List<String> off, boolean secureDice, boolean secureDiceSet, boolean touchMove, boolean touchMoveSet, boolean lockAll) {
+      this.options = options; this.off = off; this.secureDice = secureDice; this.secureDiceSet = secureDiceSet; this.touchMove = touchMove; this.touchMoveSet = touchMoveSet; this.lockAll = lockAll;
+    }
     static Standard of(Map<String, Object> m, Standard base) {
       if (m.isEmpty() && base != null) return base;
       List<String> o = new ArrayList<>(base == null ? Collections.emptyList() : base.options);
       if (m.containsKey("options")) { o.clear(); o.addAll(strings(m.get("options"))); }
+      List<String> f = new ArrayList<>(base == null ? Collections.emptyList() : base.off);
+      if (m.containsKey("off")) { f.clear(); f.addAll(strings(m.get("off"))); }
+      boolean sdSet = m.containsKey("secureDice") || base != null && base.secureDiceSet;
       boolean sd = m.containsKey("secureDice") ? bool(m.get("secureDice")) : base != null && base.secureDice;
+      boolean tmSet = m.containsKey("touchMove") || base != null && base.touchMoveSet;
       boolean tm = m.containsKey("touchMove") ? bool(m.get("touchMove")) : base != null && base.touchMove;
-      return new Standard(Collections.unmodifiableList(o), sd, tm);
+      boolean all = m.containsKey("lockAll") ? bool(m.get("lockAll")) : base != null && base.lockAll;
+      return new Standard(Collections.unmodifiableList(o), Collections.unmodifiableList(f), sd, sdSet, tm, tmSet, all);
     }
   }
+  /** The option key a game uses for {@code secureDice} and {@code touchMove} in {@link Locks#value}. */
+  public static final String SECURE_DICE = "SECURE_DICE", TOUCH_MOVE = "TOUCH_MOVE";
+
+  /**
+   * What a tournament entry presets in the scenario browser: the side (from the player's game, or null when free or
+   * drawn), and for each option key whether it is forced on, forced off, or left to the player. Built by
+   * {@link #locks}; the game maps its own settings onto the keys.
+   */
+  public static final class Locks {
+    /** TOP or BOTTOM when the side is set by the pairing; null when the player chooses (or the side is drawn). */
+    public final String side;
+    final Standard st;
+    Locks(String side, Standard st) { this.side = side; this.st = st; }
+    /** TRUE: switched on and locked; FALSE: switched off and locked; null: the player chooses. */
+    public Boolean value(String key) {
+      if (SECURE_DICE.equals(key) && st.secureDiceSet) return st.secureDice;
+      if (TOUCH_MOVE.equals(key) && st.touchMoveSet) return st.touchMove;
+      if (st.options.contains(key)) return Boolean.TRUE;
+      if (st.off.contains(key)) return Boolean.FALSE;
+      return st.lockAll ? Boolean.FALSE : null;
+    }
+    public boolean locked(String key) { return value(key) != null; }
+    /** Every setting preset (lockAll), so the browser can say "all settings set by the tournament". */
+    public boolean all() { return st.lockAll; }
+    /** The option keys switched on and locked. */
+    public List<String> on() { return st.options; }
+  }
+  /** The presets for a round: its standard, and the side when the player has a game with a set side. */
+  public Locks locks(Round r, Slot sl) { return new Locks(sl == null ? null : sl.side, r == null ? standard : r.standard); }
+
+  /**
+   * The tournament's main page, linked from its heading in the browser (Mark, 30 Dec 2026): {@code links.main}, else
+   * the sign-up page, else the forum thread; null when there is none.
+   */
+  public String mainPage() { String m = links.get("main"); return m != null ? m : signup != null ? signup : links.get("forum"); }
+
+  /** The browser's heading tag for this tournament: "signup" (sign-ups open), "placeholder" or "tournament". */
+  public String tag(String today) { return signupOpen(today) ? "signup" : placeholder ? "placeholder" : "tournament"; }
+
   /** A stage: "groups" (heats, each group one side), "swiss", "roundRobin", "knockout" or "ladder". */
   public static final class Stage {
     public final String kind, match, scoring, from; public final List<String> ties; public final int advance;
@@ -68,13 +126,15 @@ public final class Schedule {
   /** A round: its scenario, dates, and its pairs (given, or made from the groups for a heat). */
   public static final class Round {
     public final String id, scenario, opens, due; public final int stage; public final boolean training;
+    /** The round's own page (its article or forum topic), or null: the browser then links the battle's own page. */
+    public final String page;
     /** For a heat: which side each group plays ({"Red":"TOP","White":"BOTTOM"}), and the heat's number from 1. */
     public final Map<String, String> groupSides; public final int heat;
     final List<Pair> given;
     public final Standard standard;
     Round(Map<String, Object> m, Standard base) {
       id = str(m.get("round")); scenario = str(m.get("scenario")); opens = str(m.get("opens")); due = str(m.get("due"));
-      stage = num(m.get("stage"), 0); training = bool(m.get("training")); heat = num(m.get("heat"), 0);
+      stage = num(m.get("stage"), 0); training = bool(m.get("training")); heat = num(m.get("heat"), 0); page = str(m.get("page"));
       Map<String, String> gs = new LinkedHashMap<>(); for (Map.Entry<String, Object> e : obj(m.get("groupSides")).entrySet()) gs.put(e.getKey(), up(str(e.getValue())));
       groupSides = Collections.unmodifiableMap(gs);
       List<Pair> ps = new ArrayList<>(); for (Object o : list(m.get("pairs"))) ps.add(new Pair(obj(o)));
@@ -161,9 +221,13 @@ public final class Schedule {
         if (pr.game1 != null && !TOP.equals(pr.game1) && !BOTTOM.equals(pr.game1)) p.add(x.id + ": side must be TOP or BOTTOM, not " + pr.game1);
       }
       for (String o : x.standard.options) if (!r.knowsOption(o)) p.add(x.id + ": unknown option " + o);
+      for (String o : x.standard.off) if (!r.knowsOption(o)) p.add(x.id + ": unknown option " + o);
     }
     for (String o : standard.options) if (!r.knowsOption(o)) p.add("unknown option " + o);
+    for (String o : standard.off) if (!r.knowsOption(o)) p.add("unknown option " + o);
     if (signup != null && !signup.startsWith("https://")) p.add("sign-up page must be an https address");
+    for (String l : links.values()) if (l != null && !l.startsWith("https://")) p.add("links must be https addresses");
+    for (Round x : rounds) if (x.page != null && !x.page.startsWith("https://")) p.add(x.id + ": page must be an https address");
     if (!CCNET.equals(idKind) && !DISCORD.equals(idKind)) p.add("player id kind must be ccnet or discord, not " + idKind);
     for (Result x : results) if (round(x.round) == null) p.add("result for unknown round " + x.round);
     return p;
