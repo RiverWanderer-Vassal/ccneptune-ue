@@ -7,6 +7,7 @@ Commands & Colors: Neptune - Ultimate Edition - change log
 - Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
 - Back and Reset in the prompt strip while you order, move, battle or choose a card, as in the other modules: Back takes back your last step, Reset goes back to the start of the phase. They grey out, with the reason, once dice have rolled, a card has been drawn or your opponent has answered. They replace the "Un-order" buttons: a second click on a ship while ordering still takes its order back.
 - The hand in a window of its own: the window's title names whose hand it is ("Roman hand") and a band in the army's colour runs round it, so the cards have the whole window.
+- Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"), that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information Commissioner's Office. In all 11 languages.
 
 0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs
 - The buttons in the prompt strip no longer move between presses. On the tour, Back, Next and Start game (or End tour) each keep one place: Back shows greyed on the first page and Next on the last, so a quick second press never lands on the wrong button. The same holds for the browser's tours and for questions that ask the same thing again.
