@@ -1,26 +1,26 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.77: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.78: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.198.0 (0edcb0e)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.0 (6661d1f)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.77; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.198.0 (0edcb0e))
+- **Version:** 0.0.78; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.199.0 (6661d1f))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.77
+### What is new in 0.0.78
 
 ```
-0.0.77 (30 Dec 2026) - GMT sizes for Labels and One block
-- In Labels and One block per ship, ships are now drawn at the size of GMT's wide block (26 x 21 mm on the 54 mm hex), and an admiral is a 21 x 26 mm piece standing behind his ship at its upper right, as in the other Commands & Colors modules.
-- In every block view (Blocks, Tilted blocks, One block per ship), each ship's and admiral's label now fills its block less a 1 mm margin of the block's colour all round, with no outline round the label.
+0.0.78 (30 Dec 2026) - One strength number, admirals' names on a plate
+- A ship's strength is now the same bold number at one size in Labels, One block per ship, Blocks and Tilted blocks (on the front block), and on the edge banners and the Banner track.
+- Admirals' names are off by default. Turn on Leader names in Settings to show each name on a small cream plate above the admiral.
 ```
 
 ### Materials in the module
@@ -48,7 +48,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2609, de 2609, en 2211, es 2609, fr 2609, it 2609, ja 2609, ko 2609, nl 2609, pl 2609, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2609
+**Translations (keys per language):** da 2614, de 2614, en 2211, es 2614, fr 2614, it 2614, ja 2614, ko 2614, nl 2614, pl 2614, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2614
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
