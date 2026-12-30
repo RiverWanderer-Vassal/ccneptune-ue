@@ -978,8 +978,7 @@ public final class GamePanel extends JPanel {
         for (Card cd : new LinkedHashSet<>(d.cards)) button(I18n.t("ui.panel.po3Keep", I18n.card(cd)), () -> act(new Action(Action.Type.CHOOSE_CARD, cd.name())), false);
         break;
       case ORDER: {
-        int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
-        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), true).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.doneOrderingTip")));
+        if (c.canFinish(d)) button(I18n.t("ui.panel.doneOrdering"), () -> act(new Action(Action.Type.ORDERS_DONE)), true);   // its colour and hover: donePrompt
         else readyButton(g, d);
         Set<String> called = new HashSet<>();
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null && r.reserve != null && called.add(r.reserve)) button(I18n.t("ui.panel.callReserve", r.reserve), () -> act(new Action(Action.Type.ORDER, String.valueOf(id))), false); }
@@ -1179,6 +1178,16 @@ public final class GamePanel extends JPanel {
     attention.waiting(ask);
     // the finish button says what is given up while ships can still act (core "End turn says what is left", core EndTurnCue
     // through PromptKit's roles: red with "!" while ships can still act, how many on the hover; green with a tick when none can)
+    if (d.kind == Kind.ORDER && c.canAct(d.side)) {   // the same for Done ordering (Mark, 30 Dec 2026: "same for ordering buttons")
+      int ordered = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) ordered++;
+      int more = d.max == 0 ? 0 : d.max < 0 ? d.pieces.size() : Math.min(d.max, d.pieces.size());
+      String fin = I18n.t("ui.panel.doneOrdering");
+      for (JButton b : bs) if (fin.equals(ccue.ui.PromptKit.text(b))) {
+        ccue.ui.PromptKit.setRole(b, more > 0 ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO, more == 0);
+        String tip = I18n.t("ui.panel.orderedTip", ordered) + (more > 0 ? " " + I18n.t("ui.panel.stillOrderTip", more) : "") + " " + I18n.t("ui.panel.doneOrderingTip");
+        b.setToolTipText(ccue.ui.Tip.wrap(tip));
+      }
+    }
     if ((d.kind == Kind.MOVE || d.kind == Kind.COMBAT) && c.canAct(d.side)) {
       int left = 0;
       for (Integer id : d.pieces) { Piece p = g.piece(id); if (p != null && !p.gone && !p.isLeader() && (d.kind == Kind.MOVE ? p.moved == 0 : !p.battled)) left++; }
