@@ -1796,6 +1796,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Summary (side, ship type and strength) [ui.hover.SUMMARY]
 - {0|one:# block|other:# blocks} [ui.hover.blocks]
 
+## ui.join
+
+- Your Vassal password is the same as {0}'s, who holds the {1} seat at this table, so Vassal cannot tell you apart. You are watching for now. To play, choose a password of your own in the module's settings (where your name is set), then Join again. [ui.join.samePassword]
+- Same password [ui.join.samePasswordTitle]
+
 ## ui.light
 
 - Automatic (light on a slow computer) [ui.light.AUTO]
@@ -2291,10 +2296,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Game files sent for support may also teach the computer opponent how people play: only the moves are used, as counts with no names. [ui.privacy.sum.learn]
 - Reports and feedback go on a public issue. An email you give stays private. [ui.privacy.sum.report]
 - Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them. [ui.privacy.sum.sold]
+- Tournaments: once a day the module downloads the tournament schedules from GitHub. Nothing about you is sent with it. [ui.privacy.sum.tourn]
 - Privacy in short [ui.privacy.sumHead]
 - The module can send a game's files privately for support: a test report when you choose to send one (the game's logs and your comments), and a game's files when you agree to send them to help with a problem. They are used only to find and fix faults in the modules. Any issue opened is public, but these files (which hold the players' Vassal names and chat) are kept privately and seen only by those fixing the modules. You can turn test reports off in the module's Settings. [ui.privacy.test]
 - Game files sent for support (test reports and help) [ui.privacy.testHead]
 - Privacy [ui.privacy.title]
+- Tournament schedules [ui.privacy.tournHead]
 - Last updated: 13 December 2026. [ui.privacy.updated]
 - Nothing is ever sold. What the modules send or keep is used only to run the features on this page, to improve the modules and to help you. What we learn may be shared with players, with no names. [ui.privacy.use]
 - How it is used [ui.privacy.useHead]
@@ -2439,6 +2446,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Left Field General [ui.seat.L]
 - Overall Commander [ui.seat.O]
 - Right Field General [ui.seat.R]
+- This game's {1} seat was taken by {0}, and your Vassal password matches theirs. Are you {0}? [ui.seat.areYou]
+- This game's {1} seat is {0}'s; Vassal gave it to you only because your password matches theirs. You are watching. To play, choose a password of your own in the module's settings (where your name is set), then open the game again and take your seat. [ui.seat.notYours]
 
 ## ui.server
 
