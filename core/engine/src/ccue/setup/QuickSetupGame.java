@@ -43,4 +43,8 @@ public interface QuickSetupGame {
    *  name and {@link Profile#startFrom} whether this module's setup starts from them; null when there are none.
    *  {@code ccue.vassal.QuickSetupLink} answers it: a game need not. */
   default Profile suggested() { return null; }
+  /** Whether the module has lessons (core v0.167.0; the 30 Dec 2026 review: Medieval and Samurai Battles promised "a
+   *  short lesson before your first battle" with none to give). False: the setup's words point to Start here's first
+   *  battle instead ({@code setup.experience.NEW.textNoLessons}, {@code setup.boxes.noteNoLessons}). */
+  default boolean hasLessons() { return true; }
 }

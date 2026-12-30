@@ -147,6 +147,10 @@ public final class BrowserLook {
     // laid out whenever it is sized (a renderer is painted without a peer in pictures; Container.validate needs one)
     final JPanel row = new JPanel(new BorderLayout(8, 0)) { @Override public void setBounds(int x, int y, int w, int h) { super.setBounds(x, y, w, h); if (w > 0) doLayout(); } };
     final JLabel code = new JLabel(), name = new JLabel(), year = new JLabel(), group = new JLabel();
+    /** The code column's width: the widest code in the list at the codes' font, never cut ("WOTR…"; Medieval, Mark
+     *  30 Dec 2026), at least {@link #CODE_MIN}. Measured again whenever the tree's root or row count changes. */
+    int codeW = CODE_MIN; Object measuredRoot; int measuredRows = -1; float measuredSize;
+    static final int CODE_MIN = 44, CODE_PAD = 4;
     public RowRenderer(Function<Object, Row> rowOf) {
       this.rowOf = rowOf;
       row.setBorder(new EmptyBorder(0, 6, 0, 8));
@@ -165,6 +169,7 @@ public final class BrowserLook {
       String text = r.name() + (r.community() ? " ✎" : "") + (r.ready() ? "" : "  ⚠");
       code.setText(r.code()); year.setText(r.year());
       code.setFont(t.getFont().deriveFont(11f)); year.setFont(code.getFont());
+      measureCodes(t);
       name.setFont(t.getFont().deriveFont(sel ? Font.BOLD : Font.PLAIN));
       row.setOpaque(sel); row.setBackground(PICK);
       Color fg = sel ? Color.WHITE : r.ready() ? INK : new Color(0x8a8070), small = sel ? new Color(0xdfe6f5) : BROWN;
@@ -178,7 +183,7 @@ public final class BrowserLook {
       // the room between the code and the year, measured; the row grows to hold the lines (the tree's rows are sized
       // by the renderer: rowHeight 0)
       FontMetrics fm = name.getFontMetrics(name.getFont());
-      int room = Math.max(40, rw - 14 - 44 - 16 - (r.year().isEmpty() ? 0 : year.getFontMetrics(year.getFont()).stringWidth(r.year())));
+      int room = Math.max(40, rw - 14 - codeW - 16 - (r.year().isEmpty() ? 0 : year.getFontMetrics(year.getFont()).stringWidth(r.year())));
       java.util.List<String> lines = TextFit.lines(fm, text, room);
       if (lines.size() <= 1) name.setText(text);
       else { StringBuilder h = new StringBuilder("<html>"); for (int i = 0; i < lines.size(); i++) h.append(i > 0 ? "<br>" : "").append(esc(lines.get(i))); name.setText(h.append("</html>").toString()); }
@@ -186,8 +191,25 @@ public final class BrowserLook {
       code.setVerticalAlignment(va); year.setVerticalAlignment(va); name.setVerticalAlignment(va);
       EmptyBorder pad = new EmptyBorder(lines.size() > 1 ? 4 : 0, 0, 0, 0); code.setBorder(pad); year.setBorder(pad); name.setBorder(pad);
       row.setPreferredSize(new Dimension(rw, Math.max(26, lines.size() * fm.getHeight() + 8)));
+      code.setPreferredSize(new Dimension(codeW, 18));
       if (t.getRowHeight() != 0) { JTree tt = t; SwingUtilities.invokeLater(() -> tt.setRowHeight(0)); }   // rows sized by the renderer
       return row;
+    }
+    /** Sets {@link #codeW} from every row of the tree's model (all of them, collapsed groups too). */
+    void measureCodes(JTree t) {
+      Object root = t.getModel() == null ? null : t.getModel().getRoot();
+      int n = root instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) root).getLeafCount() : 0;
+      float size = code.getFont().getSize2D();
+      if (root == measuredRoot && n == measuredRows && size == measuredSize) return;
+      measuredRoot = root; measuredRows = n; measuredSize = size;
+      FontMetrics fm = code.getFontMetrics(code.getFont()); int w = 0;
+      if (root instanceof DefaultMutableTreeNode)
+        for (java.util.Enumeration<?> e = ((DefaultMutableTreeNode) root).depthFirstEnumeration(); e.hasMoreElements(); ) {
+          Object u = ((DefaultMutableTreeNode) e.nextElement()).getUserObject();
+          Row r = u == null ? null : rowOf.apply(u);
+          if (r != null && r.code() != null) w = Math.max(w, fm.stringWidth(r.code()));
+        }
+      codeW = Math.max(CODE_MIN, w + CODE_PAD);
     }
   }
 }

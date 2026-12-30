@@ -41,6 +41,7 @@ public final class SetupStrings {
 
       { "setup.experience.head", "Have you played Commands & Colors before?" },
       { "setup.experience.NEW", "New to it" }, { "setup.experience.NEW.text", "The Start Screen offers Learn first: a short lesson before your first battle." },
+      { "setup.experience.NEW.textNoLessons", "The Start Screen offers Start here: a first battle against the computer, with a hint for each step." },
       { "setup.experience.BOARD_GAME", "I know the board game" }, { "setup.experience.BOARD_GAME.text", "Straight to the scenarios." },
       { "setup.experience.VASSAL", "I''ve played it on Vassal" }, { "setup.experience.VASSAL.text", "Straight to the scenarios; the Start Screen can be skipped at start-up." },
       { "setup.experience.RULES_FREE", "I''ve played on Vassal and prefer {0}" }, { "setup.experience.RULES_FREE.text", "Played both? Choose the one you like playing. The next pages start at the most hands-on level, with unit labels where the game has them." },
@@ -104,6 +105,7 @@ public final class SetupStrings {
       { "setup.boxes.head", "Which of these boxes do you own?" },
       { "setup.boxes.text", "GMT Games asks that at least one player in each game owns the boxes the battle uses. Battles against the computer, and battles you play on your own, are open when you own their boxes. Playing a person, either player''s copy is enough." },
       { "setup.boxes.note", "Kept on this computer only. Change it any time with Quick setup… on the Start Screen. Lessons are open to everyone." },
+      { "setup.boxes.noteNoLessons", "Kept on this computer only. Change it any time with Quick setup… on the Start Screen." },
       { "setup.boxes.step", "One new question" },
       { "setup.boxes.title", "Your GMT boxes" },
       { "setup.boxes.save", "Save" },
