@@ -9,6 +9,7 @@ import java.text.MessageFormat;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import javax.swing.JDialog;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -169,6 +170,11 @@ public final class GameOver {
       { "ui.flow.match.game", "Game {0} banners" },
       { "ui.flow.match.total", "Victory Banners in all" },
       { "ui.flow.match.note", "When the banners are level, the tie-breaks decide in this order. Untick one to leave it out (also in Preferences › Game Setup)." },
+      { "ui.flow.match.noteFixed", "When the banners are level, these tie-breaks decide, in this order. They were fixed when the Match started and are the same for both players." },
+      { "ui.flow.match.varies", "This Match does not use the standard tie-break (blocks lost only). For both players, if the banners are level: {0}." },
+      { "ui.flow.match.variesNext", "A Match started now uses your own tie-breaks for both players, not the standard one (blocks lost only). If the banners are level: {0}." },
+      { "ui.flow.match.noTie", "the Match is drawn" },
+      { "ui.flow.match.startTitle", "Match tie-breaks" },
       { "ui.flow.tieName", "Match tie-break {0}" },   // {0}: "1. Blocks lost: fewer wins"
       { "ui.flow.tie.LUCK", "Dice luck (only when it differs by more than 10%): the unluckier player wins" },
       { "ui.flow.tie.OBJECTIVES", "Objective banners (not Time Pressure): more wins" },
@@ -385,7 +391,10 @@ public final class GameOver {
         if (more != null) r.addAll(more);
         return r;
       }
-      @Override public String note() { return h.note(); }
+      @Override public String note() {   // tie-breaks that differ from the standard, before a Match starts from here
+        String n = h.note(), v = second || !h.canStart() ? null : go.varies(go.nextRule(), match != null ? "ui.flow.match.varies" : "ui.flow.match.variesNext");
+        return v == null ? n : n == null || n.isEmpty() ? v : n + "\n" + v;
+      }
       @Override public List<EndDialog.Button> buttons() {
         EndDialog.Button exit = new EndDialog.Button(go.t("ui.flow.btn.exit"), go.t("ui.flow.btn.exitTip"), h::saveAndExit, false, true);
         EndDialog.Button close = new EndDialog.Button(go.t("ui.flow.btn.close"), null, () -> { }, false, true);
@@ -544,14 +553,16 @@ public final class GameOver {
     Host h = go.host;
     Object[] match = MatchScore.parse(h.options());
     boolean before = match != null && MatchScore.begunBefore((String) match[0]);
-    List<Tie> order = MatchScore.order(before);
+    MatchScore.Rule fixed = match == null ? null : MatchScore.Rule.of((String) match[0]);   // the Match's own, the same for both players
+    List<Tie> order = new ArrayList<>(MatchScore.order(before));
+    if (fixed != null) order.retainAll(fixed.ties);
     boolean same = nameA == null || nameA.equals(nameB);
     String[] who = { same ? go.t("ui.flow.match.playerN", 1) : nameA, same ? go.t("ui.flow.match.playerN", 2) : nameB };
     String[] cols = {
       "<html><center>" + esc(who[0]) + "<br><span style='font-weight:normal'>" + esc(go.t("ui.flow.match.sides", h.sideName(0), h.sideName(1))) + "</span></center></html>",
       "<html><center>" + esc(who[1]) + "<br><span style='font-weight:normal'>" + esc(go.t("ui.flow.match.sides", h.sideName(1), h.sideName(0))) + "</span></center></html>" };
     return new EndDialog.Model() {
-      MatchScore.Result r() { return MatchScore.decide(g1, g2, ties(h, before), before ? h.withGuardBefore() : h.withGuard(), before); }
+      MatchScore.Result r() { return fixed != null ? MatchScore.decide(g1, g2, fixed.ties, fixed.guard) : MatchScore.decide(g1, g2, ties(h, before), before ? h.withGuardBefore() : h.withGuard(), before); }
       @Override public String title() { return go.t("ui.flow.match.title"); }
       @Override public String heading() { MatchScore.Result r = r(); return r.winner < 0 ? go.t("ui.flow.match.draw") : go.t("ui.flow.match.wins", who[r.winner]); }
       @Override public String sub() {
@@ -578,12 +589,15 @@ public final class GameOver {
             default: a = "" + r.blocksLost[0]; b = "" + r.blocksLost[1];
           }
           String k = t == Tie.LEADERS && !r.withGuard ? "LEADERS_ONLY" : t.name();
-          l.add(new EndDialog.Row(go.t("ui.flow.tieName", tieText(go::t, t, r.withGuard, before)), a, b, before ? h.tieBefore(t) : h.tie(t), r.decidedBy == t, go.t("ui.flow.tieTip." + k)));
+          l.add(new EndDialog.Row(go.t("ui.flow.tieName", tieText(go::t, t, r.withGuard, before)), a, b, fixed != null ? null : before ? h.tieBefore(t) : h.tie(t), r.decidedBy == t, go.t("ui.flow.tieTip." + k)));
         }
         return l;
       }
       @Override public void ticked(int row, boolean on) { int i = row - 3; if (i >= 0 && i < order.size()) h.setTie(order.get(i), on); }
-      @Override public String note() { return go.t("ui.flow.match.note"); }
+      @Override public String note() {
+        String v = h.canStart() ? go.varies(go.nextRule(), "ui.flow.match.variesNext") : null;   // Play the Match again starts a new one
+        return go.t(fixed != null ? "ui.flow.match.noteFixed" : "ui.flow.match.note") + (v == null ? "" : "\n" + v);
+      }
       @Override public List<EndDialog.Button> buttons() {
         return EndDialog.buttons(
             new EndDialog.Button(go.t("ui.flow.btn.matchAgain"), go.t("ui.flow.btn.matchAgainTip"), () -> h.restart(true, true), true, true),
@@ -615,15 +629,91 @@ public final class GameOver {
 
   // ---------------------------------------------------------------- the next game's options
 
+  /** The tie-breaks of the Match the next game belongs to: this Match's own after its game 1; otherwise a new Match, with
+   *  this player's settings, who starts it. Null after game 1 of a Match begun before they were fixed. */
+  MatchScore.Rule nextRule() {
+    Object[] match = MatchScore.parse(host.options());
+    if (match != null && (Integer) match[1] == 1) return MatchScore.Rule.of((String) match[0]);
+    return new MatchScore.Rule(ties(host), host.withGuard());
+  }
+  /** The tie-breaks asked for or agreed to for the Match about to start; null: {@link #nextRule}. */
+  private MatchScore.Rule agreed;
+  /** What this player was told before the start: a rule's code (agreed to), then the Match's id. */
+  private String toldCode;
+  private final Set<String> told = new HashSet<>();
+
+  /**
+   * This player starts a Match (the game's {@code restart}, before it asks the opponent or sets the game out): their
+   * tie-breaks are fixed now, for both players. Returns the end of the request's id ("~tBL", or ""): the opponent's module
+   * reads them there ({@link #askMatch}), and an older module only echoes it.
+   */
+  public String matchTag() {
+    agreed = nextRule();
+    toldCode = agreed == null ? null : agreed.code();
+    return agreed == null ? "" : "~" + agreed.code();
+  }
+  /** The opponent asks for a Match: the question, with its tie-breaks when they differ from the standard. Keeps them, for the
+   *  module that sets the game out for the player who asked. */
+  public String askMatch(String question, String requestId) {
+    int i = requestId.lastIndexOf('~');
+    agreed = i < 0 ? null : MatchScore.Rule.of(requestId.substring(i + 1) + "z");
+    toldCode = agreed == null ? null : agreed.code();
+    String v = varies(agreed, "ui.flow.match.varies");
+    return v == null ? question : question + "\n\n" + wrap(v);
+  }
+  /** The words for tie-breaks that differ from the standard, or null when there is nothing to tell. */
+  String varies(MatchScore.Rule r, String key) {
+    if (r == null || r.standard()) return null;
+    StringBuilder b = new StringBuilder();
+    for (Tie t : MatchScore.order(false)) if (r.ties.contains(t)) b.append(b.length() > 0 ? "; " : "").append(tieText(this::t, t, r.guard, false));
+    return t(key, b.length() == 0 ? t("ui.flow.match.noTie") : b.toString());
+  }
+  /** Lines of 90 characters at most, for a message box (languages without spaces break anywhere). */
+  static String wrap(String s) {
+    java.text.BreakIterator it = java.text.BreakIterator.getLineInstance(); it.setText(s);
+    StringBuilder b = new StringBuilder(); int line = 0;
+    for (int a = it.first(), e = it.next(); e != java.text.BreakIterator.DONE; a = e, e = it.next()) {
+      String w = s.substring(a, e); int n = 0;
+      for (int k = 0; k < w.length(); k++) n += w.charAt(k) > 0x2e80 ? 2 : 1;
+      if (line > 0 && line + n > 90) { b.append('\n'); line = 0; }
+      b.append(w); line += n;
+    }
+    return b.toString();
+  }
+
   /**
    * The Match option for the game that follows this one, when it is played as a Match: after game 1, the return game
    * carrying game 1's figures; after game 2, game 1 of a new Match. {@code gameId} names this game (any text; CCN uses
    * a hash of its first action). The game removes this game's own Match option ({@link MatchScore#OPTION}) first.
    */
-  public static String nextMatchOption(Collection<String> options, String gameId, MatchScore.Figures now) {
-    Object[] match = MatchScore.parse(options);
+  public String nextMatchOption(String gameId, MatchScore.Figures now) {
+    Object[] match = MatchScore.parse(host.options());
     boolean secondNow = match != null && (Integer) match[1] == 2;
-    return secondNow ? MatchScore.option(MatchScore.newId(gameId), 1, null) : MatchScore.option(match != null ? (String) match[0] : MatchScore.newId(gameId), 2, now);
+    MatchScore.Rule r = agreed != null ? agreed : nextRule();
+    agreed = null;
+    String id = match != null && !secondNow ? (String) match[0] : MatchScore.newId(gameId, r);
+    told.add(id);   // this player started it, or agreed to it
+    return secondNow ? MatchScore.option(id, 1, null) : MatchScore.option(id, 2, now);
+  }
+
+  /**
+   * After each refresh of a live game (not while a log is stepped through): a Match's game is in its first turn, its
+   * tie-breaks differ from the standard, and this player has not been told: a window says so. That is the opponent in a
+   * turn-based game, who was not asked. Returns the words shown, or null.
+   */
+  public String matchBegins() {
+    Object[] match = MatchScore.parse(host.options());
+    if (match == null || host.turns() > 1 || told.contains(match[0])) return null;
+    MatchScore.Rule r = MatchScore.Rule.of((String) match[0]);
+    told.add((String) match[0]);
+    boolean knew = r != null && r.code().equals(toldCode);
+    toldCode = null;
+    String v = knew ? null : varies(r, "ui.flow.match.varies");
+    if (v != null && !java.awt.GraphicsEnvironment.isHeadless()) SwingUtilities.invokeLater(() -> {
+      JDialog d = new JOptionPane(wrap(v), JOptionPane.INFORMATION_MESSAGE).createDialog(host.owner(), t("ui.flow.match.startTitle"));
+      d.setModal(false); d.setVisible(true);
+    });
+    return v;
   }
 
   // ---------------------------------------------------------------- small helpers
