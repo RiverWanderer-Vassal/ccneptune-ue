@@ -120,7 +120,13 @@ public class CCNepHarness {
           ccue.ui.MapButtons mb = (ccue.ui.MapButtons) mf.get(sb[0]);
           st[0] = mb.isShowing() + "/" + mb.kinds().length;
           Object a0 = im.get(pv); mm.apply("swap").invoke(sb[0]); st[1] = im.get(pv) != a0;
-          a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
+          a0 = im.get(pv); mm.apply("setSheetView").invoke(sb[0], true); st[7] = im.get(pv) != a0;   // the set-up map (core SheetMap, v0.160.0)
+        } catch (Exception e) { throw new RuntimeException(e); } });
+        idle(); snap(gm, out + "/1c2_browser_setup_map.png");
+        SwingUtilities.invokeAndWait(() -> { try {
+          Object pv = pf.get(sb[0]); java.lang.reflect.Field im = pv.getClass().getDeclaredField("im"); im.setAccessible(true);
+          mm.apply("setSheetView").invoke(sb[0], false);
+          Object a0 = im.get(pv); mm.apply("setTerrainOnly").invoke(sb[0], true); st[2] = im.get(pv) != a0;
         } catch (Exception e) { throw new RuntimeException(e); } });
         idle(); snap(gm, out + "/1d_browser_terrain_only.png");
         SwingUtilities.invokeAndWait(() -> { try {
@@ -140,7 +146,7 @@ public class CCNepHarness {
         SwingUtilities.invokeAndWait(() -> { try { mm.apply("toggleBattlefield").invoke(sb[0]); st[6] = !ccue.ui.BattlefieldWindow.isOpen(); } catch (Exception e) { throw new RuntimeException(e); } });
         idle();
         String txt = String.valueOf(st[4]);
-        boolean ok = "true/6".equals(st[0]) && Boolean.TRUE.equals(st[1]) && Boolean.TRUE.equals(st[2]) && String.valueOf(st[3]).startsWith("true/")
+        boolean ok = "true/7".equals(st[0]) && Boolean.TRUE.equals(st[7]) && Boolean.TRUE.equals(st[1]) && Boolean.TRUE.equals(st[2]) && String.valueOf(st[3]).startsWith("true/")
             && txt.contains("Light Ship") && Boolean.TRUE.equals(st[5]) && Boolean.TRUE.equals(st[6]);
         r[0] = ok ? "OK" : "FAIL " + Arrays.toString(st);
         log.println("PIECES TEXT:\n" + txt);
