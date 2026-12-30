@@ -1636,10 +1636,9 @@ public final class BoardCanvas extends JComponent {
     base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
-    double frontX = Double.NaN, frontY = 0;
+    double frontX = Double.NaN, frontY = 0;   // no shadow in flat views (Mark 30 Dec 2026: "No shadows for flat (ie not 3d) views")
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
-      g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(bx - iw / 2 + 3, by - ih / 2 + 4, iw, ih));   // shadow on the ground
       onBlockFace(g, im, sideColor(u.side), bx - iw / 2, by - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
@@ -1660,7 +1659,6 @@ public final class BoardCanvas extends JComponent {
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     double x = bx - iw / 2, y = by - ih / 2;
-    g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 3, y + 4, iw + dep, ih));   // shadow on the ground
     java.awt.geom.Path2D sideFace = new java.awt.geom.Path2D.Double();   // the block's right-hand side, slanted back
     sideFace.moveTo(x + iw, y); sideFace.lineTo(x + iw + dep, y - dep); sideFace.lineTo(x + iw + dep, y + ih - dep); sideFace.lineTo(x + iw, y + ih); sideFace.closePath();
     java.awt.geom.Path2D topFace = new java.awt.geom.Path2D.Double();
@@ -1817,7 +1815,6 @@ public final class BoardCanvas extends JComponent {
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canActPiece(d, l) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
-    g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2 + 3, p.getY() - ih / 2 + 3, iw, ih));
     if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS || (ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures()))
       onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm, no outline (core v0.198.0)
     else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);

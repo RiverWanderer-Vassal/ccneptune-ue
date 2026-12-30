@@ -2612,5 +2612,10 @@
  "why.range": "이 함선의 사거리는 최대 {0|other:#헥스}이다",
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
- "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다"
+ "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "근접전의 {0}",
+ "ui.flow.lead.byFire": "{0}의 사격",
+ "ui.flow.lead.byRam": "{0}의 충각 공격"
 }

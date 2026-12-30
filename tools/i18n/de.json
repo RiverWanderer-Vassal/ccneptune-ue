@@ -2612,5 +2612,10 @@
  "why.range": "Dieses Schiff schießt höchstens {0|one:# Feld|other:# Felder} weit",
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
- "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides"
+ "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "{0} im Nahkampf",
+ "ui.flow.lead.byFire": "Beschuss durch {0}",
+ "ui.flow.lead.byRam": "{0} beim Rammen"
 }

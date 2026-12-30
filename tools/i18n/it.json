@@ -2612,5 +2612,10 @@
  "why.range": "Questa nave tira al massimo a {0|one:# esagono|other:# esagoni}",
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
- "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose"
+ "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "{0} in corpo a corpo",
+ "ui.flow.lead.byFire": "tiro di {0}",
+ "ui.flow.lead.byRam": "{0} con lo speronamento"
 }

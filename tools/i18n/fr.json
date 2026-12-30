@@ -2612,5 +2612,10 @@
  "why.range": "Ce navire tire à {0|one:# hex|other:# hex} au plus",
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
- "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux"
+ "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "{0} au corps à corps",
+ "ui.flow.lead.byFire": "tirs de {0}",
+ "ui.flow.lead.byRam": "{0} par éperonnage"
 }
