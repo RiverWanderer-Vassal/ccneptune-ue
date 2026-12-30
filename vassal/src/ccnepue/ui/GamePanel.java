@@ -436,7 +436,10 @@ public final class GamePanel extends JPanel {
     band.setPreferredSize(new Dimension(800, BAND_H));
     if (bandMode) {
       if (!handOut) band.add(hand, BorderLayout.CENTER);
-      bandRight.add(table, BorderLayout.WEST); bandRight.add(tools, BorderLayout.EAST);
+      bandRight.add(table, BorderLayout.WEST);
+      // the commands panel at the foot of the side column, under the battle log (core standard tools.underLog, v0.199.6;
+      // Mark 30 Dec 2026: "It was great in the bottom right corner below the combat log"); in the band only when the log is out
+      if (logOut) bandRight.add(tools, BorderLayout.EAST); else east.add(tools, BorderLayout.SOUTH);
       band.add(bandRight, BorderLayout.EAST);
       north.remove(sidesPanel); north.add(sidesPanel, BorderLayout.NORTH); north.add(band, BorderLayout.CENTER);
       if (logOut) add(centreSlot, BorderLayout.CENTER);

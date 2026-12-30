@@ -97,6 +97,31 @@ public final class StandingBlocks {
   private final Map<String, double[][]> cache = new ConcurrentHashMap<>();
   private final Map<BufferedImage, Object[]> shadows = Collections.synchronizedMap(new WeakHashMap<>());
 
+  /** This Leader's block width (mm) while a with-Leader-width call runs; NaN: the spec's (the widest Leader). */
+  private double leaderNow = Double.NaN;
+  private double lw() { return Double.isNaN(leaderNow) ? spec.leaderMm : leaderNow; }
+  /** As {@link #ground(int, boolean, double, boolean, double, double)} for a Leader block leaderMm wide, so a smaller
+   *  Leader (Samurai Battles' 16 mm foot Leader) stands as close in to his unit as a big one (Mark, 30 Dec 2026:
+   *  "smaller leader blocks (CCSB foot leader) can be a little closer into their hex"). */
+  public double[][] ground(int n0, boolean twoUp, double w, boolean leader, double more, double spread, double leaderMm) {
+    double was = leaderNow; leaderNow = leaderMm;
+    try { return ground(n0, twoUp, w, leader, more, spread); } finally { leaderNow = was; }
+  }
+  /** {@link #mountedFile(int, double, boolean)} for a Leader block leaderMm wide. */
+  public double[][] mountedFile(int n, double w, boolean leaderBlock, double leaderMm) {
+    double was = leaderNow; leaderNow = leaderMm;
+    try { return mountedFile(n, w, leaderBlock); } finally { leaderNow = was; }
+  }
+  /** {@link #leaderBeside(double[][], int, double)} for a Leader block leaderMm wide. */
+  public boolean leaderBeside(double[][] ground, int n, double w, double leaderMm) {
+    double was = leaderNow; leaderNow = leaderMm;
+    try { return leaderBeside(ground, n, w); } finally { leaderNow = was; }
+  }
+  /** {@link #standBack(double[][], double, int)} for Leader blocks leaderMm wide. */
+  public double[][] standBack(double[][] ground, double w, int n, double leaderMm) {
+    double was = leaderNow; leaderNow = leaderMm;
+    try { return standBack(ground, w, n); } finally { leaderNow = was; }
+  }
   /**
    * The unit's blocks on the ground of its hex: each block's front-face foot, back rows first (the caller must not
    * change the arrays: they are cached).
@@ -111,10 +136,10 @@ public final class StandingBlocks {
    */
   public double[][] ground(int n0, boolean twoUp, double w, boolean leader, double more, double spread) {
     final int n = Math.max(1, Math.min(n0, 6));
-    String key = n + (twoUp ? "t" : "f") + Math.round(w * 10) + (leader ? "L" : "") + "m" + Math.round(more * 10) + "s" + Math.round(spread * 10);
+    String key = n + (twoUp ? "t" : "f") + Math.round(w * 10) + (leader ? "L" + Math.round(lw() * 10) : "") + "m" + Math.round(more * 10) + "s" + Math.round(spread * 10);
     if (!twoUp && spread > 1) { double[][] c = cache.get(key); if (c == null) cache.put(key, c = spreadFile(n, w, leader, more, spread)); return c; }
     return cache.computeIfAbsent(key, k0 -> {
-      final double R = spec.hexR, side = spec.sideMm(), depth = spec.depthMm, lw = spec.leaderMm;
+      final double R = spec.hexR, side = spec.sideMm(), depth = spec.depthMm, lw = lw();
       double rr = R - spec.marginMm * spec.unitsPerMm / Math.cos(Math.PI / 6), half = rr * Math.cos(Math.PI / 6);
       double[][] best = null;
       for (double k = 1; k >= -0.95; k -= 0.05) {
@@ -244,7 +269,7 @@ public final class StandingBlocks {
    *  times the usual strip; 2 to 4 blocks one spacing, a file of 4 with its Leader's), then the rows as near rowGap as
    *  fits; a Leader behind every block he shares ground with, as far left and then as near the front as fits. */
   private double[][] spreadFile(int n, double w, boolean leader, double more, double spread) {
-    double side = spec.sideMm(), depth = spec.depthMm, lw = spec.leaderMm, rMax = side + spread * (spec.shift * w + more - side);
+    double side = spec.sideMm(), depth = spec.depthMm, lw = lw(), rMax = side + spread * (spec.shift * w + more - side);
     double gMax = spec.rowGap;
     if (n >= 2 && n < 4) { double[][] four = spreadFile(4, w, true, more, spread); rMax = Math.max(0, four[2][0] - four[3][0]); gMax = Math.max(0, four[3][1] - four[2][1] - depth + 1e-9); }
     for (double r = rMax; r >= 0; r -= 0.5)
@@ -282,7 +307,7 @@ public final class StandingBlocks {
    *  unit, nothing in front of him; else he stands behind it (a standard then rises above the blocks, LeaderMark.stand). */
   public boolean leaderBeside(double[][] ground, int n, double w) {
     if (ground.length <= n) return true;
-    double[] l = ground[ground.length - 1]; double lw = spec.leaderMm;
+    double[] l = ground[ground.length - 1]; double lw = lw();
     for (int i = 0; i < n; i++) {
       double[] o = ground[i];
       if (o[0] - w / 2 < l[0] + lw / 2 && l[0] - lw / 2 < o[0] + w / 2) return false;   // their faces share width
@@ -298,7 +323,7 @@ public final class StandingBlocks {
     double rr = spec.hexR - spec.marginMm * spec.unitsPerMm / Math.cos(Math.PI / 6), half = rr * Math.cos(Math.PI / 6), best = 0;
     for (double dy = -0.5; dy >= -20; dy -= 0.5) {
       boolean in = true;
-      for (int i = 0; i < ground.length && in; i++) if (!inHex(ground[i], i >= n ? spec.leaderMm : w, dy, rr, half)) in = false;
+      for (int i = 0; i < ground.length && in; i++) if (!inHex(ground[i], i >= n ? lw() : w, dy, rr, half)) in = false;
       if (!in) break;
       best = dy;
     }
