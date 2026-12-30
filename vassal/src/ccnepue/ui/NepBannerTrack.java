@@ -20,6 +20,8 @@ import java.util.List;
 final class NepBannerTrack implements BannerTrack.Host {
   final GamePanel panel; final Side s;
   NepBannerTrack(GamePanel panel, Side s) { this.panel = panel; this.s = s; }
+  /** Strengths as the board shows them: Medieval's numeral in Labels and One block (core v0.197.1). */
+  @Override public boolean numeral() { return BoardCanvas.numeralView(); }
 
   static void toggle(Component near, GamePanel panel, Side s) {
     if (panel.c.game() == null) return;
