@@ -90,7 +90,9 @@ final class Orders {
     if (added > 0) g.log("log.groupOrdered", added);
   }
 
-  /** Cards that order a kind of unit: if the side has none of them, it may order 1 unit of its choice. */
+  /** Cards whose wording gives "order 1 unit of your choice" only when the side has none of the named units (Mark, 30 Dec
+   *  2026: each card as printed). Leadership Any Section and the Inspired Navarchs print it as a plain choice: a single unit
+   *  with no eligible leader beside it (leadershipValid); their check here only covers having no leader at all. */
   private static boolean needsFallback(Game g, Card c) {
     java.util.function.Predicate<Piece> f = named(c);
     if (f != null) return none(g, f);
@@ -106,7 +108,7 @@ final class Orders {
       case ORDER_MEDIUM: return u -> u.kind.weight == Weight.MEDIUM;
       case ORDER_HEAVY: return u -> u.kind.heavyClass();   // Heavy and Super Heavy Ships, never Transports (NEP.U10, NEP.Q8)
       case ORDER_MOUNTED: case MOUNTED_CHARGE: return u -> u.kind.mounted() || u.hoplite;   // hoplites count (Hoplite Infantry rule)
-      case METOPON: return u -> u.kind.foot;
+      // Metopon prints no alternative, so it never orders 1 unit of choice (Mark, 30 Dec 2026: only as the card's wording allows)
       case SHEARING: return u -> u.kind == Kind.LS;   // Light Ships up to Command, else 1 unit (NEP.U9)
       default: return null;
     }
