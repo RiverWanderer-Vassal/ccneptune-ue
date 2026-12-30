@@ -1161,6 +1161,7 @@
  "ui.chat.title": "チャット",
  "ui.chat.titleNew": "チャット（新着 {0}）",
  "ui.chat.unfoldTip": "チャットを表示",
+ "ui.chat.minimiseTip": "チャットを最小化します。「ウインドウ」›「チャット」または F4 で元に戻ります。",
  "ui.clock.paused": "{0}（一時停止中）",
  "ui.clock.pausedBy": "{0} が時計を一時停止しました。",
  "ui.clock.resumedBy": "{0} が時計を再開しました。",

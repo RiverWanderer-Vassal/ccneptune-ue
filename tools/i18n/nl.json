@@ -1161,6 +1161,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} nieuw)",
  "ui.chat.unfoldTip": "Toon de chat",
+ "ui.chat.minimiseTip": "De chat minimaliseren. Venster › Chat, of F4, brengt hem terug.",
  "ui.clock.paused": "{0} (gepauzeerd)",
  "ui.clock.pausedBy": "Klokken stilgezet door {0}.",
  "ui.clock.resumedBy": "Klokken weer gestart door {0}.",

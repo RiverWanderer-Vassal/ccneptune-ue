@@ -1161,6 +1161,7 @@
  "ui.chat.title": "聊天",
  "ui.chat.titleNew": "聊天（{0} 条新消息）",
  "ui.chat.unfoldTip": "显示聊天",
+ "ui.chat.minimiseTip": "最小化聊天。通过“窗口”›“聊天”或 F4 恢复。",
  "ui.clock.paused": "{0}（已暂停）",
  "ui.clock.pausedBy": "{0} 暂停了时钟。",
  "ui.clock.resumedBy": "{0} 恢复了时钟。",
