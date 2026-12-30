@@ -343,6 +343,7 @@ public final class Game {
     o.add(Combat.AUTO_IGNORE);   // games from 0.0.43: flags ignored without asking when a retreat would only cost blocks
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.54: only the fewest flags that save blocks (Mark 29 Dec 2026)
     o.add(END_DRAW);   // games from 0.0.49: End turn before the draw
+    o.add(Orders.NONE_ON_BOARD);   // games from 0.0.82: "order 1 unit" only with none of the named units on the board (Mark 30 Dec 2026)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
   }

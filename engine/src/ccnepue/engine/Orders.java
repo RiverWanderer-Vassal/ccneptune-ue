@@ -92,18 +92,47 @@ final class Orders {
 
   /** Cards that order a kind of unit: if the side has none of them, it may order 1 unit of its choice. */
   private static boolean needsFallback(Game g, Card c) {
+    java.util.function.Predicate<Piece> f = named(c);
+    if (f != null) return none(g, f);
     switch (c) {
-      case ORDER_LIGHT: case MOVE_FIRE_MOVE: return none(g, u -> u.kind.weight == Weight.LIGHT);
-      case ORDER_MEDIUM: return none(g, u -> u.kind.weight == Weight.MEDIUM);
-      case ORDER_HEAVY: return none(g, u -> u.kind.heavyClass());   // Heavy and Super Heavy Ships, never Transports (NEP.U10, NEP.Q8)
-      case ORDER_MOUNTED: case MOUNTED_CHARGE: return none(g, u -> u.kind.mounted() || u.hoplite);   // hoplites count (Hoplite Infantry rule)
-      case METOPON: return none(g, u -> u.kind.foot);
-      case SHEARING: return none(g, u -> u.kind == Kind.LS);   // Light Ships up to Command, else 1 unit (NEP.U9)
       case LEADERSHIP_ANY: case INSPIRED_LEFT: case INSPIRED_CENTER: case INSPIRED_RIGHT: return leadershipLeaders(g).isEmpty();
       default: return false;
     }
   }
-  private static boolean none(Game g, java.util.function.Predicate<Piece> f) { for (Piece u : g.units(g.active)) if (f.test(u) && epicOk(g, u)) return false; return true; }
+  /** The units a card names ("Order Light Ships" orders Light Ships), or null for a card that names none. */
+  static java.util.function.Predicate<Piece> named(Card c) {
+    switch (c) {
+      case ORDER_LIGHT: case MOVE_FIRE_MOVE: return u -> u.kind.weight == Weight.LIGHT;
+      case ORDER_MEDIUM: return u -> u.kind.weight == Weight.MEDIUM;
+      case ORDER_HEAVY: return u -> u.kind.heavyClass();   // Heavy and Super Heavy Ships, never Transports (NEP.U10, NEP.Q8)
+      case ORDER_MOUNTED: case MOUNTED_CHARGE: return u -> u.kind.mounted() || u.hoplite;   // hoplites count (Hoplite Infantry rule)
+      case METOPON: return u -> u.kind.foot;
+      case SHEARING: return u -> u.kind == Kind.LS;   // Light Ships up to Command, else 1 unit (NEP.U9)
+      default: return null;
+    }
+  }
+  /** Start option, games from 0.0.82 (Mark, 30 Dec 2026, every game): "order 1 unit of your choice" only when the side
+   *  has none of the named units anywhere on the board; in Epic a card naming units can't be issued to sections holding
+   *  none of them while the side has any on the board (Epic.plays). Older games: Epic counted only the issued sections. */
+  public static final String NONE_ON_BOARD = "NONE_ON_BOARD";
+  private static boolean none(Game g, java.util.function.Predicate<Piece> f) {
+    boolean board = g.option(NONE_ON_BOARD);
+    for (Piece u : g.units(g.active)) if (f.test(u) && (board || epicOk(g, u))) return false;
+    return true;
+  }
+  /** Epic, new games: may a card naming units go to these sections? Not while the side has those units on the board but
+   *  none in the sections. */
+  static boolean namedIn(Game g, Card c, java.util.EnumSet<Flank> secs) {
+    java.util.function.Predicate<Piece> f = named(c);
+    if (f == null || !g.option(NONE_ON_BOARD)) return true;
+    boolean any = false;
+    for (Piece u : g.units(g.active)) {
+      if (!f.test(u) || u.hex == null) continue;
+      any = true;
+      for (Flank x : g.board.flanks(u.hex, g.active)) if (secs.contains(x)) return true;
+    }
+    return !any;
+  }
   /** Epic: the piece is in the sections of the card being issued (always true in the standard game). */
   static boolean epicOk(Game g, Piece p) { return g.epic == null || g.epic.allows(g, p); }
 
