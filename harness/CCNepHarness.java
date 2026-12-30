@@ -630,6 +630,30 @@ public class CCNepHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
     log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
+    {   // the seat record (core standards "Seat record"): in the log, in the saved state, read back; a password clash watches
+      boolean inLog = text.contains("CCNEPUE6\t");
+      String enc = gm.encode(m.getRestoreCommand());
+      java.lang.reflect.Field sn = CCNepUEModule.class.getDeclaredField("seatNames"); sn.setAccessible(true);
+      @SuppressWarnings("unchecked") Map<String, String> seats = (Map<String, String>) sn.get(m);
+      String saved = new TreeMap<>(seats).toString();
+      VASSAL.command.Command back = gm.decode(enc);
+      seats.clear(); back.execute();
+      boolean roundTrip = new TreeMap<>(seats).toString().equals(saved) && !seats.isEmpty();
+      java.lang.reflect.Method rh = CCNepUEModule.class.getDeclaredMethod("recordedHolder"); rh.setAccessible(true);
+      String my = VASSAL.build.module.PlayerRoster.getMySide();
+      Map<String, String> keep = new TreeMap<>(seats);
+      seats.put(my, "Someone Else");
+      Object holder = rh.invoke(m);
+      java.lang.reflect.Field sc = CCNepUEModule.class.getDeclaredField("seatClash"); sc.setAccessible(true);
+      sc.set(m, "Someone Else");
+      java.lang.reflect.Method rs = CCNepUEModule.class.getDeclaredMethod("rosterSide"); rs.setAccessible(true);
+      boolean asObserver = VASSAL.build.module.PlayerRoster.OBSERVER.equals(rs.invoke(m));
+      SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, "Top"); } catch (Exception e) { throw new RuntimeException(e); } });
+      boolean refused = my.equals(VASSAL.build.module.PlayerRoster.getMySide());
+      sc.set(m, null); seats.clear(); seats.putAll(keep);
+      boolean sok = inLog && roundTrip && "Someone Else".equals(holder) && asObserver && refused;
+      log.println("RESULT seat record: " + (sok ? "OK" : "FAIL") + " (in log " + inLog + ", read back " + roundTrip + " " + saved + ", holder " + holder + ", clash watches " + asObserver + ", claim refused " + refused + ")");
+    }
     {   // the chat, indexed, saved beside the log (core ChatLog)
       SwingUtilities.invokeAndWait(() -> gm.getChatter().show("harness chat line"));
       Thread.sleep(800);

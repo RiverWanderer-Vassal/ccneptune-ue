@@ -1,5 +1,4 @@
 # Core standards Neptune has not caught up with yet (tools/standards_check.py; this list only shrinks).
-seats.record
 confirmRolls.option
 # asked of Mark through the coordinator as exceptions (30 Dec 2026): Neptune has no Community scenarios and no Guest build
 community.label

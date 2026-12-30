@@ -46,7 +46,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** A line of sight thread shown to the other players (core LosThread): who, from, to. Never logged. */
   static final String P_LOS = "CCNEPUEH\t";
   static final String P_CLOCKS = "CCNEPUEC\t";
-  public static final String VERSION = "0.0.64";
+  public static final String VERSION = "0.0.65";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -626,6 +626,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     for (ActionCmd w : showQueue.pending()) h.add(w.action);
     Command c = new VersionCmd(VERSION, minVersion(h)).append(new StateCmd(scenarioName, h));   // checked before the game is opened (core "Module versions: joining and opening")
     if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too (core PlayerClocks)
+    if (!seatNames.isEmpty()) c = c.append(new SeatsCmd(seatNames));   // who took each seat (core standards "Seat record")
     return c;
   }
 
@@ -633,6 +634,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public String encode(Command c) {
     if (c instanceof ActionCmd) return P_ACTION + ((ActionCmd) c).side + "\t" + ((ActionCmd) c).action;
+    if (c instanceof SeatsCmd) { StringBuilder b = new StringBuilder(P_SEATS); for (Map.Entry<String, String> e : ((SeatsCmd) c).names.entrySet()) { if (b.length() > P_SEATS.length()) b.append('\u0002'); b.append(e.getKey()).append('\u0001').append(e.getValue()); } return b.toString(); }
     if (c instanceof VersionCmd) return P_VERSION + ((VersionCmd) c).made + "\t" + ((VersionCmd) c).min;
     if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + withText(s.scenario) + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
@@ -646,6 +648,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public Command decode(String s) {
     if (s.startsWith(P_ACTION)) { String[] p = s.substring(P_ACTION.length()).split("\t", 2); return new ActionCmd(p[0], p[1]); }
+    if (s.startsWith(P_SEATS)) { Map<String, String> m = new TreeMap<>(); String body = s.substring(P_SEATS.length()); if (!body.isEmpty()) for (String e : body.split("\u0002")) { int i = e.indexOf('\u0001'); if (i > 0) m.put(e.substring(0, i), e.substring(i + 1)); } return new SeatsCmd(m); }
     if (s.startsWith(P_VERSION)) { String[] p = s.substring(P_VERSION.length()).split("\t", 2); return new VersionCmd(p[0], p.length > 1 ? p[1] : p[0]); }
     if (s.startsWith(P_STATE)) {
       String[] p = s.substring(P_STATE.length()).split("\t", 2);
@@ -780,6 +783,63 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   // ---------------------------------------------------------------- module versions (as CCA UE #47; core standards
   // "Module versions: joining and opening")
   static final String P_VERSION = "CCNEPUEV\t";
+  // ---------------------------------------------------------------- seat record (core standards "Seat record", as CCN)
+  static final String P_SEATS = "CCNEPUE6\t";   // not "S": that is the state
+  /** Who took each seat (roster side to name), sent with each seat taken and saved after the state. */
+  public static final class SeatsCmd extends Command {
+    final Map<String, String> names;
+    SeatsCmd(Map<String, String> names) { this.names = new TreeMap<>(names); }
+    @Override protected void executeCommand() { if (instance != null) { instance.seatNames.clear(); instance.seatNames.putAll(names); } }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  /** Who took each seat, by roster side (P_SEATS): the module's own record, saved with the game. */
+  final Map<String, String> seatNames = new TreeMap<>();
+  /** Same password as the seat's recorded holder, who is someone else: Vassal keys each seat to the password, so this
+   *  screen would be taken for that player. Watched only, here, until the player sets a password of their own; the
+   *  roster is never touched (it is the seated player's). */
+  volatile String seatClash;
+  /** The side Vassal's roster gives this screen, or Observer while its password clashes with a seated player's. */
+  String rosterSide() { return seatClash != null ? PlayerRoster.OBSERVER : PlayerRoster.getMySide(); }
+  /** The recorded holder of the seat Vassal's roster gives this screen (by its password), when that is another name. */
+  String recordedHolder() {
+    String side = PlayerRoster.getMySide(); if (side == null || side.equals(PlayerRoster.OBSERVER)) return null;
+    String n = seatNames.get(side); return n == null || n.equals(localName()) ? null : n;
+  }
+  /** "This seat is Ann's and your password matches: are you Ann?" Yes (a renamed player): the seat is recorded under
+   *  this name, logged. No: this screen watches (seatClash). Returns true when the seat is this player's. */
+  boolean askHolder(String rec) {
+    String side = PlayerRoster.getMySide(), sd = ScenarioBrowser.sideText(toChoice(side), game == null ? null : game.scenario);
+    int a = JOptionPane.showConfirmDialog(holder, I18n.t("ui.seat.areYou", rec, sd), I18n.t("ui.join.samePasswordTitle"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (a == JOptionPane.YES_OPTION) {
+      Map<String, String> seats = new TreeMap<>(seatNames); seats.put(side, localName());
+      Command c = new SeatsCmd(seats); c.execute(); GameModule.getGameModule().sendAndLog(c);
+      return true;
+    }
+    seatClash = rec; if (panel != null) panel.refresh(); clashNote(false);
+    return false;
+  }
+  /** Joined a table: the seat Vassal gives this screen checked against the record. The holder at the table under
+   *  another name is a clash (this screen watches); not there, asked. Returns true when a seat may be offered. */
+  boolean seatCheckJoin() {
+    seatClash = null;
+    String rec = recordedHolder(); if (rec == null) return true;
+    for (VASSAL.chat.Player p : Lobby.others()) if (rec.equals(p.getName())) { seatClash = rec; if (panel != null) panel.refresh(); clashNote(true); return false; }
+    return askHolder(rec);
+  }
+  /** A game opened here (a save or log): the seat Vassal gives this screen by its password checked against who took it. */
+  void seatOwnerSoon() {
+    if (!Lobby.others().isEmpty()) return;
+    javax.swing.Timer t = new javax.swing.Timer(1500, e -> {
+      if (game == null || replayingLog() || seatClash != null || !Lobby.others().isEmpty()) return;
+      String rec = recordedHolder(); if (rec != null) askHolder(rec);
+    });
+    t.setRepeats(false); t.start();
+  }
+  void clashNote() { clashNote(!Lobby.others().isEmpty()); }
+  void clashNote(boolean atTable) {
+    String side = PlayerRoster.getMySide(), sd = side == null ? "" : ScenarioBrowser.sideText(toChoice(side), game == null ? null : game.scenario);
+    JOptionPane.showMessageDialog(holder, I18n.t(atTable ? "ui.join.samePassword" : "ui.seat.notYours", seatClash, sd), I18n.t("ui.join.samePasswordTitle"), JOptionPane.WARNING_MESSAGE);
+  }
   /** The module a game was made with and the oldest that can play it: sent and saved just before the game's state (older
    *  modules ignore it). A module older than the game's oldest refuses it in plain words instead of failing part-way. */
   public static final class VersionCmd extends Command {
@@ -879,6 +939,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       List<String> h = game.encodedHistory();
       if (!history.isEmpty() && history.size() < h.size() && h.subList(0, history.size()).equals(history)) AutoLog.undone(history.size(), new ArrayList<>(h.subList(history.size(), h.size())));
     }
+    boolean another = game == null || !scen.equals(scenarioName) || !history.isEmpty() && !history.get(0).equals(game.firstAction());
+    if (another) { seatNames.clear(); seatClash = null; }   // another game: its own record follows, if it has one
     try {
       game = Game.replay(Scenario.parse(text), history);
       scenarioName = scen;
@@ -890,7 +952,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     }
     SwingUtilities.invokeLater(() -> {
       showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); }
-      if (seatOffer && !serverOpening) { seatOffer = false; SwingUtilities.invokeLater(() -> { if (liveTable() == null) changeSide(); }); }   // joined a game online: take a seat (at a Table: its window seats him)
+      if (seatOffer && !serverOpening) { seatOffer = false; SwingUtilities.invokeLater(() -> { if (seatCheckJoin() && liveTable() == null) changeSide(); }); }
+      else if (another && !replayingLog()) seatOwnerSoon();   // a save or log opened here: the seat its password gives checked   // joined a game online: take a seat (at a Table: its window seats him)
     });
   }
 
@@ -1367,7 +1430,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (rosterSide.equals(PlayerRoster.OBSERVER)) return ScenarioBrowser.OBSERVER;
     return ScenarioBrowser.SOLO;
   }
-  String currentChoice() { return toChoice(PlayerRoster.getMySide()); }
+  String currentChoice() { return toChoice(rosterSide()); }
   Set<String> takenChoices() {
     Set<String> t = new HashSet<>(); PlayerRoster pr = roster(); if (pr == null) return t;
     String me = GameModule.getUserId();
@@ -1380,9 +1443,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void claimSide(String choice, boolean check) { claimSide(choice); }
   /** Take a side in the player roster (sent to the other players and logged). */
   void claimSide(String choice) {
-    PlayerRoster pr = roster(); if (pr == null || choice == null) return;
+    PlayerRoster pr = roster(); if (pr == null || choice == null || seatClash != null) return;
     if (choice.equals(currentChoice())) return;
     GameModule gm = GameModule.getGameModule();
+    String wasSide = PlayerRoster.getMySide();
     String uid = GameModule.getUserId();
     Object rn = gm.getPrefs().getValue(GameModule.REAL_NAME);
     // each part sent and logged on its own: core LogSaver kept only the first part of a compound command from its second
@@ -1390,9 +1454,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     Command rm = new PlayerRoster.Remove(pr, uid), add = new PlayerRoster.Add(pr, uid, rn == null ? "Player" : rn.toString(), toRoster(choice));
     rm.execute(); gm.sendAndLog(rm);
     add.execute(); gm.sendAndLog(add);
+    // the module's own record of who took the seat (Vassal's roster names change as a game is opened)
+    String name = localName();
+    Map<String, String> seats = new TreeMap<>(seatNames);
+    if (wasSide != null && name.equals(seats.get(wasSide))) seats.remove(wasSide);
+    if (!ScenarioBrowser.OBSERVER.equals(choice)) seats.put(toRoster(choice), name);
+    if (!seats.equals(seatNames)) { Command sc = new SeatsCmd(seats); sc.execute(); gm.sendAndLog(sc); }
     recordSeats();   // results recording: the side taken
   }
   @Override public void changeSide() {
+    if (seatClash != null) { clashNote(); return; }
     Set<String> taken = takenChoices(); String cur = currentChoice();
     List<String> opts = new ArrayList<>();
     String posns = Seats.positions(game == null ? 2 : Seats.players(game));
@@ -1689,7 +1760,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
   Side mySide() {
-    return sideOfRoster(PlayerRoster.getMySide());
+    return sideOfRoster(rosterSide());
   }
   static Side sideOfRoster(String s) {
     String c = toChoice(s);
@@ -1721,7 +1792,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     Side m = mySide();
     if (m == null) return 'O';
     if (m != s) return 0;
-    return sittingIn(s, myName(), PlayerRoster.getMySide());
+    return sittingIn(s, myName(), rosterSide());
   }
   @Override public String seats(Side s) {
     if (game == null || !canAct(s)) return "";
@@ -1788,7 +1859,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void hotSeat() {
     Side m = mySide();
     if (game == null || m == null || Seats.players(game) <= 2) { panelFlash(I18n.t("ui.module.seatsTeamOnly")); return; }
-    char own = ScenarioBrowser.seatOf(toChoice(PlayerRoster.getMySide())), now = position(m);
+    char own = ScenarioBrowser.seatOf(toChoice(rosterSide())), now = position(m);
     List<Character> opts = new ArrayList<>(); List<String> labels = new ArrayList<>();
     if (now != own) { opts.add(own); labels.add(I18n.t("ui.module.seatBack", I18n.t("ui.seat." + own))); }
     for (char p : emptyPositions(m).toCharArray()) if (p != own) { opts.add(p); labels.add(I18n.t("ui.seat." + p)); }
@@ -1812,7 +1883,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   static String rosterName(Side s) { return s == Side.TOP ? ROSTER_TOP : ROSTER_BOTTOM; }
   boolean observer() {
-    String s = PlayerRoster.getMySide();
+    String s = rosterSide();
     return s != null && mySide() == null && !s.toLowerCase(Locale.ROOT).startsWith("solo") && !s.toLowerCase(Locale.ROOT).startsWith("referee") && !s.toLowerCase(Locale.ROOT).startsWith("moderator");
   }
 
