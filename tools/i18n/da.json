@@ -1366,7 +1366,7 @@
  "ui.film.scenarioBy": "Et {0}-scenarie af {1}",
  "ui.film.show": "Vis i mappe",
  "ui.film.sideFigures": "{0}: {1|one:# sejrsbanner|other:# sejrsbannere}, {2|one:# skib tabt|other:# skibe tabt}",
- "ui.film.softwareUe": "Commands & Colors: Neptune Ultimate Edition til Vassal, af Mark Benson",
+ "ui.film.softwareUe": "Commands & Colors: Neptune - Ultimate Edition til Vassal, af Mark Benson",
  "ui.film.started": "Optager: hvert trin fra nu af kommer med i videoen (Mere… › Optag video for at stoppe).",
  "ui.film.stopped": "Optagelsen er stoppet ({0} trin indtil nu). Mere… › Lav videoen, når du vil.",
  "ui.film.target": "Først til {0} sejrsbannere vinder",

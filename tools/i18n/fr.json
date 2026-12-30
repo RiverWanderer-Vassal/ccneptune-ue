@@ -1366,7 +1366,7 @@
  "ui.film.scenarioBy": "Un scénario {0} de {1}",
  "ui.film.show": "Afficher dans le dossier",
  "ui.film.sideFigures": "{0} : {1|one:# bannière de victoire|other:# bannières de victoire}, {2|one:# navire perdu|other:# navires perdus}",
- "ui.film.softwareUe": "Commands & Colors: Neptune Ultimate Edition pour Vassal, par Mark Benson",
+ "ui.film.softwareUe": "Commands & Colors: Neptune - Ultimate Edition pour Vassal, par Mark Benson",
  "ui.film.started": "Enregistrement : chaque étape à partir de maintenant va dans la vidéo (Plus… › Enregistrer une vidéo pour arrêter).",
  "ui.film.stopped": "Enregistrement arrêté ({0} étapes jusqu'ici). Plus… › Faire la vidéo quand vous le souhaitez.",
  "ui.film.target": "Le premier à {0} bannières de victoire l'emporte",

@@ -1366,7 +1366,7 @@
  "ui.film.scenarioBy": "Scenariusz {0} autorstwa {1}",
  "ui.film.show": "Pokaż w folderze",
  "ui.film.sideFigures": "{0}: {1|one:# Sztandar Zwycięstwa|few:# Sztandary Zwycięstwa|many:# Sztandarów Zwycięstwa|other:# Sztandaru Zwycięstwa}, {2|one:# okręt stracony|few:# okręty stracone|many:# okrętów straconych|other:# okrętu straconego}",
- "ui.film.softwareUe": "Commands & Colors: Neptune Ultimate Edition dla Vassala, autor: Mark Benson",
+ "ui.film.softwareUe": "Commands & Colors: Neptune - Ultimate Edition for Vassal dla Vassala, autor: Mark Benson",
  "ui.film.started": "Nagrywanie: każdy krok od teraz trafia do filmu (Więcej… › Nagrywaj film, by zatrzymać).",
  "ui.film.stopped": "Nagrywanie zatrzymane (dotąd kroków: {0}). Więcej… › Utwórz film, kiedy zechcesz.",
  "ui.film.target": "Wygrywa ten, kto pierwszy zdobędzie {0} Sztandarów Zwycięstwa",

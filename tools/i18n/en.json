@@ -1366,7 +1366,7 @@
  "ui.film.scenarioBy": "A {0} scenario by {1}",
  "ui.film.show": "Show in folder",
  "ui.film.sideFigures": "{0}: {1|one:# Victory Banner|other:# Victory Banners}, {2|one:# ship lost|other:# ships lost}",
- "ui.film.softwareUe": "Commands & Colors: Neptune Ultimate Edition for Vassal, by Mark Benson",
+ "ui.film.softwareUe": "Commands & Colors: Neptune - Ultimate Edition for Vassal, by Mark Benson",
  "ui.film.started": "Recording: every step from now on goes into the video (More… › Record video to stop).",
  "ui.film.stopped": "Recording stopped ({0} steps so far). More… › Make the video when you want it.",
  "ui.film.target": "First to {0} Victory Banners wins",

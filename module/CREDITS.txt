@@ -1,4 +1,4 @@
-Commands & Colors: Neptune Ultimate Edition (CCNep UE) - credits (licence terms: LICENSE.txt)
+Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE) - credits (licence terms: LICENSE.txt)
 
 Game
 - Neptune: a community galley-battle variant of Commands & Colors: Ancients, designed by Mark McGilchrist

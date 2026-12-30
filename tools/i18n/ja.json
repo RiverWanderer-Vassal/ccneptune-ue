@@ -1366,7 +1366,7 @@
  "ui.film.scenarioBy": "{1} による {0} のシナリオ",
  "ui.film.show": "フォルダーで表示",
  "ui.film.sideFigures": "{0}：勝利バナー{1|other:#}、失った艦{2|other:#}隻",
- "ui.film.softwareUe": "Commands & Colors: Neptune Ultimate Edition for Vassal（Mark Benson 作）",
+ "ui.film.softwareUe": "Commands & Colors: Neptune - Ultimate Edition for Vassal（Mark Benson 作）",
  "ui.film.started": "記録中：今後のステップはすべて動画に入ります（停止はその他… › 動画を記録）。",
  "ui.film.stopped": "記録を停止しました（ここまで{0}ステップ）。必要なときにその他… › 動画を作る。",
  "ui.film.target": "勝利バナーを先に{0}つ得た側の勝利",

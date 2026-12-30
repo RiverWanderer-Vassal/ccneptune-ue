@@ -1,4 +1,4 @@
-Commands & Colors: Neptune - Ultimate Edition - change log
+Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
 0.0.69 (30 Dec 2026) - Back and Reset, buttons that stay put, luck at the end of a game, right-click actions
 - Buttons now keep their places for the whole run of a question, even when their words change between presses (Ignore 2 flags, then Ignore 1 flag). An answer that is no longer offered shows greyed in its place, and a place never gets narrower while the question lasts.
