@@ -78,3 +78,4 @@ unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	Unit
 browser.column	Scenario browser: one middle column for every game (core BrowserColumn)	code	BrowserColumn\(	v0.186.0
 browser.playModes	Scenario browser: one question first (core PlayModes)	code	PlayModes\(	v0.188.0
 tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0
+pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	PieceSizes\.	v0.192.0
