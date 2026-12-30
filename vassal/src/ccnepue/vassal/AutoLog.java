@@ -211,7 +211,7 @@ final class AutoLog {
     try {
       if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; ccue.vassal.ChatLog.saveTo(null); return; }   // the game was closed or another log begun
       fillOpen(); if (current == null) return;
-      if (startState != null) set(bl, "beginningState", gm.decode(startState));
+      if (startState != null) { VASSAL.command.Command b = gm.decode(startState); b.append(CCNepUEModule.timesAll()); set(bl, "beginningState", b); }   // with the game's times as they are now (core GameTimes)
       // a finished game's files are the ones players share: VASSAL's roster lines carry each player's password, so
       // they are replaced with the side taken (core RosterScrub, v0.13.0). Never while the game is in progress.
       final File f = current;
