@@ -1223,6 +1223,21 @@ public class CCNepHarness {
     log.println("WINDOWS hand out: dialogs open " + open + "; handWin " + (p.handWin != null) + " showing " + (p.handWin != null && p.handWin.isShowing()) + "; logWin " + (p.logWin != null) + "; hand in " + (p.hand.getParent() == null ? "null" : p.hand.getParent().getClass().getName()) + "; same panel " + (pf.get(m) == p));
     SwingUtilities.invokeAndWait(p::closeWindows);
     idle(); log.println("WINDOWS closed: board width " + p.board().getWidth() + " of " + p.getWidth());
+    {   // core standard tools.underLog (v0.199.6; Mark 30 Dec 2026): with the hand in the band, the commands panel at the
+        // foot of the side column under the battle log, not in the band
+      java.lang.reflect.Field tf = ccnepue.ui.GamePanel.class.getDeclaredField("tools"); tf.setAccessible(true);
+      java.lang.reflect.Field ef = ccnepue.ui.GamePanel.class.getDeclaredField("east"); ef.setAccessible(true);
+      java.lang.reflect.Field plf = ccnepue.ui.GamePanel.class.getDeclaredField("placed"); plf.setAccessible(true);
+      java.lang.reflect.Method ph = ccnepue.ui.GamePanel.class.getDeclaredMethod("placeHands"); ph.setAccessible(true);
+      String was = ccnepue.ui.ViewOptions.handLayout();
+      SwingUtilities.invokeAndWait(() -> { try { ccnepue.ui.ViewOptions.setHandLayout("BAND"); plf.set(p, null); ph.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
+      idle(); Thread.sleep(800); idle(); snap(gm, out + "/8e_band_tools_under_log.png");
+      java.awt.Component t = (java.awt.Component) tf.get(p);
+      boolean under = t.getParent() == ef.get(p) && t.isShowing();
+      log.println("RESULT tools under the log: " + (under ? "OK" : "FAIL") + " (band layout; tools in " + (t.getParent() == null ? "null" : t.getParent().getClass().getSimpleName()) + ", y " + (t.isShowing() ? t.getLocationOnScreen().y : -1) + ")");
+      SwingUtilities.invokeAndWait(() -> { try { ccnepue.ui.ViewOptions.setHandLayout(was); plf.set(p, null); ph.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
+      idle();
+    }
     java.util.prefs.Preferences.userRoot().node("ccnepue/logWindow").putBoolean("detached", false);
     java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow").putBoolean("detached", false);
     // the battlefield in its own window (core BattlefieldWindow), then back

@@ -82,3 +82,4 @@ tieBreaks.shared	One set of Match tie-breaks for both players, told before the s
 pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	PieceSizes\.	v0.192.0
 pieces.numeralFixed	Strength numbers: one numeral size in Labels, One block and multi-block (core PieceSizes.numeralMm)	code	numeralMm\(	v0.199.0
 leaders.namePlate	Leader names on a plate, off by default in game (core LeaderName)	code	LeaderName\.	v0.199.0
+tools.underLog	The commands panel at the foot of the side column, under the battle log, in every hand layout	screen	Battlefield: the panel with Back, Forward, Reset, More… at the bottom right under the battle log (hand in a column, band, row and window)	v0.199.6

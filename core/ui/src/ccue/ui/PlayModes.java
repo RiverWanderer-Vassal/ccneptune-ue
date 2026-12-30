@@ -108,17 +108,22 @@ public final class PlayModes extends JPanel {
       setForeground(on ? CHOSEN_TEXT : plain);
     }
     @Override public void setEnabled(boolean b) { super.setEnabled(b); look(); }
+    /** The chosen tile is drawn whole here, face, edge and label: the Mac look (Aqua) paints its own pale face for a
+     *  selected toggle over any fill, which left the light text unreadable (Mark, MacBook, Ancients 0.1.378, 30 Dec 2026). */
+    private boolean chosenLook() { return isSelected() && isEnabled(); }
     @Override protected void paintComponent(Graphics g0) {
-      if (isSelected() && isEnabled()) {
-        Graphics2D g = (Graphics2D) g0.create();
-        try {
-          g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-          int arc = Math.min(12, getHeight() - 2);
-          g.setColor(chosen); g.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
-        } finally { g.dispose(); }
-      }
-      super.paintComponent(g0);
+      if (!chosenLook()) { super.paintComponent(g0); return; }
+      Graphics2D g = (Graphics2D) g0.create();
+      try {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        int arc = Math.min(12, getHeight() - 2);
+        g.setColor(chosen); g.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
+        g.setColor(chosen.darker()); g.setStroke(new BasicStroke(1.5f)); g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
+        ReadableButton.label(this, g, CHOSEN_TEXT);
+      } finally { g.dispose(); }
     }
+    @Override protected void paintBorder(Graphics g) { if (!chosenLook()) super.paintBorder(g); }
   }
 
   private void change(Mode m) { mode = m; if (onChange != null) onChange.accept(m); }

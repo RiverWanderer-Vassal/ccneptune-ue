@@ -1823,7 +1823,8 @@ public final class BoardCanvas extends JComponent {
     else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
     if (!ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;
-    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), p.getX(), p.getY() - ih / 2, UPM, null);   // core's cream plate above him (v0.199.0)
+    Shape room = tilting() || l.hex == null ? null : hexPath(centre(l.hex), R);   // v0.199.2: small, and inside his own hex
+    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), p.getX(), p.getY() - ih / 2, UPM, null, room);   // core's cream plate above him (v0.199.0)
   }
 
   void paintTargetsInfo(Graphics2D g) {

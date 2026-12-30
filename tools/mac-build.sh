@@ -69,16 +69,15 @@ fi
 # A JDK 17 or later (Medieval thread, 30 Dec 2026: the MacBook's only JDK was 14, and Vassal's jars are Java 17 classes;
 # the Vassal apps bundle a Java runtime but no javac). Use the one on PATH if new enough, else one the Mac has installed
 # (java_home), else download Eclipse Temurin 17 into the scratch folder for this build only (removed at the end).
-jdk_major() { "$1/bin/javac" -version 2>&1 | sed -nE 's/^javac ([0-9]+).*/\1/p' | head -1; }
+# Never ask macOS's /usr/bin/javac: it is a stub that, with no JDK behind it, offers to install one and hangs (Samurai
+# Battles, iMac, 30 Dec 2026: 10 minutes on "/usr/bin/javac -version"). java_home first; every probe is time-limited.
+jdk_major() { case "$1" in /usr|/usr/) return;; esac; [ -x "$1/bin/javac" ] || return; timeout 20 "$1/bin/javac" -version 2>&1 | sed -nE 's/^javac ([0-9]+).*/\1/p' | head -1; }
 JH=""
-if command -v javac >/dev/null 2>&1; then
-  d=$(cd "$(dirname "$(command -v javac)")/.." 2>/dev/null && pwd -P); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
-  if [ -z "$JH" ] && [ -x /usr/libexec/java_home ]; then   # macOS's /usr/bin/javac is a stub: ask java_home where JDKs are
-    d=$(/usr/libexec/java_home 2>/dev/null || true); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
-  fi
+if [ -x /usr/libexec/java_home ]; then
+  d=$(timeout 20 /usr/libexec/java_home -v 17+ 2>/dev/null || true); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
 fi
-if [ -z "$JH" ] && [ -x /usr/libexec/java_home ]; then
-  d=$(/usr/libexec/java_home -v 17+ 2>/dev/null || true); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
+if [ -z "$JH" ] && command -v javac >/dev/null 2>&1 && [ "$(command -v javac)" != /usr/bin/javac ]; then
+  d=$(cd "$(dirname "$(command -v javac)")/.." 2>/dev/null && pwd -P); [ -n "$d" ] && [ "$(jdk_major "$d")" -ge 17 ] 2>/dev/null && JH=$d
 fi
 if [ -z "$JH" ] && [ "$(uname)" = Darwin ]; then
   case "$(uname -m)" in arm64|aarch64) ARCH=aarch64;; *) ARCH=x64;; esac
