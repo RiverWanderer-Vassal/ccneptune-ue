@@ -1565,8 +1565,11 @@ public final class BoardCanvas extends JComponent {
     Path2D right = new Path2D.Double(); right.moveTo(x + fw, y); right.lineTo(x + fw + dx, y - dy); right.lineTo(x + fw + dx, y + fh - dy); right.lineTo(x + fw, y + fh); right.closePath();
     q.setColor(side.brighter()); q.fill(top); q.setColor(side.darker()); q.fill(right);
     q.setColor(side); q.fill(new Rectangle2D.Double(x, y, fw, fh));
-    if (art != null) q.drawImage(art, (int) Math.round(x + 2), (int) Math.round(y + 2), fw - 4, fh - 4, null);
-    q.setColor(side.darker().darker()); q.setStroke(new BasicStroke(1f)); q.draw(new Rectangle2D.Double(x + 0.5, y + 0.5, fw - 1, fh - 1)); q.draw(top); q.draw(right);
+    if (art != null) {   // the label fills the face less 1 mm all round, no outline (core v0.198.0, Mark 30 Dec 2026)
+      int m = (int) Math.round(ccue.ui.PieceSizes.BLOCK_MARGIN_MM * PX_MM);
+      q.drawImage(labelFor(art, faceMm, fh / (double) PX_MM), (int) Math.round(x + m), (int) Math.round(y + m), fw - 2 * m, fh - 2 * m, null);
+    }
+    q.setColor(side.darker().darker()); q.setStroke(new BasicStroke(1f)); q.draw(top); q.draw(right);
     q.dispose();
     STAND_PICS.put(key, im);
     return im;
@@ -1638,8 +1641,7 @@ public final class BoardCanvas extends JComponent {
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
       g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(bx - iw / 2 + 3, by - ih / 2 + 4, iw, ih));   // shadow on the ground
-      if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
-      else { g.setColor(sideColor(u.side)); g.fill(new Rectangle2D.Double(bx - iw / 2, by - ih / 2, iw, ih)); }
+      onBlockFace(g, im, sideColor(u.side), bx - iw / 2, by - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
@@ -1687,10 +1689,27 @@ public final class BoardCanvas extends JComponent {
     double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, UPM);
     if (im != null) {
       String k = System.identityHashCode(im) + ":" + Math.round(w * 10) + "x" + Math.round(h * 10);
-      BufferedImage lab = ON_BLOCK.computeIfAbsent(k, kk -> ccue.ui.PieceSizes.onBlock(im, w / UPM, h / UPM));
+      BufferedImage lab = ON_BLOCK.computeIfAbsent(k, kk -> labelFor(im, w / UPM, h / UPM));
       g.drawImage(lab, (int) Math.round(r[0]), (int) Math.round(r[1]), (int) Math.round(r[2]), (int) Math.round(r[3]), null);
     }
     return r;
+  }
+  /** The label for a block face of wMm x hMm: core's onBlock when the picture is near the face's shape (an admiral);
+   *  a ship's long picture on a GMT wide block is fitted whole, centred, the block's colour above and below it, since
+   *  core's even trim would cut off the bow and stern. */
+  static BufferedImage labelFor(BufferedImage im, double wMm, double hMm) {
+    double[] lm = ccue.ui.PieceSizes.labelOnBlockMm(wMm, hMm);
+    double want = lm[0] / lm[1], have = im.getWidth() / (double) im.getHeight();
+    if (Math.abs(have / want - 1) <= 0.2 || have < want) return ccue.ui.PieceSizes.onBlock(im, wMm, hMm);
+    BufferedImage in = ccue.ui.PieceSizes.unframed(im);
+    int W = Math.max(60, in.getWidth() * 2), H = (int) Math.round(W / want);
+    BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D q = out.createGraphics();
+    q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    int dh = (int) Math.round(W * in.getHeight() / (double) in.getWidth());
+    q.drawImage(in, 0, (H - dh) / 2, W, dh, null);
+    q.dispose();
+    return out;
   }
   /** Labels made ready for a block face (core PieceSizes.onBlock), by picture and face size. */
   static final Map<String, BufferedImage> ON_BLOCK = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1797,7 +1816,8 @@ public final class BoardCanvas extends JComponent {
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canActPiece(d, l) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
     g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2 + 3, p.getY() - ih / 2 + 3, iw, ih));
-    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm (core v0.198.0)
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS || (ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures()))
+      onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm, no outline (core v0.198.0)
     else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
     if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
