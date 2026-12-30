@@ -34,6 +34,8 @@ public final class PromptKit {
   public static final Color DECLINE_FACE = new Color(0xfbf5e3), DECLINE_EDGE = new Color(0x8c7a52), DECLINE_TEXT = new Color(0x3d2e14);
   /** Button height, side padding, corner radius and the gap between buttons (px, before any UI scale). */
   public static final int HEIGHT = 34, PAD = 16, CORNER = 7, GAP = 10;
+  /** A greyed prompt button: solid stone face, label 6:1 (as {@code ReadableButton}; Mark, 3 Dec 2026). */
+  public static final Color OFF_FACE = new Color(0xd6d3c9), OFF_EDGE = new Color(0xa29e91), OFF_TEXT = new Color(0x4a4944);
   /** The widest a label runs before it wraps inside its button. */
   public static final int MAX_LABEL_W = 280;
   static final String ROLE = "ccue.promptKit.role", TICK = "ccue.promptKit.tick", PLAIN = "ccue.promptKit.text";
@@ -94,7 +96,15 @@ public final class PromptKit {
       setBorder(BorderFactory.createEmptyBorder(3, PAD, 3, PAD));
       setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
-    @Override public void updateUI() { setUI(new javax.swing.plaf.basic.BasicButtonUI()); }
+    @Override public void updateUI() { setUI(new javax.swing.plaf.basic.BasicButtonUI() {
+      // greyed labels in the button's own colour (Swing's default is an embossed pale grey nobody can read)
+      @Override protected void paintText(Graphics g, JComponent c, Rectangle tr, String text) {
+        AbstractButton b = (AbstractButton) c; FontMetrics fm = c.getFontMetrics(c.getFont());
+        g.setColor(b.getForeground());
+        Graphics2D g2 = (Graphics2D) g; g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setFont(c.getFont()); g2.drawString(text, tr.x + getTextShiftOffset(), tr.y + fm.getAscent() + getTextShiftOffset());
+      }
+    }); }
     @Override public Dimension getPreferredSize() {
       Dimension d = super.getPreferredSize();
       return new Dimension(Math.max(d.width, PromptKit.HEIGHT + 20), Math.max(PromptKit.HEIGHT, d.height));
@@ -109,7 +119,7 @@ public final class PromptKit {
       ButtonModel m = getModel();
       RoundRectangle2D box = new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, CORNER * 2, CORNER * 2);
       Color fill = face != null ? face : DECLINE_FACE, edge = face != null ? face.darker() : DECLINE_EDGE;
-      if (off) { fill = mix(fill, new Color(0xe9e4d6), face != null ? 0.55 : 0.4); edge = mix(edge, new Color(0xb9b1a0), 0.6); }
+      if (off) { fill = OFF_FACE; edge = OFF_EDGE; }   // the readable greyed look (standard "Greyed buttons readable everywhere")
       else if (m.isPressed()) fill = face != null ? face.darker() : mix(DECLINE_FACE, DECLINE_EDGE, 0.25);
       else if (m.isRollover()) fill = face != null ? mix(face, Color.WHITE, 0.12) : mix(DECLINE_FACE, DECLINE_EDGE, 0.12);
       g.setColor(fill); g.fill(box);
@@ -121,7 +131,7 @@ public final class PromptKit {
       g.dispose();
       // text colour: white on a solid face, dark brown on the hollow one; dimmed but readable when unavailable
       Color fg = face != null ? Color.WHITE : DECLINE_TEXT;
-      if (off) fg = face != null ? new Color(0x3a3a3a) : FrontDoor.SUPPRESSED_TEXT;
+      if (off) fg = OFF_TEXT;
       setForeground(fg);
       super.paintComponent(g0);
     }

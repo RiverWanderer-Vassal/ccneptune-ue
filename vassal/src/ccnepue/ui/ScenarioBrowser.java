@@ -342,22 +342,27 @@ public final class ScenarioBrowser extends JPanel {
     left.add(lb, BorderLayout.SOUTH);
     add(left, BorderLayout.WEST);
 
-    JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
+    // the middle column laid out by core (BrowserColumn, v0.186.0; Mark, 30 Dec 2026, "I mean CCN does this, can't you make
+    // that core and use the same ?"): heading, the map and details' split, the tour's card, the tour buttons with the page
+    // buttons at their right end
+    JPanel right = new JPanel(new ccue.ui.BrowserColumn()); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
     // the map as large as the column allows (core BrowserMapFit, v0.178.0, Napoleonics' layout): the map above the split,
-    // the tours bar then the battle's details below it
-    JComponent pv = previewPane(); JComponent tb = tourBar();
-    JPanel lower = new JPanel(new BorderLayout(0, 4)); lower.setOpaque(false); lower.add(tb, BorderLayout.NORTH); lower.add(ds, BorderLayout.CENTER);
+    // the battle's details below it
+    JComponent pv = previewPane(); tourBar();
+    JPanel lower = new JPanel(new BorderLayout(0, 4)); lower.setOpaque(false); lower.add(ds, BorderLayout.CENTER);
     split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pv, lower);
-    ccue.ui.BrowserMapFit.install(split, pv, () -> preview.im, () -> tb.getPreferredSize().height, () -> details.getFontMetrics(details.getFont()).getHeight(), () -> 3);
-    right.add(split, BorderLayout.CENTER);
-    right.add(tournBar, BorderLayout.NORTH);   // the tournament bar above the preview (core TournamentBar), only on a round
+    ccue.ui.BrowserMapFit.install(split, pv, () -> preview.im, () -> 0, () -> details.getFontMetrics(details.getFont()).getHeight(), () -> 3);
+    right.add(split, ccue.ui.BrowserColumn.SPLIT);
+    right.add(tournBar, ccue.ui.BrowserColumn.HEAD);   // the tournament bar above the preview (core TournamentBar), only on a round
+    right.add(tourSteps, ccue.ui.BrowserColumn.BAR);
+    right.add(tourButtons, ccue.ui.BrowserColumn.TOURS);
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
-    right.add(ob, BorderLayout.SOUTH);
+    right.add(ob, ccue.ui.BrowserColumn.ENDS);
     add(right, BorderLayout.CENTER);
 
     JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
@@ -710,7 +715,7 @@ public final class ScenarioBrowser extends JPanel {
     tourBack.addActionListener(e -> tour(tourStep - 1)); tourNext.addActionListener(e -> tour(tourStep + 1)); tourEnd.addActionListener(e -> tour(-1));
     tourText.setVerticalAlignment(SwingConstants.TOP); tourText.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tour.keysTip")));
     tourSteps.add(tourText, BorderLayout.CENTER); tourSteps.add(tourNav, BorderLayout.EAST); tourSteps.setVisible(false);
-    bar.add(tourButtons, BorderLayout.NORTH); bar.add(tourSteps, BorderLayout.CENTER);
+    // tourButtons and tourSteps go straight into the middle column (core BrowserColumn TOURS and BAR)
     KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this::tourKey);
     return bar;
   }

@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.70 (30 Dec 2026) - The scenario browser laid out as in the other modules
+- Scenario browser: the middle column is now laid out by the same code as the other modules, so the battle map takes all the height left at any window size, with the tour buttons and Battle notes in one row at the foot, and no empty band under them. Greyed buttons in the prompt strip are easier to read.
+
 0.0.69 (30 Dec 2026) - Back and Reset, buttons that stay put, luck at the end of a game, right-click actions
 - Buttons now keep their places for the whole run of a question, even when their words change between presses (Ignore 2 flags, then Ignore 1 flag). An answer that is no longer offered shows greyed in its place, and a place never gets narrower while the question lasts.
 - The same holds for the buttons beside the ship: the bubble stays on the same side of the ship and keeps its size until the question moves on.
