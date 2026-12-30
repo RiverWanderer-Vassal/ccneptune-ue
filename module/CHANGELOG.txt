@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.66 (30 Dec 2026) - Confirmed rolls
+- New game option for games between people: Confirmed rolls. Before each roll the side about to roll presses Ready, with the dice it will roll shown to both players. The defender always answers (stand, evade, Archers or Reinforced Rams), even with nothing to play, so the pause gives nothing away. The other side then presses Seen for each fire, Archers, Battle Back or ram back before its dice fall. It is on by default for a new real-time game online. Varrobot answers at once.
+
 0.0.65 (30 Dec 2026) - Each game remembers who took each seat
 - Each game now keeps its own record of who took each side, saved with the game. When you open a save or join a table and Vassal gives you a seat that someone else took (because your Vassal password matches theirs), the module asks whether you are that player. If not, you watch, and it tells you how to choose a password of your own.
 - The privacy notice now says that the tournament schedules are downloaded once a day.

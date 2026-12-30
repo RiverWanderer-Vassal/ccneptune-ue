@@ -156,7 +156,39 @@ final class Combat {
     g.need(targets(g, a).contains(t), "err.badTarget", Msg.p(a), t);
     g.battleRollStart = g.rolls.size();
     g.push(new Battle(a, t, false));
+    ready(g, a, enemyAt(g, t, a.side), Board.distance(a.hex, t) > 1);   // Confirmed rolls: the attacker's Ready
   }
+
+  /** Confirmed rolls: the attacker presses Ready before an attack on d (fire when ranged), its dice shown. */
+  static void ready(Game g, Piece a, Piece d, boolean ranged) {
+    if (g.confirmRolls() && d != null && !d.gone && d.hex != null) g.push(new Confirm(a.side, a.id, d.id, diceByRules(g, a, d), ranged ? "prompt.confirmFire" : "prompt.confirmAttack", "READY"));
+  }
+  /** Confirmed rolls: side s sees a strike coming (a fire, Archers, a Battle Back) before its dice fall. */
+  static void see(Game g, Side s, Strike st, Piece by, Piece at, String key) {
+    if (g.confirmRolls()) g.push(new Confirm(s, by.id, at.id, diceOf(g, st, by, at), key, "SEEN"));
+  }
+  /** Confirmed rolls (Game.CONFIRM_ROLLS; core docs/confirmed-rolls.md, as Ancients UE 0.1.357): one side presses READY
+   *  (it is about to roll) or SEEN (it has seen the other side's roll coming): the ship rolling, its target and its dice
+   *  are shown first. A logged RESPOND, so replays, undo and online play work as for any other step. */
+  static final class Confirm implements Game.Proc {
+    final Side side; final int pieceId, targetId, dice; final String key, option; boolean done;
+    Confirm(Side side, int pieceId, int targetId, int dice, String key, String option) { this.side = side; this.pieceId = pieceId; this.targetId = targetId; this.dice = dice; this.key = key; this.option = option; }
+    @Override public Decision run(Game g) {
+      Piece p = g.piece(pieceId), t = g.piece(targetId);
+      if (done || p.gone || t.gone || p.hex == null || t.hex == null) return null;
+      Decision d = g.dec(Decision.Kind.RESPOND, side, key, Msg.p(p), Msg.p(t), dice);
+      d.options.add(option); d.pieces.add(p.id); d.hexes.add(t.hex); d.subject = (p.side == side ? p : t).id;   // the deciding side's own ship (team seats: its commander answers)
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (done || a.type != Action.Type.RESPOND || !option.equals(a.arg(0))) return false;
+      done = true; return true;
+    }
+  }
+  /** The dice a strike will roll, for its confirmation (0 if they cannot be worked out here). */
+  static int diceOf(Game g, Strike s, Piece by, Piece at) { try { return Math.max(0, s.dice(g, by, at)); } catch (RuntimeException e) { return 0; } }
+  /** Ram dice for a confirmation (0 if they cannot be worked out here). */
+  static int ramDiceOf(Game g, Piece a) { try { return strikeDice(g, a, false); } catch (RuntimeException e) { return 0; } }
 
   /** Shared by the steps of one combat sequence: one leader casualty check per unit; warriors' strength at its start. */
   static final class Seq {
@@ -184,13 +216,13 @@ final class Combat {
           defId = d.id; attHex = a.hex;
           ranged = Board.distance(a.hex, target) > 1;
           a.battled = true;
-          if (ranged) { a.fires++; seq.full(a); if (!d.isLeader()) seq.full(d); g.log("log.fires", Msg.p(a), Msg.p(d)); strike = new Strike(seq, a, d, Strike.Type.RANGED); stage = 9; g.push(strike); return null; }
+          if (ranged) { a.fires++; seq.full(a); if (!d.isLeader()) seq.full(d); g.log("log.fires", Msg.p(a), Msg.p(d)); strike = new Strike(seq, a, d, Strike.Type.RANGED); stage = 9; g.push(strike); see(g, d.side, strike, a, d, "prompt.seeFire"); return null; }   // Confirmed rolls: the target's side sees it coming
           seq.full(a); if (!d.isLeader()) seq.full(d);
           g.log(bonus ? "log.bonusCombat" : "log.closeCombat", Msg.p(a), Msg.p(d));
           if (d.isLeader()) { strike = new Strike(seq, a, d, Strike.Type.CLOSE); stage = 9; g.push(strike); return null; }
           stage = 1;
           List<String> opts = responses(g, a, d);
-          if (opts.size() > 1 || respondPossible(g, a, d)) {   // pause whenever a First Strike could be held (hidden hands)
+          if (opts.size() > 1 || respondPossible(g, a, d) || g.confirmRolls()) {   // pause whenever Archers could be held (hidden hands); Confirmed rolls: the defender always confirms
             Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respond", Msg.p(d), Msg.p(a));
             dd.options.addAll(opts); dd.subject = d.id;
             return dd;
@@ -204,7 +236,7 @@ final class Combat {
             wallStruck = true;
             g.log("log.wallFirst", Msg.p(d));
             firstStrike = new Strike(seq, d, a, Strike.Type.ARCHERS);
-            stage = 10; g.push(firstStrike); return null;
+            stage = 10; g.push(firstStrike); see(g, a.side, firstStrike, d, a, "prompt.seeFirstStrike"); return null;
           }
           strike = new Strike(seq, a, d, bonus ? Strike.Type.BONUS : Strike.Type.CLOSE);
           stage = 3; g.push(strike); return null;
@@ -212,7 +244,7 @@ final class Combat {
         case 11: {  // "First Strike?" found none: the defender answers again (stand or evade)
           Piece d = g.piece(defId);
           List<String> opts = responses(g, a, d);
-          if (opts.size() > 1 || respondPossible(g, a, d)) { stage = 1; Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respond", Msg.p(d), Msg.p(a)); dd.options.addAll(opts); dd.subject = d.id; return dd; }
+          if (opts.size() > 1 || respondPossible(g, a, d) || g.confirmRolls()) { stage = 1; Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respond", Msg.p(d), Msg.p(a)); dd.options.addAll(opts); dd.subject = d.id; return dd; }
           stage = 2; return run(g);
         }
         case 10: {  // after the defender's First Strike: the attacker, if still in place, attacks as ordered
@@ -235,7 +267,7 @@ final class Combat {
           stage = 8;
           g.log("log.battleBack", Msg.p(d), Msg.p(a));
           back = new Strike(seq, d, a, Strike.Type.BATTLE_BACK);
-          g.push(back); return null;
+          g.push(back); see(g, a.side, back, d, a, "prompt.seeBattleBack"); return null;   // Confirmed rolls: the attacker sees the Battle Back coming
         }
         case 5: {   // advanced: the cavalry's extra hex
           if (!bonus && a.kind.cavalry() && !cavExtraOffered && cavExtraAllowed(g, a)) {
@@ -280,7 +312,7 @@ final class Combat {
             else { g.need(g.hands.get(d.side).contains(Card.ARCHERS), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.ARCHERS); g.discard.add(Card.ARCHERS); g.firstStrikeDraws.add(d.side); }
             g.log("log.firstStrike", d.side, Msg.p(d));
             firstStrike = new Strike(seq, d, at, Strike.Type.ARCHERS);
-            stage = 10; g.push(firstStrike); return true;
+            stage = 10; g.push(firstStrike); see(g, at.side, firstStrike, d, at, "prompt.seeFirstStrike"); return true;
           }
           stage = 2; return true;
         }
@@ -306,6 +338,7 @@ final class Combat {
           stage = 8;
           g.procs.pop();   // this battle is over; the bonus battle is its own
           g.push(new Battle(at, h, true));
+          ready(g, at, enemyAt(g, h, at.side), false);   // Confirmed rolls: Ready for the bonus Close Combat
           return true;
         }
         default: return false;
@@ -815,7 +848,7 @@ final class Combat {
           if (a.gone || d.gone) return null;
           defHex = d.hex;
           List<String> o = responses(g, a, d);
-          if (o.size() > 1 || pause(g, a, d)) {
+          if (o.size() > 1 || pause(g, a, d) || g.confirmRolls()) {   // Confirmed rolls: the target always confirms
             stage = 1;
             Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respondRam", Msg.p(d), Msg.p(a));
             dd.options.addAll(o); dd.subject = d.id;
@@ -874,6 +907,9 @@ final class Combat {
         g.need(g.hands.get(d.side).contains(Card.REINFORCED_RAMS), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.REINFORCED_RAMS); g.discard.add(Card.REINFORCED_RAMS); g.firstStrikeDraws.add(d.side);   // draws first
         reinforced = true;
         g.log("log.reinforcedRams", d.side, Msg.p(d));
+        stage = 2;
+        if (g.confirmRolls()) g.push(new Confirm(a.side, d.id, a.id, ramDiceOf(g, d), "prompt.seeRamBack", "SEEN"));   // Confirmed rolls: the rammer sees the ram back coming
+        return true;
       }
       stage = 2;
       return true;

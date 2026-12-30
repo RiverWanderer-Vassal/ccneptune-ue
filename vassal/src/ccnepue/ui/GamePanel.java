@@ -929,6 +929,10 @@ public final class GamePanel extends JPanel {
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, false); }
         break;
       case RESPOND: {
+        if (d.options.size() == 1 && (d.options.contains("READY") || d.options.contains("SEEN"))) {   // Confirmed rolls: Ready / Seen, always asked (hot seat too)
+          String o = d.options.get(0); button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), true);
+          break;
+        }
         // solo: the side not on turn plays a First Strike it holds by chance (one roll per decision), if chosen
         boolean solo = c.canAct(Side.TOP) && c.canAct(Side.BOTTOM);
         boolean hideFs = false;

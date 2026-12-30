@@ -177,6 +177,10 @@ public final class ScenarioBrowser extends JPanel {
   final JCheckBox optionalRules = new JCheckBox(I18n.t("ui.browser.optionalRules"), false);
   /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
   final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
+  /** Confirmed rolls (Game.CONFIRM_ROLLS; core docs/confirmed-rolls.md): for a game between people; on by default for a
+   *  new real-time game online (until the player sets it). */
+  final JCheckBox confirmRolls = new JCheckBox(I18n.t("ui.browser.confirmRolls"), false);
+  boolean confirmRollsSet;
   /** Play in Manual (as CCA UE #32): not with online dice, a game where the rules must hold. */
   final JCheckBox playManual = new JCheckBox(I18n.t("ui.browser.playManual"), false);
   public static final String PLAY_MANUAL = "PLAY_MANUAL";
@@ -207,6 +211,8 @@ public final class ScenarioBrowser extends JPanel {
     boolean person = side && playerCount() == 2 && opponent.getSelectedIndex() <= 0;
     e.setEnabled(person); o.setEnabled(person);
     if (!whereButtons.get(where()).isSelected()) h.setSelected(true);
+    confirmRolls.setEnabled(playerCount() == 2 && !(opponent.isEnabled() && opponent.getSelectedIndex() > 0));   // Confirmed rolls: between people only
+    if (!confirmRollsSet) confirmRolls.setSelected(ONLINE.equals(where()));   // on by default for a new real-time game online
     start.setText(I18n.t(HERE.equals(where()) ? "ui.browser.start" : "ui.browser.start." + where()));
   }
   private void optionalEnable() {
@@ -244,6 +250,7 @@ public final class ScenarioBrowser extends JPanel {
     if (playerCount() > 2 && historical.isSelected()) o.add("HISTORICAL_COMMAND");
     if (optionalRules.isEnabled() && optionalRules.isSelected()) o.add(Game.OPTIONAL_RULES);
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
+    if (confirmRolls.isSelected() && (confirmRolls.isEnabled() || tourLocked.contains(confirmRolls))) o.add(Game.CONFIRM_ROLLS);
     if (playManual.isSelected() && (playManual.isEnabled() || tourLocked.contains(playManual))) o.add(PLAY_MANUAL);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
@@ -377,6 +384,9 @@ public final class ScenarioBrowser extends JPanel {
     optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
     touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
     opts.add(new JLabel("  ")); opts.add(touchMove);
+    confirmRolls.setOpaque(false); confirmRolls.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.confirmRollsTip") + "</body></html>");
+    confirmRolls.addActionListener(e -> confirmRollsSet = true);
+    opts.add(new JLabel("  ")); opts.add(confirmRolls);
     playManual.setOpaque(false); playManual.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.playManualTip") + "</body></html>");
     secureDice.addActionListener(e -> { playManual.setEnabled(!secureDice.isSelected()); if (secureDice.isSelected()) playManual.setSelected(false); });
     opts.add(new JLabel("  ")); opts.add(playManual);
@@ -766,7 +776,7 @@ public final class ScenarioBrowser extends JPanel {
   /** The settings a schedule may preset, as this browser's tick boxes. */
   Map<String, JCheckBox> presettable() {
     Map<String, JCheckBox> m = new LinkedHashMap<>();
-    m.put(Schedule.SECURE_DICE, secureDice); m.put(Game.TOUCH_MOVE, touchMove); m.put(PLAY_MANUAL, playManual); m.put(Game.OPTIONAL_RULES, optionalRules);
+    m.put(Schedule.SECURE_DICE, secureDice); m.put(Game.TOUCH_MOVE, touchMove); m.put(Game.CONFIRM_ROLLS, confirmRolls); m.put(PLAY_MANUAL, playManual); m.put(Game.OPTIONAL_RULES, optionalRules);
     if (hiddenHandsOffered) m.put(HIDDEN_HANDS, hiddenHands);
     return m;
   }

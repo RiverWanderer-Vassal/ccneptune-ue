@@ -28,7 +28,7 @@ public final class Tournaments {
     /** The settings a schedule may preset (the browser's tick boxes). */
     public boolean knowsOption(String key) { return KEYS.contains(key); }
   };
-  static final Set<String> KEYS = new HashSet<>(Arrays.asList(Schedule.SECURE_DICE, Game.TOUCH_MOVE, ScenarioBrowser.PLAY_MANUAL, ScenarioBrowser.HIDDEN_HANDS, Game.OPTIONAL_RULES));
+  static final Set<String> KEYS = new HashSet<>(Arrays.asList(Schedule.SECURE_DICE, Game.TOUCH_MOVE, Game.CONFIRM_ROLLS, ScenarioBrowser.PLAY_MANUAL, ScenarioBrowser.HIDDEN_HANDS, Game.OPTIONAL_RULES));
   static Scenario scenario(String code) { String t = Scenarios.text(code); try { return t == null ? null : Scenario.parse(t); } catch (RuntimeException e) { return null; } }
 
   /** The tournaments and this player's place in them (core ccue.tournament.Players). */

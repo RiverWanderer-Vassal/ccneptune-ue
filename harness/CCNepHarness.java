@@ -122,6 +122,24 @@ public class CCNepHarness {
         log.println("RESULT browser tours: " + (ok ? "OK" : "FAIL " + Arrays.toString(tt)));
       } else log.println("RESULT browser tours: FAIL (no browser)");
     }
+    {   // Confirmed rolls: the browser's tick, on by default for a real-time game online, off for a game here
+      final Component[] sb = { null }; final String[] r = { "" };
+      SwingUtilities.invokeAndWait(() -> sb[0] = findComp(gm.getPlayerWindow(), "ScenarioBrowser"));
+      if (sb[0] != null) SwingUtilities.invokeAndWait(() -> { try {
+        Class<?> bc = sb[0].getClass();
+        java.lang.reflect.Field cr = bc.getDeclaredField("confirmRolls"), sbs = bc.getDeclaredField("sideButtons"), wbs = bc.getDeclaredField("whereButtons");
+        cr.setAccessible(true); sbs.setAccessible(true); wbs.setAccessible(true);
+        JCheckBox box = (JCheckBox) cr.get(sb[0]);
+        @SuppressWarnings("unchecked") Map<String, JRadioButton> sides = (Map<String, JRadioButton>) sbs.get(sb[0]), where = (Map<String, JRadioButton>) wbs.get(sb[0]);
+        JRadioButton was = null; for (JRadioButton b : sides.values()) if (b.isSelected()) was = b;
+        sides.get("Top").doClick();
+        where.get("ONLINE").doClick(); boolean online = box.isSelected() && box.isEnabled();
+        where.get("HERE").doClick(); boolean here = !box.isSelected();
+        if (was != null) was.doClick();
+        r[0] = (online && here ? "OK" : "FAIL") + " (online " + online + ", here off " + here + ", text " + box.getText() + ")";
+      } catch (Exception e) { r[0] = "FAIL " + e; } });
+      log.println("RESULT confirmed rolls tick: " + (sb[0] == null ? "FAIL (no browser)" : r[0]));
+    }
     {   // the browser's map buttons (core MapButtons, v0.157.0) and Game pieces list (core PiecesList): swap, terrain only,
         // the list, the battlefield in its own window
       final Component[] sb = { null }; final String[] r = { "FAIL (no browser)" };
