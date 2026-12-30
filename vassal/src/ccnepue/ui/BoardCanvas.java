@@ -166,6 +166,18 @@ public final class BoardCanvas extends JComponent {
     }
   }
 
+  /** Stay without the button (core "Stay with a click", Mark, 19 Nov 2026; as Ancients UE): when a ship may take the
+   *  hex or make a bonus Close Combat, a click on the ship itself stays, and a click on the next ship to fight stays and
+   *  picks that ship. */
+  void stayByClick(Decision d, Piece u) {
+    if (u == null || !d.canDecline) return;
+    boolean self = u.id == d.subject;
+    Game before = g();
+    if (!self) { Piece s = before.piece(d.subject); if (s == null || u.side != s.side || !u.ordered) return; }
+    act(new Action(Action.Type.DECLINE));
+    Game gm = g(); Decision next = gm == null ? null : gm.decision();
+    if (!self && next != null && next.kind == Kind.COMBAT && next.pieces.contains(u.id) && c.canActPiece(next, u)) { selected = u.id; repaint(); if (panel != null) panel.refresh(); }
+  }
   /** Called on refresh: pieces that changed hex since the last refresh slide there hex by hex. */
   void animateMoves() {
     Game gm = g(); if (gm == null) return;
@@ -174,6 +186,20 @@ public final class BoardCanvas extends JComponent {
     noteLosses(gm, small);
     if (small && ViewOptions.on(Opt.MOVE_ANIM)) {
       Integer mover = null; long moveStart = ccue.show.Clock.now();
+      // a retreat the game makes without asking (one way open): announced before it moves (core "A forced retreat is
+      // announced"; Mark, 1 Dec 2026: never "done without the players knowledge"): ring, way and end hex for FORCED_MS
+      Action.Type lastType = null; try { List<String> eh = gm.encodedHistory(); if (!eh.isEmpty()) lastType = Action.decode(eh.get(eh.size() - 1)).type; } catch (RuntimeException ex) { lastType = null; }
+      boolean pushStep = !film && hs == lastPosHistory + 1 && (lastType == Action.Type.ROLL || lastType == Action.Type.ATTACK || lastType == Action.Type.BONUS_ATTACK || lastType == Action.Type.IGNORE_FLAGS || lastType == Action.Type.RESPOND);
+      forced = null;
+      if (pushStep) for (Piece p : gm.pieces()) {
+        Hex was = lastPos.get(p.id);
+        if (p.gone || p.hex == null || was == null || was.equals(p.hex) || p.isLeader()) continue;
+        if (p.side == gm.active() && lastType != Action.Type.IGNORE_FLAGS && lastType != Action.Type.ROLL) continue;
+        List<Hex> way = animHexes(gm, p, was); if (way.size() < 2) continue;
+        moveStart = Math.max(moveStart, lossesUntil());
+        forced = new Object[] { p.id, way, moveStart, moveStart + FORCED_MS };
+        moveStart += FORCED_MS; if (!moveTimer.isRunning()) moveTimer.start(); break;
+      }
       for (Piece p : gm.pieces()) {
         Hex was = lastPos.get(p.id);
         if (p.gone || p.hex == null || was == null || was.equals(p.hex)) continue;
@@ -239,6 +265,7 @@ public final class BoardCanvas extends JComponent {
     @SuppressWarnings("unchecked") List<Point2D> pts = (List<Point2D>) m[0];
     if (pts.size() < 2) return null;
     double t = (ccue.show.Clock.now() - (Long) m[1]) / (double) HEX_MS;
+    if (t <= 0) return pts.get(0);   // waiting its turn (a forced retreat's notice)
     int i = Math.min(pts.size() - 2, (int) t); if (i < 0) return pts.get(0);
     double f = Math.min(1, t - i);
     f = f * f * (3 - 2 * f);
@@ -1180,6 +1207,29 @@ public final class BoardCanvas extends JComponent {
   final Map<Hex, String> retreatLabels = new LinkedHashMap<>();
   void paintRetreatLabels(Graphics2D g) {
     for (Map.Entry<Hex, String> e : retreatLabels.entrySet()) { Point2D ct = centre(e.getKey()); ccue.ui.HexLabel.paint(g, ct.getX(), ct.getY() - R * 0.80, R * 0.40, null, e.getValue(), null); }
+    paintForced(g);
+  }
+  /** A forced retreat being announced: {ship id, its way (hexes), from, until (clock)}; null when none. */
+  Object[] forced;
+  static final int FORCED_MS = 1500;
+  /** When the blocks now lifting away have gone (a forced retreat's notice waits for them). */
+  long lossesUntil() { long u = 0; for (Object[] o : losses) u = Math.max(u, (Long) o[3] + LOSS_MS); return u; }
+  /** The forced-retreat notice (as Ancients UE): the ship ringed, its one way drawn, its end hex lit, and the words over it. */
+  void paintForced(Graphics2D g) {
+    Object[] f = forced; if (f == null || g() == null) return;
+    long now = ccue.show.Clock.now(); if (now > (Long) f[3]) { forced = null; return; }
+    if (now < (Long) f[2]) { repaint(); return; }
+    @SuppressWarnings("unchecked") List<Hex> way = (List<Hex>) f[1]; if (way == null || way.size() < 2) return;
+    Piece p = g().piece((Integer) f[0]);
+    Hex end = way.get(way.size() - 1), from = way.get(0);
+    Path2D hp = hexPath(centre(end), R - 3);
+    g.setColor(new Color(255, 160, 40, 150)); g.fill(hp); g.setColor(new Color(255, 160, 40).darker()); g.setStroke(new BasicStroke(3f)); g.draw(hp);
+    Path2D line = new Path2D.Double(); Point2D p0 = centre(from); line.moveTo(p0.getX(), p0.getY());
+    for (int k = 1; k < way.size(); k++) { Point2D q = centre(way.get(k)); line.lineTo(q.getX(), q.getY()); }
+    g.setColor(new Color(120, 60, 0, 220)); g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 2, 10 }, 0)); g.draw(line);
+    g.setColor(new Color(255, 230, 90, 230)); g.setStroke(new BasicStroke(4f)); g.draw(hexPath(p0, R - 5));
+    ccue.ui.HexLabel.paint(g, p0.getX(), p0.getY() - R * 0.80, R * 0.40, null, I18n.t("ui.board.forcedRetreat", I18n.piece(g(), p), way.size() - 1), null);
+    repaint();
   }
   void paintHighlights(Graphics2D g) {
     retreatLabels.clear();
@@ -2117,8 +2167,8 @@ public final class BoardCanvas extends JComponent {
       case RETREAT: case EVADE: if (d.hexes.contains(h)) act(new Action(Action.Type.RETREAT, h.toString())); else if (d.subject > 0) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(d.subject), ccue.engine.RulesNote.Kind.RETREAT, h); if (rn != null) panel.flash(rn); } return;
       case LEADER_RETREAT: if (d.hexes.contains(h)) act(new Action(Action.Type.LEADER_RETREAT, h.toString())); return;
       case PLACE_LEADER: if (d.hexes.contains(h)) act(new Action(Action.Type.SELECT_HEX, h.toString())); return;
-      case ADVANCE: if (d.hexes.contains(h)) act(new Action(Action.Type.ADVANCE, h.toString())); return;
-      case BONUS_ATTACK: if (d.hexes.contains(h)) act(new Action(Action.Type.BONUS_ATTACK, h.toString())); return;
+      case ADVANCE: if (d.hexes.contains(h)) { act(new Action(Action.Type.ADVANCE, h.toString())); return; } stayByClick(d, u); return;
+      case BONUS_ATTACK: if (d.hexes.contains(h)) { act(new Action(Action.Type.BONUS_ATTACK, h.toString())); return; } stayByClick(d, u); return;
       case LEADER_CHECK: if (l != null && l.id == d.subject) act(new Action(Action.Type.ROLL)); return;
       case CHAMPION_BLOCK:
       case SELECT_PIECE: {

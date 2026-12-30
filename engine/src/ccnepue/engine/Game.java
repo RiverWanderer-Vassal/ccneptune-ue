@@ -457,6 +457,15 @@ public final class Game {
   public Card played() { return played; }
   public Card effectiveCard() { return effective; }
   public int command(Side s) { return hands.get(s).size(); }
+  /** The hand's size as shown (core standards, "A hand's size keeps the card played this turn"; Mark, 20 Nov 2026): the
+   *  cards in s's hand plus the card it played from that hand this turn, until the turn's draw, so playing a card does
+   *  not make the count drop by one. Only the turn's card counts (not a reply card or one discarded by a correction);
+   *  the solo systems' cards are not played from this hand. */
+  public int handShown(Side s) {
+    int n = hands.get(s).size();
+    if (s != active || played == null || solo != null) return n;
+    return phase == Phase.ORDER || phase == Phase.MOVE || phase == Phase.COMBAT || phase == Phase.MOVE2 ? n + 1 : n;
+  }
   public List<Card> hand(Side s) { return Collections.unmodifiableList(hh == null ? hands.get(s) : hh.seen(hands.get(s))); }   // (hidden hands: this computer's own cards as they are)
   public int deckSize() { return deck.size(); }
   public int discardSize() { return discard.size(); }
