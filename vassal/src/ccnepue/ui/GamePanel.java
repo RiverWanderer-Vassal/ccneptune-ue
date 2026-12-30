@@ -1419,7 +1419,7 @@ public final class GamePanel extends JPanel {
       if (gr.getFontMetrics().stringWidth(bl) > Math.max(40, avail)) { bl = have + " / " + need; }   // the short form, never cut
       gr.drawString(bl, bx, compact ? 15 : 13);
       // the hand as a card back with its number (core CountIcons, standard "Side bar counts as icons", as CCN UE)
-      int handN = g.hand(s).size();
+      int handN = g.handShown(s);
       java.util.List<ccue.ui.CountIcons.Count> counts = java.util.Collections.singletonList(new ccue.ui.CountIcons.Count("cmd", handN, I18n.t("ui.panel.cnt.cmd", handN), true, Art.get("Command_card_back.png"), null, null, null));
       int cx0 = bx + gr.getFontMetrics().stringWidth(bl) + (compact ? 8 : 12);
       if (cx0 + ccue.ui.CountIcons.width(gr, counts, compact) < (mirror ? textEdge - textW - 4 : getWidth() - 6)) ccue.ui.CountIcons.paint(gr, counts, cx0, compact ? 15 : 13, compact, null);
@@ -1431,7 +1431,7 @@ public final class GamePanel extends JPanel {
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
-      tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", g.hand(s).size()));
+      tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", g.handShown(s)));
       if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("; ").append(I18n.t("ui.track.click")).append("</i></html>").toString());
@@ -1693,7 +1693,7 @@ public final class GamePanel extends JPanel {
       gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
       drawFit(gr, I18n.side(g, s), headY + 15);
       gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
-      drawFit(gr, I18n.t("ui.panel.handCount", h.size()), headY + 29);
+      drawFit(gr, I18n.t("ui.panel.handCount", g.handShown(s)), headY + 29);
       y += 42;
       int avail = H - y - 6 - 42;
       int n = h.size();
@@ -1728,7 +1728,7 @@ public final class GamePanel extends JPanel {
       gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, 6, head - 8, H - 12, 8, 8);
       gr.setColor(Color.WHITE);
       gr.setFont(new Font("SansSerif", Font.BOLD, 11)); drawFitIn(gr, I18n.side(g, s), 4, head - 8, H / 2 - 2);
-      gr.setFont(new Font("SansSerif", Font.PLAIN, 10)); drawFitIn(gr, I18n.t("ui.panel.handCount", h.size()), 4, head - 8, H / 2 + 12);
+      gr.setFont(new Font("SansSerif", Font.PLAIN, 10)); drawFitIn(gr, I18n.t("ui.panel.handCount", g.handShown(s)), 4, head - 8, H / 2 + 12);
       int CH = Math.max(40, Math.min(ZOOM_W * this.CH / CW, H - 12 - BTN_H / 2)), CW = CH * HandBar.CW / HandBar.CH;
       cw = CW; ch = CH;
       int n = h.size(), x0 = head + 4, avail = Wd - x0 - 6;

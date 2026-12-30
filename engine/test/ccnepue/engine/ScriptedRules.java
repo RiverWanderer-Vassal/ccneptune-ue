@@ -32,6 +32,7 @@ public final class ScriptedRules {
     actiumExit();
     rams();
     confirmedRolls();
+    handShown();
     diekplus();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
@@ -434,6 +435,20 @@ public final class ScriptedRules {
     play(n, Card.PROBE_CENTER); order(n, at(n, "6,7")); movesDone(n);
     strike(n, at(n, "6,7"), "6,5", "MS");
     yes("Confirmed rolls off: the fire rolls at once", !n.rolls.isEmpty());
+  }
+  /** Core standard "A hand's size keeps the card played this turn": the count shown holds the turn's card until the draw. */
+  static void handShown() {
+    Game g = game("unit: BOTTOM MS 6,6", "unit: TOP MS 6,2");
+    int n = g.hands.get(Side.BOTTOM).size();
+    eq("hand shown before the card: the hand", n, g.handShown(Side.BOTTOM));
+    play(g, Card.PROBE_CENTER);
+    eq("hand shown after the card is played: the same count", n, g.handShown(Side.BOTTOM));
+    eq("the hand itself is one smaller", n - 1, g.hands.get(Side.BOTTOM).size());
+    order(g, at(g, "6,6")); movesDone(g);
+    if (g.phase() == Game.Phase.COMBAT) g.apply(new Action(Action.Type.COMBAT_DONE));
+    while (g.active() == Side.BOTTOM && g.phase() != Game.Phase.OVER && g.decision() != null && g.decision().canDecline) g.apply(new Action(Action.Type.DECLINE));
+    eq("after the draw: the hand again", g.hands.get(Side.BOTTOM).size(), g.handShown(Side.BOTTOM));
+    eq("the other side: its hand", g.hands.get(Side.TOP).size(), g.handShown(Side.TOP));
   }
   static void rams() {
     Game g = game("unit: BOTTOM MS 6,8", "unit: TOP MS 6,5");
