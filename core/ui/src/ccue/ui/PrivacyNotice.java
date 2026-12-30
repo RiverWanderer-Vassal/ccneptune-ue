@@ -33,6 +33,7 @@ public final class PrivacyNotice {
   static final String[][] SECTIONS = sections(
     sec(null, "ui.privacy.intro"),
     sec("ui.privacy.fairHead", "ui.privacy.fair"),
+    sec("ui.privacy.tournHead", "ui.privacy.sum.tourn"),   // v0.168.0: only in a game that fetches tournament schedules
     sec("ui.privacy.reportHead", "ui.privacy.report"),
     sec("ui.privacy.testHead", "ui.privacy.test"),
     sec("ui.privacy.learnHead", "ui.privacy.learn"),   // v0.117.0 (Mark, 26 Dec 2026): teaching the computer opponent from game files
@@ -48,8 +49,12 @@ public final class PrivacyNotice {
   private static volatile boolean learnsFromGames;
   public static void learnFromGames() { learnsFromGames = true; }
   static boolean shown(String key) {
+    if (key.equals("ui.privacy.sum.tourn") || key.equals("ui.privacy.tournHead")) return tournaments();
     return learnsFromGames || !(key.equals("ui.privacy.learn") || key.equals("ui.privacy.sum.learn"));
   }
+  /** The game fetches tournament schedules once a day (v0.168.0; Samurai Battles found its notice did not say so): true
+   *  once it has made a {@code ccue.tournament.Feed} (core Players does), so no game writes its own line. */
+  static boolean tournaments() { return ccue.tournament.Feed.inUse; }
   /** Sections a module part adds while it runs (the 12 days alpha, v0.106.0), shown before "Your data": heading key,
    *  text key; their English is in NEW_KEYS until the game translates them. */
   static final java.util.List<String[]> EXTRA = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -61,7 +66,7 @@ public final class PrivacyNotice {
   /** The summary's points, in order (v0.115.0; Mark, 24 Dec 2026: "I need a user-friendly summary of the policy with
    *  the option read the full details"): the window opens on these, with Full details for the notice itself. A section
    *  a module part adds may give its own point (addSummary), shown before the last. */
-  static final java.util.List<String> SUMMARY = java.util.Arrays.asList("ui.privacy.sum.sold", "ui.privacy.sum.dice", "ui.privacy.sum.discord",
+  static final java.util.List<String> SUMMARY = java.util.Arrays.asList("ui.privacy.sum.sold", "ui.privacy.sum.dice", "ui.privacy.sum.tourn", "ui.privacy.sum.discord",
       "ui.privacy.sum.kept", "ui.privacy.sum.report", "ui.privacy.sum.files", "ui.privacy.sum.learn", "ui.privacy.sum.address", "ui.privacy.sum.ask");
   static final java.util.List<String> EXTRA_SUMMARY = new java.util.concurrent.CopyOnWriteArrayList<>();
   public static void addSummary(String key, String en) {
@@ -76,6 +81,8 @@ public final class PrivacyNotice {
     NEW_KEYS.put("ui.privacy.sumHead", "Privacy in short");
     NEW_KEYS.put("ui.privacy.sum.sold", "Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them.");
     NEW_KEYS.put("ui.privacy.sum.dice", "Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown.");
+    NEW_KEYS.put("ui.privacy.sum.tourn", "Tournaments: once a day the module downloads the tournament schedules from GitHub. Nothing about you is sent with it.");
+    NEW_KEYS.put("ui.privacy.tournHead", "Tournament schedules");
     NEW_KEYS.put("ui.privacy.sum.discord", "Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move.");
     NEW_KEYS.put("ui.privacy.sum.report", "Reports and feedback go on a public issue. An email you give stays private.");
     NEW_KEYS.put("ui.privacy.sum.files", "Game files you send for support are kept privately, seen only by those fixing the modules.");

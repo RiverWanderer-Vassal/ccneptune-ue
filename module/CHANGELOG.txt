@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.65 (30 Dec 2026) - Each game remembers who took each seat
+- Each game now keeps its own record of who took each side, saved with the game. When you open a save or join a table and Vassal gives you a seat that someone else took (because your Vassal password matches theirs), the module asks whether you are that player. If not, you watch, and it tells you how to choose a password of your own.
+- The privacy notice now says that the tournament schedules are downloaded once a day.
+
 0.0.64 (30 Dec 2026) - Help and Tools from the shared core; one window at a time on first run
 - Help and Tools are now built by the shared core, the same way in every module. Help's order is now Rules, Ask AI, Player Aids, Battle notes, Community, Report an issue, Privacy.
 - First run: Quick setup comes first; once it closes, Start here opens. No windows are stacked on top of each other.

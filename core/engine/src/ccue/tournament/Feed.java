@@ -30,7 +30,11 @@ public final class Feed {
    * @param bundledNames the schedule files the module carries, read through {@code bundled} (name to text, or null)
    */
   public Feed(String game, Path cache, String[] bundledNames, Function<String, String> bundled) { this(game, cache, bundledNames, bundled, BASE); }
+  /** True once a module has made a Feed: it fetches the schedules once a day, so its privacy notice says so
+   *  (core v0.168.0, {@code ccue.ui.PrivacyNotice}, key {@code ui.privacy.sum.tourn}). */
+  public static volatile boolean inUse;
   Feed(String game, Path cache, String[] bundledNames, Function<String, String> bundled, String base) {
+    inUse = true;
     this.game = game; this.cache = cache; this.bundledNames = bundledNames == null ? new String[0] : bundledNames; this.bundled = bundled; this.base = base;
   }
 

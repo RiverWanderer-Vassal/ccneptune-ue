@@ -23,6 +23,8 @@ import java.util.function.Consumer;
 public final class SheetMap {
   private SheetMap() {}
   /** Every sheet's {@link Sheet#clashes} added up since start (for a game's sweep over all its scenarios). */
+  /** -Dccue.sheetDebug=true: each clash counted is printed with the Leaders' names (games' sheet sweeps). */
+  static final boolean DEBUG = Boolean.getBoolean("ccue.sheetDebug");
   public static final java.util.concurrent.atomic.AtomicInteger CLASHES = new java.util.concurrent.atomic.AtomicInteger();
 
   // ---------------------------------------------------------------- palette (measured from the printed sheets)
@@ -248,8 +250,8 @@ public final class SheetMap {
     }
     s.clashes = 0;   // Leaders' names that still cover a unit's code or another name (checked by the games' sheet sweeps)
     for (int i = 0; i < ll.size(); i++) { Rectangle2D nb = ll.get(i)[1]; if (nb == null) continue;
-      for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null && u[1].intersects(nb)) s.clashes++;
-      for (int j = i + 1; j < ll.size(); j++) if (ll.get(j)[1] != null && ll.get(j)[1].intersects(nb)) s.clashes++; }
+      for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null && u[1].intersects(nb)) { s.clashes++; if (DEBUG) System.out.println("  code clash: " + s.leaders.get(i).name); }
+      for (int j = i + 1; j < ll.size(); j++) if (ll.get(j)[1] != null && ll.get(j)[1].intersects(nb)) { s.clashes++; if (DEBUG) System.out.println("  name clash: " + s.leaders.get(i).name + " / " + s.leaders.get(j).name); } }
     CLASHES.addAndGet(s.clashes);
     for (int i = 0; i < s.units.size(); i++) unit(g, lay, s.units.get(i), ul.get(i), r, s);
     for (int i = 0; i < s.leaders.size(); i++) leader(g, lay, s.leaders.get(i), ll.get(i), r, s);
@@ -354,15 +356,41 @@ public final class SheetMap {
         double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
         Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
         if (!clear(sb, taken, l.at, sb0) || !named) continue;
-        List<Rectangle2D> tries = new ArrayList<>();
-        for (int dir : new int[] { down ? 1 : -1, down ? -1 : 1 })
-          for (double f : new double[] { 0, 0.5, -0.5, 1, -1 }) tries.add(new Rectangle2D.Double(sx - w / 2 + f * w, sy + dir * lay.nameDy * r - ch / 2, w, ch));
-        tries.add(new Rectangle2D.Double(sx < x ? sx - sr - r * 0.06 - w : sx + sr + r * 0.06, sy - ch / 2, w, ch));
-        tries.add(new Rectangle2D.Double(sx < x ? sx + sr + r * 0.06 : sx - sr - r * 0.06 - w, sy - ch / 2, w, ch));
-        if (k == 1 && anyFree) tries.remove(0);   // tried above
-        for (Rectangle2D b : tries) if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && (s == null || s.frame == null || s.frame.contains(b))) return new Rectangle2D[] { sb, b };
+        for (Rectangle2D b : tries(lay, sx, sy, x, sr, r, w, ch, down, false))
+          if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && (s == null || s.frame == null || s.frame.contains(b))) return new Rectangle2D[] { sb, b };
       }
-    return fallback;
+    // still nothing (Samurai Battles G04, G34, G38: two Leaders side by side, each star in the other's way): any star
+    // place, further from the star and smaller, clear of the codes and names; else the place that covers least of them
+    Rectangle2D[] best = fallback; double bestOver = overlap(fallback[1], hard);
+    for (double k : new double[] { 1, 0.8, 0.7 })
+      for (Point2D c : stars) {
+        double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
+        Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
+        for (Rectangle2D b : tries(lay, sx, sy, x, sr, r, w, ch, down, true)) {
+          if (s != null && s.frame != null && !s.frame.contains(b)) continue;
+          double o = overlap(b, hard);
+          if (o == 0) return new Rectangle2D[] { sb, b };
+          if (o < bestOver) { bestOver = o; best = new Rectangle2D[] { sb, b }; }
+        }
+      }
+    return best;
+  }
+  /** The places tried for a name of w x ch beside a star at sx, sy: above and below it, slid sideways by half and a
+   *  whole name's width, then on either side; far adds rows a further step away. */
+  static List<Rectangle2D> tries(Layout lay, double sx, double sy, double x, double sr, double r, double w, double ch, boolean down, boolean far) {
+    List<Rectangle2D> tries = new ArrayList<>();
+    for (double step : far ? new double[] { 1, 1.9 } : new double[] { 1 })
+      for (int dir : new int[] { down ? 1 : -1, down ? -1 : 1 })
+        for (double f : new double[] { 0, 0.5, -0.5, 1, -1 }) tries.add(new Rectangle2D.Double(sx - w / 2 + f * w, sy + dir * step * lay.nameDy * r - ch / 2, w, ch));
+    tries.add(new Rectangle2D.Double(sx < x ? sx - sr - r * 0.06 - w : sx + sr + r * 0.06, sy - ch / 2, w, ch));
+    tries.add(new Rectangle2D.Double(sx < x ? sx + sr + r * 0.06 : sx - sr - r * 0.06 - w, sy - ch / 2, w, ch));
+    return tries;
+  }
+  /** How much of b the rectangles in hard cover (0: none). */
+  static double overlap(Rectangle2D b, List<Rectangle2D> hard) {
+    double o = 0;
+    for (Rectangle2D h : hard) { Rectangle2D i = b.createIntersection(h); if (i.getWidth() > 0 && i.getHeight() > 0) o += i.getWidth() * i.getHeight(); }
+    return o;
   }
   /** b meets nothing taken (but the Leader's own unit's sticker, under the hex centre own, and his own first star). */
   static boolean clear(Rectangle2D b, List<Rectangle2D> taken, Point2D own, Rectangle2D self) {
