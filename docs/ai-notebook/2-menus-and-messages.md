@@ -1274,6 +1274,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Options: [ui.browser.options]
 - Other [ui.browser.other]
 - Play as: [ui.browser.playAs]
+- Play in Manual [ui.browser.playManual]
+- The battle is set out by the rules, then the whole table plays in Manual from the first move (not with online dice). [ui.browser.playManualTip]
 - Players: [ui.browser.players]
 - Epic battles: 2, 4, 6 or 8 players (Epic Ancients II, section 1). 8: an Overall Commander and three Field Generals a side. 6: the Overall Commander also leads the Center. 4: one player leads the Left and Right, the other is Overall Commander and leads the Center. A Field General orders, moves and battles only his own section's units; the Overall Commander plays the cards, keeps his hand to himself and ends each phase, and covers any seat nobody takes. [ui.browser.playersTip]
 - Wheel or + / − to zoom, drag to move, ⤢ or double-click to fit. [ui.browser.previewTip]
@@ -1332,15 +1334,15 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Each kind of terrain on the battlefield in turn: its card, and where it lies. [ui.browser.tours.terrainTip]
 - Ships [ui.browser.tours.units]
 - Each kind of ship on the battlefield in turn: its card, and where it lies. [ui.browser.tours.unitsTip]
-- Ultimate Edition v{0} [ui.browser.version]
+- Ultimate Edition for Vassal · v{0} [ui.browser.version]
 - v [ui.browser.versus]
 - Victory: {0|one:# Victory Banner|other:# Victory Banners} [ui.browser.victory]
 - Where: [ui.browser.where]
-- By email [ui.browser.where.EMAIL]
+- Turn-based [ui.browser.where.EMAIL]
 - A turn-based game kept online for you both: no files to swap. Each move reaches your opponent as you make it, and they open the game from Turn-based games… (Tools menu, or the Start Screen). Choose your own side above; not against the computer. [ui.browser.where.EMAIL.tip]
 - Here [ui.browser.where.HERE]
 - On this computer: solo, both players at one screen, or against the computer. [ui.browser.where.HERE.tip]
-- Online [ui.browser.where.ONLINE]
+- Real-time [ui.browser.where.ONLINE]
 - Host it online in one step: Start connects you (the game server or Direct Connection, as chosen in Vassal), makes a room named for the battle and waits there for your opponent, who uses Join on the Start Screen. Choose your own side above. [ui.browser.where.ONLINE.tip]
 
 ## ui.bug
@@ -1886,6 +1888,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Roll dice… [ui.manual.rollDice]
 - Turn the rules back on? Play goes on as it stands. [ui.manual.rulesOn]
 - Turn the rules back on? A battle was left half-fought and can't be resumed, so play goes on from the start of {0}'s turn. [ui.manual.rulesOnTurn]
+- Started in Manual from the scenario chooser [ui.manual.startedIn]
 - Supervised [ui.manual.supervised]
 - Supervised: the rules monitor reports each Manual move in the battle log [ui.manual.supervisedTick]
 - Nothing is stopped: the monitor says whether each move or roll is one the rules allow. [ui.manual.supervisedTip]
@@ -2395,6 +2398,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Click to Roll: see the dice and the symbols that hit before each of your attacks is rolled [ui.rollPreview.pref]
 - {0|zero:Battle|one:Roll # die|other:Roll {0} dice} [ui.rollPreview.roll]
 
+## ui.rules
+
+- Commands & Colors: Ancients rule book (GMT Games website) [ui.rules.ancients]
+- The rule book could not be opened: {0} [ui.rules.failed]
+- Rules [ui.rules.menu]
+
 ## ui.rulesNote
 
 - Rules note: [ui.rulesNote.prefix]
@@ -2804,6 +2813,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Takes back your last step: {0} [ui.undo.takesBack]
 - Touch move: nothing can be taken back. [ui.undo.touchMove]
 - You are watching: only the players can undo. [ui.undo.watching]
+
+## ui.version
+
+- This game needs Neptune UE {0} or later; you have {1}. Get the newer module, then open the game again. [ui.version.needs]
+- A newer module is needed [ui.version.title]
 
 ## ui.window
 
