@@ -64,3 +64,11 @@ gameTimes.inFiles	Every action's time in the game's files: the record written in
 logResult.core	Log the result on commandsandcolors.net: the game-over Host says the game has pages and gives the scenario's page	code	scenarioPage\(\)	v0.177.0	ccnue,ccaue,ccmue,ccsbue
 logResult.luck	Log the result on commandsandcolors.net: each side's dice for "Luck better than this share of games"	code	dieChances\(	v0.177.0	ccnue,ccaue,ccmue,ccsbue
 browser.mapFit	Scenario browser: the map as large as it can be (core BrowserMapFit divides the middle column)	code	BrowserMapFit\b	v0.178.0
+cards.sizes	Cards at Napoleonics' sizes: the hand column and the In Play card sized by core CardSizes	code	CardSizes\.	v0.179.0
+pieces.trueSize	Pieces at true size: board units a millimetre from the printed hex (core TrueSize)	code	TrueSize\.	v0.179.0
+handWindow.core	The hand window names whose hand it is (core HandWindow: "<army> hand" title, army-colour band, no panel)	code	HandWindow\.	v0.180.0
+backReset.core	Back and Reset in the prompt strip (core BackReset; no Un-order buttons)	code	BackReset\.add\(	v0.180.0
+backReset.noUnorder	Back and Reset in the prompt strip: no "Un-order <unit>" buttons	no-text	(?m)^Un-order \{0\}$	v0.180.0
+doubleClick.core	Clicks: a double-click ends the phase (core DoubleClick)	code	DoubleClick\.judge\(	v0.180.0
+blocks.mountedFile	Blocks stand on the ground of their hex (mounted files at the core spacing)	code	mountedFile\(	v0.181.0	ccnue,ccaue,ccmue,ccsbue
+leader.standardTucked	Leaders as a standard or a block (a standard tucked in beside its unit)	code	standardAt\(	v0.181.0	ccaue,ccmue

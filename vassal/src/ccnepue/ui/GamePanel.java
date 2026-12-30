@@ -388,6 +388,20 @@ public final class GamePanel extends JPanel {
     centreSlot.revalidate(); centreSlot.repaint(); board.repaint();
   }
   JPanel tools, north, centre, sidesPanel; JSplitPane left, right; boolean eastPlaced; String placed;
+  /** The hand column's width: as dragged last on this computer, else core CardSizes.startHandWidth for the window. */
+  int handColumnW() {
+    int saved = java.util.prefs.Preferences.userRoot().node("ccnepue/handColumn").getInt("w", -1);
+    Window w = SwingUtilities.getWindowAncestor(this);
+    return saved > 0 ? saved : ccue.ui.CardSizes.startHandWidth(w != null && w.getHeight() > 0 ? w.getHeight() : java.awt.Toolkit.getDefaultToolkit().getScreenSize().height);
+  }
+  boolean handColumnWatched;
+  void watchHandColumn() {
+    if (handColumnWatched) return; handColumnWatched = true;
+    left.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, e -> {
+      if (left.getLeftComponent() == hand && left.getWidth() > 0 && hand.getWidth() > 0 && !placingHands) java.util.prefs.Preferences.userRoot().node("ccnepue/handColumn").putInt("w", left.getDividerLocation());
+    });
+  }
+  boolean placingHands;
   public JDialog handWin;
   /** The layout in use: the player's choice (More… › Hand), Auto choosing the band across the top for Epic battles
    *  (Mark, 12 Nov 2026) and the column down the left otherwise; the CDG Solo display always in the column; a hand
@@ -433,7 +447,7 @@ public final class GamePanel extends JPanel {
       if (!logOut) east.add(logDock, BorderLayout.CENTER);
       east.add(tools, BorderLayout.SOUTH);
       right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false;
-      if (mode.startsWith("COLUMN")) { left.setLeftComponent(hand); left.setRightComponent(right); left.setDividerLocation(HandBar.W); add(left, BorderLayout.CENTER); }
+      if (mode.startsWith("COLUMN")) { left.setLeftComponent(hand); left.setRightComponent(right); watchHandColumn(); placingHands = true; left.setDividerLocation(handColumnW()); SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> placingHands = false)); add(left, BorderLayout.CENTER); }
       else add(right, BorderLayout.CENTER);
     }
     revalidate(); repaint();
@@ -1529,6 +1543,10 @@ public final class GamePanel extends JPanel {
     boolean horizontal;
     int w() { return Math.max(W, getWidth()); }
     void size(int H, int n) {
+      if (!horizontal) {   // down a column: Napoleonics' card size (core CardSizes, v0.179.0): seven cards overlapped to their titles fit
+        cw = ccue.ui.CardSizes.columnCardW(w(), H, CW, CH, 2.3, 6 + 42 + 6); ch = cw * CH / CW;
+        return;
+      }
       int byWidth = Math.min(ZOOM_W, w() - 22);
       int avail = H - 6 - 42 - 6 - Math.max(0, n - 1) * GAP;
       int byHeight = (int) (avail / (double) Math.max(1, n) * CW / CH);
@@ -1921,7 +1939,7 @@ public final class GamePanel extends JPanel {
     int lw() { return (int) Math.round(getWidth() / k); }
     int lh() { return (int) Math.round(getHeight() / k); }
     Point at(MouseEvent e) { return new Point((int) (e.getX() / k), (int) (e.getY() / k)); }
-    final Rectangle play = new Rectangle(12, 24, 112, 164);
+    final Rectangle play = new Rectangle(12, 24, ccue.ui.CardSizes.IN_PLAY_W, ccue.ui.CardSizes.inPlayH(HandBar.CW, HandBar.CH));   // Napoleonics' In Play card (core CardSizes)
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }

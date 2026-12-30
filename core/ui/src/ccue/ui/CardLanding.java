@@ -146,7 +146,7 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
   /** A command card's place on the card table (in its coordinates), or null. */
   protected Rectangle cornerSlot(P p) { return null; }
   /** A card played on the battlefield, at its size there. */
-  protected double cardH() { return Math.min(hexR() * 3.6, boardH() * 0.48); }
+  protected double cardH() { return CardSizes.landedH(hexR(), boardH()); }
   /** How long a command card stays landed before it goes by itself. */
   protected long holdMs() { return film() ? FILM_HOLD_MS : HOLD_MS; }
 

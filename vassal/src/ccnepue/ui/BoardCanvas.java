@@ -1521,7 +1521,7 @@ public final class BoardCanvas extends JComponent {
   static final ccue.ui.StandingBlocks STANDING = new ccue.ui.StandingBlocks(standingSpec());
   static ccue.ui.StandingBlocks.Spec standingSpec() {
     ccue.ui.StandingBlocks.Spec sp = new ccue.ui.StandingBlocks.Spec();
-    sp.hexR = R; sp.unitsPerMm = R * SQ3 / HEX_MM; sp.pxPerMm = PX_MM; sp.depthMm = DEPTH_MM;
+    sp.hexR = R; sp.unitsPerMm = ccue.ui.TrueSize.unitsPerMm(R, HEX_MM);   // core TrueSize (v0.179.0): the same scale as before sp.pxPerMm = PX_MM; sp.depthMm = DEPTH_MM;
     sp.depthX = DEPTH_MM / 2.0 * Math.cos(Math.toRadians(30)) * PX_MM; sp.depthY = DEPTH_MM / 2.0 * Math.sin(Math.toRadians(30)) * PX_MM;
     sp.clear = 1; sp.padW = (int) Math.ceil(sp.depthX) + 2; sp.padH = (int) Math.ceil(sp.depthY) + 2; sp.leaderMm = LEADER_MM;
     return sp;
@@ -1809,7 +1809,7 @@ public final class BoardCanvas extends JComponent {
     }
     long now = ccue.show.Clock.now();
     boolean rings = ViewOptions.on(Opt.RING_DICE), anim = ViewOptions.on(Opt.ANIMATION) && (!film || ccue.show.Clock.filming());   // a film throws them on its own clock
-    double hexMm = 54, unitsPerMm = R * SQ3 / hexMm;
+    double hexMm = ccue.ui.TrueSize.GMT_HEX_MM, unitsPerMm = ccue.ui.TrueSize.unitsPerMm(R, hexMm);
     // where they land, their rings and caption: core DiceLanding (v0.132.0, standard "Dice on the battlefield", from CCN UE)
     ccue.ui.DiceLanding.Size sz = ccue.ui.DiceLanding.size(18 * unitsPerMm, scale, rings);
     double dieU = sz.dieU;

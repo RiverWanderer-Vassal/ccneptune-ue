@@ -71,6 +71,17 @@ public final class StandingBlocks {
     public Color shadowColor = new Color(18, 22, 8);
     /** Shadows drawn at all. */
     public boolean shadows = true;
+    /** A mounted single file (cavalry, chariots, elephants; {@link #mountedFile}): this much more of each rear block's
+     *  face shows beside the one in front (mm; Napoleonics' cavalry, Mark 18 Dec 2026: "about 2mm"). */
+    public double fileMore = 2.0;
+    /** A mounted single file: up to this many times the usual strip, in echelon, as far as the hex allows (Napoleonics'
+     *  cavalry, Mark 18 Dec 2026: "quadruple the gap at least"). */
+    public double fileSpread = 4;
+    /** A Leader's standard tucked in beside a file ({@link #standardFoot}): this share of the medal's width lies over the
+     *  second block (Mark, 30 Dec 2026: "it can overlap the second block a little"). */
+    public double standardTuck = 0.25;
+    /** A standard's staff stands at least this far inside the hex's side (mm). */
+    public double standardEdgeMm = 2.5;
 
     /** The side face's reach right of the face (mm). */
     public double sideMm() { return depthX / pxPerMm; }
@@ -133,6 +144,88 @@ public final class StandingBlocks {
       }
       return best;
     });
+  }
+
+  /**
+   * A mounted single file on the ground of its hex, at the core spacing (Mark, 30 Dec 2026: "the spacing of the blocks
+   * should be core. See CCN for an established standard"): each rear block shows {@link Spec#fileMore} more than the
+   * plain strip, in echelon up to {@link Spec#fileSpread} times it, as Napoleonics' cavalry. Where the hex is too small
+   * for that even step to show more than the plain file would (Ancients' and Medieval's hexes against their blocks), and
+   * no Leader's block takes a place, each block stands as far right of the one in front as the hex allows instead:
+   * never meaner than the plain file. For 1 to 4 blocks (Napoleonics stands 5 or 6 cavalry two up).
+   *
+   * @param leaderBlock an attached Leader's block stands behind the unit (Look.BLOCK); false for a Leader shown as a
+   *                    standard, which takes no place on the ground ({@link #standardFoot}), or none
+   */
+  public double[][] mountedFile(int n, double w, boolean leaderBlock) {
+    double[][] e = ground(n, false, w, leaderBlock, spec.fileMore, spec.fileSpread);
+    if (leaderBlock || n < 2 || spec.fileSpread <= 1) return e;
+    double plain = step(ground(n, false, w, false, 0, 1), n);
+    return step(e, n) + 1e-6 >= plain ? e : ground(n, false, w, false, spec.fileMore, 1);
+  }
+
+  /** The smallest step right from a block to the one behind it, among the first n places. */
+  static double step(double[][] g, int n) {
+    double s = 1e9; for (int i = 1; i < Math.min(n, g.length); i++) s = Math.min(s, g[i - 1][0] - g[i][0]);
+    return n < 2 ? 0 : s;
+  }
+
+  /**
+   * Where an attached Leader's standard stands on the ground (mm from the hex's centre), taking no block's place: tucked
+   * in just in front of the file's second block, {@link Spec#standardTuck} of the medal over that block's left edge, so
+   * the front block passes in front of its staff (Mark, 30 Dec 2026: "leader pennant could be lower into the hex ... make
+   * use of space available within the hex"; "tuck the pennant in closer to the unit blocks it can overlap the second
+   * block a little"; for every module that shows Leaders as standards). A unit of one block: on the open ground just
+   * left of it, as near the front as fits. The staff keeps {@link Spec#standardEdgeMm} inside the hex's side.
+   *
+   * @param gr   the unit's ground (back rows first, as {@link #ground} gives it) with no Leader place
+   * @param n    the unit's blocks in gr
+   * @param w    a block's face width (mm)
+   * @param diaMm the medal's diameter (mm; {@link LeaderMark#medal}(w, true))
+   */
+  public double[] standardFoot(double[][] gr, int n, double w, double diaMm) {
+    double rr = (spec.hexR - spec.marginMm * spec.unitsPerMm / Math.cos(Math.PI / 6)) / spec.unitsPerMm, half = rr * Math.cos(Math.PI / 6), sq3 = Math.sqrt(3);
+    double left = 1e9, frontY = -1e9;
+    for (int k = 0; k < n; k++) { left = Math.min(left, gr[k][0] - w / 2); frontY = Math.max(frontY, gr[k][1]); }
+    if (n >= 2) {
+      double[] sec = gr[n - 2];
+      double x = Math.max(sec[0] - w / 2 - diaMm * (0.5 - spec.standardTuck), -half + spec.standardEdgeMm), y = sec[1] + 0.5;
+      while (Math.abs(x) / sq3 + Math.abs(y) > rr && y > -rr) y -= 0.5;
+      return new double[] { x, y };
+    }
+    double x = Math.max(left - 1.5, -half + spec.standardEdgeMm);
+    for (double y = frontY; y > -rr; y -= 0.5) {   // the frontmost open ground at x: not under the block, inside the hex
+      if (Math.abs(x) / sq3 + Math.abs(y) > rr) continue;
+      boolean under = false;
+      for (int k = 0; k < n && !under; k++) { double[] o = gr[k]; under = x > o[0] - w / 2 - 1 && x < o[0] + w / 2 + spec.sideMm() + 1 && y > o[1] - spec.depthMm - 1 && y < o[1] + 1; }
+      if (!under) return new double[] { x, y };
+    }
+    return new double[] { x, -rr * 0.5 };
+  }
+
+  /**
+   * The standard of a Leader attached to a unit, tilted: {foot x, foot y (in the hex's upright graphics), medal
+   * diameter, the highest top of the blocks in front of the foot that the medal would cover (NaN: none), the foot's
+   * ground y (mm)}. Draw it with {@link LeaderMark#stand}(foot x, foot y, diameter, top) and {@link LeaderMark#standard},
+   * just before the first of the unit's blocks whose ground y is greater than the foot's (so the blocks in front pass
+   * in front of its staff).
+   *
+   * @param gr the unit's ground with no Leader place; n its blocks; w a block's face width (mm); im the unit's block
+   *           picture and sc its scale, as passed to {@link #standOn}
+   */
+  public double[] standardAt(TiltView tilt, Point2D uprightAt, Point2D hex, double[][] gr, int n, double w, BufferedImage im, double sc) {
+    double[] f = standardFoot(gr, n, w, LeaderMark.medal(w, true));
+    double[] fs = standOn(tilt, uprightAt, hex, f, im, sc);
+    double fx = fs[0] - (im.getWidth() / 2.0 - spec.clear - spec.faceWidth(im) / 2.0) * fs[2], fy = fs[1] + (im.getHeight() / 2.0 - spec.clear) * fs[2];
+    double dia = LeaderMark.medal(spec.faceWidth(im) * fs[2], true), top = Double.NaN, m0 = fx - dia / 2 - 2, m1 = fx + dia / 2 + 2;
+    for (int k = 0; k < n; k++) {
+      if (gr[k][1] <= f[1]) continue;   // behind the staff
+      double[] bs = standOn(tilt, uprightAt, hex, gr[k], im, sc);
+      double bl = bs[0] - im.getWidth() * bs[2] / 2, br = bs[0] + im.getWidth() * bs[2] / 2;
+      if (br < m0 || bl > m1) continue;   // clear of the medal
+      double t = bs[1] - im.getHeight() * bs[2] / 2; if (Double.isNaN(top) || t < top) top = t;
+    }
+    return new double[] { fx, fy, dia, top, f[1] };
   }
 
   /** The drawn corners of a block (its side face and top included) at foot o, moved dy back, lie inside the hex. */

@@ -498,9 +498,9 @@ public class CCNepHarness {
       // the log of the game in play (after the game-over check that is the return game's, which may not be the file
       // written last: the first game's log is saved again as it closes)
       // the game in play, else (after the game-over check starts a return game that has no log of its own yet) the
-      // game played this run: the logs written in the last half hour, the record with the most times
+      // game played this run: the logs written since this run began, the record with the most times
       String times = "";
-      for (File f : java.nio.file.Files.walk(logs.toPath()).map(java.nio.file.Path::toFile).filter(f -> f.getName().endsWith(".vlog") && f.lastModified() > System.currentTimeMillis() - 1_800_000).toArray(File[]::new)) {
+      for (File f : java.nio.file.Files.walk(logs.toPath()).map(java.nio.file.Path::toFile).filter(f -> f.getName().endsWith(".vlog") && f.lastModified() >= RUN_START).toArray(File[]::new)) {
         String txt = ccue.results.GameLog.decode(f.toPath());
         String t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
         if (t.isEmpty()) { java.util.regex.Matcher km = java.util.regex.Pattern.compile("CCNEPUEI\t([0-9a-f]+)\t").matcher(txt); if (km.find()) t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", km.group(1)); }
@@ -1092,6 +1092,7 @@ public class CCNepHarness {
     throw new NoSuchFieldException(name);
   }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
+  static final long RUN_START = System.currentTimeMillis();
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       try {
