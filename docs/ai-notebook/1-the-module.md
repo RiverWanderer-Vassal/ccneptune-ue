@@ -1,26 +1,27 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.60: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.61: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.159.2 (726759e)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.160.0 (5c809d9)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.60; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.159.2 (726759e))
+- **Version:** 0.0.61; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.160.0 (5c809d9))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.60
+### What is new in 0.0.61
 
 ```
-0.0.60 (30 Dec 2026) - Ships standing on the tilted sea
-- In the tilted view with Blocks, each ship's blocks now stand on the sea inside their own hex, solid blocks in the fleet's colour with the ship on the face, the blocks further back a little smaller, each casting a crisp shadow, as on the GMT box. An attached Leader stands on his own block behind his ship. The flat view is unchanged.
-- Quick setup's last page no longer ends with a note. The Online dice tick box in the scenario chooser has a short hover text; what is kept, and for how long, is in the privacy notice only, in new plain words.
+0.0.61 (30 Dec 2026) - Set-up maps; Help menu in the standard order
+- A new map button in the scenario chooser shows any scenario, your own included, drawn as a set-up map in the style of GMT's printed set-up sheets: white sea, the islands and shoals, each side's name on a ribbon, each ship's sticker with its class (LS, MS, HS, SHS, TR) and the Leaders as stars. Press it again for the Vassal battlefield.
+- The privacy notice and the note by the start button say once that the game uses online dice, in plainer words.
+- Help now lists Player Aids, Ask AI, Battle notes of this game (greyed with no game open), Community › (Neptune on commandsandcolors.net, Commands & Colors: Ancients on BoardGameGeek, the Vassal module support forum; the first two used to sit loose at the top of Help), Report an issue…, Privacy… in the same order as the other Ultimate Edition modules. Copy debug details stays on More…, and the Licence in About, as in the other modules.
 ```
 
 ### Materials in the module
@@ -48,7 +49,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2415, de 2415, en 2091, es 2415, fr 2415, it 2415, ja 2415, ko 2415, nl 2415, pl 2415, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2415
+**Translations (keys per language):** da 2421, de 2421, en 2097, es 2421, fr 2421, it 2421, ja 2421, ko 2421, nl 2421, pl 2421, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2421
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
