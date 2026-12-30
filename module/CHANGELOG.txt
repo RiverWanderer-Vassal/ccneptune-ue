@@ -1,7 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
 0.0.61 (30 Dec 2026) - Help menu in the standard order
-- Help now lists Player Aids, Ask AI, Battle notes of this game (greyed with no game open), Community › (the Vassal module support forum), Report an issue…, Privacy… in the same order as the other Ultimate Edition modules. Copy debug details stays on More…, and the Licence in About, as in the other modules.
+- Help now lists Player Aids, Ask AI, Battle notes of this game (greyed with no game open), Community › (Neptune on commandsandcolors.net, Commands & Colors: Ancients on BoardGameGeek, the Vassal module support forum; the first two used to sit loose at the top of Help), Report an issue…, Privacy… in the same order as the other Ultimate Edition modules. Copy debug details stays on More…, and the Licence in About, as in the other modules.
 
 0.0.60 (30 Dec 2026) - Ships standing on the tilted sea
 - In the tilted view with Blocks, each ship's blocks now stand on the sea inside their own hex, solid blocks in the fleet's colour with the ship on the face, the blocks further back a little smaller, each casting a crisp shadow, as on the GMT box. An attached Leader stands on his own block behind his ship. The flat view is unchanged.

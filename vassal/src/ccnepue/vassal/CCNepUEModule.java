@@ -482,7 +482,6 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void addHelpMenu() {
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     SwingUtilities.invokeLater(this::addFileMenuVideo);
-    // (no web links: commandsandcolors.net and BoardGameGeek have no Neptune pages, so the inherited Ancients links are gone; 29 Dec 2026)
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
@@ -493,12 +492,16 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // Battle notes: greyed with no game open (core standards "Help menu", "Unavailable menu items"; built once, never rebuilt)
     battleNotesAction.putValue(javax.swing.Action.NAME, I18n.t("ui.module.menuBattleNotes")); battleNotesAction.setEnabled(game != null);
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(battleNotesAction));
-    // Community › (standards "Help menu"): commandsandcolors.net and BoardGameGeek have no Neptune pages (so no scenario
-    // page, Rules FAQ or BGG link, Dec 2026); Vassal's module support forum serves every module
+    // Community › (standards "Help menu"): Neptune's topic in the commandsandcolors.net forum, BoardGameGeek's page for
+    // Ancients (Neptune's base game) and Vassal's module support forum. No scenario page or Rules FAQ: the site has none for Neptune
     VASSAL.tools.menu.MenuProxy community = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.module.menuCommunity"));
-    community.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuVassalForum")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { try { java.awt.Desktop.getDesktop().browse(new java.net.URI("https://forum.vassalengine.org/c/module-support/11")); } catch (Exception ex) { GameModule.getGameModule().warn(ex.getMessage()); } }
-    }));
+    for (String[] l : new String[][] {   // (were loose links at the top of Help, from the buildFile)
+        { I18n.t("ui.module.menuNeptuneForum"), "https://www.commandsandcolors.net/ancients/forum-main.html?view=topic&catid=13&id=1609" },
+        { I18n.t("ui.module.menuBggAncients"), "https://boardgamegeek.com/boardgame/14105/commands-colors-ancients" },
+        { I18n.t("ui.module.menuVassalForum"), "https://forum.vassalengine.org/c/module-support/11" } })
+      community.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(l[0]) {
+        @Override public void actionPerformed(java.awt.event.ActionEvent e) { try { java.awt.Desktop.getDesktop().browse(new java.net.URI(l[1])); } catch (Exception ex) { GameModule.getGameModule().warn(ex.getMessage()); } }
+      }));
     mm.addToSection("Documentation.Module", community);
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
