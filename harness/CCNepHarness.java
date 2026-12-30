@@ -494,13 +494,22 @@ public class CCNepHarness {
       if (newest == null || f.lastModified() > newest.lastModified()) newest = f;
     if (newest != null && m.game() != null && m.game().historySize() > 0) {
       Thread.sleep(1500); idle();   // the background log write lands
-      String txt = ccue.results.GameLog.decode(newest.toPath());
       String key = ccue.results.GameTimes.keyOf(m.game().encodedHistory().get(0));
-      String times = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
+      // the log of the game in play (after the game-over check that is the return game's, which may not be the file
+      // written last: the first game's log is saved again as it closes)
+      // the game in play, else (after the game-over check starts a return game that has no log of its own yet) the
+      // game played this run: the logs written in the last half hour, the record with the most times
+      String times = "";
+      for (File f : java.nio.file.Files.walk(logs.toPath()).map(java.nio.file.Path::toFile).filter(f -> f.getName().endsWith(".vlog") && f.lastModified() > System.currentTimeMillis() - 1_800_000).toArray(File[]::new)) {
+        String txt = ccue.results.GameLog.decode(f.toPath());
+        String t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", key);
+        if (t.isEmpty()) { java.util.regex.Matcher km = java.util.regex.Pattern.compile("CCNEPUEI\t([0-9a-f]+)\t").matcher(txt); if (km.find()) t = ccue.results.LogTimes.collect(txt, "CCNEPUEI", km.group(1)); }
+        if (t.length() > times.length()) { times = t; newest = f; }
+      }
       java.util.Set<String> idx = new java.util.HashSet<>(); long last = 0;
       for (String e : times.split(",")) { int c = e.indexOf(':'); if (c > 0) { idx.add(e.substring(0, c)); last = Math.max(last, Long.parseLong(e.substring(c + 1))); } }
       boolean brk = times.matches(".*(^|,)R[0-9]+(,|$).*");
-      timesOk = idx.size() >= Math.min(20, m.game().historySize() / 2) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
+      timesOk = idx.size() >= Math.min(20, Math.max(1, m.game().historySize() / 2)) && Math.abs(last - System.currentTimeMillis()) < 600_000 && (playOn == 0 || brk);
       log.println("TIMES " + newest.getName() + ": " + idx.size() + " timed of " + m.game().historySize() + " actions, break " + brk + ", last " + java.time.Instant.ofEpochMilli(last) + " ok=" + timesOk);
     } else log.println("TIMES no log file");
     List<String> drift = ccue.ui.FixedButtons.drift();   // core v0.174.0: no button moved during any run of questions
