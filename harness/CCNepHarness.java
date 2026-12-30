@@ -381,7 +381,7 @@ public class CCNepHarness {
         SwingUtilities.invokeAndWait(() -> {
           ccnepue.ui.GamePanel gpr = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
           javax.swing.JButton back = null, reset = null; StringBuilder all = new StringBuilder();
-          for (Component c : gpr.stripButtons()) { String t = ((javax.swing.JButton) c).getText(); all.append('[').append(t).append(']');
+          for (Component c : gpr.stripButtons()) { String t = ((javax.swing.JButton) c).getText(); all.append('[').append(t).append(t.startsWith("Finish") ? " hover: " + ((javax.swing.JButton) c).getToolTipText() : "").append(']');
             if (t.equals("\u25c0 Back")) back = (javax.swing.JButton) c;
             if (t.equals("Reset")) reset = (javax.swing.JButton) c; }
           if (back == null || reset == null || !back.isEnabled()) { backSeen[0] = "FAIL (strip " + all + (back != null ? ", Back enabled " + back.isEnabled() : "") + ")"; return; }
