@@ -311,10 +311,25 @@ public final class PieceSizes {
    *  every game (Mark 16:48), as on Ancients' framed stickers. faceH = the height of the face it stands on (the label
    *  in Labels, the block in One block); onBlock = One block. The small black disc is the multi-block (and Figures)
    *  view's (Mark, 30 Dec 2026, 17:38: "that's fine for the multi block format. keep to the other labelling for single
-   *  label and block displays"). */
+   *  label and block displays").
+   *  @deprecated since v0.199.0 the numeral is one size on every piece: {@link #numeralMm}. */
+  @Deprecated
   public static void numeralOn(Graphics2D g, int n, double picX, double picY, double picW, double picH, double faceH, boolean onBlock) {
     double gap = faceH * (onBlock ? 0.071 : 0.133);
     numeralCentred(g, n, picX + picW - gap, picY + picH - gap - faceH * 0.01, faceH * 0.30);
+  }
+  /** The strength numeral's one size and its gap from the picture's lower right corner, at real scale, on every piece in
+   *  every game (Mark, 30 Dec 2026, 19:06: "shouldn't the strength number labels be at a fixed size?"; 19:25: "the
+   *  multi-block may as well use the same form of strength number label as single block. placed on the front-right
+   *  block"). */
+  public static final double NUMERAL_MM = 6.3, NUMERAL_GAP_MM = 1.5;
+  /** The strength in Labels, One block and the multi-block view: Medieval's numeral, {@link #NUMERAL_MM} high, its centre
+   *  {@link #NUMERAL_GAP_MM} in from the lower right corner of the picture at picX, picY, picW, picH (inside any frame;
+   *  on a block, the label's rect from {@link #labelOnBlock}). Multi-block: on the front block, the front-right one
+   *  when two stand side by side. */
+  public static void numeralMm(Graphics2D g, int n, double picX, double picY, double picW, double picH, double unitsPerMm) {
+    double gap = NUMERAL_GAP_MM * unitsPerMm;
+    numeralCentred(g, n, picX + picW - gap, picY + picH - gap - 0.2 * unitsPerMm, NUMERAL_MM * unitsPerMm);
   }
   /** The numeral's centre: at the lower right of the face. */
   public static Point2D numeralAt(double faceCx, double faceCy, double faceW, double faceH) {

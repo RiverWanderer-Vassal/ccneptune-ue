@@ -41,7 +41,9 @@ public final class ViewOptions {
     /** Pass and play (core HandOver, as CCA UE): two people, both sides, one computer. Off: solo as before. */
     PASS_AND_PLAY(false),
     SOLO_RANDOM_FIRST_STRIKE(false),
-    LEADER_NAMES(true),
+    /** Leader names on core's cream plate above the admiral (core v0.199.0 LeaderName): off by default, a new setting
+     *  name so the new default reaches everyone (Mark 30 Dec 2026). */
+    LEADER_PLATES(false),
     AUTO_LOG(true),
     TEST_REPORTS(true),
     /** The other players' pointer flashes shown while a log is stepped through (core Pointer, as CCA UE): live games' off, email games' on. */
