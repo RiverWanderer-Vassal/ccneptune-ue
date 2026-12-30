@@ -169,6 +169,9 @@ public final class ScenarioBrowser extends JPanel {
   final JCheckBox optionalRules = new JCheckBox(I18n.t("ui.browser.optionalRules"), false);
   /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
   final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
+  /** Play in Manual (as CCA UE #32): not with online dice, a game where the rules must hold. */
+  final JCheckBox playManual = new JCheckBox(I18n.t("ui.browser.playManual"), false);
+  public static final String PLAY_MANUAL = "PLAY_MANUAL";
   /** Opponent: a person, or a computer player at one of its levels (shown only when a computer player is here: core
    *  v0.7.0 computer seat). For a two-player game in which you play one side. */
   final JComboBox<String> opponent = new JComboBox<>();
@@ -233,6 +236,7 @@ public final class ScenarioBrowser extends JPanel {
     if (playerCount() > 2 && historical.isSelected()) o.add("HISTORICAL_COMMAND");
     if (optionalRules.isEnabled() && optionalRules.isSelected()) o.add(Game.OPTIONAL_RULES);
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
+    if (playManual.isSelected() && playManual.isEnabled()) o.add(PLAY_MANUAL);
     int oi = opponent.getSelectedIndex();
     if (opponent.isEnabled() && oi > 0 && oi <= opponentLevels.size()) {
       JRadioButton top = sideButtons.get(TOP);
@@ -357,6 +361,9 @@ public final class ScenarioBrowser extends JPanel {
     optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
     touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
     opts.add(new JLabel("  ")); opts.add(touchMove);
+    playManual.setOpaque(false); playManual.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.playManualTip") + "</body></html>");
+    secureDice.addActionListener(e -> { playManual.setEnabled(!secureDice.isSelected()); if (secureDice.isSelected()) playManual.setSelected(false); });
+    opts.add(new JLabel("  ")); opts.add(playManual);
     JPanel teamRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); teamRow.setOpaque(false);
     teamRow.add(new JLabel(I18n.t("ui.browser.players")));
     players.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.playersTip") + "</body></html>");

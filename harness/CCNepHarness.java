@@ -48,6 +48,8 @@ public class CCNepHarness {
         SwingUtilities.invokeAndWait(x::dispose);
       }
       idle(); snap(gm, out + "/0_start_screen.png");
+      { final boolean[] tb = { true }; SwingUtilities.invokeAndWait(() -> tb[0] = gm.getToolBar().isVisible());   // no bar off the battlefield (core "Pre-game bar")
+        log.println("RESULT pre-game bar: " + (!tb[0] ? "OK" : "FAIL") + " (toolbar shown on the Start Screen " + tb[0] + ")"); }
       SwingUtilities.invokeAndWait(() -> m.showAbout()); idle(); Thread.sleep(600);
       for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing()) { log.println("ABOUT: " + ((JDialog) x).getTitle());
         boolean lr = hasText((JDialog) x, "Play in your language:"); log.println("RESULT language row: " + (lr ? "OK" : "FAIL"));
@@ -247,7 +249,7 @@ public class CCNepHarness {
         for (int i = 0; i < mb.getMenuCount(); i++) if (mb.getMenu(i) != null && "Help".equals(mb.getMenu(i).getText())) {
           javax.swing.JMenu hmenu = mb.getMenu(i); List<String> items = new ArrayList<>(); boolean notesOn = false;
           for (int k = 0; k < hmenu.getItemCount(); k++) { javax.swing.JMenuItem it = hmenu.getItem(k); if (it == null) continue; items.add(it.getText()); if ("Battle notes of this game".equals(it.getText())) notesOn = it.isEnabled(); }
-          boolean ok = items.contains("Community") && items.contains("Player Aids") && notesOn && !items.contains("Licence") && !items.contains("Copy debug details") && !items.contains("BGG Game Page")
+          boolean ok = items.indexOf("Rules") == 0 && items.contains("Community") && items.contains("Player Aids") && notesOn && !items.contains("Licence") && !items.contains("Copy debug details") && !items.contains("BGG Game Page")
               && items.indexOf("Player Aids") < items.indexOf("Battle notes of this game") && items.indexOf("Battle notes of this game") < items.indexOf("Community");
           hm[0] = (ok ? "OK" : "FAIL") + " (" + items + ", Battle notes live " + notesOn + ")";
         } });

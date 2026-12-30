@@ -25,10 +25,11 @@ import java.util.function.Supplier;
 public final class FirstBattle {
   private FirstBattle() {}
 
-  /** The starter battles: every Neptune battle that plays as published, in code order. */
+  /** The starter battles: Neptune's own battles that play as published and are small (five or six banners; review of
+   *  30 Dec 2026: Ecnomus, ten banners, is no first battle), in code order. */
   public static List<Scenario> starters(Collection<Scenario> all) {
     List<Scenario> l = new ArrayList<>();
-    for (Scenario s : all) if (s.ready()) l.add(s);
+    for (Scenario s : all) if (s.ready() && s.code.startsWith("N") && s.banners >= 5 && s.banners <= 6) l.add(s);
     l.sort(java.util.Comparator.comparing(s -> s.code));
     return l;
   }

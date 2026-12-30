@@ -26,6 +26,7 @@ final class ScreenLayoutsNep {
       if (!gm.getPlayerWindow().isShowing()) return;
       t.stop();
       ScreenLayouts.start("ccnepue");
+      PreGameBar.apply();   // the kept chat place may have just opened the chat: none on the Start Screen
       started = true;
     });
     t.start();
