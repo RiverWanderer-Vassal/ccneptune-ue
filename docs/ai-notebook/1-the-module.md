@@ -1,25 +1,26 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.59: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.60: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.158.0 (0d8b3f3)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.159.2 (726759e)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.59; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.158.0 (0d8b3f3))
+- **Version:** 0.0.60; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.159.2 (726759e))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.59
+### What is new in 0.0.60
 
 ```
-0.0.59 (29 Dec 2026) - Chat in the Window menu
-- Window › Chat (or F4) brings the chat into view, ready to type in, wherever it sits: opened out if it was folded down, or its own window brought forward. It is greyed on the Start Screen and the scenario chooser, which have no chat.
+0.0.60 (30 Dec 2026) - Ships standing on the tilted sea
+- In the tilted view with Blocks, each ship's blocks now stand on the sea inside their own hex, solid blocks in the fleet's colour with the ship on the face, the blocks further back a little smaller, each casting a crisp shadow, as on the GMT box. An attached Leader stands on his own block behind his ship. The flat view is unchanged.
+- Quick setup's last page no longer ends with a note. The Online dice tick box in the scenario chooser has a short hover text; what is kept, and for how long, is in the privacy notice only, in new plain words.
 ```
 
 ### Materials in the module
