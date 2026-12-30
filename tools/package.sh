@@ -17,7 +17,7 @@ cp $ROOT/engine/src/ccnepue/scenarios/*.txt $ROOT/engine/src/ccnepue/scenarios/*
 cp -r $ROOT/build/mod/ccnepue $ROOT/build/mod/ccue $ROOT/build/vmod/   # the game and the shared core (ccue.*)
 # core standard "Art outside images/": pictures in art/, sounds in sounds/, so Vassal tiles nothing on a new build's first
 # opening; images/ keeps only the buildFile's aboutImage. The art loaders read art/ and sounds/ (images/ for older builds).
-for f in "$ROOT"/art/*; do case "${f,,}" in *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/art/ ;; esac; done
+for f in "$ROOT"/art/*; do case "$(printf %s "$f" | tr "[:upper:]" "[:lower:]")" in *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/art/ ;; esac; done
 cp $ROOT/art/ue_tile.png $ROOT/build/vmod/images/
 sed "s/@VERSION@/$VER/" $ROOT/module/buildFile.xml > $ROOT/build/vmod/buildFile.xml
 sed "s/@VERSION@/$VER/; s/@DATE@/$(date +%s)000/" $ROOT/module/moduledata > $ROOT/build/vmod/moduledata
