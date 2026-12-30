@@ -1411,6 +1411,7 @@ public final class BoardCanvas extends JComponent {
       Graphics2D g = g0;
       if (tilted) { g = (Graphics2D) g0.create(); g.transform(tilt.upright(p)); }   // tilted: each hex's ship standing up at its own place and size
       try {
+      if (tilted && standingLook()) { paintStanding(g, u, l, p, d); continue; }   // tilted blocks: each standing on the ground of its hex (core StandingBlocks)
       if (u != null && l != null && !figures()) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
@@ -1456,6 +1457,94 @@ public final class BoardCanvas extends JComponent {
     for (Map.Entry<Hex, ccue.ui.UnitStates.State> e : at.entrySet())
       ccue.ui.UnitStates.paint(g, hexPath(centre(e.getKey()), R - 1), e.getValue(), sel.contains(e.getKey()), false, R);
   }
+  // ---------------------------------------------------------------- blocks standing on the tilted sea (core StandingBlocks, v0.159.0)
+  /**
+   * The tilted Blocks view as on the GMT box (Napoleonics' look, Mark 29 Dec 2026: "those can be core too - with a
+   * presentation option - per module design - standard or block, that depends on available art"): each ship's blocks
+   * stand on the ground of its hex, solid blocks in the side's colour with the ship's picture on the face, back blocks
+   * smaller, each with a crisp shadow up and to the right. Neptune's Leaders have portrait art, so their look is the
+   * block (core LeaderMark.Look.BLOCK): an attached Leader stands on his own block behind the ship, as in Napoleonics.
+   * Ships stand in one file (a ship sticker is too wide for two files in a 54 mm hex). Flat views keep the counters.
+   */
+  static final ccue.ui.LeaderMark.Look LEADER_LOOK = ccue.ui.LeaderMark.Look.BLOCK;
+  static final double HEX_MM = 54, SHIP_MM = 26, LEADER_MM = 14, PX_MM = 5, DEPTH_MM = 8;
+  static final ccue.ui.StandingBlocks STANDING = new ccue.ui.StandingBlocks(standingSpec());
+  static ccue.ui.StandingBlocks.Spec standingSpec() {
+    ccue.ui.StandingBlocks.Spec sp = new ccue.ui.StandingBlocks.Spec();
+    sp.hexR = R; sp.unitsPerMm = R * SQ3 / HEX_MM; sp.pxPerMm = PX_MM; sp.depthMm = DEPTH_MM;
+    sp.depthX = DEPTH_MM / 2.0 * Math.cos(Math.toRadians(30)) * PX_MM; sp.depthY = DEPTH_MM / 2.0 * Math.sin(Math.toRadians(30)) * PX_MM;
+    sp.clear = 1; sp.padW = (int) Math.ceil(sp.depthX) + 2; sp.padH = (int) Math.ceil(sp.depthY) + 2; sp.leaderMm = LEADER_MM;
+    return sp;
+  }
+  /** Standing blocks: the tilted battlefield in the Blocks look (not labels, one block per ship, or figures). */
+  boolean standingLook() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures() && g() != null; }
+  private static final Map<String, BufferedImage> STAND_PICS = new HashMap<>();
+  /** A block's picture for standing: the art on the face, faceMm wide, a block's depth drawn right of and above it in
+   *  the side's colour (the cabinet projection StandingBlocks expects). Made once per art and colour. */
+  static synchronized BufferedImage standPic(BufferedImage art, Color side, double faceMm) {
+    String key = System.identityHashCode(art) + "|" + side.getRGB() + "|" + faceMm;
+    BufferedImage got = STAND_PICS.get(key); if (got != null) return got;
+    ccue.ui.StandingBlocks.Spec sp = STANDING.spec;
+    int fw = (int) Math.round(faceMm * PX_MM), fh = art == null ? fw : (int) Math.round(fw * art.getHeight() / (double) art.getWidth());
+    BufferedImage im = new BufferedImage(fw + sp.padW, fh + sp.padH, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D q = im.createGraphics();
+    q.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    double x = sp.clear, y = sp.padH - sp.clear - fh, dx = sp.depthX, dy = sp.depthY;
+    Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dx, y - dy); top.lineTo(x + fw + dx, y - dy); top.lineTo(x + fw, y); top.closePath();
+    Path2D right = new Path2D.Double(); right.moveTo(x + fw, y); right.lineTo(x + fw + dx, y - dy); right.lineTo(x + fw + dx, y + fh - dy); right.lineTo(x + fw, y + fh); right.closePath();
+    q.setColor(side.brighter()); q.fill(top); q.setColor(side.darker()); q.fill(right);
+    q.setColor(side); q.fill(new Rectangle2D.Double(x, y, fw, fh));
+    if (art != null) q.drawImage(art, (int) Math.round(x + 2), (int) Math.round(y + 2), fw - 4, fh - 4, null);
+    q.setColor(side.darker().darker()); q.setStroke(new BasicStroke(1f)); q.draw(new Rectangle2D.Double(x + 0.5, y + 0.5, fw - 1, fh - 1)); q.draw(top); q.draw(right);
+    q.dispose();
+    STAND_PICS.put(key, im);
+    return im;
+  }
+  /** One hex tilted: the ship's blocks and its Leader standing on the ground (or a Leader alone on his block). */
+  void paintStanding(Graphics2D g, Piece u, Piece l, Point2D p, Decision d) {
+    double sc = STANDING.spec.unitsPerMm / PX_MM;   // a picture pixel in board units
+    if (u == null) {   // a Leader alone: his block at the hex's centre
+      BufferedImage lp = standPic(art(l), sideColor(l.side), LEADER_MM);
+      double[] at = STANDING.standOn(tilt, p, p, STANDING.ground(1, false, LEADER_MM, false, 0, 1)[0], lp, sc);
+      base(g, l, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 0.9, R * 0.4, d);
+      drawStanding(g, lp, at); leaderName(g, l, at, lp, false);
+      return;
+    }
+    BufferedImage im = standPic(art(u), sideColor(u.side), SHIP_MM);
+    int n = Math.max(1, Math.min(u.blocks, 6));
+    double[][] ground = STANDING.ground(n, false, SHIP_MM, l != null, 0, 1.6);
+    base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.42), R * 1.6, R * 0.5, d);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    double[] leaderAt = null; BufferedImage lp = null;
+    // the Leader's place is last in the list but furthest back: draw him first, then the ship's blocks back to front
+    if (l != null) { lp = standPic(art(l), sideColor(l.side), LEADER_MM); leaderAt = STANDING.standOn(tilt, p, p, ground[n], lp, sc); drawStanding(g, lp, leaderAt); }
+    double[] front = null;
+    for (int i = 0; i < n; i++) { double[] at = STANDING.standOn(tilt, p, p, ground[i], im, sc); drawStanding(g, im, at); front = at; }
+    g.setComposite(old);
+    if (front != null) {
+      double w = im.getWidth() * front[2], h = im.getHeight() * front[2], fx = front[0] - w / 2, fy = front[1] - h / 2;
+      double faceW = STANDING.spec.faceWidth(im) * front[2], faceH = (im.getHeight() - STANDING.spec.padH) * front[2];
+      double faceX = fx + STANDING.spec.clear * front[2], faceY = fy + h - STANDING.spec.clear * front[2] - faceH;
+      paintUnitMarks(g, u, faceW, faceH, faceX + faceW / 2, faceY + faceH / 2, u.blocks);
+    }
+    if (l != null) leaderName(g, l, leaderAt, lp, true);
+  }
+  /** A standing block's picture at {centre x, y, scale} (StandingBlocks.standOn), its shadow first. */
+  static void drawStanding(Graphics2D g, BufferedImage im, double[] at) {
+    double w = im.getWidth() * at[2], h = im.getHeight() * at[2], x = at[0] - w / 2, y = at[1] - h / 2;
+    STANDING.shadow(g, im, x, y, at[2]);
+    ccue.ui.StandingBlocks.drawArt(g, im, x, y, w, h);
+  }
+  /** A standing Leader's name over his block (attached) or under it (alone). */
+  void leaderName(Graphics2D g, Piece l, double[] at, BufferedImage im, boolean attached) {
+    if (at == null || !ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
+    double h = im.getHeight() * at[2];
+    g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
+    drawCentred(g, I18n.piece(g(), l), at[0], attached ? at[1] - h / 2 - 3 : at[1] + h / 2 + 15, 3);
+  }
+
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
     if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS) { paintLabel(g, u, p, d); return; }
     BufferedImage im = art(u);
