@@ -1409,7 +1409,7 @@ public final class BoardCanvas extends JComponent {
   }
   /** Labels and One block at GMT's sizes (core PieceSizes v0.195.0; Mark 30 Dec 2026 chose "GMT sizes, admiral behind"):
    *  a ship as GMT's wide block, 26 x 21 mm, the admiral 21 x 26 mm behind his ship at its upper right. */
-  static boolean gmtSizes() { return numeralView(); }
+  static boolean gmtSizes() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS || ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS; }
   static final ccue.ui.PieceSizes.Kind SHIP_KIND = ccue.ui.PieceSizes.Kind.WIDE, ADMIRAL_KIND = ccue.ui.PieceSizes.Kind.LEADER;
   static ccue.ui.PieceSizes.Places gmtPlaces() {
     return ccue.ui.PieceSizes.places(SHIP_KIND, ADMIRAL_KIND, ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS);
@@ -1610,12 +1610,11 @@ public final class BoardCanvas extends JComponent {
     STANDING.shadow(g, im, x, y, at[2]);
     ccue.ui.StandingBlocks.drawArt(g, im, x, y, w, h);
   }
-  /** A standing Leader's name over his block (attached) or under it (alone). */
+  /** A standing Leader's name on core's cream plate above his block (core v0.199.0 LeaderName; off by default). */
   void leaderName(Graphics2D g, Piece l, double[] at, BufferedImage im, boolean attached) {
-    if (at == null || !ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
+    if (at == null || !ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;
     double h = im.getHeight() * at[2];
-    g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
-    drawCentred(g, I18n.piece(g(), l), at[0], attached ? at[1] - h / 2 - 3 : at[1] + h / 2 + 15, 3);
+    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), at[0], at[1] - h / 2, at[2] * PX_MM, null);
   }
 
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
@@ -1651,7 +1650,7 @@ public final class BoardCanvas extends JComponent {
   /**
    * Pieces: Counters, one block per ship (core standard "Strength on a single block", v0.137.0): the ship's block, a
    * little larger than one of its blocks, with a dark side face; its strength a number on the face (core
-   * PieceSizes.numeralOn, Medieval's numeral, v0.197.0) or, by choice, block icons up the side
+   * PieceSizes.numeralMm, Medieval's numeral at one size, v0.199.0) or, by choice, block icons up the side
    * (PieceLook.strengthIcons).
    */
   void paintSingle(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im, double iw0, double ih0) {
@@ -1676,7 +1675,7 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
-    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, lab[0], lab[1], lab[2], lab[3], ih, true);   // Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
+    else ccue.ui.PieceSizes.numeralMm(g, u.blocks, lab[0], lab[1], lab[2], lab[3], UPM);   // Medieval's numeral at one size (core v0.199.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
@@ -1717,7 +1716,7 @@ public final class BoardCanvas extends JComponent {
   /**
    * Pieces: Labels (core PieceLook, as the classic counters): one counter per ship, its sticker in a frame of its army's
    * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength in
-   * Medieval's numeral at the picture's lower right (core PieceSizes.numeralOn, v0.197.0).
+   * Medieval's numeral at the picture's lower right (core PieceSizes.numeralMm, v0.199.0).
    */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
@@ -1730,7 +1729,7 @@ public final class BoardCanvas extends JComponent {
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, h, false);   // Medieval's numeral (core v0.197.0)
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Medieval's numeral at one size (core v0.199.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
     g.setComposite(old);
     paintMarkers(g, u, x + side + 2, y + band + 2);
@@ -1781,16 +1780,19 @@ public final class BoardCanvas extends JComponent {
   }
 
   /** Markers on the front block (special unit gold star, no ranged weapons, bows) and the block count. */
-  /** Labels and One block show the strength in Medieval's numeral; the other views the small black disc (core v0.197.0). */
-  static boolean numeralView() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS || ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS; }
+  /** The strength is Medieval's numeral at one size in Labels, One block and the block views; Figures keep the disc (core v0.199.0). */
+  static boolean numeralView() { return ViewOptions.pieces() != ccue.ui.PieceLook.Style.FIGURES; }
   /** Board units per mm in the flat views (the 54 mm hex, core TrueSize). */
   static final double UPM = ccue.ui.TrueSize.unitsPerMm(R, HEX_MM);
-  /** A unit's markers and its strength: core's small black disc, 7.5 mm at the front block's lower right corner (core
-   *  v0.196.0 PieceSizes.strengthBadge; Mark, 30 Dec 2026: "let's make the existing small number icon standard"); upm =
-   *  board units per mm at that block (smaller further back in the tilted view). */
+  /** A unit's markers and its strength on the front block: Medieval's numeral at one size (6.3 mm) on the label, the
+   *  face less 1 mm (core v0.199.0 PieceSizes.numeralMm; Mark 30 Dec 2026); in Figures the small black disc at the front
+   *  group's corner (strengthBadge). upm = board units per mm at that block (smaller further back in the tilted view). */
   void paintUnitMarks(Graphics2D g, Piece u, double iw, double ih, double frontX, double frontY, int n, double upm) {
     paintMarkers(g, u, frontX - iw / 2 + 2, frontY - ih / 2 + 2);
-    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) ccue.ui.PieceSizes.strengthBadge(g, n, frontX + iw / 2, frontY + ih / 2, upm);
+    if (!ViewOptions.on(Opt.STRENGTH) || Double.isNaN(frontX)) return;
+    if (figures()) { ccue.ui.PieceSizes.strengthBadge(g, n, frontX + iw / 2, frontY + ih / 2, upm); return; }
+    double[] r = ccue.ui.PieceSizes.labelOnBlock(frontX - iw / 2, frontY - ih / 2, iw, ih, upm);
+    ccue.ui.PieceSizes.numeralMm(g, n, r[0], r[1], r[2], r[3], upm);
   }
   /** A unit's markers from (mx, my) rightwards: its special star, No Ranged, bow. */
   void paintMarkers(Graphics2D g, Piece u, double mx, double my) {
@@ -1820,9 +1822,8 @@ public final class BoardCanvas extends JComponent {
       onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm, no outline (core v0.198.0)
     else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
-    if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
-    g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
-    drawCentred(g, I18n.piece(g(), l), p.getX(), attached ? p.getY() - ih / 2 - 3 : p.getY() + ih / 2 + 15, 3);
+    if (!ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;
+    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), p.getX(), p.getY() - ih / 2, UPM, null);   // core's cream plate above him (v0.199.0)
   }
 
   void paintTargetsInfo(Graphics2D g) {
