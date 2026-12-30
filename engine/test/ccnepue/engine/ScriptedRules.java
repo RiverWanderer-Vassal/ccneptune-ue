@@ -34,9 +34,33 @@ public final class ScriptedRules {
     confirmedRolls();
     handShown();
     diekplus();
+    noneOnBoard();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
+  }
+
+  /** Mark, 30 Dec 2026 (every game): "order 1 unit" only with none of the named units on the board; in Epic a card naming
+   *  units can't go to sections with none of them while the side has any. New games (NONE_ON_BOARD) only. */
+  static void noneOnBoard() {
+    for (boolean on : new boolean[] { true, false }) {
+      StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 25 11\nside: TOP Carthaginian cards=4\nside: BOTTOM Roman cards=4 first\nbanners: 9\n");
+      sb.append("unit: BOTTOM LS 2,10\nunit: BOTTOM MS 22,10\nunit: TOP MS 12,1\n");
+      Game g = new Game(Scenario.parse(sb.toString()), new Random(1));
+      g.applyRecorded(Action.decode("CONCEDE|START" + (on ? "|" + Orders.NONE_ON_BOARD : "")));
+      Board.Flank lsAt = g.board.flanks(Board.parse("2,10"), Side.BOTTOM).iterator().next();
+      boolean bad = false, some = false;
+      for (String pl : g.epic.plays(g, Card.ORDER_LIGHT)) {
+        if (!pl.startsWith("F:")) continue;
+        some = true;
+        if (!Epic.secs(pl.split(":")[1]).contains(lsAt)) bad = true;
+      }
+      if (on) { yes("Epic, new games: Order Light Ships only to a section with a Light Ship", some && !bad); }
+      else yes("Epic, older games: Order Light Ships to any section", bad);
+    }
+    Game g = gameWith(Orders.NONE_ON_BOARD, "unit: BOTTOM MS 5,10", "unit: TOP MS 7,1");
+    play(g, Card.ORDER_LIGHT);
+    yes("No Light Ship on the board: 1 unit of choice", g.oneUnitChoice);
   }
 
   // ------------------------------------------------------------------ helpers

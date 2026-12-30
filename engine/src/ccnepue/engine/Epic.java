@@ -79,14 +79,14 @@ public final class Epic {
         Issue o = opp.get(i);
         if (o.army) { if (first) out.add("A:C" + i); continue; }
         EnumSet<Flank> m = mirror(o.secs);
-        if (m.size() <= left && Collections.disjoint(m, used)) out.add("F:" + code(m) + ":C" + i);
+        if (m.size() <= left && Collections.disjoint(m, used) && Orders.namedIn(g, o.eff.mirrored(), m)) out.add("F:" + code(m) + ":C" + i);
       }
       return out;
     }
     if (first && c.epicArmy() && c != Card.COUNTER_ATTACK) out.add("A");
     if (!c.epicField()) return out;
     for (EnumSet<Flank> s : fieldSpans(c)) {
-      if (s.size() > left || !Collections.disjoint(s, used)) continue;
+      if (s.size() > left || !Collections.disjoint(s, used) || !Orders.namedIn(g, c, s)) continue;   // none of its units there (Mark, 30 Dec 2026)
       out.add("F:" + code(s));
     }
     Flank nf = c.namedFlank();
