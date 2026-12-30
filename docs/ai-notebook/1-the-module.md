@@ -1,28 +1,28 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.67: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.68: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.168.0 (15a07ef)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.173.0 (23abf3f)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.67; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.168.0 (15a07ef))
+- **Version:** 0.0.68; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.173.0 (23abf3f))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.67
+### What is new in 0.0.68
 
 ```
-0.0.67 (30 Dec 2026) - Forced retreats shown, stay with a click, hand count, plainer words
-- A retreat the game makes for you, with only one way open, is now shown first: the ship is ringed, its way drawn and its end hex lit, with "No choice: one way open" over it, before it moves.
-- When a ship may take the hex or make a bonus Close Combat, click the ship itself to stay, or click the next ship to fight to stay and pick it. The Stay button is still there.
-- The hand count no longer drops by one when you play your card: it keeps the card played until the turn's draw.
-- Plainer words: the Join and Find an opponent hovers no longer talk about a server.
+0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs
+- The buttons in the prompt strip no longer move between presses. On the tour, Back, Next and Start game (or End tour) each keep one place: Back shows greyed on the first page and Next on the last, so a quick second press never lands on the wrong button. The same holds for the browser's tours and for questions that ask the same thing again.
+- The prompt strip now runs across the top of the window, above both sides' bars.
+- Settings now has three tabs: Game Display, Game Setup and Game System.
+- Tools: "Make a Game Report…" (same name in every module). The Start Screen's first choice is now "Browse scenarios".
 ```
 
 ### Materials in the module
@@ -50,7 +50,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2519, de 2519, en 2195, es 2519, fr 2519, it 2519, ja 2519, ko 2519, nl 2519, pl 2519, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2519
+**Translations (keys per language):** da 2526, de 2526, en 2198, es 2526, fr 2526, it 2526, ja 2526, ko 2526, nl 2526, pl 2526, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2526
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
