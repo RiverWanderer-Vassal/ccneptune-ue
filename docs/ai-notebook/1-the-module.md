@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.65: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.66: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.168.0 (15a07ef)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.65; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Version:** 0.0.66; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.168.0 (15a07ef))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,12 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.65
+### What is new in 0.0.66
 
 ```
-0.0.65 (30 Dec 2026) - Each game remembers who took each seat
-- Each game now keeps its own record of who took each side, saved with the game. When you open a save or join a table and Vassal gives you a seat that someone else took (because your Vassal password matches theirs), the module asks whether you are that player. If not, you watch, and it tells you how to choose a password of your own.
-- The privacy notice now says that the tournament schedules are downloaded once a day.
+0.0.66 (30 Dec 2026) - Confirmed rolls
+- New game option for games between people: Confirmed rolls. Before each roll the side about to roll presses Ready, with the dice it will roll shown to both players. The defender always answers (stand, evade, Archers or Reinforced Rams), even with nothing to play, so the pause gives nothing away. The other side then presses Seen for each fire, Archers, Battle Back or ram back before its dice fall. It is on by default for a new real-time game online. Varrobot answers at once.
 ```
 
 ### Materials in the module
@@ -48,7 +47,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2506, de 2506, en 2182, es 2506, fr 2506, it 2506, ja 2506, ko 2506, nl 2506, pl 2506, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2506
+**Translations (keys per language):** da 2518, de 2518, en 2194, es 2518, fr 2518, it 2518, ja 2518, ko 2518, nl 2518, pl 2518, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2518
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
