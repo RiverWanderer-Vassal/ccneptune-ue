@@ -13,7 +13,7 @@ import java.awt.image.BufferedImage;
  * dimensions"; "borders are not needed around labels when they are on a block. labels on blocks should be at relative
  * size to the blocks"; "give the icons greater separation, but stay within the hex"; then (16:54) "left is best for multi-block. centre for figures (in the apex). right for the single block / label": here the Leader stands on the right.
  * <p>Sizes are GMT's block sizes in millimetres against the printed 54 mm hex. In the Labels view the label is that
- * size; in the One block view the block is, and its label is {@link #STICKER} of it, with no border. A Leader stands on
+ * size; in the One block view the block is, and its label fills it less {@link #BLOCK_MARGIN_MM} all round, with no outline. A Leader stands on
  * a tall block. {@link #places} puts a unit, its Leader (behind it, at the upper right, about 92% of him showing) and a
  * marker (behind, at the upper left, {@link #MARKER_GAP_MM} clear of both) in one hex, at least {@link #EDGE_MM} inside
  * it. Strength: Medieval's numeral, at the same distance from the picture's lower right corner in every game
@@ -35,6 +35,8 @@ public final class PieceSizes {
     public boolean leader() { return this == LEADER || this == FOOT_LEADER; }
   }
   /** A label on its block in the One block view is 86% of the block's face, as GMT's stickers on their blocks. */
+  /** Before v0.198.0 a label on a block was this share of it; now {@link #BLOCK_MARGIN_MM} all round. */
+  @Deprecated
   public static final double STICKER = 0.86;
   /** Kept for games still reading it: the block face over its label. */
   public static final double BLOCK_FACE = 1 / STICKER;
@@ -157,6 +159,56 @@ public final class PieceSizes {
     if (best == null) throw new IllegalStateException("no places for " + unit + " and " + leader);
     // worked out with the Leader on the left, then turned round: he stands on the right (Mark 16:54, from CCN v5.1)
     return new Places(new Point2D.Double(-best[0], best[1]), new Point2D.Double(-best[2], best[3]), new Point2D.Double(-best[4], best[5]));
+  }
+
+  /** A label on a block (One block / Counters, every game) leaves this even margin of the block's own colour on all
+   *  four sides, at real scale, whatever the block's size; the label has no outline of its own there (Mark, 30 Dec 2026,
+   *  18:30: "labels should fill the block with a standard margin - there is no required for the label outline in this
+   *  case, the margin should be real-scale 1mm around"). Replaces the 86% rule ({@link #STICKER}). */
+  public static final double BLOCK_MARGIN_MM = 1.0;
+  /** The label's size on a block face of w x h mm: the face less {@link #BLOCK_MARGIN_MM} all round. */
+  public static double[] labelOnBlockMm(double wMm, double hMm) { return new double[] { wMm - 2 * BLOCK_MARGIN_MM, hMm - 2 * BLOCK_MARGIN_MM }; }
+  /** The same in board units, as x, y, w, h inside a face at faceX, faceY of faceW x faceH units. */
+  public static double[] labelOnBlock(double faceX, double faceY, double faceW, double faceH, double unitsPerMm) {
+    double m = BLOCK_MARGIN_MM * unitsPerMm; return new double[] { faceX + m, faceY + m, faceW - 2 * m, faceH - 2 * m };
+  }
+  /** A sticker made ready for a block's face of wMm x hMm (less the margin): any frame printed in its art taken off (an
+   *  even band of one colour round all four sides), and fitted without ever stretching the picture: a square portrait on
+   *  a tall face fills it, trimmed evenly at the sides (as on the tall Leader blocks); a picture whose shape is near the
+   *  face's (within a fifth) is fitted whole and its own edge colours carried out to the face's shape. */
+  public static BufferedImage onBlock(BufferedImage sticker, double wMm, double hMm) {
+    double[] lm = labelOnBlockMm(wMm, hMm);
+    BufferedImage in = unframed(sticker);
+    int iw = in.getWidth(), ih = in.getHeight();
+    double want = lm[0] / lm[1], have = iw / (double) ih;
+    int W = Math.max(60, Math.max(iw, ih) * 2), H = (int) Math.round(W / want);
+    BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D g = out.createGraphics();
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+    if (Math.abs(have / want - 1) > 0.2) {   // trimmed evenly: cover the face
+      double k = Math.max(W / (double) iw, H / (double) ih); int dw = (int) Math.ceil(iw * k), dh = (int) Math.ceil(ih * k);
+      g.drawImage(in, (W - dw) / 2, (H - dh) / 2, dw, dh, null);
+    } else {   // whole, its edges carried out
+      double k = Math.min(W / (double) iw, H / (double) ih); int dw = (int) Math.round(iw * k), dh = (int) Math.round(ih * k);
+      int x = (W - dw) / 2, y = (H - dh) / 2;
+      if (y > 0) { g.drawImage(in, x, 0, x + dw, y + 1, 0, 0, iw, 1, null); g.drawImage(in, x, y + dh - 1, x + dw, H, 0, ih - 1, iw, ih, null); }
+      if (x > 0) { g.drawImage(in, 0, 0, x + 1, H, 0, 0, 1, ih, null); g.drawImage(in, x + dw - 1, 0, W, H, iw - 1, 0, iw, ih, null); }
+      g.drawImage(in, x, y, dw, dh, null);
+    }
+    g.dispose();
+    return out;
+  }
+  /** The sticker without a frame printed round it: a band of one colour, the same width on all four sides, at most a
+   *  tenth of the picture. A sticker with no such band comes back as it is. */
+  public static BufferedImage unframed(BufferedImage art) {
+    int f = frameWidth(art), w = art.getWidth(), h = art.getHeight();
+    if (f <= 0 || f > Math.min(w, h) / 10) return art;
+    Color l = new Color(art.getRGB(f / 2, h / 2), true), t = new Color(art.getRGB(w / 2, f / 2), true),
+        r = new Color(art.getRGB(w - 1 - f / 2, h / 2), true), b = new Color(art.getRGB(w / 2, h - 1 - f / 2), true);
+    for (Color c : new Color[] { t, r, b })
+      if (Math.abs(c.getRed() - l.getRed()) + Math.abs(c.getGreen() - l.getGreen()) + Math.abs(c.getBlue() - l.getBlue()) > 60) return art;
+    return art.getSubimage(f, f, w - 2 * f, h - 2 * f);
   }
 
   /** The width of a frame drawn into a sticker's art (pixels, 0 if none): a band of one colour along its edge. */

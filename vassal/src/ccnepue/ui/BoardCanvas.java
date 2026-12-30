@@ -1644,8 +1644,7 @@ public final class BoardCanvas extends JComponent {
     topFace.moveTo(x, y); topFace.lineTo(x + dep, y - dep); topFace.lineTo(x + iw + dep, y - dep); topFace.lineTo(x + iw, y); topFace.closePath();
     Color sc = sideColor(u.side);
     g.setColor(sc.darker()); g.fill(sideFace); g.setColor(sc); g.fill(topFace);
-    if (im != null) g.drawImage(im, (int) x, (int) y, (int) iw, (int) ih, null);
-    else { g.setColor(sc); g.fill(new Rectangle2D.Double(x, y, iw, ih)); }
+    double[] lab = onBlockFace(g, im, sc, x, y, iw, ih);
     g.setComposite(old);
     paintMarkers(g, u, x + 2, y + 2);
     if (!ViewOptions.on(Opt.STRENGTH)) return;
@@ -1653,9 +1652,26 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
-    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, x, y, iw, ih, ih, false);   // false: the label-sized gap keeps the number inside the ship's short face; Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
+    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, lab[0], lab[1], lab[2], lab[3], ih, true);   // Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
+
+  /** One block: the block's face (x, y, w, h) in its army colour and the label on it, the face less 1 mm all round with
+   *  no outline, so the block's colour is the margin (core v0.198.0; Mark 30 Dec 2026 18:30: "labels should fill the
+   *  block with a standard margin - there is no required for the label outline in this case, the margin should be
+   *  real-scale 1mm around"). Returns the label's rect. */
+  double[] onBlockFace(Graphics2D g, BufferedImage im, Color face, double x, double y, double w, double h) {
+    g.setColor(face); g.fill(new Rectangle2D.Double(x, y, w, h));
+    double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, UPM);
+    if (im != null) {
+      String k = System.identityHashCode(im) + ":" + Math.round(w * 10) + "x" + Math.round(h * 10);
+      BufferedImage lab = ON_BLOCK.computeIfAbsent(k, kk -> ccue.ui.PieceSizes.onBlock(im, w / UPM, h / UPM));
+      g.drawImage(lab, (int) Math.round(r[0]), (int) Math.round(r[1]), (int) Math.round(r[2]), (int) Math.round(r[3]), null);
+    }
+    return r;
+  }
+  /** Labels made ready for a block face (core PieceSizes.onBlock), by picture and face size. */
+  static final Map<String, BufferedImage> ON_BLOCK = new java.util.concurrent.ConcurrentHashMap<>();
 
   /**
    * Pieces: Labels (core PieceLook, as the classic counters): one counter per ship, its sticker in a frame of its army's
@@ -1758,7 +1774,8 @@ public final class BoardCanvas extends JComponent {
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canActPiece(d, l) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
     g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2 + 3, p.getY() - ih / 2 + 3, iw, ih));
-    if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm (core v0.198.0)
+    else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
     if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
     g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
