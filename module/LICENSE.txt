@@ -1,4 +1,4 @@
-Commands & Colors: Neptune Ultimate Edition: licence
+Commands & Colors: Neptune - Ultimate Edition for Vassal: licence
 
 This module combines three kinds of material, each under its own terms.
 

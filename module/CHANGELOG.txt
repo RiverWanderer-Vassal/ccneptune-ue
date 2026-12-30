@@ -1,4 +1,4 @@
-Commands & Colors: Neptune - Ultimate Edition - change log
+Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
 0.0.70 (30 Dec 2026) - The scenario browser laid out as in the other modules
 - Scenario browser: the middle column is now laid out by the same code as the other modules, so the battle map takes all the height left at any window size, with the tour buttons and Battle notes in one row at the foot, and no empty band under them. Greyed buttons in the prompt strip are easier to read.

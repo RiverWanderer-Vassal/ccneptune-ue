@@ -445,7 +445,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
       l.add(new String[] { "G", "" });
     }
     l.add(new String[] { "H", I18n.t("ui.film.creditModule") });
-    l.add(new String[] { "B", "Commands & Colors: Neptune Ultimate Edition " + ccnepue.vassal.CCNepUEModule.VERSION });
+    l.add(new String[] { "B", "Commands & Colors: Neptune - Ultimate Edition for Vassal " + ccnepue.vassal.CCNepUEModule.VERSION });
     return l;
   }
   // ---------------------------------------------------------------- for Report a game (GameReport, StoryReader; as CCA UE's)
@@ -666,7 +666,7 @@ public final class GameFilm implements ccue.film.FilmRun.Host {
     Graphics2D gr = im.createGraphics();
     gr.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     gr.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, alpha)));
-    String t = "Commands & Colors: Neptune Ultimate Edition " + ccnepue.vassal.CCNepUEModule.VERSION;
+    String t = "Commands & Colors: Neptune - Ultimate Edition for Vassal " + ccnepue.vassal.CCNepUEModule.VERSION;
     gr.setFont(new Font(Font.SERIF, Font.ITALIC, (int) Math.round(20 * u * scale))); FontMetrics fm = gr.getFontMetrics();
     gr.setColor(new Color(0, 0, 0, 150)); gr.drawString(t, w - fm.stringWidth(t) - (int) (22 * u) + 2, h - (int) (18 * u) + 2);
     gr.setColor(new Color(0xe8e0c8)); gr.drawString(t, w - fm.stringWidth(t) - (int) (22 * u), h - (int) (18 * u));

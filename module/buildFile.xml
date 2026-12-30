@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<VASSAL.build.GameModule ModuleOther1="" aboutImage="ue_tile.png" ModuleOther2="" VassalVersion="3.8.0" description="Ultimate Edition - galley battles for Commands &amp; Colors: Ancients" name="Commands &amp; Colors: Neptune Ultimate Edition" nextPieceSlotId="1" version="@VERSION@">
+<VASSAL.build.GameModule ModuleOther1="" aboutImage="ue_tile.png" ModuleOther2="" VassalVersion="3.8.0" description="Ultimate Edition - galley battles for Commands &amp; Colors: Ancients" name="Commands &amp; Colors: Neptune - Ultimate Edition for Vassal" nextPieceSlotId="1" version="@VERSION@">
   <VASSAL.build.module.BasicCommandEncoder/>
   <VASSAL.build.module.Documentation>
-    <VASSAL.build.module.documentation.AboutScreen fileName="ue_tile.png" title="About Commands &amp; Colors: Neptune Ultimate Edition"/>
+    <VASSAL.build.module.documentation.AboutScreen fileName="ue_tile.png" title="About Commands &amp; Colors: Neptune - Ultimate Edition for Vassal"/>
   </VASSAL.build.module.Documentation>
   <VASSAL.build.module.PlayerRoster buttonKeyStroke="" buttonText="Retire" buttonToolTip="Switch sides, become observer, or release faction" sides="Top,Bottom,Solo,Top Left,Top Center,Top Right,Top Left+Right,Bottom Left,Bottom Center,Bottom Right,Bottom Left+Right"/>
   <VASSAL.build.module.GlobalOptions autoReport="Always" centerOnMove="Use Preferences Setting" chatterHTMLSupport="Always" hotKeysOnClosedWindows="Never" inventoryForAll="Always" nonOwnerUnmaskable="Use Preferences Setting" playerIdFormat="$PlayerName$" promptString="Opponents can unmask pieces" sendToLocationMoveTrails="Never" storeLeadingZeroIntegersAsStrings="false"/>
