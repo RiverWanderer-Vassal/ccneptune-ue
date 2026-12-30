@@ -22,6 +22,8 @@ import java.util.function.Consumer;
  */
 public final class SheetMap {
   private SheetMap() {}
+  /** Every sheet's {@link Sheet#clashes} added up since start (for a game's sweep over all its scenarios). */
+  public static final java.util.concurrent.atomic.AtomicInteger CLASHES = new java.util.concurrent.atomic.AtomicInteger();
 
   // ---------------------------------------------------------------- palette (measured from the printed sheets)
   public static final Color TAN = new Color(0xC4A26C), TAN_EDGE = new Color(0x5A4B33), PAPER = Color.WHITE, GRID = new Color(0xBDB8B6);
@@ -51,6 +53,9 @@ public final class SheetMap {
      *  tiles, the water), or null: so a name is set where it can be read and in an ink that shows on what is under it
      *  (Mark, 18 Dec 2026: labels "white on white" where GMT prints black on the white). */
     public java.util.function.ToDoubleFunction<Point2D> shade;
+    /** After {@link SheetMap#paint}: how many Leaders' names still cover a unit's type code or another name (0 on a
+     *  good sheet). */
+    public int clashes;
     public Sheet(double r) { this.r = r; }
   }
   /** A side's name on a ribbon, centred on (x, y). */
@@ -218,9 +223,11 @@ public final class SheetMap {
     List<Rectangle2D> fixed = new ArrayList<>();
     for (Label l : s.labels) if (l.angle != 0 || l.spacing > 0) fixed.add(labelBounds(g, l, new Point2D.Double(l.x, l.y)));
     taken.addAll(fixed);
+    List<Rectangle2D> hard = new ArrayList<>();   // what a name must never cover: the codes, the names placed
+    for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null) hard.add(u[1]);
     for (int i = 0; i < s.leaders.size(); i++) {   // then each Leader's name where it is clear
       taken.remove(ll.get(i)[0]);
-      Rectangle2D[] b = leaderLayout(g, lay, s.leaders.get(i), r, taken, s); ll.set(i, b); taken.add(b[0]); if (b[1] != null) taken.add(b[1]);
+      Rectangle2D[] b = leaderLayout(g, lay, s.leaders.get(i), r, taken, s, hard); ll.set(i, b); taken.add(b[0]); if (b[1] != null) { taken.add(b[1]); hard.add(b[1]); }
     }
     taken.removeAll(fixed);
     List<Point2D> at = new ArrayList<>(); List<Label> shown = new ArrayList<>();
@@ -239,6 +246,11 @@ public final class SheetMap {
       }
       Point2D p = (Point2D) c[0]; Label v = (Label) c[1]; at.set(i, p); shown.set(i, v); taken.add(labelBounds(g, v, p));
     }
+    s.clashes = 0;   // Leaders' names that still cover a unit's code or another name (checked by the games' sheet sweeps)
+    for (int i = 0; i < ll.size(); i++) { Rectangle2D nb = ll.get(i)[1]; if (nb == null) continue;
+      for (Rectangle2D[] u : ul) if (u.length > 1 && u[1] != null && u[1].intersects(nb)) s.clashes++;
+      for (int j = i + 1; j < ll.size(); j++) if (ll.get(j)[1] != null && ll.get(j)[1].intersects(nb)) s.clashes++; }
+    CLASHES.addAndGet(s.clashes);
     for (int i = 0; i < s.units.size(); i++) unit(g, lay, s.units.get(i), ul.get(i), r, s);
     for (int i = 0; i < s.leaders.size(); i++) leader(g, lay, s.leaders.get(i), ll.get(i), r, s);
     if (s.over != null) { Graphics2D q = (Graphics2D) g.create(); s.over.accept(q); q.dispose(); }
@@ -293,7 +305,10 @@ public final class SheetMap {
   }
   /** Where a Leader's star and name go: {star, name (null: none)}, as measured from the sheets; a name not clear there
    *  goes to the star's other side, then beside it. */
-  static Rectangle2D[] leaderLayout(Graphics2D g, Layout lay, Leader l, double r, List<Rectangle2D> taken, Sheet s) {
+  static Rectangle2D[] leaderLayout(Graphics2D g, Layout lay, Leader l, double r, List<Rectangle2D> taken, Sheet s) { return leaderLayout(g, lay, l, r, taken, s, null); }
+  /** hard: the units' type codes and the names already placed, which a name must never cover; only where the usual
+   *  places would cover one is the name moved further (so a sheet changes only there). */
+  static Rectangle2D[] leaderLayout(Graphics2D g, Layout lay, Leader l, double r, List<Rectangle2D> taken, Sheet s, List<Rectangle2D> hard) {
     double x = l.at.getX(), y = l.at.getY(), sr = lay.star * r;
     List<Point2D> stars = new ArrayList<>();
     if (l.withUnit) for (int side : new int[] { -1, 1 }) stars.add(new Point2D.Double(x + side * lay.starUnitDx * r, y + (l.top ? lay.starUnitDyTop : -lay.starUnitDyBottom) * r));
@@ -329,7 +344,25 @@ public final class SheetMap {
       Rectangle2D side = new Rectangle2D.Double(sx < x ? sx - sr - r * 0.06 - nw : sx + sr + r * 0.06, sy - cap / 2, nw, cap);
       for (Rectangle2D b : new Rectangle2D[] { first, other, side }) if (clear(b, taken, null, sb0)) return new Rectangle2D[] { sb, b };
     }
-    return new Rectangle2D[] { sb0, named ? firstChoice : null };
+    Rectangle2D[] fallback = { sb0, named ? firstChoice : null };
+    if (!named || hard == null || clear(fallback[1], hard, null, null)) return fallback;
+    // still nowhere clear (a crowded row: Samurai Battles MY03, a name over the code of the unit above): slid sideways
+    // from the star, then the star's far side, then a little smaller, so a name never covers a code or another name
+    for (boolean anyFree : new boolean[] { true, false })   // first clear of everything, then clear of codes and names
+    for (double k : new double[] { 1, 0.8 })
+      for (Point2D c : stars) {
+        double sx = c.getX(), sy = c.getY(), ch = cap * k, w = nw * k;
+        Rectangle2D sb = new Rectangle2D.Double(sx - sr, sy - sr, 2 * sr, 2 * sr);
+        if (!clear(sb, taken, l.at, sb0) || !named) continue;
+        List<Rectangle2D> tries = new ArrayList<>();
+        for (int dir : new int[] { down ? 1 : -1, down ? -1 : 1 })
+          for (double f : new double[] { 0, 0.5, -0.5, 1, -1 }) tries.add(new Rectangle2D.Double(sx - w / 2 + f * w, sy + dir * lay.nameDy * r - ch / 2, w, ch));
+        tries.add(new Rectangle2D.Double(sx < x ? sx - sr - r * 0.06 - w : sx + sr + r * 0.06, sy - ch / 2, w, ch));
+        tries.add(new Rectangle2D.Double(sx < x ? sx + sr + r * 0.06 : sx - sr - r * 0.06 - w, sy - ch / 2, w, ch));
+        if (k == 1 && anyFree) tries.remove(0);   // tried above
+        for (Rectangle2D b : tries) if ((anyFree ? clear(b, taken, null, sb0) : clear(b, hard, null, null)) && (s == null || s.frame == null || s.frame.contains(b))) return new Rectangle2D[] { sb, b };
+      }
+    return fallback;
   }
   /** b meets nothing taken (but the Leader's own unit's sticker, under the hex centre own, and his own first star). */
   static boolean clear(Rectangle2D b, List<Rectangle2D> taken, Point2D own, Rectangle2D self) {
@@ -346,7 +379,7 @@ public final class SheetMap {
     g.setColor(l.fill); g.fill(st);
     g.setColor(l.edge); g.setStroke(new BasicStroke((float) (r * (l.fill.equals(Color.WHITE) ? 0.035 : 0.02)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_MITER)); g.draw(st);
     if (at[1] == null) return;
-    g.setFont(serifCap(Font.ITALIC, lay.nameCap * r));
+    g.setFont(serifCap(Font.ITALIC, at[1].getHeight()));   // its place's height: the usual cap, or a little smaller where crowded
     tileText(g, l.name, at[1].getCenterX(), at[1].getMaxY(), l.ink, 0, Math.max(r * 0.02, haloFor(s, at[1], r)));
   }
   public static Shape star(double x, double y, double r) {

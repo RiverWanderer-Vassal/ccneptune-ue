@@ -28,6 +28,8 @@ final class ScreenLayoutsNep {
       ScreenLayouts.start("ccnepue");
       PreGameBar.apply();   // the kept chat place may have just opened the chat: none on the Start Screen
       started = true;
+      CCNepUEModule m = CCNepUEModule.getInstance();
+      if (m != null && m.shownCard != null) m.fitWindow(m.shownCard);   // the launch size: the page shown, within the screen
     });
     t.start();
   }

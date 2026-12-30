@@ -70,11 +70,23 @@ public final class Scenarios {
     return notes.computeIfAbsent(code, c -> { String n = read("ccnepue/scenarios/" + c + ".notes.txt"); return n == null ? "" : n.trim(); });
   }
   /** The year of a date such as "406 BC" or "AD 9" (BC years negative), or 0. */
-  public static int year(Scenario s) {
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4})").matcher(s.date);
-    if (!m.find()) return 0;
-    int y = Integer.parseInt(m.group(1));
-    return s.date.toUpperCase(Locale.ROOT).contains("BC") ? -y : y;
+  public static int year(Scenario s) { return year(s.date); }
+  /** The year of a date, never its day of the month ("3 September 1650", "406 BC", "AD 9", "Summer, 31 BC"): the number
+   *  next to BC or AD, else the longest number (the last of equals). BC years negative; 0 if none. */
+  public static int year(String date) {
+    if (date == null) return 0;
+    String d = date.toUpperCase(Locale.ROOT);
+    boolean bc = d.matches(".*\\bB\\.?\\s?C\\.?(\\b|E\\b).*");
+    java.util.regex.Matcher era = java.util.regex.Pattern.compile("(\\d{1,4})\\s*(B\\.?\\s?C|A\\.?\\s?D|CE\\b)|\\b(A\\.?\\s?D)\\.?\\s*(\\d{1,4})").matcher(d);
+    String pick = null;
+    if (era.find()) pick = era.group(1) != null ? era.group(1) : era.group(4);
+    else {
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,4}").matcher(d);
+      while (m.find()) if (pick == null || m.group().length() >= pick.length()) pick = m.group();
+    }
+    if (pick == null) return 0;
+    int y = Integer.parseInt(pick);
+    return bc ? -y : y;
   }
   /** "406 BC" / "AD 9" for a year. */
   public static String yearText(int y) { return y < 0 ? (-y) + " BC" : "AD " + y; }

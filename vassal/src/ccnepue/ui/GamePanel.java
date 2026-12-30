@@ -855,6 +855,7 @@ public final class GamePanel extends JPanel {
       if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { tourStep++; refresh(); }, true);
       boolean notStarted = g.historySize() == 0;   // before the game: "Start game" on every page; during a game: back to it
       button(I18n.t(notStarted ? "ui.panel.startGame" : "ui.panel.tourEnd"), () -> { tourStep = -1; if (notStarted) c.startGame(); refresh(); }, tourStep == n - 1);
+      promptButtons.add(toursOffTick(c::toursOff, c::setToursOff));
       donePrompt(); return;
     }
     if (g.historySize() == 0) {   // set out, not started: every scenario waits for "Start game"
@@ -982,6 +983,17 @@ public final class GamePanel extends JPanel {
         break;
       default:
     }
+    if (d.kind == Kind.GAME_OVER && !c.isObserver()) {   // a tournament game: its result as the tournament's forum asks for it (as Medieval)
+      String post = Tournaments.forumPost(g);
+      if (post != null) {
+        JButton[] cp = new JButton[1];
+        cp[0] = button(I18n.t("ui.tourn.copyPost"), () -> {
+          java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(post), null);
+          ccue.ui.PromptKit.setText(cp[0], I18n.t("ui.tourn.copiedShort")); cp[0].setToolTipText(I18n.t("ui.tourn.copied"));
+        }, false);
+        cp[0].setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tourn.copyPostTip")));
+      }
+    }
     donePrompt();
   }
   /** Team play: the Overall Commander logs his one visit this turn (not under historical command). */
@@ -1088,7 +1100,8 @@ public final class GamePanel extends JPanel {
     askLater = asks && board.busy();   // shown once the board has caught up (the 400 ms timer)
     if (asks && !askLater) ask = g.historySize() + ":" + d.kind + ":" + d.side;
     attention.waiting(ask);
-    // the finish button says what is given up while ships can still act (core "End turn says what is left": red with
+    // the finish button says what is given up while ships can still act (core "End turn says what is left", core EndTurnCue
+    // through PromptKit's roles: red with
     // "!" and how many are left, green with a tick when none can; as CCN UE)
     if ((d.kind == Kind.MOVE || d.kind == Kind.COMBAT) && c.canAct(d.side)) {
       int left = 0;
@@ -1104,6 +1117,14 @@ public final class GamePanel extends JPanel {
     // the tag names the step's owner, so the sentence no longer starts with the side's name
     String t = promptText.getText(), side = I18n.side(g, d.side);
     if (t != null && t.startsWith(side + ": ")) promptText.setText(t.substring(side.length() + 2));
+  }
+  /** Every tour card's "Don't show these in future games" (core standards "Tours: Don't show these in future games", as
+   *  CCA): ticked, tours are off from the next game; this one goes on as it is. */
+  public static JCheckBox toursOffTick(java.util.function.BooleanSupplier off, java.util.function.Consumer<Boolean> set) {
+    JCheckBox t = new JCheckBox(I18n.t("ui.tour.offTick"), off.getAsBoolean());
+    t.setName("ui.tour.offTick"); t.setOpaque(false); t.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.tour.offTickTip")));
+    t.addActionListener(e -> set.accept(t.isSelected()));
+    return t;
   }
   /** The last step's first log line in the player's language, for Back's hover. */
   static String lastStepText(Game g) {

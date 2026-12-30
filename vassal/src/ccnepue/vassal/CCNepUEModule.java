@@ -185,8 +185,15 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     AutoLog.onBegin = this::timelineBegan;
     // the log's name: CCNep<code>-<player 1>Vs<player 2>-<key>/ (core LogNames, as CCA and CCN UE)
     installTable();
-    AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game) };
+    AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game), ccnepue.ui.Tournaments.logName(game) };
+    // tournament schedules (core ccue.tournament, v0.162.0, as Medieval): the approved ones fetched at most once a day, off
+    // the event thread; who the player is in one comes from their Discord sign-in (core TournamentSignIn)
+    ccnepue.ui.Tournaments.init(VERSION, new File(VASSAL.Info.getConfDir(), "ccnepue/tournaments").toPath());
+    { Thread tf = new Thread(ccnepue.ui.Tournaments::refresh, "Neptune tournaments"); tf.setDaemon(true); tf.start(); }
     BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
+    // hover text stays up while the pointer is on the control, long enough to read (core standards "Hover text stays
+    // up", as CCN's side bars): Swing still hides it as soon as the pointer leaves
+    SwingUtilities.invokeLater(() -> { javax.swing.ToolTipManager tm = javax.swing.ToolTipManager.sharedInstance(); tm.setDismissDelay(Math.max(tm.getDismissDelay(), 60000)); });
     ccue.ui.ClickLatency.install();   // every click and key timed to the screen's answer, by control (core v0.34.0; shown in test reports)
     ccue.ui.WindowRules.install();   // no window of the module ever stays above another program's (core v0.31.0; Mark, 21 Nov 2026)
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
@@ -214,6 +221,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       return null;
     });
     holder = new JPanel(new CardLayout());
+    ccue.vassal.TournamentSignIn.wire(ccnepue.ui.Tournaments.P, holder, I18n::t);   // who the player is in a tournament (core v0.162.0)
     ccnepue.ui.GamePanel.comment = () -> TestReports.comment(this);   // F8 and More… (core UndoRedo.keys: from any of the module's windows)
     holder.setMinimumSize(new Dimension(300, 200));
     holder.add(new JPanel(), "empty");
@@ -985,6 +993,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (panel != null) panel.resetTour();
     showGame();
   }
+  @Override public boolean toursOff() { return Tours.off(); }
+  @Override public void setToursOff(boolean off) { Tours.setOff(off); }
   @Override public boolean tourWanted() { return scenarioName != null && Tours.wanted(scenarioName); }
   /** "Start game" on the set-out battlefield or at the end of the tour. */
   @Override public void startGame() {
@@ -1091,7 +1101,40 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void show(String card) {
     PreGameBar.card(card);   // the toolbar and chat on the battlefield only (sets ChatPlace.offBoard too)
     battleNotesAction.setEnabled("game".equals(card) && game != null);   // Help › Battle notes greyed off the battlefield   // no chat on the Start Screen or the chooser: Window › Chat greyed there, F4 does nothing (core v0.158.0)
-    ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
+    ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint();
+    shownCard = card; SwingUtilities.invokeLater(() -> fitWindow(card));   // core standards "launch fit", as CCN
+  }
+  /** The page shown last ("front", "start", "game"). */
+  volatile String shownCard;
+  /**
+   * The window fits the page it shows (Mark, 9 Dec 2026: "when a module launches it should display it's window at the
+   * lesser of max screen bound (height or width) and 'to fit' the contents of the panel being displayed"; core standards
+   * "The window fits the page at launch", from CCN): the Start Screen and the browser get the room they ask for, no more
+   * than the screen's usable area, centred on its screen. At launch this is the size, whatever size the window had last
+   * time; later, the window only grows to fit a page (it never shrinks what the player made bigger). The battlefield asks
+   * for the whole screen (maximised once).
+   */
+  void fitWindow(String card) {
+    if (!ScreenLayoutsNep.started || card == null) return;   // ScreenLayoutsNep calls again once the kept layouts are back
+    if ("game".equals(card)) { maximiseOnce(); return; }
+    JFrame w = GameModule.getGameModule().getPlayerWindow();
+    if (w == null || !w.isShowing() || (w.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0 && launchFitted) return;
+    Component page = null;
+    for (Component c : holder.getComponents()) if (c.isVisible()) page = c;
+    if (page == null || holder.getWidth() <= 0) return;
+    Dimension want = page.getPreferredSize(), now = w.getSize();
+    int ww = now.width - holder.getWidth() + want.width, wh = now.height - holder.getHeight() + want.height;
+    GraphicsConfiguration gc = w.getGraphicsConfiguration();
+    Rectangle scr = gc.getBounds(); Insets si = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+    Rectangle use = new Rectangle(scr.x + si.left, scr.y + si.top, scr.width - si.left - si.right, scr.height - si.top - si.bottom);
+    ww = Math.min(ww, use.width); wh = Math.min(wh, use.height);
+    if (launchFitted) { ww = Math.max(ww, now.width); wh = Math.max(wh, now.height); if (ww == now.width && wh == now.height) return; }
+    launchFitted = true;
+    if ((w.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0) w.setExtendedState(Frame.NORMAL);
+    w.setBounds(use.x + (use.width - ww) / 2, use.y + (use.height - wh) / 2, ww, wh);
+    w.validate();
+  }
+  boolean launchFitted;
 
   ScenarioBrowser browser;
   void showStart() {
@@ -1117,7 +1160,6 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     startCard.add(b, gc);
     holder.add(startCard, "start");
     show("start");
-    maximiseOnce();
   }
   // ---------------------------------------------------------------- Start Screen, About and Quick setup (core FrontDoor, QuickSetup)
 
@@ -1223,7 +1265,6 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     holder.add(frontCard, "front");
     show("front");
     checkServerGames();   // turn-based games waiting for this player
-    maximiseOnce();
     JButton def = ccue.ui.FrontDoor.defaultButton(frontCard);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
     if (!(game != null && game.phase() != Game.Phase.OVER) && frontWaiting == 0 && offerFirstBattle()) ccnepue.ui.FirstBattle.goldFrame(frontCard, I18n.t("ui.first.button"));   // Start here outlined in gold
