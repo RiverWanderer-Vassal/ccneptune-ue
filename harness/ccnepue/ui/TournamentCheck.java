@@ -20,10 +20,10 @@ public final class TournamentCheck {
   static void check(String what, boolean ok) { System.out.println((ok ? "ok    " : "FAIL  ") + what); if (!ok) fails++; }
   static byte[] sha(String t) { try { return java.security.MessageDigest.getInstance("SHA-256").digest(t.getBytes(java.nio.charset.StandardCharsets.UTF_8)); } catch (Exception e) { throw new RuntimeException(e); } }
 
-  static final String NT = "{\"format\":\"ccue-tournament/1\",\"game\":\"NEP\",\"id\":\"NT01\",\"name\":\"Test Regatta\",\"organiser\":\"Test\","
+  static final String NT = "{\"format\":\"ccue-tournament/1\",\"game\":\"NEP\",\"id\":\"NT01\",\"name\":\"Test Regatta\",\"organiser\":\"Test\",\"host\":{\"idKind\":\"discord\"},"
     + "\"minVersion\":\"0.0.1\",\"standard\":{\"options\":[],\"secureDice\":true},"
     + "\"structure\":[{\"stage\":\"groups\",\"match\":\"single\",\"scoring\":\"banners\",\"ties\":[\"blocksLost\"],\"advance\":2}],"
-    + "\"players\":[{\"name\":\"Ann\",\"group\":\"Red\"},{\"name\":\"Bob\",\"group\":\"White\"}],"
+    + "\"players\":[{\"name\":\"Ann\",\"discord\":\"Ann\",\"group\":\"Red\"},{\"name\":\"Bob\",\"discord\":\"Bob\",\"group\":\"White\"}],"
     + "\"rounds\":[{\"round\":\"R1\",\"scenario\":\"N01\",\"heat\":1,\"groupSides\":{\"Red\":\"TOP\",\"White\":\"BOTTOM\"},\"due\":\"2027-01-31\"},"
     + "{\"round\":\"R2\",\"scenario\":\"N02\",\"heat\":2,\"groupSides\":{\"White\":\"TOP\",\"Red\":\"BOTTOM\"}}],"
     + "\"results\":[],\"reporting\":{\"mode\":\"forum\",\"film\":false}}";
@@ -50,11 +50,12 @@ public final class TournamentCheck {
     Tournaments.P.feed = new ccue.tournament.Feed("NEP", null, new String[] { "NT01.tournament.json" }, n -> n.equals("NT01.tournament.json") ? NT : null);
     Schedule nt = Tournaments.byId("NT01");
     check("test schedule read, no problems", nt != null && nt.problems(Tournaments.RULES).isEmpty());
-    String[][] acct = { new String[] { "ue1:ann", "Ann D" } };
+    String[][] acct = { new String[] { "ue1:ann", "Ann" } };
     Tournaments.P.account = () -> acct[0];
     Tournaments.P.secret = pu -> sha(acct[0][0] + "/" + pu);
     Tournaments.P.registry = null;
     Tournaments.P.setCcnetName("Ann");
+    System.out.println("who " + Tournaments.P.who(nt) + " me " + Tournaments.P.me(nt) + " slots " + nt.slots(nt.round("R1"), "Ann").size());
     boolean[] ok = new boolean[5]; String[] opts = new String[1];
     SwingUtilities.invokeAndWait(() -> {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.63", (c, s) -> { });
