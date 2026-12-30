@@ -595,11 +595,14 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         try (FileInputStream in = new FileInputStream(f)) { p.load(in); }
         // written to the new file at once: Vassal's Prefs.save() reads the file again and keeps only what is in it or
         // registered by then, so values held only in memory would be lost; anything already saved under the new name wins
-        Properties merged = new Properties(); merged.putAll(p); merged.putAll(mine);
+        // (an empty value under the new name is no setting: Vassal may have written its defaults, such as an empty
+        // password, before this ran, and that must not wipe the player's password and with it their seats)
+        Properties merged = new Properties(); merged.putAll(p);
+        for (String k : mine.stringPropertyNames()) if (!mine.getProperty(k).isEmpty() || !p.containsKey(k)) merged.setProperty(k, mine.getProperty(k));
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(now)) { merged.store(out, null); }
         Properties stored = ccue.vassal.VassalHooks.storedPrefs(prefs);
         for (String k : p.stringPropertyNames()) {
-          if (mine.containsKey(k)) continue;
+          if (!mine.getProperty(k, "").isEmpty()) continue;
           VASSAL.configure.Configurer c = prefs.getOption(k);
           if (c != null) c.setValue(p.getProperty(k)); else if (stored != null) stored.setProperty(k, p.getProperty(k));
         }
