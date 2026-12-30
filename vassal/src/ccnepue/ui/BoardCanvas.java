@@ -1653,7 +1653,7 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
-    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, x, y, iw, ih, ih, true);   // Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
+    else ccue.ui.PieceSizes.numeralOn(g, u.blocks, x, y, iw, ih, ih, false);   // false: the label-sized gap keeps the number inside the ship's short face; Medieval's numeral (core v0.197.0; Mark 30 Dec 2026: "keep to the other labelling for single label and block displays")
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
