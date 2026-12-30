@@ -1,28 +1,25 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.72: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.73: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.192.1 (06c125a)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.193.0 (eb62bfb)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.72; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.192.1 (06c125a))
+- **Version:** 0.0.73; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.193.0 (eb62bfb))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.72
+### What is new in 0.0.73
 
 ```
-0.0.72 (30 Dec 2026) - The chat only during a game, Match tie-breaks named
-- The chat shows only on the battlefield, never on the Start Screen or in the scenario browser. A new – button on its heading puts it away; Window › Chat (or F4) brings it back, and meanwhile that menu entry counts the new lines.
-- Match tie-breaks: every option now says that it is one ("Match tie-break 1. Blocks lost: fewer wins"), in the module's settings and in the Match window, in all 11 languages.
-- A Match (two games, changing sides) is won on total Victory Banners over both games; if level, by fewer blocks lost. These two are the accepted way and the default. Dice luck, objective banners and Leaders lost are still offered, but start unticked while they are under review. Your earlier ticks are not carried over: tick them again if you both want them.
-- The module's description in Vassal's module list is now "Taking Neptune fun to another level!".
+0.0.73 (30 Dec 2026) - The chat minimises like any window
+- The chat's minimise button is now your system's own: in its own window the title bar's minimise button (on the Mac, the yellow one) puts it away, and on the battlefield its button is drawn the same way. Window › Chat (or F4) brings it back.
 ```
 
 ### Materials in the module
