@@ -344,7 +344,7 @@ public final class ScenarioBrowser extends JPanel {
     JPanel opts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); opts.setOpaque(false);
     opts.add(new JLabel(I18n.t("ui.browser.options")));
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
-    secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.browser.secureDiceTip" : "ui.browser.secureDiceOff") + "</body></html>");
+    secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.fairplay.onlineTip" : "ui.browser.secureDiceOff") + "</body></html>");
     if (SERVICE_DICE_OFFERED) opts.add(secureDice);
     if (SERVICE_DICE_OFFERED && hiddenHandsOffered) {
       hiddenHands.setOpaque(false); hiddenHands.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.hiddenHandsTip") + "</body></html>");
