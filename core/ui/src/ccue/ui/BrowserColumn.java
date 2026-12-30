@@ -52,10 +52,23 @@ public final class BrowserColumn implements LayoutManager2 {
   public int footHeight(int w) {
     Component bar = on(BAR), tours = on(TOURS), ends = on(ENDS);
     int endsW = ends == null ? 0 : ends.getPreferredSize().width, endsH = ends == null ? 0 : ends.getPreferredSize().height;
-    int toursH = tours == null ? 0 : wrapHeight((Container) tours, Math.max(1, w - endsW - (ends == null ? 0 : ENDS_GAP)));
-    int row = Math.max(toursH, endsH);
+    int row = rowHeight(w, tours, ends, endsW, endsH);
     int barH = bar == null ? 0 : bar.getPreferredSize().height;
     return (bar != null ? barH + BAR_GAP : ROW_GAP) + row;
+  }
+
+  /** ENDS goes on a line of its own under TOURS when that makes the foot shorter (Samurai Battles, 30 Dec 2026: a long
+   *  page button beside the tour buttons left them one per line at 1283 points, and the map lost 120 px). */
+  private static boolean below(int w, Component tours, Component ends, int endsW, int endsH) {
+    if (tours == null || ends == null) return false;
+    int beside = Math.max(wrapHeight((Container) tours, Math.max(1, w - endsW - ENDS_GAP)), endsH);
+    int under = wrapHeight((Container) tours, w) + endsH;
+    return under < beside;
+  }
+  private static int rowHeight(int w, Component tours, Component ends, int endsW, int endsH) {
+    if (below(w, tours, ends, endsW, endsH)) return wrapHeight((Container) tours, w) + endsH;
+    int toursH = tours == null ? 0 : wrapHeight((Container) tours, Math.max(1, w - endsW - (ends == null ? 0 : ENDS_GAP)));
+    return Math.max(toursH, endsH);
   }
 
   @Override public void layoutContainer(Container t) {
@@ -77,9 +90,15 @@ public final class BrowserColumn implements LayoutManager2 {
       }
       int fy = bottom;
       if (bar != null) { int bh = bar.getPreferredSize().height; bar.setBounds(x, fy, w, bh); fy += bh + BAR_GAP; } else fy += ROW_GAP;
-      int endsW = ends == null ? 0 : ends.getPreferredSize().width, rowH = y + h - fy;
-      if (ends != null) ends.setBounds(x + w - endsW, fy, endsW, rowH);
-      if (tours != null) tours.setBounds(x, fy, Math.max(0, w - endsW - (ends == null ? 0 : ENDS_GAP)), rowH);
+      int endsW = ends == null ? 0 : ends.getPreferredSize().width, endsH = ends == null ? 0 : ends.getPreferredSize().height, rowH = y + h - fy;
+      if (below(w, tours, ends, endsW, endsH)) {   // the tour buttons across the column, the page buttons at the right under them
+        int th = rowH - endsH;
+        tours.setBounds(x, fy, w, th);
+        ends.setBounds(x + w - endsW, fy + th, endsW, endsH);
+      } else {
+        if (ends != null) ends.setBounds(x + w - endsW, fy, endsW, rowH);
+        if (tours != null) tours.setBounds(x, fy, Math.max(0, w - endsW - (ends == null ? 0 : ENDS_GAP)), rowH);
+      }
     }
   }
 

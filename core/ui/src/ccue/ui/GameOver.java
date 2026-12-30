@@ -68,6 +68,10 @@ public final class GameOver {
     void setTie(Tie t, boolean on);
     /** Does the Leaders tie-break count the Guard too (its own choice)? */
     default boolean withGuard() { return hasGuard(); }
+    /** The same two for a Match begun before core v0.189.0 ({@link MatchScore#begunBefore}): a game with such Matches under
+     *  way gives a setting the player never chose its default of then (on). Default: the preference as it is. */
+    default boolean tieBefore(Tie t) { return tie(t); }
+    default boolean withGuardBefore() { return withGuard(); }
     /** Is the board still showing the last step? The window waits for it (core {@code ccue.show.Shown.busy()}). */
     default boolean busy() { return false; }
 
@@ -165,11 +169,12 @@ public final class GameOver {
       { "ui.flow.match.game", "Game {0} banners" },
       { "ui.flow.match.total", "Victory Banners in all" },
       { "ui.flow.match.note", "When the banners are level, the tie-breaks decide in this order. Untick one to leave it out (also in Preferences › Game Setup)." },
-      { "ui.flow.tie.LUCK", "1. Dice luck (only when it differs by more than 10%): the unluckier player wins" },
-      { "ui.flow.tie.OBJECTIVES", "2. Objective banners (not Time Pressure): more wins" },
-      { "ui.flow.tie.LEADERS", "3. Leaders and Guard infantry or cavalry lost (Old Guard twice): fewer wins" },
-      { "ui.flow.tie.BLOCKS", "4. Blocks lost: fewer wins" },
-      { "ui.flow.tie.LEADERS_ONLY", "3. Leaders lost: fewer wins" },
+      { "ui.flow.tieName", "Match tie-break {0}" },   // {0}: "1. Blocks lost: fewer wins"
+      { "ui.flow.tie.LUCK", "Dice luck (only when it differs by more than 10%): the unluckier player wins" },
+      { "ui.flow.tie.OBJECTIVES", "Objective banners (not Time Pressure): more wins" },
+      { "ui.flow.tie.LEADERS", "Leaders and Guard infantry or cavalry lost (Old Guard twice): fewer wins" },
+      { "ui.flow.tie.BLOCKS", "Blocks lost: fewer wins" },
+      { "ui.flow.tie.LEADERS_ONLY", "Leaders lost: fewer wins" },
       { "ui.flow.tieTip.LUCK", "Each player''s hits rolled divided by the hits expected, over both games. This tie-break is used only when the two differ by more than 10% (e.g. 92% against 105%); then the player with the worse luck wins." },
       { "ui.flow.tieTip.OBJECTIVES", "Banners gained for objectives over both games; Time Pressure banners (Scout card) do not count." },
       { "ui.flow.tieTip.LEADERS", "Leaders and Guard infantry or cavalry units eliminated over both games; the Old Guard counts twice. Units that left the battlefield are not lost." },
@@ -375,7 +380,7 @@ public final class GameOver {
       @Override public List<EndDialog.Row> rows() {
         List<EndDialog.Row> r = scoreRows(go, f, h.bannersNeeded(), h.hasGuard());
         int[] share = luckShares(h, f);
-        if (share != null) r.add(2, new EndDialog.Row(go.t("ui.flow.row.luckShare"), share[0] + "%", share[1] + "%", null, false, go.t("ui.flow.row.luckShareTip")));   // its own line, under the luck row (Mark, 30 Dec 2026)
+        if (share != null) r.add(3, new EndDialog.Row(go.t("ui.flow.row.luckShare"), share[0] + "%", share[1] + "%", null, false, go.t("ui.flow.row.luckShareTip")));   // its own line, under the luck row (Mark, 30 Dec 2026)
         List<EndDialog.Row> more = h.extraRows();
         if (more != null) r.addAll(more);
         return r;
@@ -523,33 +528,36 @@ public final class GameOver {
     return go.host.siteFigures();
   }
 
-  /** The score rows every game shows, in the Match tie-breaks' order: banners, luck, objectives, Leaders, blocks. */
+  /** The score rows every game shows, in the Match tie-breaks' order: banners, blocks, luck, objectives, Leaders. */
   public static List<EndDialog.Row> scoreRows(GameOver go, MatchScore.Figures f, int target, boolean guard) {
     List<EndDialog.Row> r = new ArrayList<>();
     r.add(new EndDialog.Row(go.t("ui.flow.row.banners", target), "" + f.banners[0], "" + f.banners[1], null, true, null));
+    r.add(new EndDialog.Row(go.t("ui.flow.row.blocks"), "" + f.blocksLost[0], "" + f.blocksLost[1]));
     r.add(new EndDialog.Row(go.t("ui.flow.row.luck"), luck(f.hits[0], f.expected[0]), luck(f.hits[1], f.expected[1]), null, false, go.t("ui.flow.row.luckTip")));
     r.add(new EndDialog.Row(go.t("ui.flow.row.objective"), "" + f.objective[0], "" + f.objective[1]));
     r.add(new EndDialog.Row(go.t(guard ? "ui.flow.row.leaders" : "ui.flow.row.leadersOnly"), "" + f.leaders[0], "" + f.leaders[1]));
-    r.add(new EndDialog.Row(go.t("ui.flow.row.blocks"), "" + f.blocksLost[0], "" + f.blocksLost[1]));
     return r;
   }
 
   /** The Match-over window: game 1 and game 2 (this one, the players having changed sides). */
   public static EndDialog.Model matchModel(GameOver go, MatchScore.Figures g1, MatchScore.Figures g2, String nameA, String nameB) {
     Host h = go.host;
+    Object[] match = MatchScore.parse(h.options());
+    boolean before = match != null && MatchScore.begunBefore((String) match[0]);
+    List<Tie> order = MatchScore.order(before);
     boolean same = nameA == null || nameA.equals(nameB);
     String[] who = { same ? go.t("ui.flow.match.playerN", 1) : nameA, same ? go.t("ui.flow.match.playerN", 2) : nameB };
     String[] cols = {
       "<html><center>" + esc(who[0]) + "<br><span style='font-weight:normal'>" + esc(go.t("ui.flow.match.sides", h.sideName(0), h.sideName(1))) + "</span></center></html>",
       "<html><center>" + esc(who[1]) + "<br><span style='font-weight:normal'>" + esc(go.t("ui.flow.match.sides", h.sideName(1), h.sideName(0))) + "</span></center></html>" };
     return new EndDialog.Model() {
-      MatchScore.Result r() { return MatchScore.decide(g1, g2, ties(h), h.withGuard()); }
+      MatchScore.Result r() { return MatchScore.decide(g1, g2, ties(h, before), before ? h.withGuardBefore() : h.withGuard(), before); }
       @Override public String title() { return go.t("ui.flow.match.title"); }
       @Override public String heading() { MatchScore.Result r = r(); return r.winner < 0 ? go.t("ui.flow.match.draw") : go.t("ui.flow.match.wins", who[r.winner]); }
       @Override public String sub() {
         MatchScore.Result r = r();
         String s = go.t("ui.flow.match.sub", r.banners[0], r.banners[1]);
-        if (r.decidedBy != null) s += "\n" + go.t("ui.flow.match.byTie", go.t("ui.flow.tie." + (r.decidedBy == Tie.LEADERS && !r.withGuard ? "LEADERS_ONLY" : r.decidedBy.name())));
+        if (r.decidedBy != null) s += "\n" + go.t("ui.flow.match.byTie", tieText(go::t, r.decidedBy, r.withGuard, before));
         else if (r.winner < 0) s += "\n" + go.t("ui.flow.match.level");
         return s;
       }
@@ -561,7 +569,7 @@ public final class GameOver {
         l.add(new EndDialog.Row(go.t("ui.flow.match.game", 1), "" + g1.banners[0], "" + g1.banners[1]));
         l.add(new EndDialog.Row(go.t("ui.flow.match.game", 2), "" + g2.banners[1], "" + g2.banners[0]));
         l.add(new EndDialog.Row(go.t("ui.flow.match.total"), "" + r.banners[0], "" + r.banners[1], null, r.decidedBy == null && r.winner >= 0, null));
-        for (Tie t : Tie.values()) {
+        for (Tie t : order) {
           String a, b;
           switch (t) {
             case LUCK: a = pct(r.luck(0)); b = pct(r.luck(1)); break;
@@ -570,11 +578,11 @@ public final class GameOver {
             default: a = "" + r.blocksLost[0]; b = "" + r.blocksLost[1];
           }
           String k = t == Tie.LEADERS && !r.withGuard ? "LEADERS_ONLY" : t.name();
-          l.add(new EndDialog.Row(go.t("ui.flow.tie." + k), a, b, h.tie(t), r.decidedBy == t, go.t("ui.flow.tieTip." + k)));
+          l.add(new EndDialog.Row(go.t("ui.flow.tieName", tieText(go::t, t, r.withGuard, before)), a, b, before ? h.tieBefore(t) : h.tie(t), r.decidedBy == t, go.t("ui.flow.tieTip." + k)));
         }
         return l;
       }
-      @Override public void ticked(int row, boolean on) { int i = row - 3; if (i >= 0 && i < Tie.values().length) h.setTie(Tie.values()[i], on); }
+      @Override public void ticked(int row, boolean on) { int i = row - 3; if (i >= 0 && i < order.size()) h.setTie(order.get(i), on); }
       @Override public String note() { return go.t("ui.flow.match.note"); }
       @Override public List<EndDialog.Button> buttons() {
         return EndDialog.buttons(
@@ -585,12 +593,25 @@ public final class GameOver {
     };
   }
 
-  /** The tie-breaks ticked, in the module's order. */
-  public static List<Tie> ties(Host h) {
+  /** The tie-breaks ticked, in the order they are tried. */
+  public static List<Tie> ties(Host h) { return ties(h, false); }
+  /** before: for a Match begun before core v0.189.0. */
+  static List<Tie> ties(Host h, boolean before) {
     List<Tie> l = new ArrayList<>();
-    for (Tie t : Tie.values()) if (h.tie(t)) l.add(t);
+    for (Tie t : MatchScore.order(before)) if (before ? h.tieBefore(t) : h.tie(t)) l.add(t);
     return l;
   }
+
+  /** A tie-break's place and words: "1. Blocks lost: fewer wins". The number is core's, whatever the game's words begin with. */
+  static String tieText(Words w, Tie t, boolean guard, boolean before) {
+    String s = w.t("ui.flow.tie." + (t == Tie.LEADERS && !guard ? "LEADERS_ONLY" : t.name()));
+    return (MatchScore.order(before).indexOf(t) + 1) + ". " + s.replaceFirst("^\\d+\\.\\s*", "");
+  }
+  /** A key's words in the player's language. */
+  public interface Words { String t(String key, Object... args); }
+  /** A tie-break's label wherever it stands alone (the module's settings, a menu): "Match tie-break 1. Blocks lost: fewer
+   *  wins". Mark, 30 Dec 2026: "these are tie break options and yet you don't say". */
+  public static String tieLabel(Words w, Tie t, boolean guard) { return w.t("ui.flow.tieName", tieText(w, t, guard, false)); }
 
   // ---------------------------------------------------------------- the next game's options
 
@@ -602,7 +623,7 @@ public final class GameOver {
   public static String nextMatchOption(Collection<String> options, String gameId, MatchScore.Figures now) {
     Object[] match = MatchScore.parse(options);
     boolean secondNow = match != null && (Integer) match[1] == 2;
-    return secondNow ? MatchScore.option(gameId, 1, null) : MatchScore.option(match != null ? (String) match[0] : gameId, 2, now);
+    return secondNow ? MatchScore.option(MatchScore.newId(gameId), 1, null) : MatchScore.option(match != null ? (String) match[0] : MatchScore.newId(gameId), 2, now);
   }
 
   // ---------------------------------------------------------------- small helpers

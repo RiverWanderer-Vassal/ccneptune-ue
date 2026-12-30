@@ -75,3 +75,5 @@ leader.standardTucked	Leaders as a standard or a block (a standard tucked in bes
 cards.help	Special cards carry a "?" help mark (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue
 unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	UnitMenu\.	v0.183.0
 browser.column	Scenario browser: one middle column for every game (core BrowserColumn)	code	BrowserColumn\(	v0.186.0
+browser.playModes	Scenario browser: one question first (core PlayModes)	code	PlayModes\(	v0.188.0
+tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0

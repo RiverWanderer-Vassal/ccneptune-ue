@@ -4,17 +4,22 @@ import java.util.*;
 
 /**
  * A Match: two games of one scenario, the players changing sides for the second (Mark, 11 Nov 2026). The winner is the
- * player with more Victory Banners over both games; a tie is broken, in the module's preferred order, by:
+ * player with more Victory Banners in all over both games; when those are level, the tie-breaks used decide, in this order
+ * (Mark, 30 Dec 2026: "there are standard "accepted" tie break options - total banners in a paired game and block counts,
+ * these should be the default"):
  * <ol>
+ * <li>{@link Tie#BLOCKS} fewer blocks lost: the standard one, the only one on unless the player chooses
+ *     ({@link #STANDARD});</li>
  * <li>{@link Tie#LUCK} the overall luck ratio (hits rolled / hits expected over both games): only when the two ratios
  *     differ by more than 10% (e.g. 92% against 105%) does it decide, and then the worse luck takes the tie;</li>
  * <li>{@link Tie#OBJECTIVES} more objective banners (Time Pressure banners do not count);</li>
  * <li>{@link Tie#LEADERS} fewer Leaders lost; with the Guard counted (a choice of its own, Mark 19 Dec 2026: "Using
  *     guard as well as leaders should be a distinct option"), Guard infantry or cavalry units lost too (the Old Guard
- *     counts twice);</li>
- * <li>{@link Tie#BLOCKS} fewer blocks lost.</li>
+ *     counts twice).</li>
  * </ol>
- * Each tie-break can be switched off; with all of them used or off and still level, the Match is drawn.
+ * The last three are offered, off by default, and under review. Each can be switched on or off; with all of them used or
+ * off and still level, the Match is drawn. A Match begun before core v0.189.0 keeps the order it began with
+ * ({@link #BEFORE}, {@link #begunBefore}).
  *
  * Core (from CCN, 29 Dec 2026): no game types. A game supplies each game's {@link Figures}, side 0 and side 1 in its own
  * order; in the second game the players have changed sides, so player A is side 0 of game 1 and side 1 of game 2.
@@ -22,8 +27,17 @@ import java.util.*;
 public final class MatchScore {
   private MatchScore() {}
 
-  /** The tie-breaks, in the module's preferred order. */
-  public enum Tie { LUCK, OBJECTIVES, LEADERS, BLOCKS }
+  /** The tie-breaks, in the order they are tried. */
+  public enum Tie { BLOCKS, LUCK, OBJECTIVES, LEADERS;
+    /** On unless the player chooses otherwise? The default of a game's setting. */
+    public boolean standard() { return STANDARD.contains(this); }
+  }
+  /** The accepted tie-breaks, on by default (Mark, 30 Dec 2026): total banners first (always), then blocks lost. */
+  public static final Set<Tie> STANDARD = Collections.unmodifiableSet(EnumSet.of(Tie.BLOCKS));
+  /** The order of a Match begun before core v0.189.0, when all four were on by default. */
+  public static final List<Tie> BEFORE = Collections.unmodifiableList(Arrays.asList(Tie.LUCK, Tie.OBJECTIVES, Tie.LEADERS, Tie.BLOCKS));
+  /** The order the tie-breaks are tried in. */
+  public static List<Tie> order(boolean before) { return before ? BEFORE : Arrays.asList(Tie.values()); }
   /** The luck ratio gap that breaks a tie: the tie-break applies only when the ratios differ by more than 10%. */
   public static final double LUCK_GAP = 0.10;
 
@@ -85,10 +99,12 @@ public final class MatchScore {
     public int lost(int p) { return withGuard ? leaders[p] : leaders[p] - guard[p]; }
   }
 
-  /** The Match result over game 1 and game 2 with these tie-breaks (in the order given), the Guard counted. */
+  /** The Match result over game 1 and game 2 with these tie-breaks (in {@link Tie}'s order), the Guard counted. */
   public static Result decide(Figures g1, Figures g2, Collection<Tie> use) { return decide(g1, g2, use, true); }
   /** As {@link #decide(Figures, Figures, Collection)}; withGuard: the Leaders tie-break counts Guard infantry or cavalry lost too. */
-  public static Result decide(Figures g1, Figures g2, Collection<Tie> use, boolean withGuard) {
+  public static Result decide(Figures g1, Figures g2, Collection<Tie> use, boolean withGuard) { return decide(g1, g2, use, withGuard, false); }
+  /** before: a Match begun before core v0.189.0, its tie-breaks tried in the order of then ({@link #BEFORE}). */
+  public static Result decide(Figures g1, Figures g2, Collection<Tie> use, boolean withGuard, boolean before) {
     Result r = new Result();
     r.withGuard = withGuard;
     for (int p = 0; p < 2; p++) {
@@ -102,7 +118,7 @@ public final class MatchScore {
       r.expected[p] = g1.expected[s1] + g2.expected[s2];
     }
     if (r.banners[0] != r.banners[1]) { r.winner = r.banners[0] > r.banners[1] ? 0 : 1; return r; }
-    for (Tie t : Tie.values()) {
+    for (Tie t : order(before)) {
       if (!use.contains(t)) continue;
       r.tried.add(t);
       int w = -1;
@@ -130,6 +146,13 @@ public final class MatchScore {
   public static String option(String matchId, int gameNo, Figures first) {
     return OPTION + matchId.replaceAll("[^A-Za-z0-9]", "") + ":" + gameNo + (first == null ? "" : ":" + first.encode());
   }
+  /** The end of the id of a Match begun with core v0.189.0 or later. Ids are the games' own hex numbers, so an older one
+   *  never ends so; it is in both games' options, and older modules read it as part of the id. */
+  static final String NEW = "z";
+  /** A new Match's id, from the game's own name for the game (letters and digits are kept). */
+  public static String newId(String gameId) { return gameId.replaceAll("[^A-Za-z0-9]", "") + NEW; }
+  /** Was this Match (its id) begun before core v0.189.0? It is decided as it would have been then. */
+  public static boolean begunBefore(String matchId) { return matchId != null && !matchId.endsWith(NEW); }
   /** {match id, game number, game 1's figures or null} from a game's options, or null when it is not in a Match. */
   public static Object[] parse(Collection<String> options) {
     for (String o : options) if (o.startsWith(OPTION)) {

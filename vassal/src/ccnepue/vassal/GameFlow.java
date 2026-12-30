@@ -100,10 +100,10 @@ final class GameFlow implements GameOver.Host {
   @Override public void setTie(Tie t, boolean on) { ViewOptions.set(opt(t), on); }
   static ViewOptions.Opt opt(Tie t) {
     switch (t) {
-      case LUCK: return ViewOptions.Opt.MATCH_TB_LUCK;
-      case OBJECTIVES: return ViewOptions.Opt.MATCH_TB_OBJECTIVES;
-      case LEADERS: return ViewOptions.Opt.MATCH_TB_LEADERS;
-      default: return ViewOptions.Opt.MATCH_TB_BLOCKS;
+      case LUCK: return ViewOptions.Opt.MATCH_BY_LUCK;
+      case OBJECTIVES: return ViewOptions.Opt.MATCH_BY_OBJECTIVES;
+      case LEADERS: return ViewOptions.Opt.MATCH_BY_LEADERS;
+      default: return ViewOptions.Opt.MATCH_BY_BLOCKS;
     }
   }
 

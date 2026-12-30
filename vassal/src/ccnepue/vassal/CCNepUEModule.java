@@ -173,7 +173,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   final java.util.Map<String, String> tabOfKey = new java.util.HashMap<>();
   /** The view options that belong on Game Setup or Game System (the rest are the look). */
   static final java.util.Set<ViewOptions.Opt> SETUP_OPTS = java.util.EnumSet.of(ViewOptions.Opt.QUICK_START, ViewOptions.Opt.SOLO_SHOW_HANDS, ViewOptions.Opt.PASS_AND_PLAY,
-      ViewOptions.Opt.SOLO_RANDOM_FIRST_STRIKE, ViewOptions.Opt.TEST_REPORTS, ViewOptions.Opt.MATCH_TB_LUCK, ViewOptions.Opt.MATCH_TB_OBJECTIVES, ViewOptions.Opt.MATCH_TB_LEADERS, ViewOptions.Opt.MATCH_TB_BLOCKS),
+      ViewOptions.Opt.SOLO_RANDOM_FIRST_STRIKE, ViewOptions.Opt.TEST_REPORTS, ViewOptions.Opt.MATCH_BY_LUCK, ViewOptions.Opt.MATCH_BY_OBJECTIVES, ViewOptions.Opt.MATCH_BY_LEADERS, ViewOptions.Opt.MATCH_BY_BLOCKS),
     SYSTEM_OPTS = java.util.EnumSet.of(ViewOptions.Opt.AUTO_LOG);
   static String tabOf(ViewOptions.Opt o) { return SETUP_OPTS.contains(o) ? PREFS_TAB : SYSTEM_OPTS.contains(o) ? SYSTEM_TAB : UI_TAB; }
   /** Every saved module setting with its default (core ChangedSettings, "What I've changed", v0.128.0). */
