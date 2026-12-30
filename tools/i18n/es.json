@@ -643,7 +643,7 @@
  "setup.screen.head": "¿Dónde sueles jugar?",
  "setup.screen.note": "El módulo guarda una disposición para cada conjunto de pantallas que ve y cambia al conectar o desconectar un monitor: organízalo una vez en cada uno y volverá así.",
  "setup.share.head": "¿Qué puede enviar el módulo?",
- "setup.share.note": "Los dados en línea se tiran fuera de ambos ordenadores y pueden vincularse a la partida. La grabación de voz para comentarios se pide en cada partida de prueba.",
+ "setup.share.note": "Los dados en línea se tiran fuera de ambos ordenadores y pueden vincularse a la partida.",
  "setup.share.results": "Resultados de las partidas",
  "setup.share.results.text": "El escenario, los bandos y el marcador de cada partida terminada, para la clasificación y las estadísticas.",
  "setup.share.resultsName": "Poner mi nombre de commandsandcolors.net en mis resultados",

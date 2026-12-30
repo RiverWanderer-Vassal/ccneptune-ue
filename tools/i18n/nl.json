@@ -643,7 +643,7 @@
  "setup.screen.head": "Waar speel je meestal?",
  "setup.screen.note": "De module onthoudt een indeling voor elke set schermen die hij ziet en wisselt wanneer je een monitor aansluit of loskoppelt: richt het één keer per set in en het komt zo terug.",
  "setup.share.head": "Wat mag de module versturen?",
- "setup.share.note": "Online dobbelstenen worden buiten beide computers gegooid en kunnen aan het spel worden gekoppeld. Een spraakopname voor feedback wordt in elk testspel gevraagd.",
+ "setup.share.note": "Online dobbelstenen worden buiten beide computers gegooid en kunnen aan het spel worden gekoppeld.",
  "setup.share.results": "Spelresultaten",
  "setup.share.results.text": "Het scenario, de kanten en de stand van elk beëindigd spel, voor de ranglijst en statistieken.",
  "setup.share.resultsName": "Mijn commandsandcolors.net-naam op mijn resultaten zetten",

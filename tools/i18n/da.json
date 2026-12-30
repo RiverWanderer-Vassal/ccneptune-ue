@@ -643,7 +643,7 @@
  "setup.screen.head": "Hvor spiller du som regel?",
  "setup.screen.note": "Modulet husker et layout for hvert sæt skærme, det ser, og skifter, når du tilslutter eller fjerner en skærm: indret tingene én gang på hver, så kommer de tilbage sådan.",
  "setup.share.head": "Hvad må modulet sende?",
- "setup.share.note": "Onlineterninger slås uden for begge computere og kan knyttes til spillet. Lydoptagelse til feedback spørges om i hvert testspil.",
+ "setup.share.note": "Onlineterninger slås uden for begge computere og kan knyttes til spillet.",
  "setup.share.results": "Spilresultater",
  "setup.share.results.text": "Scenariet, siderne og stillingen i hvert afsluttet spil, til rangliste og statistik.",
  "setup.share.resultsName": "Sæt mit commandsandcolors.net-navn på mine resultater",

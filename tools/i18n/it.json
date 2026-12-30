@@ -643,7 +643,7 @@
  "setup.screen.head": "Dove giochi di solito?",
  "setup.screen.note": "Il modulo conserva una disposizione per ogni insieme di schermi che vede e cambia quando colleghi o scolleghi un monitor: sistema le cose una volta per ciascuno e torneranno così.",
  "setup.share.head": "Cosa può inviare il modulo?",
- "setup.share.note": "I dadi online sono tirati fuori da entrambi i computer e possono essere collegati alla partita. La registrazione vocale per i commenti viene chiesta in ogni partita di prova.",
+ "setup.share.note": "I dadi online sono tirati fuori da entrambi i computer e possono essere collegati alla partita.",
  "setup.share.results": "Risultati delle partite",
  "setup.share.results.text": "Lo scenario, gli schieramenti e il punteggio di ogni partita finita, per la classifica e le statistiche.",
  "setup.share.resultsName": "Metti il mio nome di commandsandcolors.net sui miei risultati",

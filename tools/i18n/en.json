@@ -643,7 +643,7 @@
  "setup.screen.head": "Where do you usually play?",
  "setup.screen.note": "The module keeps a layout for each set of screens it sees and switches when you plug in or unplug a monitor: arrange things once on each and they come back that way.",
  "setup.share.head": "What may the module send?",
- "setup.share.note": "Dice are rolled online and may be tracked against the game. Voice recording for feedback is asked in each test game.",
+ "setup.share.note": "Dice are rolled online and may be tracked against the game.",
  "setup.share.results": "Game results",
  "setup.share.results.text": "The scenario, sides and score of each finished game, for the ladder and statistics.",
  "setup.share.resultsName": "Put my commandsandcolors.net name on my results",
