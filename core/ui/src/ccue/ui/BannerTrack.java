@@ -204,14 +204,11 @@ public final class BannerTrack extends JComponent {
     gr.drawImage(im, r.x + (r.width - w) / 2, r.y + (r.height - h) / 2, w, h, null);
   }
   public static void slotBack(Graphics2D gr, Rectangle r, Color c) { gr.setColor(c != null ? c : SHADE); gr.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8); }
-  /** A number in a round cream badge at r's lower right (a unit's strength). */
+  /** A unit's strength at r's lower right: the small black disc of the board's units (core standard "Strength: the
+   *  small black disc"; Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
   public static void badge(Graphics2D gr, String t, Rectangle r, Font f) {
-    gr.setFont(f); FontMetrics fm = gr.getFontMetrics();
-    int d = Math.max(fm.getHeight(), fm.stringWidth(t) + 8), x = r.x + r.width - d + 2, y = r.y + r.height - d + 2;
-    gr.setColor(new Color(0, 0, 0, 120)); gr.fillOval(x + 1, y + 2, d, d);
-    gr.setColor(new Color(250, 246, 232)); gr.fillOval(x, y, d, d);
-    gr.setColor(new Color(40, 34, 28)); gr.setStroke(new BasicStroke(1.2f)); gr.drawOval(x, y, d, d);
-    gr.drawString(t, x + (d - fm.stringWidth(t)) / 2, y + (d + fm.getAscent() - fm.getDescent()) / 2);
+    double d = Math.max(12, gr.getFontMetrics(f).getHeight() * 0.8);
+    PieceSizes.strengthDisc(gr, t, r.x + r.width - 0.33 * d, r.y + r.height - 0.5 * d, d);
   }
   public static void hourglass(Graphics2D gr, Rectangle r) {
     int s = Math.max(8, r.width / 5), x = r.x + 3, y = r.y + 3;
