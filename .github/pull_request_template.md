@@ -6,7 +6,7 @@
 <!-- rule checks / soak / click-play / VASSAL harness: which ran, with counts -->
 
 ## Issues
-<!-- Fixes RiverWanderer-Vassal/cc-ue-issues#N for each public report this fixes -->
+<!-- Fixes RiverWanderer-Vassal/vassal-module-issues#N for each public report this fixes -->
 
 ## Shared files
 <!-- Core or possibly-core files touched, and the other UE repos that need the same change; "none" if none -->
