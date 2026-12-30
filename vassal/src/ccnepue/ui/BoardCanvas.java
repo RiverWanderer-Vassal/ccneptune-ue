@@ -1133,9 +1133,7 @@ public final class BoardCanvas extends JComponent {
         double k = Math.min(r.getWidth() / im.getWidth(), r.getHeight() / im.getHeight()) * (p == null ? 0.62 : 1), w = im.getWidth() * k, h = im.getHeight() * k;
         g.drawImage(im, (int) Math.round(r.getCenterX() - w / 2), (int) Math.round(r.getCenterY() - h / 2), (int) Math.round(w), (int) Math.round(h), null);
         if (p != null && !p.isLeader() && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) {
-          double bx = r.getMaxX() - r.getWidth() * 0.18, by = r.getMaxY() - r.getHeight() * 0.18, br = r.getWidth() * 0.2;
-          g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(bx - br, by - br, 2 * br, 2 * br));
-          g.setFont(f); g.setColor(Color.WHITE); drawCentred(g, String.valueOf(p.startBlocks), bx, by + g.getFontMetrics().getAscent() * 0.36, 0);
+          ccue.ui.BannerTrack.badge(g, String.valueOf(p.startBlocks), r.getBounds(), f);   // the board's small black disc (core v0.196.0)
         }
       }
     }
@@ -1577,7 +1575,7 @@ public final class BoardCanvas extends JComponent {
       double w = im.getWidth() * front[2], h = im.getHeight() * front[2], fx = front[0] - w / 2, fy = front[1] - h / 2;
       double faceW = STANDING.spec.faceWidth(im) * front[2], faceH = (im.getHeight() - STANDING.spec.padH) * front[2];
       double faceX = fx + STANDING.spec.clear * front[2], faceY = fy + h - STANDING.spec.clear * front[2] - faceH;
-      paintUnitMarks(g, u, faceW, faceH, faceX + faceW / 2, faceY + faceH / 2, u.blocks);
+      paintUnitMarks(g, u, faceW, faceH, faceX + faceW / 2, faceY + faceH / 2, u.blocks, front[2] * PX_MM);   // art is PX_MM px a mm; front[2] = board units per px there
     }
     if (l != null) leaderName(g, l, leaderAt, lp, true);
   }
@@ -1623,13 +1621,13 @@ public final class BoardCanvas extends JComponent {
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
-    paintUnitMarks(g, u, iw, ih, frontX, frontY, n);
+    paintUnitMarks(g, u, iw, ih, frontX, frontY, n, UPM);
   }
 
   /**
    * Pieces: Counters, one block per ship (core standard "Strength on a single block", v0.137.0): the ship's block, a
    * little larger than one of its blocks, with a dark side face; its strength a number on the face (core
-   * PieceLook.faceNumber; Neptune has no numeral art, so a dark disc) or, by choice, block icons up the side
+   * PieceSizes.strengthOn: the small black disc, v0.196.0) or, by choice, block icons up the side
    * (PieceLook.strengthIcons).
    */
   void paintSingle(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im, double iw0, double ih0) {
@@ -1655,14 +1653,14 @@ public final class BoardCanvas extends JComponent {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (ViewOptions.on(Opt.STRENGTH_ICONS)) ccue.ui.PieceLook.strengthIcons(g, u.blocks, x + iw, y, ih, ih, dep);
-    else ccue.ui.PieceLook.faceNumber(g, null, u.blocks, 0, 0, 1, x + iw - 9, y + ih - 9);
+    else ccue.ui.PieceSizes.strengthOn(g, u.blocks, x, y, iw, ih, UPM);   // the small black disc (core v0.196.0, Mark 30 Dec 2026)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
   /**
    * Pieces: Labels (core PieceLook, as the classic counters): one counter per ship, its sticker in a frame of its army's
-   * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength on a
-   * white disc at the lower right.
+   * colour, the ship type's letters on the top band (LS, MS, HS, SHS, TR, as the rules name them) and its strength as
+   * core's small black disc inside the picture's lower right corner (v0.196.0).
    */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
@@ -1675,7 +1673,7 @@ public final class BoardCanvas extends JComponent {
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceLook.labelStrength(g, u.blocks, x + w - w * 0.03, y + h - w * 0.04, w * 0.125);
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.strengthOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // the small black disc (core v0.196.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
     g.setComposite(old);
     paintMarkers(g, u, x + side + 2, y + band + 2);
@@ -1722,18 +1720,18 @@ public final class BoardCanvas extends JComponent {
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
-    paintUnitMarks(g, u, fw, fh, frontX, frontY, u.blocks);
+    paintUnitMarks(g, u, fw, fh, frontX, frontY, u.blocks, UPM);
   }
 
   /** Markers on the front block (special unit gold star, no ranged weapons, bows) and the block count. */
-  void paintUnitMarks(Graphics2D g, Piece u, double iw, double ih, double frontX, double frontY, int n) {
+  /** Board units per mm in the flat views (the 54 mm hex, core TrueSize). */
+  static final double UPM = ccue.ui.TrueSize.unitsPerMm(R, HEX_MM);
+  /** A unit's markers and its strength: core's small black disc, 7.5 mm at the front block's lower right corner (core
+   *  v0.196.0 PieceSizes.strengthBadge; Mark, 30 Dec 2026: "let's make the existing small number icon standard"); upm =
+   *  board units per mm at that block (smaller further back in the tilted view). */
+  void paintUnitMarks(Graphics2D g, Piece u, double iw, double ih, double frontX, double frontY, int n, double upm) {
     paintMarkers(g, u, frontX - iw / 2 + 2, frontY - ih / 2 + 2);
-    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count, at the front block's bottom right
-      double px = frontX + iw / 2 - 8, py = frontY + ih / 2 - 8;
-      g.setFont(new Font("SansSerif", Font.BOLD, 12));
-      g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
-      g.setColor(Color.WHITE); drawCentred(g, String.valueOf(n), px, py + 4, 0);
-    }
+    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) ccue.ui.PieceSizes.strengthBadge(g, n, frontX + iw / 2, frontY + ih / 2, upm);
   }
   /** A unit's markers from (mx, my) rightwards: its special star, No Ranged, bow. */
   void paintMarkers(Graphics2D g, Piece u, double mx, double my) {

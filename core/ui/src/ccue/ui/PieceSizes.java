@@ -8,74 +8,172 @@ import java.awt.image.BufferedImage;
 
 /**
  * One size per piece type for the <b>Labels</b> and <b>One block</b> views, the same in every game (core standard
- * "Labels and one block at shared sizes"; Mark, 30 Dec 2026: "label and single blocks are too big; show scaling options
- * that allow for a leader block and a marker block in the same hex"; "we will apply the same label and single block
- * scales across all games - per piece type (e.g. leader, foot, cavalry etc)"; "except CCSB has two leader types - foot
- * on a smaller leader block than mounted"; "go with medium"). The multi-block views keep each game's printed block
- * sizes ({@link TrueSize}). Sizes are the label's (the sticker's) in millimetres against the printed 54 mm hex; in the
- * One block view the block around the label is {@link #BLOCK_FACE} times larger. A Leader stands on a tall rectangular
- * block. The places put a unit, its Leader (in front, upper left) and a marker block (behind, upper right) in one hex.
- * Strength: Medieval's numeral (0.0.70: black, bold, white edge, lower right of the face), {@link #numeral}.
+ * "Labels and one block at shared sizes"). Mark, 30 Dec 2026: one scale per piece type for every game, a smaller foot
+ * Leader in Samurai Battles; then (15:56-16:53) "put the leader behind the unit. and scale to match GMT relative
+ * dimensions"; "borders are not needed around labels when they are on a block. labels on blocks should be at relative
+ * size to the blocks"; "give the icons greater separation, but stay within the hex"; then (16:54) "left is best for multi-block. centre for figures (in the apex). right for the single block / label": here the Leader stands on the right.
+ * <p>Sizes are GMT's block sizes in millimetres against the printed 54 mm hex. In the Labels view the label is that
+ * size; in the One block view the block is, and its label is {@link #STICKER} of it, with no border. A Leader stands on
+ * a tall block. {@link #places} puts a unit, its Leader (behind it, at the upper right, about 92% of him showing) and a
+ * marker (behind, at the upper left, {@link #MARKER_GAP_MM} clear of both) in one hex, at least {@link #EDGE_MM} inside
+ * it. Strength: Medieval's numeral, at the same distance from the picture's lower right corner in every game
+ * ({@link #numeralOn}).
  */
 public final class PieceSizes {
   private PieceSizes() {}
 
-  /** A piece type and its label size (mm, width x height). */
+  /** A piece type and its block size (mm, width x height): GMT's printed blocks (foot 16, cavalry 21, large 26,
+   *  artillery 26 x 21, Leader 21 x 26, Samurai Battles foot Leader 16 x 21), and a marker of 13 mm. */
   public enum Kind {
-    FOOT(21, 21), MOUNTED(24, 24), LARGE(27, 27), WIDE(27, 21), LEADER(18, 22), FOOT_LEADER(14, 18), MARKER(13, 13);
+    FOOT(16, 16), MOUNTED(21, 21), LARGE(26, 26), WIDE(26, 21), LEADER(21, 26), FOOT_LEADER(16, 21), MARKER(13, 13);
     public final double wMm, hMm;
     Kind(double w, double h) { wMm = w; hMm = h; }
-    /** The label's width in the One block view's block face (mm). */
-    public double blockMm() { return wMm * BLOCK_FACE; }
+    /** The block's width in the One block view (mm): the same as the label in the Labels view. */
+    public double blockMm() { return wMm; }
+    /** The label's width on its block in the One block view (mm). */
+    public double stickerMm() { return wMm * STICKER; }
+    public boolean leader() { return this == LEADER || this == FOOT_LEADER; }
   }
-  /** The block face around a label in the One block view: the label is 86% of it, as GMT's stickers on their blocks. */
-  public static final double BLOCK_FACE = 1 / 0.86;
-  /** Napoleonics' army-colour border round a label (mm): its stickers have no coloured edge of their own (Mark, 30 Dec 2026). */
-  public static final double BORDER_MM = 1.2;
+  /** A label on its block in the One block view is 86% of the block's face, as GMT's stickers on their blocks. */
+  public static final double STICKER = 0.86;
+  /** Kept for games still reading it: the block face over its label. */
+  public static final double BLOCK_FACE = 1 / STICKER;
+  /** Napoleonics' army-colour edge round a label in the Labels view (mm), the same on every label (Mark 16:37). */
+  public static final double BORDER_MM = 0.8;
+  /** The least room between any piece and the hex's edge (mm). */
+  public static final double EDGE_MM = 1.0;
+  /** A marker stands this clear of the unit and its Leader (mm; Mark 16:37 "space the marker away from the pieces"). */
+  public static final double MARKER_GAP_MM = 1.5;
+  /** How much of a Leader shows behind his unit at most (share of his face). */
+  public static final double LEADER_SHOWS = 0.92;
+  static final double HEX_MM = 54, DEPTH_MM = 1.75;
 
-  /** The scale that draws a face of facePx pixels at this type's size (board units per pixel). */
+  /** The scale that draws a face of facePx pixels at this type's size (board units per pixel): the label in the Labels
+   *  view, the block in the One block view. */
   public static double scale(Kind k, boolean block, double facePx, double unitsPerMm, double fallback) {
-    return TrueSize.scale(block ? k.blockMm() : k.wMm, facePx, unitsPerMm, fallback);
+    return TrueSize.scale(k.wMm, facePx, unitsPerMm, fallback);
   }
 
-  /** Where a unit's label or block centre sits (board units from the hex centre): to the right and low when its hex also
-   *  holds a Leader (unitMm = the unit's size in mm, Kind.wMm), else in the middle. */
-  public static Point2D unitAt(double unitMm, boolean crowded, boolean block, double unitsPerMm) {
-    if (!crowded) return new Point2D.Double(0, 0);
-    double k = (block ? BLOCK_FACE : 1) * unitsPerMm;
-    return new Point2D.Double(0.12 * unitMm * k, 0.28 * unitMm * k);
+  /** Where the pieces of one hex stand, in mm from the hex centre (x right, y down): unit, Leader, marker centres. */
+  public static final class Places {
+    public final Point2D unit, leader, marker;
+    Places(Point2D u, Point2D l, Point2D m) { unit = u; leader = l; marker = m; }
+    static Point2D at(Point2D p, double unitsPerMm) { return new Point2D.Double(p.getX() * unitsPerMm, p.getY() * unitsPerMm); }
+    public Point2D unit(double unitsPerMm) { return at(unit, unitsPerMm); }
+    public Point2D leader(double unitsPerMm) { return at(leader, unitsPerMm); }
+    public Point2D marker(double unitsPerMm) { return at(marker, unitsPerMm); }
   }
-  /** Where its Leader's tall block centre sits: in front, at the upper left. */
-  public static Point2D leaderAt(double unitMm, boolean block, double unitsPerMm) {
-    double k = (block ? BLOCK_FACE : 1) * unitsPerMm;
-    return new Point2D.Double(-0.50 * unitMm * k, -0.10 * unitMm * k);
+  private static final java.util.Map<String, Places> PLACES = new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** The places for a unit of kind unit with a Leader of kind leader (null: none) and a marker; block = the One block
+   *  view (its blocks' depth counts). A unit alone stands in the middle; a Leader alone too. Worked out once per
+   *  combination: the Leader behind the unit at its upper right, touching it, as much of him showing as
+   *  {@link #LEADER_SHOWS} allows; the marker clear of both at the upper left; all of it inside the hex. */
+  public static Places places(Kind unit, Kind leader, boolean block) {
+    if (unit == null) return new Places(new Point2D.Double(), new Point2D.Double(), solve(Kind.MOUNTED, Kind.LEADER, block).marker);
+    return PLACES.computeIfAbsent(unit + "/" + (leader == null ? Kind.LEADER : leader) + "/" + block,
+        k -> solve(unit, leader == null ? Kind.LEADER : leader, block));
   }
-  /** Where a marker block centre sits: behind, at the upper right, inside the hex. */
-  public static Point2D markerAt(double unitMm, boolean block, double unitsPerMm) {
-    double k = (block ? BLOCK_FACE : 1) * unitsPerMm;
-    return new Point2D.Double((0.36 * unitMm + 0.22 * Kind.MARKER.wMm) * k, -0.42 * unitMm * k);
+  /** Works out every combination's places on a background thread (about 3 s in all), so the board never waits. */
+  public static void warm() {
+    Thread t = new Thread(() -> {
+      for (boolean b : new boolean[] { false, true }) for (Kind u : new Kind[] { Kind.FOOT, Kind.MOUNTED, Kind.LARGE, Kind.WIDE })
+        for (Kind l : new Kind[] { Kind.LEADER, Kind.FOOT_LEADER }) places(u, l, b);
+    }, "PieceSizes places");
+    t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
+  }
+  static { warm(); }
+  /** The places for a unit with nothing else in its hex: the middle. */
+  public static Point2D alone() { return new Point2D.Double(); }
+
+  static double margin(double x, double y) {   // distance inside the pointy-top 54 mm hex (negative: outside), mm
+    double ap = HEX_MM / 2, rc = HEX_MM / Math.sqrt(3), ax = Math.abs(x), ay = Math.abs(y);
+    return Math.min(ap - ax, (rc - ay - ax * Math.tan(Math.PI / 6)) * Math.cos(Math.PI / 6));
+  }
+  static double boxMargin(double cx, double cy, double w, double h, boolean block) {
+    double m = Math.min(Math.min(margin(cx - w / 2, cy - h / 2), margin(cx + w / 2, cy - h / 2)), Math.min(margin(cx - w / 2, cy + h / 2), margin(cx + w / 2, cy + h / 2)));
+    // the block's depth shows up and to the right; solve() works turned round (Leader on the left), so here it goes left
+    if (block) m = Math.min(m, Math.min(Math.min(margin(cx + w / 2 - DEPTH_MM, cy - h / 2 - DEPTH_MM), margin(cx - w / 2 - DEPTH_MM, cy - h / 2 - DEPTH_MM)), margin(cx - w / 2 - DEPTH_MM, cy + h / 2 - DEPTH_MM)));
+    return m;
+  }
+  static double overlap(double ax, double ay, double aw, double ah, double bx, double by, double bw, double bh) {
+    double w = Math.min(ax + aw / 2, bx + bw / 2) - Math.max(ax - aw / 2, bx - bw / 2), h = Math.min(ay + ah / 2, by + bh / 2) - Math.max(ay - ah / 2, by - bh / 2);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  static Places solve(Kind unit, Kind leader, boolean block) {
+    double uw = unit.wMm, uh = unit.hMm, lw = leader.wMm, lh = leader.hMm, mk = Kind.MARKER.wMm, rc = HEX_MM / Math.sqrt(3);
+    java.util.List<double[]> cands = new java.util.ArrayList<>();   // {shows, margin, ux, uy, lx, ly}
+    for (double ux = -6; ux <= 12; ux += 1) for (double uy = -2; uy <= 16; uy += 1) {
+      double mu = boxMargin(ux, uy, uw, uh, block);
+      if (mu < EDGE_MM) continue;
+      for (double lx = ux - uw / 2 - lw / 2; lx <= ux; lx += 0.5) for (double ly = uy - uh / 2 - lh / 2 - 4; ly <= uy - uh / 2; ly += 0.5) {
+        double ov = overlap(lx, ly, lw, lh, ux, uy, uw, uh);
+        if (ov == 0) continue;                       // he stands behind his unit, touching it
+        double shows = 1 - ov / (lw * lh);
+        if (shows > LEADER_SHOWS + 1e-9) continue;
+        double ml = boxMargin(lx, ly, lw, lh, block);
+        if (ml < EDGE_MM) continue;
+        cands.add(new double[] { Math.round(shows * 100) / 100.0, Math.min(mu, ml), ux, uy, lx, ly });
+      }
+    }
+    cands.sort((p, q) -> p[0] != q[0] ? Double.compare(q[0], p[0]) : Double.compare(q[1], p[1]));
+    double[] best = null; double bestM = -1, bestS = -1;
+    for (int i = 0; i < Math.min(400, cands.size()); i++) {
+      double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5], g = 2 * MARKER_GAP_MM;
+      for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk; mx += 0.5) for (double my = -rc; my <= uy; my += 0.5) {
+        if (overlap(mx, my, mk + g, mk + g, ux, uy, uw, uh) + overlap(mx, my, mk + g, mk + g, lx, ly, lw, lh) > 0) continue;
+        double mm = boxMargin(mx, my, mk, mk, block);
+        if (mm < EDGE_MM) continue;
+        double m = Math.round(Math.min(c[1], mm) * 10) / 10.0;
+        if (c[0] > bestS || (c[0] == bestS && m > bestM)) { bestS = c[0]; bestM = m; best = new double[] { ux, uy, lx, ly, mx, my }; }
+      }
+    }
+    if (best == null) throw new IllegalStateException("no places for " + unit + " and " + leader);
+    // worked out with the Leader on the left, then turned round: he stands on the right (Mark 16:54, from CCN v5.1)
+    return new Places(new Point2D.Double(-best[0], best[1]), new Point2D.Double(-best[2], best[3]), new Point2D.Double(-best[4], best[5]));
   }
 
-  /** A Leader's square sticker on his tall block: the portrait fills the face, cropped at the sides; a framed sticker
-   *  (its own coloured edge, as Ancients' and Medieval's) keeps its frame round the portrait. */
-  public static BufferedImage tallFace(BufferedImage sticker, Kind k, boolean framed, Color fill) {
-    int s = Math.min(sticker.getWidth(), sticker.getHeight());
-    int w = Math.max(40, s * 2), h = (int) Math.round(w * k.hMm / k.wMm);
+  /** The width of a frame drawn into a sticker's art (pixels, 0 if none): a band of one colour along its edge. */
+  public static int frameWidth(BufferedImage art) {
+    int w = art.getWidth(), h = art.getHeight(), y = h / 2, c = art.getRGB(0, y), n = 0;
+    Color c0 = new Color(c, true);
+    if (c0.getAlpha() < 200) return 0;
+    while (n < w / 4) {
+      Color p = new Color(art.getRGB(n, y), true);
+      if (Math.abs(p.getRed() - c0.getRed()) + Math.abs(p.getGreen() - c0.getGreen()) + Math.abs(p.getBlue() - c0.getBlue()) >= 60) break;
+      n++;
+    }
+    return n >= w / 4 ? 0 : n;
+  }
+
+  /** A Leader's sticker on his tall face. Its own frame (if framed) is taken off and drawn again frameMm wide, the width
+   *  of his army's unit frames (Mark 16:46: "so that outline border is same size as for normal blocks"); a square
+   *  portrait fills the face, cropped at the sides; tall art (Samurai Battles) keeps all of its picture. Unframed
+   *  stickers (Napoleonics) lose any line drawn into the art, so the game's edge is the same on every label. */
+  public static BufferedImage tallFace(BufferedImage sticker, Kind k, boolean framed, Color fill, double frameMm) {
+    int fw = frameWidth(sticker);
+    Color edge = fill;
+    if (framed && fw > 0) edge = new Color(sticker.getRGB(Math.max(0, fw / 2), sticker.getHeight() / 2));
+    BufferedImage inner = fw > 0 ? sticker.getSubimage(fw, fw, sticker.getWidth() - 2 * fw, sticker.getHeight() - 2 * fw) : sticker;
+    int w = Math.max(60, Math.min(inner.getWidth(), inner.getHeight()) * 3), h = (int) Math.round(w * k.hMm / k.wMm);
+    int fr = framed ? Math.max(1, (int) Math.round(w * frameMm / k.wMm)) : 0;
     BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
     Graphics2D g = out.createGraphics();
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-    int ox = (sticker.getWidth() - s) / 2, oy = (sticker.getHeight() - s) / 2, in = 0, fr = 0;
-    Color edge = fill;
-    if (framed) { edge = new Color(sticker.getRGB(ox + Math.max(1, s / 40), oy + s / 2), true); in = (int) Math.round(s * 0.11); fr = (int) Math.round(w * 0.09); }
     if (edge != null && edge.getAlpha() > 0) { g.setColor(new Color(edge.getRed(), edge.getGreen(), edge.getBlue())); g.fillRect(0, 0, w, h); }
-    int iw = w - 2 * fr, ih = h - 2 * fr, ss = s - 2 * in;
-    double sc = Math.max((double) iw / ss, (double) ih / ss);
-    double cw = iw / sc, ch = ih / sc;   // the part of the portrait that shows: all its height, the middle of its width
-    int sx = (int) Math.round(ox + in + (ss - cw) / 2), sy = oy + in;
-    g.drawImage(sticker, fr, fr, fr + iw, fr + ih, sx, sy, (int) Math.round(sx + cw), (int) Math.round(sy + ch), null);
+    int iw = w - 2 * fr, ih = h - 2 * fr, sw = inner.getWidth(), sh = inner.getHeight();
+    if (Math.abs((double) sw / sh - 1) < 0.05) {
+      double sc = Math.max((double) iw / sw, (double) ih / sh), cw = iw / sc, ch = ih / sc;
+      int sx = (int) Math.round((sw - cw) / 2);
+      g.drawImage(inner, fr, fr, fr + iw, fr + ih, sx, 0, (int) Math.round(sx + cw), (int) Math.round(ch), null);
+    } else g.drawImage(inner, fr, fr, iw, ih, null);
     g.dispose();
     return out;
+  }
+  /** The frame width a game's unit stickers carry (mm), from one of its unit stickers at its size. */
+  public static double frameMm(BufferedImage unitSticker, Kind unit) {
+    return frameWidth(unitSticker) * unit.wMm / unitSticker.getWidth();
   }
 
   /** Napoleonics' army-colour border round a label at (x, y, w, h), in board units. */
@@ -87,11 +185,35 @@ public final class PieceSizes {
     g.setStroke(old); g.setColor(oc);
   }
 
+  /** The strength's disc (mm): Napoleonics' small black disc with its white number, the standard in every view and
+   *  game, on the board and on the edge (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
+  public static final double STRENGTH_MM = 7.5;
+  /** The disc's clearance inside a label's or One block's picture corner (mm). */
+  public static final double STRENGTH_GAP_MM = 0.6;
+  /** The strength on a piece whose face (its picture) ends at cornerX, cornerY (its lower right corner), in board units. */
+  public static void strengthBadge(Graphics2D g, int n, double cornerX, double cornerY, double unitsPerMm) {
+    double d = STRENGTH_MM * unitsPerMm;
+    strengthDisc(g, String.valueOf(n), cornerX - 0.33 * d, cornerY - 0.5 * d, d);
+  }
+  /** The small black disc of diameter d centred at cx, cy, its number white and bold. */
+  public static void strengthDisc(Graphics2D g0, String t, double cx, double cy, double d) {
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    g.setColor(new Color(0, 0, 0, 170)); g.fill(new java.awt.geom.Ellipse2D.Double(cx - d / 2, cy - d / 2, d, d));
+    g.setFont(new Font("SansSerif", Font.BOLD, Math.max(6, (int) Math.round(d * 2 / 3))));
+    FontMetrics fm = g.getFontMetrics(); g.setColor(Color.WHITE);
+    g.drawString(t, (float) (cx - fm.stringWidth(t) / 2.0), (float) (cy + (fm.getAscent() - fm.getDescent()) / 2.0));
+    g.dispose();
+  }
   /** Medieval's strength numeral (0.0.70): black, bold, a white edge, centred on its place at the face's lower right
    *  ({@link #numeralAt}); faceH = the face's height in board units. */
   public static void numeral(Graphics2D g0, int n, double faceCx, double faceCy, double faceW, double faceH) {
     Point2D at = numeralAt(faceCx, faceCy, faceW, faceH);
-    double h = faceH * 0.30;
+    numeralCentred(g0, n, at.getX(), at.getY(), faceH * 0.30);
+  }
+  static void numeralCentred(Graphics2D g0, int n, double cx, double cy, double h) {
+    Point2D at = new Point2D.Double(cx, cy);
     Graphics2D g = (Graphics2D) g0.create();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -105,6 +227,20 @@ public final class PieceSizes {
     g.setColor(Color.WHITE); g.setStroke(new BasicStroke((float) Math.max(1.6, h * 0.24), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(sh);
     g.setColor(new Color(10, 10, 10)); g.fill(sh);
     g.dispose();
+  }
+  /** The strength on a sticker whose picture (inside any frame drawn into its art) is at picX, picY, picW, picH: the
+   *  small black disc ({@link #STRENGTH_MM}), {@link #STRENGTH_GAP_MM} inside the picture's lower right corner, the
+   *  same in every game (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). */
+  public static void strengthOn(Graphics2D g, int n, double picX, double picY, double picW, double picH, double unitsPerMm) {
+    double d = STRENGTH_MM * unitsPerMm, gap = STRENGTH_GAP_MM * unitsPerMm;
+    strengthDisc(g, String.valueOf(n), picX + picW - gap - d / 2, picY + picH - gap - d / 2, d);
+  }
+  /** Before v0.196.0 Medieval's numeral; now the small black disc, sized from the face (a mounted unit's 21 mm). Games
+   *  call {@link #strengthOn} with their units per mm. */
+  @Deprecated
+  public static void numeralOn(Graphics2D g, int n, double picX, double picY, double picW, double picH, double faceH, boolean onBlock) {
+    double upm = faceH / Kind.MOUNTED.hMm;
+    strengthOn(g, n, picX, picY, picW, picH, upm);
   }
   /** The numeral's centre: at the lower right of the face. */
   public static Point2D numeralAt(double faceCx, double faceCy, double faceW, double faceH) {
