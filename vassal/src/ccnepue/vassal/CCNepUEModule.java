@@ -51,7 +51,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCNEPUEI\t";
-  public static final String VERSION = "0.0.999";
+  public static final String VERSION = "0.0.68";
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -165,18 +165,27 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   public static String getConfigureTypeName() { return "CCNep Ultimate Edition rules engine"; }
   @Override public void removeFrom(Buildable parent) { }
 
-  /** The module's tab in VASSAL's Preferences. */
-  static String PREFS_TAB = "CCNep Ultimate Edition";
+  /** The module's Settings tabs, the same four in every UE game (core SettingsTabs, standard "Settings in four tabs";
+   *  Mark, 30 Dec 2026): what each new game starts with (PREFS_TAB), the look (UI_TAB), the system (SYSTEM_TAB). Neptune
+   *  has no Manual play settings yet, so its Game Manual tab does not appear. */
+  static String PREFS_TAB = "Game Setup", UI_TAB = "Game Display", SYSTEM_TAB = "Game System";
+  /** Each setting's tab, for What I've changed. */
+  final java.util.Map<String, String> tabOfKey = new java.util.HashMap<>();
+  /** The view options that belong on Game Setup or Game System (the rest are the look). */
+  static final java.util.Set<ViewOptions.Opt> SETUP_OPTS = java.util.EnumSet.of(ViewOptions.Opt.QUICK_START, ViewOptions.Opt.SOLO_SHOW_HANDS, ViewOptions.Opt.PASS_AND_PLAY,
+      ViewOptions.Opt.SOLO_RANDOM_FIRST_STRIKE, ViewOptions.Opt.TEST_REPORTS, ViewOptions.Opt.MATCH_TB_LUCK, ViewOptions.Opt.MATCH_TB_OBJECTIVES, ViewOptions.Opt.MATCH_TB_LEADERS, ViewOptions.Opt.MATCH_TB_BLOCKS),
+    SYSTEM_OPTS = java.util.EnumSet.of(ViewOptions.Opt.AUTO_LOG);
+  static String tabOf(ViewOptions.Opt o) { return SETUP_OPTS.contains(o) ? PREFS_TAB : SYSTEM_OPTS.contains(o) ? SYSTEM_TAB : UI_TAB; }
   /** Every saved module setting with its default (core ChangedSettings, "What I've changed", v0.128.0). */
   final java.util.List<Object[]> restorable = new java.util.ArrayList<>();
   /** Registers a module setting on its tab and in the What I've changed list. */
-  void option(GameModule gm, String tab, VASSAL.configure.Configurer c, Object def) { gm.getPrefs().addOption(tab, c); restorable.add(new Object[] { c, def }); }
+  void option(GameModule gm, String tab, VASSAL.configure.Configurer c, Object def) { gm.getPrefs().addOption(tab, c); restorable.add(new Object[] { c, def }); if (c.getKey() != null) tabOfKey.put(c.getKey(), tab); }
   final ccue.vassal.ChangedSettings.Host changedHost = new ccue.vassal.ChangedSettings.Host() {
     @Override public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
     @Override public String where(String key) {
       String k = key == null ? "" : key.replaceFirst("^ccnepue\\.", "");
-      for (ViewOptions.Opt o : ViewOptions.Opt.values()) if (o.name().equals(k)) return I18n.t("ui.panel.displayOptions");
-      return PREFS_TAB;
+      for (ViewOptions.Opt o : ViewOptions.Opt.values()) if (o.name().equals(k) && tabOf(o).equals(UI_TAB)) return I18n.t("ui.panel.displayOptions");
+      return tabOfKey.getOrDefault(key, PREFS_TAB);
     }
     /** A sub-option's name without its └ mark. */
     @Override public String name(VASSAL.configure.Configurer c) { String n = c.getName(); return n != null && n.startsWith(ccnepue.ui.GamePanel.SUB_MARK) ? n.substring(ccnepue.ui.GamePanel.SUB_MARK.length()) : null; }
@@ -216,7 +225,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       try { return f.exists() ? new FileInputStream(f) : null; } catch (IOException e) { return null; }
     });
     I18n.setLanguage(VASSAL.i18n.Resources.getLocale().getLanguage());
-    PREFS_TAB = I18n.t("ui.prefs.tab");
+    PREFS_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SETUP, I18n::t); UI_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.DISPLAY, I18n::t);
+    SYSTEM_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SYSTEM, I18n::t);
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
     Art.setLoader(name -> {   // sounds in sounds/, pictures in art/ (core standards, "Art outside images/"); images/ last, the older layout
@@ -232,7 +242,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     holder.add(new JPanel(), "empty");
     // Vassal's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
     // folded to the typing line (core ChatPlace, standards "Where the chat sits"; Mark, 24 Nov 2026)
-    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccnepue", PREFS_TAB, I18n::t, holder), BorderLayout.CENTER);
+    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccnepue", UI_TAB, I18n::t, holder), BorderLayout.CENTER);
     ScreenLayoutsNep.install(gm);   // a layout for each set of screens (core ScreenLayouts, as CCA, CCM and CCN)
     // the chat indexed with the game's position ([t3.2.57]) and saved beside the game's log (core ChatLog, as CCA, CCM and CCN)
     ccue.vassal.ChatLog.position = () -> game == null || game.historySize() == 0 ? null : "t" + game.turn() + "." + game.phase().ordinal() + "." + (game.historySize() - 1);
@@ -247,31 +257,31 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       order.add(o);
       for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) if (e.getValue() == o) order.add(e.getKey());
     }
-    gm.getPrefs().addOption(PREFS_TAB, new ccue.vassal.ChangedSettings.Row(gm, changedHost, restorable, java.util.Collections.emptyList()));   // What I've changed, at the top of the tab
+    gm.getPrefs().addOption(UI_TAB, new ccue.vassal.ChangedSettings.Row(gm, changedHost, restorable, java.util.Collections.emptyList()));   // What I've changed, at the top of the tab
     ccnepue.ui.GamePanel.changedSettings = this::showChanged;
     for (ViewOptions.Opt o : order) {
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccnepue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? ccnepue.ui.GamePanel.SUB_MARK : "") + o.text(), o.def);
       if (ViewOptions.asChoice(o)) gm.getPrefs().addOption(null, cfg);   // kept, shown as Pieces / Hover over pieces below
-      else option(gm, PREFS_TAB, cfg, o.def);
+      else option(gm, tabOf(o), cfg, o.def);
       optCfgs.put(o, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> { ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())); lightPrefs(optCfgs); });
     }
     // ---- Answer buttons on the left or right (core standard, v0.140.0, as CCN UE): right by default
     { VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccnepue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), Boolean.FALSE);
-      option(gm, PREFS_TAB, al, Boolean.FALSE);
+      option(gm, UI_TAB, al, Boolean.FALSE);
       ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()));
       al.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()))); }
     // ---- Pieces and Hover over pieces (core PieceLook, standard "Piece display options", v0.130.0)
     { final ccue.ui.PieceLook.Style[] ps = ViewOptions.PIECE_STYLES; final String[] pn = new String[ps.length];
       for (int i = 0; i < ps.length; i++) pn[i] = I18n.t("ui.pieces." + ps[i].name());
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccnepue.PIECES", I18n.t("ui.pieces"), pn);
-      pc.setValue(pn[0]); option(gm, PREFS_TAB, pc, pn[0]);
+      pc.setValue(pn[0]); option(gm, UI_TAB, pc, pn[0]);
       final ccue.ui.PieceLook.Hover[] hs = ccue.ui.PieceLook.Hover.values(); final String[] hn = new String[hs.length];
       for (int i = 0; i < hs.length; i++) hn[i] = I18n.t("ui.hover." + hs[i].name());
       VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccnepue.HOVER", I18n.t("ui.hover"), hn);
       if (gm.getPrefs().getStoredValue("ccnepue.HOVER") == null && "false".equals(String.valueOf(gm.getPrefs().getStoredValue("ccnepue.TOOLTIPS")))) hc.setValue(hn[2]); else hc.setValue(hn[0]);   // an old "no hover" kept
-      option(gm, PREFS_TAB, hc, hn[0]);
+      option(gm, UI_TAB, hc, hn[0]);
       Runnable ap = () -> {
         int i = Math.max(0, java.util.Arrays.asList(pn).indexOf(pc.getValueString())); ViewOptions.setPieces(ps[i], false);
         int j = Math.max(0, java.util.Arrays.asList(hn).indexOf(hc.getValueString())); ViewOptions.setHover(hs[j], false);
@@ -295,7 +305,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     { final String[] gk = { "AUTO", "FULL", "LIGHT" }; final String[] gn = new String[3];
       for (int i = 0; i < 3; i++) gn[i] = I18n.t("ui.light." + gk[i]);
       VASSAL.configure.StringEnumConfigurer gc = new VASSAL.configure.StringEnumConfigurer("ccnepue.GRAPHICS", I18n.t("ui.light.pref"), gn);
-      gc.setValue(gn[0]); option(gm, PREFS_TAB, gc, gn[0]);
+      gc.setValue(gn[0]); option(gm, UI_TAB, gc, gn[0]);
       Runnable ap = () -> ccue.ui.GraphicsPower.setMode(ccue.ui.GraphicsPower.Mode.valueOf(gk[Math.max(0, java.util.Arrays.asList(gn).indexOf(gc.getValueString()))]));
       ap.run(); gc.addPropertyChangeListener(e -> ap.run());
       final VASSAL.configure.BooleanConfigurer slow = new VASSAL.configure.BooleanConfigurer("ccnepue.GRAPHICS_SLOW", null, false);
@@ -316,21 +326,21 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     });
     Tours.register(gm);
     ScenarioBrowser.hiddenHandsOffered = HiddenPlay.SERVICE_SHOWS_WEATHER;   // hidden hands: once the service deals Swell and Squall face up
-    quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", PREFS_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
+    quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", SYSTEM_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
     startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
     option(gm, PREFS_TAB, startAtBrowserPref, Boolean.FALSE);
     // Start here (core StartHere, the First battle path): kept on this computer, not shown in Settings (as CCN UE)
     firstDonePref = hiddenPref(gm, "ccnepue.FIRST_DONE", false); firstHintsPref = hiddenPref(gm, "ccnepue.FIRST_HINTS", true); firstNeverPref = hiddenPref(gm, "ccnepue.FIRST_NEVER", false);
     if (!GraphicsEnvironment.isHeadless()) { javax.swing.Timer ft = new javax.swing.Timer(200, e -> watchFirstBattle()); ft.start(); }
     // the check for a new version at start-up (core ModuleUpdate; on by default), once Neptune is released to the public
-    if (updatesPublished()) { updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccnepue.UPDATE_CHECK", st("update.checkPref"), Boolean.TRUE); option(gm, PREFS_TAB, updateCheckPref, Boolean.TRUE); }
+    if (updatesPublished()) { updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccnepue.UPDATE_CHECK", st("update.checkPref"), Boolean.TRUE); option(gm, SYSTEM_TAB, updateCheckPref, Boolean.TRUE); }
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system, and the Mac's app menu
     ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(I18n.t("ui.about.menu", "Commands & Colors: Neptune UE"), this::showAbout));
     ccnepue.ui.GamePanel.debugHeader = () -> BugReports.environment();   // the debug details start with the module and computer
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       if (System.getProperty("ccnepue.diceUrl") != null) DiceService.url = System.getProperty("ccnepue.diceUrl");   // the module's own test setting (core reads -Dccue.diceUrl)
       VASSAL.configure.StringConfigurer du = new VASSAL.configure.StringConfigurer("ccnepue.DICE_URL", I18n.t("ui.module.diceUrl"), DiceService.HOME);
-      option(gm, PREFS_TAB, du, DiceService.HOME);
+      option(gm, SYSTEM_TAB, du, DiceService.HOME);
       if (System.getProperty("ccnepue.diceUrl") == null && du.getValueString() != null && !du.getValueString().trim().isEmpty()) DiceService.url = du.getValueString().trim();
       du.addPropertyChangeListener(e -> { String v = du.getValueString(); if (v != null && !v.trim().isEmpty()) DiceService.url = v.trim(); });
     }
@@ -348,7 +358,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.dblclick." + modes[i]);
       VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccnepue.DOUBLE_CLICK", I18n.t("ui.dblclick"), labels);
       dc.setValue(labels[2]);
-      option(gm, PREFS_TAB, dc, labels[2]);
+      option(gm, UI_TAB, dc, labels[2]);
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ViewOptions.setDoubleClick(modes[i], false); };
       apply.accept(dc.getValueString());
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
@@ -359,7 +369,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
       for (int i = 0; i < 3; i++) an[i] = I18n.t("ui.attention." + ak[i]);
       VASSAL.configure.StringEnumConfigurer ac = new VASSAL.configure.StringEnumConfigurer("ccnepue.PROMPT_ATTENTION", I18n.t("ui.attention.pref"), an);
-      ac.setValue(an[0]); option(gm, PREFS_TAB, ac, an[0]);
+      ac.setValue(an[0]); option(gm, UI_TAB, ac, an[0]);
       Runnable ap = () -> ccue.ui.PromptAttention.setMode(ccue.ui.PromptAttention.Mode.valueOf(ak[Math.max(0, java.util.Arrays.asList(an).indexOf(ac.getValueString()))]));
       ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
@@ -450,7 +460,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       JMenuItem offer = t.item(I18n.t("ui.offer.menu"), ccue.ui.Tip.wrap(I18n.t("ui.offer.menuTip")),
           () -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, mySide() == Side.TOP ? 1 : 0); });
       t.item(I18n.t("ui.module.resync"), ccue.ui.Tip.wrap(I18n.t("ui.module.resyncTip")), this::resync);
-      t.item(I18n.t("ui.report.menu"), st("start.reportTip"), () -> showReportDialog(null));
+      t.gameReport(k -> st(k), () -> showReportDialog(null));   // "Make a Game Report…" in every game (core v0.172.0)
       t.item(I18n.t("ui.film.fromLog"), ccue.ui.Tip.wrap(I18n.t("ui.film.fromLogTip")), this::videoFromLog);
       JMenu tools = t.install(mb);
       if (tools == null) return;
@@ -1264,7 +1274,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         "<html>" + I18n.t("ui.server.waitingTip") + "<br>" + ServerPlay.waitingList() + "</html>", () -> server.chooseWaiting(holder)).always());
     boolean first = !busy && frontWaiting == 0 && offerFirstBattle();   // the First battle path: first, and the default, for a new player
     if (first) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.first.button"), I18n.t("ui.first.buttonTip"), this::showFirstBattle));
-    s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), this::newGame));
+    s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.browse"), st("start.browseTip"), this::newGame));   // "Browse scenarios" first (core v0.172.0)
     if (!busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), this::joinGame));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), () -> Lobby.showOpen(holder, AutoLog.folder("x").getParentFile())));
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.panel.playerAids"), I18n.t("ui.front.aidsTip"), () -> PlayerAids.show(gm.getPlayerWindow())).always());
@@ -2269,7 +2279,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     c.discordAsset = "ccnep";
     c.libraryProject = null;
     c.moduleUrl = ccue.vassal.UeDiscordStatus.releasesPage("ccnep");
-    c.prefsTab = PREFS_TAB;
+    c.prefsTab = SYSTEM_TAB;
     c.strings = I18n::t;
     c.game = new ccue.vassal.UeDiscordStatus.Game() {
       boolean inBattle() { return game != null && panel != null && panel.isShowing(); }

@@ -1,5 +1,11 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.68 (30 Dec 2026) - Buttons that stay put, the prompt on top, Settings in tabs
+- The buttons in the prompt strip no longer move between presses. On the tour, Back, Next and Start game (or End tour) each keep one place: Back shows greyed on the first page and Next on the last, so a quick second press never lands on the wrong button. The same holds for the browser's tours and for questions that ask the same thing again.
+- The prompt strip now runs across the top of the window, above both sides' bars.
+- Settings now has three tabs: Game Display, Game Setup and Game System.
+- Tools: "Make a Game Report…" (same name in every module). The Start Screen's first choice is now "Browse scenarios".
+
 0.0.67 (30 Dec 2026) - Forced retreats shown, stay with a click, hand count, plainer words
 - A retreat the game makes for you, with only one way open, is now shown first: the ship is ringed, its way drawn and its end hex lit, with "No choice: one way open" over it, before it moves.
 - When a ship may take the hex or make a bonus Close Combat, click the ship itself to stay, or click the next ship to fight to stay and pick it. The Stay button is still there.

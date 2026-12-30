@@ -160,16 +160,23 @@ public final class TournamentBar extends JPanel {
   /** The Group by choice's words with the cup in front ("🏆 Tournament"). Tournaments are listed only under that
    *  grouping, never mixed into the others (Mark, 30 Dec 2026: "not to mix the categories"). */
   public static String groupChoice(String words) { return CUP + " " + words; }
-  /** The round to open a tournament at: the player's first round with a game not yet reported, else null (the first round then). */
+  /** The round to open a tournament at: the player's first round with a game not yet reported and not past its due
+   *  date (organisers often list only the latest results), else the player's latest round (all played or past), else
+   *  null (the first round then). */
   public Schedule.Round currentRound(Schedule s) {
     String me = players.me(s);
     if (me == null) return null;
+    String today = players.today.get();
+    Schedule.Round last = null;
     for (Schedule.Round x : s.rounds) {
       if (x.training) continue;
       List<Schedule.Slot> sl = s.slots(x, me);
-      if (!sl.isEmpty() && s.result(sl.get(0)) == null) return x;
+      if (sl.isEmpty()) continue;
+      last = x;
+      if (s.result(sl.get(0)) != null) continue;
+      if (x.due == null || today == null || x.due.compareTo(today) >= 0) return x;
     }
-    return null;
+    return last;
   }
 
   /** Shows a tournament round (scenario code and the round's words), or hides the bar (t null). */
