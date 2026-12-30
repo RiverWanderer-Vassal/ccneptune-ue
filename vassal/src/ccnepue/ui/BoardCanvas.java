@@ -1490,7 +1490,7 @@ public final class BoardCanvas extends JComponent {
     Graphics2D q = im.createGraphics();
     q.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-    double x = sp.clear, y = sp.padH - sp.clear - fh, dx = sp.depthX, dy = sp.depthY;
+    double x = sp.clear, y = sp.padH - sp.clear, dx = sp.depthX, dy = sp.depthY;
     Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dx, y - dy); top.lineTo(x + fw + dx, y - dy); top.lineTo(x + fw, y); top.closePath();
     Path2D right = new Path2D.Double(); right.moveTo(x + fw, y); right.lineTo(x + fw + dx, y - dy); right.lineTo(x + fw + dx, y + fh - dy); right.lineTo(x + fw, y + fh); right.closePath();
     q.setColor(side.brighter()); q.fill(top); q.setColor(side.darker()); q.fill(right);

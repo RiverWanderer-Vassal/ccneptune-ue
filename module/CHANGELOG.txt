@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition - change log
 
+0.0.60 (30 Dec 2026) - Ships standing on the tilted sea
+- In the tilted view with Blocks, each ship's blocks now stand on the sea inside their own hex, solid blocks in the fleet's colour with the ship on the face, the blocks further back a little smaller, each casting a crisp shadow, as on the GMT box. An attached Leader stands on his own block behind his ship. The flat view is unchanged.
+- Quick setup's last page no longer ends with a note. The Online dice tick box in the scenario chooser has a short hover text; what is kept, and for how long, is in the privacy notice only, in new plain words.
+
 0.0.59 (29 Dec 2026) - Chat in the Window menu
 - Window › Chat (or F4) brings the chat into view, ready to type in, wherever it sits: opened out if it was folded down, or its own window brought forward. It is greyed on the Start Screen and the scenario chooser, which have no chat.
 
