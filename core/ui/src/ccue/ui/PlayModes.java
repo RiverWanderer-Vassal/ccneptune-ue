@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: LGPL-2.1-only
+package ccue.ui;
+
+import java.awt.*;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.swing.*;
+
+/**
+ * "How do you want to play?": the scenario browser's set-up column asks one question first and then shows only what that
+ * answer needs (docs/standards.md, "Scenario browser: one question first"). From Ancients' browser (Mark, 20 Nov 2026: "a
+ * more straightforward way to start a bot game"); made core for Napoleonics (Mark, 30 Dec 2026: "I do prefer Ancients
+ * approach to selecting player and scenario configuration", then "Tiles plus box picture" on the comparison card).
+ *
+ * <p>Four tiles, two to a row: Against the computer, against other players, Solo, Watch. Each tile is a title over one
+ * short line. It knows no game: the game passes the words ({@code text} gets {@code browser.mode.<MODE>} and
+ * {@code browser.mode.<MODE>.tip}; the game maps them to its own keys) and, on a change, shows its own rows for the mode.
+ * A mode the game can't offer here (no computer player in a Guest, a side taken at the table) is greyed with its reason
+ * ({@link #offer}); a mode left out of {@code shown} has no tile at all.
+ * <pre>
+ *   PlayModes modes = new PlayModes(k -&gt; I18n.t("ui." + k), EnumSet.allOf(PlayModes.Mode.class), m -&gt; modeView(m));
+ *   modes.select(PlayModes.Mode.TWO);   // no call back: the game's own state already says it
+ * </pre>
+ */
+public final class PlayModes extends JPanel {
+  /** The four ways to play, in the tiles' order. */
+  public enum Mode { COMPUTER, TWO, SOLO, WATCH }
+
+  private final Map<Mode, JToggleButton> tiles = new EnumMap<>(Mode.class);
+  private final ButtonGroup group = new ButtonGroup();
+  private final Consumer<Mode> onChange;
+  private final Function<String, String> text;
+  private Mode mode;
+  private boolean quiet;
+  /** The chosen tile's fill; its words are drawn in {@link #CHOSEN_TEXT}. Dark ink by default; a game may pass its own. */
+  private Color chosen = new Color(0x2B, 0x22, 0x1A);
+  static final Color CHOSEN_TEXT = new Color(0xFB, 0xF6, 0xE9);
+
+  public PlayModes(Function<String, String> text, java.util.Set<Mode> shown, Consumer<Mode> onChange) {
+    super(new GridLayout(0, 2, 6, 6));
+    this.text = text; this.onChange = onChange;
+    setOpaque(false);
+    for (Mode m : Mode.values()) {
+      if (!shown.contains(m)) continue;
+      JToggleButton b = new Tile(label(m));
+      b.setHorizontalAlignment(SwingConstants.LEFT); b.setVerticalAlignment(SwingConstants.CENTER); b.setFocusPainted(false);
+      b.setName("coach.browser.mode." + m);   // lessons point at a tile by this name
+      b.addActionListener(e -> { if (!quiet) change(m); });
+      group.add(b); tiles.put(m, b); add(b);
+    }
+    setName("coach.browser.mode");
+  }
+
+  /** The tile's words: the mode's name in bold, its short line under it (wrapped, never cut). */
+  String label(Mode m) {
+    return "<html><b>" + esc(text.apply("browser.mode." + m)) + "</b><br><span style='font-size:90%'>" + esc(text.apply("browser.mode." + m + ".tip")) + "</span></html>";
+  }
+  static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
+
+  /** The mode chosen (null until one is). */
+  public Mode mode() { return mode; }
+  /** Whether this mode has a tile. */
+  public boolean shown(Mode m) { return tiles.containsKey(m); }
+
+  /** Shows {@code m} as chosen without calling back (the game's own state already says it); null clears the choice. */
+  public void select(Mode m) {
+    quiet = true;
+    try {
+      if (m == null || !tiles.containsKey(m)) { group.clearSelection(); mode = null; }
+      else { tiles.get(m).setSelected(true); mode = m; }
+    } finally { quiet = false; }
+  }
+
+  /** Chooses {@code m} as if its tile were pressed (calls back), if it has a tile and is offered. */
+  public void choose(Mode m) {
+    JToggleButton b = tiles.get(m);
+    if (b == null || !b.isEnabled()) return;
+    select(m); change(m);
+  }
+
+  /** Offers a mode or greys it, with the reason on hover (null: no hover text). */
+  public void offer(Mode m, boolean on, String why) {
+    JToggleButton b = tiles.get(m); if (b == null) return;
+    b.setEnabled(on);
+    b.setToolTipText(on || why == null ? null : Tip.wrap(why));
+  }
+  public boolean offered(Mode m) { JToggleButton b = tiles.get(m); return b != null && b.isEnabled(); }
+
+  /** The tile of a mode, for a lesson's pointer or a game's extra hover text. */
+  public JToggleButton tile(Mode m) { return tiles.get(m); }
+
+  /** The chosen tile's fill (the game's colour for a chosen choice, so the tiles match its other choices). */
+  public void chosenColour(Color c) { if (c != null) { chosen = c; repaint(); } }
+
+  /** A tile: drawn filled while chosen, so the answer stands out from the other three at a glance. */
+  private final class Tile extends ReadableButton.Toggle {
+    private Color plain;
+    Tile(String t) {
+      super(t);
+      addItemListener(e -> look());
+    }
+    private void look() {
+      if (plain == null) plain = getForeground();
+      boolean on = isSelected() && isEnabled();
+      setContentAreaFilled(!on);
+      setForeground(on ? CHOSEN_TEXT : plain);
+    }
+    @Override public void setEnabled(boolean b) { super.setEnabled(b); look(); }
+    @Override protected void paintComponent(Graphics g0) {
+      if (isSelected() && isEnabled()) {
+        Graphics2D g = (Graphics2D) g0.create();
+        try {
+          g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+          int arc = Math.min(12, getHeight() - 2);
+          g.setColor(chosen); g.fillRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
+        } finally { g.dispose(); }
+      }
+      super.paintComponent(g0);
+    }
+  }
+
+  private void change(Mode m) { mode = m; if (onChange != null) onChange.accept(m); }
+}
