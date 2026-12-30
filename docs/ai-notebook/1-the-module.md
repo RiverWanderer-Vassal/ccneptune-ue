@@ -1,31 +1,32 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune Ultimate Edition 0.0.62: module description and reuse guide
+# Commands & Colors: Neptune Ultimate Edition 0.0.63: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.160.0 (5c809d9)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.164.0 (3d2dfd5)). It travels with the release: `CommandsColorsNeptuneUltimateEdition.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune Ultimate Edition (in the Vassal library; outside Vassal, "Commands & Colors: Neptune Ultimate Edition for Vassal")
-- **Version:** 0.0.62; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.160.0 (5c809d9))
+- **Version:** 0.0.63; **library description:** Ultimate Edition - galley battles for Commands & Colors: Ancients
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.164.0 (3d2dfd5))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.62
+### What is new in 0.0.63
 
 ```
-0.0.62 (30 Dec 2026) - From the review of all five modules
-- Help › Rules opens the Commands & Colors: Ancients rule book on GMT's site, the rules Neptune plays on.
-- Tools holds the film and game report items (they were in File); Vassal's own Load Continuation, Refresh Counters and debug window no longer show there.
-- Play in Manual in the scenario chooser: the battle is set out by the rules, then the whole table plays in Manual from the first move.
-- Start here offers only small battles (five or six banners), so Ecnomus is no longer a first battle.
-- Saved and shared games now carry the module version that made them and the oldest one that can play them; an older module says so plainly instead of failing part-way.
-- The Start Screen and the scenario chooser no longer show Vassal's buttons or the chat; they come back on the battlefield.
-- Where reads Here / Real-time / Turn-based, as in the other modules, and the chooser's title says "Ultimate Edition for Vassal".
+0.0.63 (30 Dec 2026) - Tournaments, the standards check, tours and window fixes
+- Tournaments come from the shared core: once a published schedule includes Neptune, Group by gains "🏆 Tournament" with your round, its locked side and settings, the sign-up steps and the forum result to copy at the end. Until then nothing about tournaments shows.
+- Every tour card has "Don't show these in future games"; the module's Settings can turn tours back on.
+- Hover text stays up while the pointer is on the control, long enough to read.
+- The window opens fitted to the Start Screen or the scenario chooser, within the screen; the battlefield still opens full screen.
+- Same words as the other modules: Hand layout (Auto, Above the battlefield, Column) and "Dice animation: to the table".
+- A scenario's year is read from its date the right way even when the date starts with the day of the month (for sorting and the By year groups).
+- The set-up maps never put a Leader's name over a ship's code.
+- Each build now checks the shared list of standards and names what Neptune still owes.
 ```
 
 ### Materials in the module
@@ -53,7 +54,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2429, de 2429, en 2105, es 2429, fr 2429, it 2429, ja 2429, ko 2429, nl 2429, pl 2429, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2429
+**Translations (keys per language):** da 2498, de 2498, en 2174, es 2498, fr 2498, it 2498, ja 2498, ko 2498, nl 2498, pl 2498, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2498
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
