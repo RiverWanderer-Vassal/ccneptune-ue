@@ -91,6 +91,71 @@ final class GameFlow implements GameOver.Host {
     double[] out = new double[l.size()]; for (int i = 0; i < out.length; i++) out[i] = l.get(i);
     return out;
   }
+  @Override public GameOver.Finish finish() { return m.game == null ? null : finish(m.game); }
+  /** Losses that came from a retreat the ship could not make. */
+  static final Set<String> NO_RETREAT = new HashSet<>(Arrays.asList("log.retreatBlocked"));
+  /**
+   * How the winning banner came, read from the winner's last turn in the log (core v0.199.8, Napoleonics' GameFlow.finish
+   * as the model): three or more banners in that turn, an enemy admiral lost, a ship that could not retreat, a ship worn
+   * down to its last block and then sunk; and the deciding attack with its chance of scoring the hits it needed. Null: not
+   * a banner win, or nothing known.
+   */
+  static GameOver.Finish finish(Game g) {
+    Side w = g.winner(); if (w == null) return null;
+    List<Msg> l = g.logMsgs();
+    int end = -1;
+    for (int i = l.size() - 1; i >= 0; i--) if (END.contains(l.get(i).key)) { end = i; break; }
+    if (end < 0 || !"log.wins".equals(l.get(end).key)) return null;
+    int turnAt = 0;
+    for (int i = end; i >= 0; i--) if ("log.turn".equals(l.get(i).key)) { turnAt = i; break; }
+    int inTurn = 0;
+    for (int i = turnAt; i <= end; i++) { Msg x = l.get(i); if ("log.banner".equals(x.key) && x.args.length > 0 && x.args[0] == w) inTurn++; }
+    List<Msg> bl = g.bannerLog(w);
+    Msg why = bl.isEmpty() ? null : bl.get(bl.size() - 1);
+    Piece lost = null;
+    if (why != null && "banner.piece".equals(why.key) && why.args.length > 0 && refId(why.args[0]) >= 0)
+      try { lost = g.piece(refId(why.args[0])); } catch (IllegalArgumentException e) { lost = null; }
+    if (lost == null && inTurn < 3) return null;
+    boolean noRetreat = false; int before = lost == null ? 0 : lost.startBlocks;   // blocks the ship had before the last hit
+    if (lost != null) for (int i = 0; i <= end; i++) {
+      Msg x = l.get(i);
+      if (x.args.length == 0 || refId(x.args[0]) != lost.id) continue;
+      if ("log.loses".equals(x.key) && x.args.length > 2 && x.args[2] instanceof Integer) before = (Integer) x.args[2];
+      if (i >= turnAt && NO_RETREAT.contains(x.key)) noRetreat = true;
+    }
+    GameOver.Finish.Kind k = inTurn >= 3 ? GameOver.Finish.Kind.STORM
+        : lost.isLeader() ? GameOver.Finish.Kind.LEADER
+        : noRetreat ? GameOver.Finish.Kind.NO_RETREAT
+        : before == 1 && lost.startBlocks > 1 ? GameOver.Finish.Kind.PICKED_OFF : GameOver.Finish.Kind.OTHER;
+    GameOver.Finish f = new GameOver.Finish(k);
+    f.banners = inTurn;
+    if (lost == null) return f;
+    f.unit = unitPhrase(g, lost);
+    for (int i = g.rolls.size() - 1; i >= 0; i--) {   // the deciding attack: the winner's last roll at that ship
+      Game.Roll r = g.rolls.get(i);
+      if (r.side != w || r.targetId != lost.id || r.title == null || r.title.args.length == 0 || refId(r.title.args[0]) < 0) continue;
+      Piece a; try { a = g.piece(refId(r.title.args[0])); } catch (IllegalArgumentException e) { break; }
+      if (a.isLeader()) break;
+      String how = "roll.ranged".equals(r.title.key) || "roll.firstStrike".equals(r.title.key) ? "ui.flow.lead.byFire"
+          : r.title.key.startsWith("roll.ram") ? "ui.flow.lead.byRam" : "ui.flow.lead.byClose";
+      f.attackers = I18n.t(how, unitPhrase(g, a));
+      if (!noRetreat && !lost.isLeader() && r.hitFaces != null && !r.hitFaces.isEmpty() && !r.faces.isEmpty()) {
+        double[] d = new double[r.faces.size()]; Arrays.fill(d, r.hitFaces.size() / 6.0);
+        f.chance = ccue.results.LuckShare.atLeast(d, Math.max(1, before));
+      }
+      break;
+    }
+    return f;
+  }
+  /** A piece named in a message (Msg.P, or a logged Ref), or -1. */
+  static int refId(Object o) { return o instanceof Msg.P ? ((Msg.P) o).id : o instanceof Msg.Ref ? ((Msg.Ref) o).id() : -1; }
+  /** "an Athenian Heavy Ship unit", or an admiral by name: the game's formal unit name (Mark, 30 Dec 2026). */
+  static String unitPhrase(Game g, Piece p) {
+    String n = I18n.piece(g, p);
+    if (p.isLeader()) return n;
+    boolean vowel = !n.isEmpty() && "AEIOUaeiou".indexOf(n.charAt(0)) >= 0;
+    return I18n.t(vowel ? "ui.flow.lead.unitAn" : "ui.flow.lead.unit", n);
+  }
   @Override public int turns() { return m.game == null ? 0 : (m.game.turn() + 1) / 2; }
   @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
   @Override public MatchScore.Figures figures() { return figures(m.game); }

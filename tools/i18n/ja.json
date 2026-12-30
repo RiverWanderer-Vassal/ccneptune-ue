@@ -2612,5 +2612,10 @@
  "why.range": "この艦の射程は最大{0|other:#ヘクス}",
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
- "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う"
+ "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "白兵戦の{0}",
+ "ui.flow.lead.byFire": "{0}の射撃",
+ "ui.flow.lead.byRam": "{0}の衝角攻撃"
 }

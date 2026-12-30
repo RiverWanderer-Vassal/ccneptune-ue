@@ -1,5 +1,9 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.81 (30 Dec 2026) - Flat blocks without shadows; how the battle was won
+- The flat views (Labels, One block per ship, Blocks) no longer draw a grey shadow under blocks and admirals; only the tilted view keeps its shadows.
+- The game over window's first line now says how the last banner was won (a final burst of banners, an admiral lost, a ship that could not retreat, or a damaged ship finished off, and by whom), and no longer repeats the heading.
+
 0.0.80 (30 Dec 2026) - Game over window fits
 - The lines under the heading in the game over window now wrap, so the window no longer opens far too wide.
 

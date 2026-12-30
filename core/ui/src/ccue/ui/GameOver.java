@@ -371,7 +371,7 @@ public final class GameOver {
       @Override public String sub() {
         String end = finishLine(go, f);
         if (end == null) end = h.endLine();
-        if (end != null && end.trim().equals(heading().trim())) end = null;   // a plain banner win: never the heading twice
+        if (end != null && sameWords(end, heading())) end = null;   // a plain banner win: never the heading twice ("... wins the battle!" too)
         String lead = f.winner < 0 || !leadWanted(h) ? "" : lead(go, f);
         String s = (end == null || end.isEmpty() ? "" : end + "\n") + (lead.isEmpty() ? "" : lead + "\n") + go.t("ui.flow.over.length", h.turns(), h.actions());
         if (match != null) s += "\n" + go.t(second ? "ui.flow.over.match2" : "ui.flow.over.match1");
@@ -409,6 +409,9 @@ public final class GameOver {
       }
     };
   }
+
+  /** The same words, ignoring case, spaces and punctuation ("Carthaginian wins the battle!" = the heading without "!"). */
+  static boolean sameWords(String a, String b) { return a != null && b != null && a.replaceAll("[^\\p{L}\\p{N}]", "").equalsIgnoreCase(b.replaceAll("[^\\p{L}\\p{N}]", "")); }
 
   /** The Log result button (null in a game with no site pages): live, or greyed with the reason as its hover. */
   static EndDialog.Button logButton(GameOver go) {

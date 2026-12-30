@@ -2612,5 +2612,10 @@
  "why.range": "Ten okręt strzela najwyżej na {0|one:# heks|few:# heksy|many:# heksów|other:# heksu}",
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
- "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy"
+ "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "{0} w walce wręcz",
+ "ui.flow.lead.byFire": "ostrzał: {0}",
+ "ui.flow.lead.byRam": "taranowanie: {0}"
 }

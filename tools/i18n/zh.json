@@ -2612,5 +2612,10 @@
  "why.range": "该舰射程最多{0|other:#格}",
  "why.retreatPath": "后退朝该舰己方一侧进行，绝不进入或穿过其他舰船或不可通行的格",
  "why.terrain": "移动：任何舰船都不能进入那格",
- "why.transportMoved": "运输船每回合要么移动，要么战斗"
+ "why.transportMoved": "运输船每回合要么移动，要么战斗",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
+ "ui.flow.lead.byClose": "近战中的{0}",
+ "ui.flow.lead.byFire": "{0}的射击",
+ "ui.flow.lead.byRam": "{0}的撞击"
 }
