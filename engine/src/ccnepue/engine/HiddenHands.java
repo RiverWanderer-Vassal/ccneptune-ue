@@ -199,6 +199,10 @@ public final class HiddenHands {
 
   /** The discards go back into the deck: the service must have them back first. */
   void reshuffle(Game g) {
+    // a card discarded by this same step is still face down here: shown first, or the cards given back would change once it is (31 Dec 2026)
+    List<Integer> down = new ArrayList<>(); List<Side> whose = new ArrayList<>();
+    for (Card c : g.discard) if (c.isHidden() && live.containsKey(c)) { down.add(live.get(c)); whose.add(owner.get(live.get(c))); }
+    if (!down.isEmpty()) throw new NeedReveal(down, whose, "a card leaves the hand");
     List<String[]> give = new ArrayList<>(); Set<Integer> used = new HashSet<>();
     for (Card c : g.discard) for (Map.Entry<Integer, String[]> e : shown.entrySet())
       if (!back.contains(e.getKey()) && !used.contains(e.getKey()) && e.getValue()[0].equals(c.name()) && !live.containsValue(e.getKey()) && !inHand(g, e.getKey(), c)) {
