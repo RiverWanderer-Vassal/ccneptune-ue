@@ -35,9 +35,29 @@ public final class ScriptedRules {
     handShown();
     diekplus();
     noneOnBoard();
+    reactionPause();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
+  }
+
+  /** Core v0.202.2 (Mark, 31 Dec 2026: "just follow the memoir 44 pattern"): the defender's pause for Archers counts out
+   *  only what both players can see (the discards, cards in play); copies in the attacker's hand still pause, or leaving
+   *  the pause out would tell the defender where they are. */
+  static void reactionPause() {
+    for (int k = 0; k < 2; k++) {
+      Game g = gameWith("FS_PAUSE", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+      noReplyCards(g);
+      g.deck.removeIf(c -> c == Card.ARCHERS);
+      if (k == 0) { g.hands.get(Side.BOTTOM).set(1, Card.ARCHERS); g.hands.get(Side.BOTTOM).set(2, Card.ARCHERS); }
+      else { g.discard.add(Card.ARCHERS); g.discard.add(Card.ARCHERS); }
+      Piece a = at(g, "6,6");
+      play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+      attack(g, a, "6,5", "");
+      boolean asked = g.decision() != null && g.decision().kind == Decision.Kind.RESPOND && g.decision().side == Side.TOP;
+      if (k == 0) yes("Reaction pause: both Archers in the attacker's hand, the defender is still asked", asked);
+      else eq("Reaction pause: both Archers in the discards, no question", false, asked);
+    }
   }
 
   /** Mark, 30 Dec 2026 (every game): "order 1 unit" only with none of the named units on the board; in Epic a card naming
