@@ -46,7 +46,6 @@ final class NepQuickSetup implements QuickSetupGame {
     ViewOptions.set(Opt.ARROWS, fullHelp);
     ViewOptions.set(Opt.MOVE_SIGNS, fullHelp);
     ViewOptions.set(Opt.TOOLTIPS, !clean);
-    ViewOptions.set(Opt.CARD_ZOOM, !clean);
     boolean shown = p.show == Profile.Show.CINEMATIC || p.show == Profile.Show.STANDARD;   // Brisk: dice in the tray, no animation
     ViewOptions.set(Opt.DICE_ON_BOARD, shown);
     ViewOptions.set(Opt.RING_DICE, p.show == Profile.Show.CINEMATIC);

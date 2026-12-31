@@ -39,7 +39,7 @@ import VASSAL.build.GameModule;
  * <li>The alpha's notice, once, before the first game: what is sent and kept, Accept or Quit. Preferences turns the
  *     reports off, and play goes on.</li>
  * <li>Not sent: the zip is kept in the game's folder and the chat says where.</li>
- * <li>F8 or More… › Comment on the last action: a comment into the chat, for everyone, the log and the report.</li>
+ * <li>Ctrl/Cmd+J (or Shift+F8) or More… › Comment on the last action: a comment into the chat, for everyone, the log and the report.</li>
  * </ul>
  */
 final class TestReports {
@@ -271,7 +271,7 @@ final class TestReports {
     return t.replaceAll("<[^>]+>", "").trim();
   }
 
-  /** The comment window (F8, the board's comment button, More…): core's CommentWindow (v0.15.0); into the chat as the
+  /** The comment window (Ctrl/Cmd+J, the board's comment button, More…): core's CommentWindow (v0.15.0); into the chat as the
    *  player's line. */
   static void comment(CCNepUEModule m) {
     Game g = m.game;
