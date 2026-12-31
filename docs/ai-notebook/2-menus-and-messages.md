@@ -2314,16 +2314,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Play Reinforced Rams [ui.panel.respond.RRAMS]
 - Seen [ui.panel.respond.SEEN]
 - Stand [ui.panel.respond.STAND]
-- Ask me about reactions again [ui.panel.resumeReactions]
 - Retreat in full [ui.panel.retreatInFull]
 - Off the battlefield [ui.panel.retreatOff]
 - Roll the leader check [ui.panel.rollLeaderCheck]
 - Finished [ui.panel.seatReady]
 - Tell your Overall Commander you have finished this step; he moves the game on. [ui.panel.seatReadyTip]
 - Show tour [ui.panel.showTour]
-- Stand; skip reactions until further notice [ui.panel.skipAlways]
-- You are asked every time an Archers card could be in your hand, so that your opponent learns nothing from the pause. These choices answer Stand for you whatever you hold (an Evade still asks). [ui.panel.skipTip]
-- Stand; skip reactions this turn [ui.panel.skipTurn]
 - Solo: the defender plays Archers! [ui.panel.soloFirstStrike]
 - Turn up slot {0} [ui.panel.soloFlip]
 - Start game [ui.panel.startGame]
@@ -2429,6 +2425,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - How it is used [ui.privacy.useHead]
 - Turn-based games are kept on our server, with the players' names and moves, until 60 days after the last move. You sign in with Discord to play them, and the server keeps your Discord name and account number so it knows your seats and can send your game notes, and forgets them once you have not used turn-based games for a year. Notes come by Discord message, or in a game channel on our Discord server where its members can see the players' names, the battle and whose turn it is. The channel closes 48 hours after the game ends. Your Discord status can also show the game and battle you are playing. The module tells the Discord app on your own computer, not our server, and Discord shows it to others unless you hide it in Discord's settings. [ui.privacy.why]
 - Turn-based games and Discord [ui.privacy.whyHead]
+
+## ui.reactions
+
+- Only ask when I hold a reaction card [ui.reactions.onlyAsk]
+- Off: you are asked whenever an Archers or Reinforced Rams card could still be in your hand, so your opponent learns nothing from the pause. On: you are asked only when you hold one, which is quicker but shows your opponent when you hold none. [ui.reactions.onlyAskTip]
 
 ## ui.redo
 
