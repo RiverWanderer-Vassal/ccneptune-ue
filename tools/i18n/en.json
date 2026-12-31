@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "The cards could not be dealt online just now ({0}). Try the step again in a moment.",
  "ui.hidden.shownEarly": "Your opponent's computer asked to see one of your cards ({0}), and nothing in the game called for it. Ask your opponent about it.",
  "ui.hidden.shownLine": "A card of {0}'s ({1}) was shown to the opponent's computer, and nothing in the game called for it.",
+ "ui.hidden.seen": "The player on the other side held your seat earlier in this game, so they have seen some of your cards.",
+ "ui.hidden.seenLine": "The player on the other side held {0}'s seat earlier in this game and has seen some of those cards.",
  "ui.hidden.signIn": "Sign in with Discord to see your hand in this game.",
  "ui.hover": "Hover over pieces",
  "ui.hover.FULL": "Full (the ship, its details and the sea)",

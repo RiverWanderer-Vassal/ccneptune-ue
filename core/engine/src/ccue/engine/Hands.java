@@ -147,6 +147,18 @@ public final class Hands {
   public static boolean dealSigned(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, String sig) {
     return Fair.serviceSigned(dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back), sig);
   }
+  /** The version tag of a deal tied to the dice as well (service 0.6.72; Mark, 31 Dec 2026). */
+  public static final String VERSION3 = "cchand3";
+  /** The same for a game that ties every card to the dice: rolls is the number of the last service roll the game had used
+   *  before this action (0: none), which the card depends on, so a card asked for before a turn's dice is not the card the
+   *  game draws. A negative rolls: a game that does not (one begun before), the message above. */
+  public static String dealMessage(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, int rolls) {
+    String m = dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back);
+    return rolls < 0 ? m : VERSION3 + m.substring(VERSION2.length()) + "|" + rolls;
+  }
+  public static boolean dealSigned(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, int rolls, String sig) {
+    return Fair.serviceSigned(dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back, rolls), sig);
+  }
   /** The message the service signs when card k is handed from one seat to another: "cchand1p|module|gameId|actionHash|from|to|k:fp", fp the card's fingerprint for its new seat. */
   public static String passMessage(String module, String gameId, String actionHash, String from, String to, int k, String fp) {
     return VERSION + "p|" + module + "|" + gameId + "|" + actionHash.toLowerCase() + "|" + from + "|" + to + "|" + k + ":" + fp;

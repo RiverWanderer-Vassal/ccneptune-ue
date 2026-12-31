@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "Nie udało się teraz rozdać kart online ({0}). Spróbuj ponownie za chwilę.",
  "ui.hidden.shownEarly": "Komputer przeciwnika poprosił o pokazanie jednej z twoich kart ({0}), choć nic w grze tego nie wymagało. Zapytaj o to przeciwnika.",
  "ui.hidden.shownLine": "Karta gracza {0} ({1}) została pokazana komputerowi przeciwnika, choć nic w grze tego nie wymagało.",
+ "ui.hidden.seen": "Gracz drugiej strony zajmował wcześniej twoje miejsce w tej partii, więc widział część twoich kart.",
+ "ui.hidden.seenLine": "Gracz drugiej strony zajmował wcześniej miejsce gracza {0} w tej partii i widział część tych kart.",
  "ui.hidden.signIn": "Zaloguj się przez Discord, aby zobaczyć swoją rękę w tej partii.",
  "ui.hover": "Najechanie na pionki",
  "ui.hover.FULL": "Pełny (okręt, jego szczegóły i morze)",

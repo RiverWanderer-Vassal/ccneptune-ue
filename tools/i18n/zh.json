@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "暂时无法在线发牌（{0}）。请稍后重试这一步。",
  "ui.hidden.shownEarly": "对手的电脑请求查看你的一张牌（{0}），而对局中并无此需要。请询问对手。",
  "ui.hidden.shownLine": "{0} 的一张牌（{1}）被展示给了对手的电脑，而对局中并没有这样的要求。",
+ "ui.hidden.seen": "对方玩家在本局中先前坐过你的席位，因此看过你的部分卡牌。",
+ "ui.hidden.seenLine": "对方玩家在本局中先前坐过 {0} 的席位，看过其中部分卡牌。",
  "ui.hidden.signIn": "请用 Discord 登录以查看你在本局中的手牌。",
  "ui.hover": "悬停棋子",
  "ui.hover.FULL": "完整（船只、其详情与海面）",

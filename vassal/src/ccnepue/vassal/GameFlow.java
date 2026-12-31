@@ -262,7 +262,7 @@ final class GameFlow implements GameOver.Host {
     for (String x : g.options()) {
       if (x.startsWith("DICE:")) { o.add("SECURE_DICE"); continue; }   // the online dice again, for a new game
       if (x.startsWith("BY:") || x.startsWith(MatchScore.OPTION)) continue;
-      if (x.equals(HiddenHands.OPTION) || x.equals(HiddenHands.PROOF)) continue;   // hidden hands: the new game asks again
+      if (x.equals(HiddenHands.OPTION) || x.equals(HiddenHands.PROOF) || x.equals(HiddenHands.ROLLS)) continue;   // hidden hands: the new game asks again
       if (x.startsWith("AI:") && swap) {   // the computer takes the side the player leaves
         String[] f = x.split(":", 3);
         if (f.length >= 2) { o.add("AI:" + (f[1].equals("TOP") ? "BOTTOM" : "TOP") + (f.length > 2 ? ":" + f[2] : "")); continue; }

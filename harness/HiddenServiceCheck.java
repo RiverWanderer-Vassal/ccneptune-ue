@@ -32,6 +32,8 @@ public final class HiddenServiceCheck {
       Client c = new Client(side, id);
       c.game = Game.replayHidden(Scenario.parse(t), new ArrayList<>(game.encodedHistory()), c.hidden::opener, side, false); return c;
     }
+    /** The player has left the seat (Choose side). */ volatile boolean gone;
+    @Override public Side mySide() { return gone ? null : side; }
     @Override public Game game() { return game; }
     @Override public List<Identity> identities() { return Collections.singletonList(id); }
     @Override public void busy(boolean on) { busy = on; }
@@ -65,6 +67,9 @@ public final class HiddenServiceCheck {
     java.lang.reflect.Field h = Game.class.getDeclaredField("hh"); h.setAccessible(true); java.lang.reflect.Field f = HiddenHands.class.getDeclaredField(field); f.setAccessible(true);
     return Hands.numberText((Collection<Integer>) f.get(h.get(g)));
   }
+  static int rollsOf(Game g) throws Exception {
+    java.lang.reflect.Field h = Game.class.getDeclaredField("hh"); h.setAccessible(true); java.lang.reflect.Field f = HiddenHands.class.getDeclaredField("rolls"); f.setAccessible(true); return f.getInt(h.get(g));
+  }
   static void edt(Runnable r) throws Exception { SwingUtilities.invokeAndWait(r); }
   static void settle(Client c) throws Exception { for (int i = 0; i < 6000 && (c.waiting || c.busy); i++) Thread.sleep(5); if (c.trouble != null) throw new IllegalStateException(c.trouble); if (c.waiting) throw new IllegalStateException("still waiting"); }
 
@@ -77,7 +82,7 @@ public final class HiddenServiceCheck {
   static Action choose(Client me) { for (int i = 0; i < 20; i++) { Action x = BOT ? HB.choose(me.game, R) : RP.choose(me.game); if (x == null) return null; if (x.type != Action.Type.CONCEDE && x.type != Action.Type.OVERRIDE) return x; } return null; }
 
   public static void main(String[] args) throws Exception {
-    Fair.SERVICE_MODULE = "CCNepue"; HiddenPlay.WATCH_MS = 0; HiddenPlay.FINISH_MS = 500;
+    Fair.SERVICE_MODULE = "CCNepue"; HiddenPlay.WATCH_MS = 0; ccue.vassal.HandWatch.QUIET_MS = 0; HiddenPlay.FINISH_MS = 500;
     int steps = Integer.parseInt(args[0]); boolean old = args[1].equals("old");
     for (int i = 2; i < args.length; i++) game(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(args[i])), "UTF-8"), steps, old);
     System.out.println("slowest step " + Client.slowest + " ms");
@@ -89,7 +94,8 @@ public final class HiddenServiceCheck {
     Client A = new Client(Side.TOP), B = new Client(Side.BOTTOM); A.other = B; B.other = A; final Client sA = A;
     A.game = new Game(Scenario.parse(t), new Random(1)); B.game = new Game(Scenario.parse(t), new Random(2));
     String gid = DiceService.newGame("hidden hands check"); o.add("DICE:" + gid); o.add(HiddenHands.OPTION); if (!old) o.add(HiddenHands.PROOF);
-    HiddenPlay.register(gid, sc, o);
+    HiddenPlay.register(gid, sc, o); final boolean tied = HiddenPlay.tied(gid); if (tied) o.add(HiddenHands.ROLLS);   // each card tied to the dice (service 0.6.72)
+    int high = 1;   // (the start may use roll 1)
     if (old) {   // as 0.0.13 registered it, before the service asked for proof: the local database's row set back (-Dservice=folder of the dev server)
       Process p = new ProcessBuilder("npx", "wrangler", "d1", "execute", "commandsandcolors-dice", "--local", "--command", "UPDATE hand_games SET proof = 0, starter = NULL WHERE game_id = '" + gid + "'").directory(new java.io.File(System.getProperty("service"))).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
       if (p.waitFor() != 0) throw new IllegalStateException("the row was not set back");
@@ -109,6 +115,7 @@ public final class HiddenServiceCheck {
       for (int i = 0; i < 400; i++) { boolean[] ok = { true }; edt(() -> { me.refresh(); for (Card c : me.game.hand(me.side)) if (c.isHidden()) ok[0] = false; }); if (ok[0]) break; Thread.sleep(10); }
       edt(() -> { for (Card c : me.game.hand(me.side)) check(!c.isHidden(), sc.code + ": own hand seen"); for (Card c : me.other.game.hand(me.side)) check(c.isHidden() || me.other.game.hiddenShown().values().stream().anyMatch(x -> x[0].equals(c.name())), sc.code + ": the other computer does not see it"); a[0] = choose(me); });
       if (a[0] == null) break;
+      if (n % 3 == 0) { edt(() -> HiddenHands.prepare(me.game, a[0])); DiceService.Roll roll = DiceService.roll(gid, ++high, Fair.actionHash(a[0].core())); a[0].withSeed('S', roll.seed, roll.n + ":" + roll.sig); }   // the service's dice, as the module asks for them
       me.refused = null; edt(() -> me.act(a[0])); settle(me);
       if (me.refused != null) { n--; if (++refused > 3000) throw new IllegalStateException("stuck at " + d + ": " + me.refused); continue; }
       check(view(A0.game).equals(view(B0.game)), sc.code + " step " + n + ": both computers agree");
@@ -136,10 +143,30 @@ public final class HiddenServiceCheck {
     // a player asks for their next card early (a changed module could): the real draw then leaves a gap, and both are told
     if (fA.game.phase() == Game.Phase.OVER) return;
     int had = fA.warned.size(); boolean top = fA.game.decision().side == Side.TOP; Client asker = top ? fA : fB;
-    try { HandService.deal(gid, Fair.actionHash("another place"), Fair.actionHash("EARLY"), top ? "TOP" : "BOTTOM", 1, numbers(fA.game, "used"), numbers(fA.game, "back"), HandService.Caller.seat(top ? "TOP" : "BOTTOM", Hands.seatKey(asker.id.secret(Hands.VERSION), Fair.SERVICE_MODULE, gid))); } catch (ccue.vassal.DiceService.Refused e) { if (String.valueOf(e.getMessage()).contains("left in the deck")) return; throw e; }   // (the deck happens to be empty)
+    try { HandService.deal(gid, Fair.actionHash("another place"), Fair.actionHash("EARLY"), top ? "TOP" : "BOTTOM", 1, numbers(fA.game, "used"), numbers(fA.game, "back"), rollsOf(fA.game), -1, HandService.Caller.seat(top ? "TOP" : "BOTTOM", Hands.seatKey(asker.id.secret(Hands.VERSION), Fair.SERVICE_MODULE, gid))); } catch (ccue.vassal.DiceService.Refused e) { if (String.valueOf(e.getMessage()).contains("left in the deck")) return; throw e; }   // (the deck happens to be empty)
     for (int j = 0; j < 600 && (fA.warned.size() == had || fB.warned.isEmpty()) && fA.game.phase() != Game.Phase.OVER; j++) {
       Client me = fA.game.decision().side == Side.TOP ? fA : fB; edt(() -> { Action x = choose(me); if (x != null) me.act(x); }); settle(me); edt(fA::refresh); edt(fB::refresh); edt(() -> { });
     }
     check(fA.warned.size() == had + 1 && fB.warned.size() == 1 || fA.game.phase() == Game.Phase.OVER && fB.warned.isEmpty(), sc.code + ": both players are told of a card asked for early " + fA.warned + fB.warned + " " + fA.game.phase());
+    left(sc, gid, fA, fB);
+  }
+  /** Seats left by their players' own choice: the next player gets the cards, and learns that the other side has seen them. */
+  static void left(Scenario sc, String gid, Client A, Client B) throws Exception {
+    if (!HiddenPlay.tied(gid) || A.game.phase() == Game.Phase.OVER) return;
+    Client c = new Client(Side.TOP); c.other = B;
+    c.game = Game.replayHidden(A.game.scenario, new ArrayList<>(A.game.encodedHistory()), c.hidden::opener, Side.TOP, false);
+    for (int i = 0; i < 30; i++) { edt(c::refresh); Thread.sleep(20); }
+    boolean[] sees = new boolean[1]; edt(() -> sees[0] = c.game.hand(Side.TOP).stream().anyMatch(x -> !x.isHidden() && !B.game.hand(Side.TOP).contains(x)));   // (a card every player has seen aside)
+    check(!sees[0], sc.code + ": a seat whose player is there can't be taken");
+    leave(A); leave(B);   // both leave, and TOP's old player takes the other side
+    Client d = new Client(Side.TOP); d.other = B; d.game = Game.replayHidden(A.game.scenario, new ArrayList<>(A.game.encodedHistory()), d.hidden::opener, Side.TOP, false);
+    Client a2 = new Client(Side.BOTTOM, A.id); a2.other = d; a2.game = Game.replayHidden(A.game.scenario, new ArrayList<>(A.game.encodedHistory()), a2.hidden::opener, Side.BOTTOM, false);
+    for (int i = 0; i < 60; i++) { edt(a2::refresh); if (i > 20) edt(d::refresh); Thread.sleep(20); }
+    edt(() -> { for (Card x : d.game.hand(Side.TOP)) check(!x.isHidden(), sc.code + ": the next player has the seat's cards"); for (Card x : a2.game.hand(Side.BOTTOM)) check(!x.isHidden(), sc.code + ": and so has the other seat's"); });
+    check(d.warned.size() == 1 && a2.warned.isEmpty(), sc.code + ": and is told that the other side held it before " + d.warned + a2.warned);
+  }
+  static void leave(Client c) throws Exception {
+    Runnable[] l = new Runnable[1]; edt(() -> { l[0] = c.hidden.leaving(); c.gone = true; l[0].run(); });
+    Thread.sleep(400);
   }
 }

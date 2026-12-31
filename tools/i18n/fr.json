@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "Les cartes n'ont pas pu être distribuées en ligne à l'instant ({0}). Réessayez l'étape dans un moment.",
  "ui.hidden.shownEarly": "L'ordinateur de votre adversaire a demandé à voir une de vos cartes ({0}) alors que rien dans la partie ne l'exigeait. Interrogez votre adversaire.",
  "ui.hidden.shownLine": "Une carte de {0} ({1}) a été montrée à l'ordinateur de l'adversaire, et rien dans la partie ne le demandait.",
+ "ui.hidden.seen": "Le joueur de l’autre camp a occupé votre place plus tôt dans cette partie : il a donc vu certaines de vos cartes.",
+ "ui.hidden.seenLine": "Le joueur de l’autre camp a occupé la place de {0} plus tôt dans cette partie et a vu certaines de ces cartes.",
  "ui.hidden.signIn": "Connectez-vous avec Discord pour voir votre main dans cette partie.",
  "ui.hover": "Survol des pièces",
  "ui.hover.FULL": "Complet (le navire, ses détails et la mer)",

@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "Die Karten konnten gerade nicht online ausgeteilt werden ({0}). Versuche den Schritt gleich noch einmal.",
  "ui.hidden.shownEarly": "Der Computer deines Gegners wollte eine deiner Karten sehen ({0}), obwohl nichts im Spiel das verlangte. Frag deinen Gegner danach.",
  "ui.hidden.shownLine": "Eine Karte von {0} ({1}) wurde dem Computer des Gegners gezeigt, und nichts in der Partie hat das verlangt.",
+ "ui.hidden.seen": "Der Spieler der anderen Seite hatte deinen Platz früher in dieser Partie und hat daher einige deiner Karten gesehen.",
+ "ui.hidden.seenLine": "Der Spieler der anderen Seite hatte den Platz von {0} früher in dieser Partie und hat einige dieser Karten gesehen.",
  "ui.hidden.signIn": "Melde dich mit Discord an, um deine Hand in dieser Partie zu sehen.",
  "ui.hover": "Hover über Figuren",
  "ui.hover.FULL": "Vollständig (das Schiff, seine Werte und das Meer)",

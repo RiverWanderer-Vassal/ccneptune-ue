@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "De kaarten konden nu niet online worden gedeeld ({0}). Probeer de stap zo opnieuw.",
  "ui.hidden.shownEarly": "De computer van je tegenstander vroeg om een van je kaarten te zien ({0}), terwijl niets in het spel daarom vroeg. Vraag je tegenstander ernaar.",
  "ui.hidden.shownLine": "Een kaart van {0} ({1}) is aan de computer van de tegenstander getoond, en niets in de partij vroeg daarom.",
+ "ui.hidden.seen": "De speler aan de andere kant had jouw plaats eerder in deze partij en heeft dus een deel van je kaarten gezien.",
+ "ui.hidden.seenLine": "De speler aan de andere kant had de plaats van {0} eerder in deze partij en heeft een deel van die kaarten gezien.",
  "ui.hidden.signIn": "Log in met Discord om je hand in deze partij te zien.",
  "ui.hover": "Stukken aanwijzen",
  "ui.hover.FULL": "Volledig (het schip, de details en de zee)",

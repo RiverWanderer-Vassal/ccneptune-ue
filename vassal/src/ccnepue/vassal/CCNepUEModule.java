@@ -974,6 +974,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     for (String a : history) {
       if (a.startsWith("CONCEDE|START")) for (String o : a.split("\\|")) {
         if (o.equals(ccnepue.engine.HiddenHands.OPTION)) v = max(v, "0.0.13");
+        if (o.equals(ccnepue.engine.HiddenHands.ROLLS)) v = max(v, "0.0.99");   // hidden hands: each card tied to the dice rolled so far
         else if (o.equals("AUTO_IGNORE")) v = max(v, "0.0.43");
         else if (o.equals(Game.END_DRAW) || o.equals(Game.TOUCH_MOVE)) v = max(v, "0.0.49");
         else if (o.equals(Game.CONFIRM_ROLLS)) v = max(v, "0.0.66");   // Confirmed rolls
@@ -1178,7 +1179,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
             return;
           }
           o.add("DICE:" + id); serviceHigh = 0;
-          o.remove(HiddenPlay.NO_OPTION); if (hid) { o.add(HiddenHands.OPTION); o.add(HiddenHands.PROOF); hidden.starting(id, me, handKey[0]); } else if (hide) panelFlash(I18n.t("ui.hidden.notUsed"));
+          o.remove(HiddenPlay.NO_OPTION); if (hid) { o.add(HiddenHands.OPTION); o.add(HiddenHands.PROOF); if (HiddenPlay.tied(id)) o.add(HiddenHands.ROLLS); hidden.starting(id, me, handKey[0]); } else if (hide) panelFlash(I18n.t("ui.hidden.notUsed"));
           serviceRoll(Game.startAction(o), o);
         });
       }, "ccnepue-dice").start();
@@ -1613,7 +1614,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     String initial = labels.get(cur != null && opts.contains(cur) ? opts.indexOf(cur) : 0);
     Object pick = JOptionPane.showInputDialog(holder, I18n.t("ui.module.playAs"), I18n.t("ui.panel.changeSide"), JOptionPane.QUESTION_MESSAGE, null, labels.toArray(), initial);
     if (pick == null) return;
-    claimSide(opts.get(labels.indexOf(pick.toString())));
+    Runnable left = hidden.leaving(); claimSide(opts.get(labels.indexOf(pick.toString()))); left.run();   // hidden hands: the seat left is free for another player
     if (panel != null) { Side m = mySide(); panel.board().setFlipped(m == Side.TOP); panel.refresh(); }
   }
   @Override public boolean isHotSeat() { return mySide() == null && !observer(); }

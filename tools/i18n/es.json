@@ -1609,6 +1609,8 @@
  "ui.hidden.serviceDown": "No se pudieron repartir las cartas en línea ahora mismo ({0}). Vuelve a intentar el paso en un momento.",
  "ui.hidden.shownEarly": "El ordenador de tu rival pidió ver una de tus cartas ({0}) y nada en la partida lo requería. Pregúntale a tu rival.",
  "ui.hidden.shownLine": "Se mostró una carta de {0} ({1}) al ordenador del rival, y nada en la partida lo pedía.",
+ "ui.hidden.seen": "El jugador del otro bando ocupó tu puesto antes en esta partida, así que ha visto algunas de tus cartas.",
+ "ui.hidden.seenLine": "El jugador del otro bando ocupó el puesto de {0} antes en esta partida y ha visto algunas de esas cartas.",
  "ui.hidden.signIn": "Inicia sesión con Discord para ver tu mano en esta partida.",
  "ui.hover": "Al pasar el ratón por las piezas",
  "ui.hover.FULL": "Completo (el barco, sus datos y el mar)",
