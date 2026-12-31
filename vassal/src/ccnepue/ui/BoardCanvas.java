@@ -1875,7 +1875,7 @@ public final class BoardCanvas extends JComponent {
     Rectangle2D visible = null;
     if (panel != null && !film && getWidth() > 0) { Point2D a = toBoard(0, 0), z = toBoard(getWidth(), getHeight()); visible = new Rectangle2D.Double(Math.min(a.getX(), z.getX()), Math.min(a.getY(), z.getY()), Math.abs(z.getX() - a.getX()), Math.abs(z.getY() - a.getY())); }
     final Rectangle2D seen = visible;
-    Rectangle2D all = null; boolean moving = false; long prevEnd = 0;
+    Rectangle2D all = null; boolean moving = false; long prevEnd = 0; List<Rectangle2D> parts = new ArrayList<>();
     for (int b = 0; b < show.size(); b++) {
       Game.Roll r = show.get(b); int idx = from + b;
       Long t0 = thrownAt.get(idx);
@@ -1935,13 +1935,13 @@ public final class BoardCanvas extends JComponent {
       for (Dice3D.Throw d : order) Dice3D.paint(gd, d, t, dieU);
       String cap; try { cap = settled && r.result != null ? I18n.r(gm, r.result) : r.title != null ? I18n.r(gm, r.title) : ""; } catch (RuntimeException e) { cap = ""; }
       Rectangle2D box = null;   // round the dice (each group)
-      for (int k = 0; k < n; k++) { Rectangle2D one = new Rectangle2D.Double(landing.pos[k][0] - dieU * 0.9, landing.pos[k][1] - dieU * 0.9, dieU * 1.8, dieU * 1.8); if (box == null) box = one; else box.add(one); }
-      if (box == null) box = new Rectangle2D.Double(land.getX() - dieU, land.getY() - dieU, dieU * 2, dieU * 2);
-      if (cap != null && !cap.isEmpty()) box.add(ccue.ui.DiceLanding.caption(gd, cap, land.getX(), box, fightShapes, boardH(), sideColor(r.side), R, scale));
+      for (int k = 0; k < n; k++) { Rectangle2D one = new Rectangle2D.Double(landing.pos[k][0] - dieU * 0.9, landing.pos[k][1] - dieU * 0.9, dieU * 1.8, dieU * 1.8); parts.add(one); if (box == null) box = one.getBounds2D(); else box.add(one); }
+      if (box == null) { box = new Rectangle2D.Double(land.getX() - dieU, land.getY() - dieU, dieU * 2, dieU * 2); parts.add(box.getBounds2D()); }
+      if (cap != null && !cap.isEmpty()) { Rectangle2D cr = ccue.ui.DiceLanding.caption(gd, cap, land.getX(), box, fightShapes, boardH(), sideColor(r.side), R, scale); if (cr != null) { parts.add(cr.getBounds2D()); box.add(cr); } }
       gd.dispose();
       if (all == null) all = box; else all.add(box);
     }
-    cwBounds = all;   // a click clears them (until the next roll), a drag moves them, as the combat window
+    cwBounds = all; cwParts = parts;   // a click clears them (until the next roll), a drag moves them, as the combat window
     diceRolling = moving;
     if (moving) { if (!diceTimer.isRunning()) diceTimer.start(); } else diceTimer.stop();
   }
@@ -1950,10 +1950,17 @@ public final class BoardCanvas extends JComponent {
   Rectangle2D cwBounds; Point2D cwPos; String cwClosedAt; Point cwPress; boolean cwMoved;
   /** Identifies what the window shows: closing hides it until another roll is made. */
   String rollsKey() { Game gm = g(); return gm == null ? "" : gm.historySize() > 0 ? gm.rolls.size() + "@" + gm.turnRollStart : ""; }
-  boolean cwHit(Point p) { return hitsUpright(cwBounds, p.x, p.y); }
+  /** Each die and each caption on the table, apart: only these take a press, never the board between them (one box
+   *  round every roll covered the ships beside and between the dice, so pressing such a ship moved the dice instead). */
+  List<Rectangle2D> cwParts;
+  boolean cwHit(Point p) {
+    if (cwParts == null) return hitsUpright(cwBounds, p.x, p.y);
+    for (Rectangle2D r : cwParts) if (hitsUpright(r, p.x, p.y)) return true;
+    return false;
+  }
   void paintCombatWindow(Graphics2D g) {
     Game gm = g();
-    cwBounds = null;
+    cwBounds = null; cwParts = null;
     if (!ViewOptions.on(Opt.COMBAT_WINDOW)) return;
     if (rollsKey().equals(cwClosedAt)) return;   // closed by the player until the next roll
     int from = Math.max(gm.battleRollStart, gm.turnRollStart);
