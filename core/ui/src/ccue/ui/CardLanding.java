@@ -134,7 +134,7 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
   protected Graphics2D anchored(Graphics2D g, double cx, double cy) { return (Graphics2D) g.create(); }
   /** Is the screen point (on the board component) over this card as drawn? */
   protected boolean hits(Rectangle2D r, Point at) { return r != null && r.contains(at); }
-  /** At a table of two screens, the other player's card: it waits for this player's click, a new turn does not send it off. */
+  /** At a table of two screens, the other player's card: it waits for this player's click while the turn lasts (a turn's end sends it off: {@link #sendOffAll}). */
   protected boolean theirs(S side) { return false; }
   /** The battlefield component (for the flights to the card table); null: no flights. */
   protected javax.swing.JComponent board() { return null; }
@@ -145,8 +145,9 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
   protected javax.swing.JComponent cornerTarget() { return null; }
   /** A command card's place on the card table (in its coordinates), or null. */
   protected Rectangle cornerSlot(P p) { return null; }
-  /** A card played on the battlefield, at its size there. */
-  protected double cardH() { return CardSizes.landedH(hexR(), boardH()); }
+  /** A card played on the battlefield, at its size there: core {@link CardSizes#landedH(double, double, double)} at the
+   *  board's scale on screen (its middle's, tilted), so it is never drawn too small to read. */
+  protected double cardH() { return CardSizes.landedH(hexR(), boardH(), scaleAt(new Point2D.Double(boardW() / 2, boardH() / 2))); }
   /** How long a command card stays landed before it goes by itself. */
   protected long holdMs() { return film() ? FILM_HOLD_MS : HOLD_MS; }
 
@@ -172,13 +173,23 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
     else p.offAt = now() - OFF_MS - 1;
     repaintTable();
   }
-  /** A new turn: the cards waiting go (the other player's command card waits for this player's click); cards on units
-   *  go with their turn. */
+  /**
+   * The turn has ended: every card played goes from every screen (Mark, 31 Dec 2026: "played cards should clear from all
+   * player screens at a turn end"; this replaces 16 Nov 2026, when the other player's card waited for its viewer's click
+   * through a new turn). Command cards waiting for a click, the other player's included, and auto cards still held go
+   * off; cards on units, seen or not, go with their turn. A computer seat waits before it ends its turn while its card is
+   * still shown ({@link #showing}, {@code ccue.seat.ComputerSeat.Host#cardShown}), so the card is not snatched away.
+   */
   public void sendOffAll() {
-    release(now());
-    for (P p : plays) if (p.command && !p.auto && !theirs(p.side)) sendOff(p);
-    plays.removeIf(p -> !p.command && (p.rollsAt >= 0 || p.turnLong) && !p.ack);
+    for (P p : plays) if (p.command) sendOff(p);
+    plays.removeIf(p -> !p.command && p.localOpt == null);   // a card this player has set on a unit and not yet played stays
     if (!animate()) { long n = now(); plays.removeIf(p -> p.done(n)); }
+  }
+  /** Is a command card of a side matching {@code side} still on show here (landed or on its way in, not yet sent off)? */
+  public boolean showing(java.util.function.Predicate<S> side) {
+    long n = now(); int r = rolls();
+    for (P p : plays) if (p.command && p.offAt == 0 && !p.done(n, r) && side.test(p.side)) return true;
+    return false;
   }
   /**
    * The auto cards waiting are given their time to go, in the order they landed, one after another: each is held at

@@ -10,8 +10,11 @@ package ccue.ui;
  * <li><b>In Play</b> (the card table beside the battlefield): {@link #IN_PLAY_W} x {@link #inPlayH(int, int)} screen
  *     pixels, in every hand layout. Never drawn smaller to fit a band: the card table stays at the top of the side
  *     column, as Napoleonics keeps it.</li>
- * <li><b>Landed</b> (a card played, over the section it orders): {@link #landedH(double, double)}, 3.6 hex radii tall
- *     (a third larger than before 15 Nov 2026), at most 48% of the board's height.</li>
+ * <li><b>Landed</b> (a card played, over the section it orders): {@link #landedH(double, double, double)}, 7.56 hex radii
+ *     tall, growing and shrinking with the board, never under {@link #LANDED_MIN_PX} screen pixels, at most 60% of the
+ *     board's height. Mark, 31 Dec 2026 ("they are so hard to read on a laptop. Maybe they need to be much larger?"),
+ *     picked "about twice today" (3.6 radii x 2.1) from pictures at the MacBook's window, 1283 x 720, where it is about
+ *     204 x 284 px and every line of the card reads. A tilted board draws it standing, face-on, undistorted.</li>
  * <li><b>The hand column</b>: it starts at {@link #startHandWidth(int)}, 9% of the window's height (at least one sideways
  *     card, at most the zoomed card), a drag is kept on this computer, and its cards fill its width keeping their shape
  *     ({@link #columnCardW}), up to the zoomed size and no taller than lets a full hand show its titles.</li>
@@ -27,13 +30,23 @@ public final class CardSizes {
   public static final int ZOOM_W = 300;
   /** The hand column's share of the window's height at the start (#155: about 190 px on a 4K screen). */
   public static final double COLUMN_SHARE = 0.09;
-  /** A landed card's height in hex radii, and its most as a share of the board's height. */
-  public static final double LANDED_R = 3.6, LANDED_MAX_SHARE = 0.48;
+  /** A landed card's height in hex radii (3.6 until 31 Dec 2026, then 2.1 times that), and its most as a share of the
+   *  board's height (0.48 until 31 Dec 2026: it would have held the larger card down on a laptop). */
+  public static final double LANDED_R = 3.6 * 2.1, LANDED_MAX_SHARE = 0.6;
+  /** The smallest a landed card is drawn, screen pixels tall: readable on a laptop (the MacBook's 284 px). */
+  public static final int LANDED_MIN_PX = 284;
 
   /** The In Play card's height for card art cw x ch (Napoleonics 62 x 87 gives 157). */
   public static int inPlayH(int cw, int ch) { return (int) Math.round(IN_PLAY_W * (double) ch / cw); }
-  /** A card played, landed on the battlefield: its height in board units. */
-  public static double landedH(double hexR, double boardH) { return Math.min(hexR * LANDED_R, boardH * LANDED_MAX_SHARE); }
+  /** A card played, landed on the battlefield: its height in board units, the board drawn at 1 board unit per pixel. */
+  public static double landedH(double hexR, double boardH) { return landedH(hexR, boardH, 1); }
+  /** A card played, landed on the battlefield: its height in board units, the board drawn at {@code scale} screen pixels
+   *  per board unit (never under {@link #LANDED_MIN_PX} on screen unless the board's share holds it). */
+  public static double landedH(double hexR, double boardH, double scale) {
+    double h = hexR * LANDED_R;
+    if (scale > 0) h = Math.max(h, LANDED_MIN_PX / scale);
+    return Math.min(h, boardH * LANDED_MAX_SHARE);
+  }
   /** The hand column's starting width for a window this tall (Napoleonics' {@code startHandWidth}). */
   public static int startHandWidth(int windowH) { return Math.max(COLUMN_MIN_W, Math.min(ZOOM_W + 22, (int) Math.round(windowH * COLUMN_SHARE))); }
   /**

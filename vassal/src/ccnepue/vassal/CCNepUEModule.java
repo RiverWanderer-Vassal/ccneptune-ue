@@ -2396,6 +2396,14 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
       public void changed() { if (panel != null) panel.refresh(); }
+      // core v0.204.0 (Mark 31 Dec 2026: "the bot should pause for 5 seconds before ending a turn if a card is still
+      // displayed"): the computer plays only on this screen, so its card is shown here or nowhere
+      public boolean cardShown(Game g) { Side ai = computerSide(); return ai != null && panel != null && panel.board().cardShowing(ai); }
+      public boolean endsTurn(Game g, Action a) {   // tried on a copy, and only while its card still shows
+        if (!cardShown(g)) return false;
+        try { Game c = Game.replay(g.scenario, g.encodedHistory()); int turn = c.turn(); Side act = c.active(); c.apply(a); return c.turn() != turn || c.active() != act; }
+        catch (RuntimeException e) { return false; }
+      }
       public void said(String reason) { GameModule.getGameModule().warn(I18n.t("ui.ai.why", I18n.t("ui.ai.level." + computerSeatLevel), reason)); }
       public void failed(Throwable x) { panelFlash(I18n.t("ui.ai.failed", String.valueOf(x))); }
     }, "ccnepue-ai");

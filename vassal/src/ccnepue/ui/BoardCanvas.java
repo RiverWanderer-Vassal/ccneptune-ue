@@ -102,6 +102,8 @@ public final class BoardCanvas extends JComponent {
   final GamePanel panel;
   /** Command cards played, landing on the battlefield (core CardLanding). */
   final CardPlays plays = new CardPlays(this);
+  /** A command card of side s still on show on this screen (core CardLanding.showing, v0.204.0: the computer waits for it). */
+  public boolean cardShowing(ccue.engine.Side s) { return plays.showing(x -> x == s); }
   final Controller c;
   boolean flipped;
   public void setFlipped(boolean f) { flipped = f; repaint(); }

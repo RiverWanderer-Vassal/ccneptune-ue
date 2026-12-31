@@ -61,7 +61,19 @@ public final class ComputerSeat<G, A> {
      * suggestion). Called only when {@link #teach()} is on.
      */
     default void propose(A step, String reason, java.util.function.Consumer<A> decide) { decide.accept(step); }
+    /** Does this step end the computer's turn (so the turn's cards go from every screen)? */
+    default boolean endsTurn(G g, A a) { return false; }
+    /**
+     * Is a card the computer played this turn still shown on any other player's screen (Mark, 31 Dec 2026: "the bot
+     * should pause for 5 seconds before ending a turn if a card is still displayed on any other player screen")? On this
+     * screen: core {@code ccue.ui.CardLanding#showing} for the computer's side. A person at another computer: true (this
+     * computer can't see their screen). False once the card has been put away, so there is no wait.
+     */
+    default boolean cardShown(G g) { return false; }
   }
+
+  /** The longest the computer waits, before it ends its turn, for its card to be put away ({@link Host#cardShown}). */
+  public static final long CARD_WAIT_MS = 5000;
 
   /** The longest the computer waits for the board to finish showing something. */
   public static final long HOLD_MAX_MS = 6000;
@@ -108,7 +120,7 @@ public final class ComputerSeat<G, A> {
   public void setSteps(BotSteps s) { steps = s == null ? BotSteps.SHARED : s; }
 
   /** Forget any choice being made or shown (the game was undone, reloaded or closed); its result will be dropped. */
-  public void cancel() { gen++; thinking = false; proposing = 0; forGame = null; held = null; }
+  public void cancel() { gen++; thinking = false; proposing = 0; forGame = null; held = null; ending = null; }
 
   /** Called a few times a second on the display thread. */
   public void tick() {
@@ -116,6 +128,10 @@ public final class ComputerSeat<G, A> {
     G g = host.game();
     if (g == null) return;
     long now = clock.getAsLong();
+    if (ending != null) {   // its turn's last step waits until its card has been put away, or CARD_WAIT_MS
+      if (now < endingBy && host.cardShown(g)) return;
+      Runnable r = ending; ending = null; r.run(); return;
+    }
     if (held != null) {   // its step waits for Next move; with Next pressed it goes at once (after the board's showing)
       if (!steps.mayStep() || (now < next && !steps.granted()) || waitBusy(now)) return;
       Runnable r = held; held = null; r.run(); return;
@@ -181,7 +197,22 @@ public final class ComputerSeat<G, A> {
     play(live, act, why);
   }
 
+  /** The turn-ending step waiting for the computer's card to be put away (or {@link #CARD_WAIT_MS}), or null. */
+  private Runnable ending; private long endingBy;
+  /** Is the computer waiting, before it ends its turn, for its card to be put away? */
+  public boolean waitingForCard() { return ending != null; }
+
   private void play(G live, A act, String why) {
+    if (ending == null && host.endsTurn(live, act) && host.cardShown(live)) {
+      final List<String> at = new ArrayList<>(host.history(live)); final int mine = gen;
+      endingBy = clock.getAsLong() + CARD_WAIT_MS;
+      ending = () -> { if (mine != gen) return; if (host.game() != live || !host.history(live).equals(at)) { host.changed(); return; } doPlay(live, act, why); };
+      host.changed();
+      return;
+    }
+    doPlay(live, act, why);
+  }
+  private void doPlay(G live, A act, String why) {
     steps.stepped();
     try {
       host.apply(act);
