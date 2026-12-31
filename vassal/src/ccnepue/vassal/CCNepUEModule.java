@@ -2037,6 +2037,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public void act(Action a) {
     showAll();   // never on a position missing a step already received
+    if (server.playingBack()) { panelFlash(I18n.t("ui.server.playBackWait")); return; }   // by email: the moves since the last visit are still being shown (a Concede then was lost; two-copy test, 31 Dec 2026)
     Decision d = game.decision();
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0))) && canSeeHand(Side.valueOf(a.arg(0)));
     boolean note = a.type == Action.Type.NOTE && a.args.size() > 1 && canAct(Side.valueOf(a.arg(1))) && (!"VISIT".equals(a.arg(0)) || canSeeHand(Side.valueOf(a.arg(1))));

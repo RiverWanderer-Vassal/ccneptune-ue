@@ -2201,6 +2201,7 @@
  "ui.server.pick": "¿Qué partida abrir?",
  "ui.server.playBack": "Reproduciendo {0} jugadas hechas desde la última vez que tuviste esta partida.",
  "ui.server.playBack1": "Reproduciendo 1 jugada hecha desde la última vez que tuviste esta partida.",
+ "ui.server.playBackWait": "Un momento: todavía se están mostrando las jugadas hechas desde la última vez que tuviste esta partida.",
  "ui.server.refused": "No se aceptó un movimiento ({0}). Esta partida se vuelve a poner en línea con la de tu rival.",
  "ui.server.removed": "Esta partida se eliminó tras mucho tiempo sin jugadas, así que ha salido de tu lista.",
  "ui.server.removedChat": "Eliminada tras mucho tiempo sin jugadas, y de tu lista: {0}.",

@@ -2201,6 +2201,7 @@
  "ui.server.pick": "Którą grę otworzyć?",
  "ui.server.playBack": "Odtwarzam ruchy ({0}) wykonane od twojej ostatniej wizyty w tej partii.",
  "ui.server.playBack1": "Odtwarzam 1 ruch wykonany od twojej ostatniej wizyty w tej partii.",
+ "ui.server.playBackWait": "Chwila: ruchy wykonane od twojej ostatniej wizyty w tej partii są jeszcze odtwarzane.",
  "ui.server.refused": "Ruch nie został przyjęty ({0}). Ta gra zostaje zrównana z grą przeciwnika.",
  "ui.server.removed": "Ta partia została usunięta po długim czasie bez ruchu, więc zniknęła z twojej listy.",
  "ui.server.removedChat": "Usunięta po długim czasie bez ruchu i z twojej listy: {0}.",

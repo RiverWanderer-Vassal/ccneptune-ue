@@ -2201,6 +2201,7 @@
  "ui.server.pick": "Open which game?",
  "ui.server.playBack": "Playing back {0} moves made since you last had this game.",
  "ui.server.playBack1": "Playing back 1 move made since you last had this game.",
+ "ui.server.playBackWait": "One moment: the moves made since you last had this game are still being shown.",
  "ui.server.refused": "A move was not accepted ({0}). This game is brought back into line with your opponent's.",
  "ui.server.removed": "This game was removed after a long time with no move, so it has left your list.",
  "ui.server.removedChat": "Removed after a long time with no move, and from your list: {0}.",

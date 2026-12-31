@@ -7,7 +7,9 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 - New setting "Played card: how to put it away": On hover (the note under a played card shows when you point at the card, and for your first few cards), Always or Off.
 - Pieces now offers One block, its strength as a number, and One block, its strength as small blocks up its side, as two choices (the strength icons tick is gone). Labels and One block always show the strength; the strength tick is only for Blocks.
 - Unavailable buttons are now veiled in the button's own grey, so they read as unavailable at a glance; their hover still says why.
+- Hidden hands are offered again for new games between two players. They were held back while a new test played whole games between two copies of the module, live, by email and across this update: neither copy ever saw the other's cards, and every card was shown at the end.
 - Playing by email with hidden hands: at the end of the game every card is shown on both computers (the end record could be refused by the closed game).
+- By email, while the moves made since your last visit are being shown, your own moves (Concede included) wait until they have all been shown; a Concede pressed then could be lost.
 - Trial moves on the battlefield (and Override) now use only what this computer may know of the hands.
 - The Arginusae scenario's note on its islands no longer names hexes.
 

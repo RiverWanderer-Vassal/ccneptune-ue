@@ -63,7 +63,7 @@ public final class HiddenOnlineCheck {
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;
-            if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
+            if ("Table".equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             JButton pick = null; StringBuilder sb = new StringBuilder();
             for (JButton b : bs) { String bt = String.valueOf(b.getText()); sb.append('[').append(bt).append("] "); if (pick == null && bt.matches("(?i)ok|finish|yes|close|continue")) pick = b; }
@@ -79,6 +79,11 @@ public final class HiddenOnlineCheck {
   static void buttons(java.awt.Container c, List<JButton> l) { for (java.awt.Component x : c.getComponents()) { if (x instanceof JButton) l.add((JButton) x); if (x instanceof java.awt.Container) buttons((java.awt.Container) x, l); } }
   static Room room(GameModule gm) { return gm.getServer() instanceof ChatServerConnection ? ((ChatServerConnection) gm.getServer()).getRoom() : null; }
   static Object call(CCNepUEModule m, String name, Class<?>[] types, Object... args) throws Exception { Method x = CCNepUEModule.class.getDeclaredMethod(name, types); x.setAccessible(true); return x.invoke(m, args); }
+  /** The Table's host on this computer (null: none). */
+  static ccue.table.TableHost th(CCNepUEModule m) {
+    try { java.lang.reflect.Field f = CCNepUEModule.class.getDeclaredField("table"); f.setAccessible(true); Object l = f.get(m); return l == null ? null : ((ccue.vassal.TableLink) l).host(); }
+    catch (Exception e) { return null; }
+  }
   static int seatedOthers(CCNepUEModule m) { try { return ((Set<?>) call(m, "takenChoices", new Class<?>[0])).size(); } catch (Exception e) { return 0; } }
 
   static void run(String vmod, int port, String code, Set<String> opts, int stop, boolean resume, boolean host) throws Exception {
@@ -103,9 +108,20 @@ public final class HiddenOnlineCheck {
       long tw = System.currentTimeMillis();
       while (System.currentTimeMillis() - tw < 30000) { Room r = room(gm); if (r != null && r.getName().contains("'s Game - ")) break; Thread.sleep(300); }
       log.println("HOSTED in room " + (room(gm) == null ? null : room(gm).getName()));
-      for (int i = 0; i < 360 && !on((resume ? "again-" : "") + "seated"); i++) { Thread.sleep(500); if (i % 20 == 19) log.println("waiting: room " + room(gm) + ", seated others " + seatedOthers(m)); }
-      Thread.sleep(2500);
-      if (!resume && m.game.historySize() == 0) SwingUtilities.invokeAndWait(() -> m.startGame());
+      for (int i = 0; i < 360 && !on((resume ? "again-" : "") + "hello"); i++) { Thread.sleep(500); if (i % 20 == 19) log.println("waiting: room " + room(gm) + ", seated others " + seatedOthers(m)); }
+      for (int i = 0; i < 40 && th(m) == null; i++) Thread.sleep(250);
+      if (th(m) != null) {   // the Table: the host lays out one a side, both Ready, Start
+        for (int i = 0; i < 180 && th(m).record().rows.size() < 2; i++) Thread.sleep(500);
+        log.println("TABLE players " + th(m).record().rows.size());
+        SwingUtilities.invokeAndWait(() -> { th(m).request(ccue.table.TableMsg.Kind.LAYOUT, "1", "1"); th(m).request(ccue.table.TableMsg.Kind.READY, "1"); });
+        for (int i = 0; i < 180 && !th(m).canStart(); i++) Thread.sleep(500);
+        log.println("TABLE seats " + th(m).record().encode() + "; blockers " + th(m).startBlockers());
+        SwingUtilities.invokeAndWait(() -> th(m).request(ccue.table.TableMsg.Kind.START)); Thread.sleep(2500);
+      } else {
+        for (int i = 0; i < 360 && !on((resume ? "again-" : "") + "seated"); i++) Thread.sleep(500);
+        Thread.sleep(2500);
+        if (!resume && m.game.historySize() == 0) SwingUtilities.invokeAndWait(() -> m.startGame());
+      }
     } else {
       Class<?> lobby = Class.forName("ccnepue.vassal.Lobby");
       Method rm = lobby.getDeclaredMethod("rooms"); rm.setAccessible(true);
@@ -121,14 +137,25 @@ public final class HiddenOnlineCheck {
       Room r0 = rooms.get(0);
       SwingUtilities.invokeAndWait(() -> ((ChatServerConnection) gm.getServer()).setRoom(r0));
       for (int i = 0; i < 120 && m.game == null; i++) Thread.sleep(250);
-      Thread.sleep(3000); SwingUtilities.invokeAndWait(() -> { if (m.mySide() == null) m.claimSide(mySide); });
-      mark((resume ? "again-" : "") + "seated");
+      mark((resume ? "again-" : "") + "hello");
+      for (int i = 0; i < 40 && th(m) == null; i++) Thread.sleep(250);
+      if (th(m) != null) {   // the Table: seated by the host's layout, then Ready
+        for (int i = 0; i < 240 && (th(m).record().row(th(m).myTag()) == null || !th(m).record().row(th(m).myTag()).seated()); i++) Thread.sleep(250);
+        log.println("TABLE seated " + th(m).record().row(th(m).myTag()));
+        SwingUtilities.invokeAndWait(() -> th(m).request(ccue.table.TableMsg.Kind.READY, "1"));
+      } else {
+        Thread.sleep(3000); SwingUtilities.invokeAndWait(() -> { if (m.mySide() == null) m.claimSide(mySide); });
+        mark((resume ? "again-" : "") + "seated");
+      }
     }
     for (int i = 0; i < 360 && (m.game == null || m.game.historySize() == 0); i++) Thread.sleep(250);
     check(m.game != null && m.game.hiddenHands(), "the game uses hidden hands (" + (m.game == null ? null : m.game.historySize() + " actions, my side " + m.mySide()) + ")");
     if (m.game == null || !m.game.hiddenHands()) return;
     // Varrobot plays this side on this computer
-    HeuristicBot bot = new HeuristicBot(); Random r = new Random(host ? 1 : 2); RandomPlayer rp = new RandomPlayer(r); int[] n = new int[4]; long quiet = System.currentTimeMillis(); int seen = -1; Side me = m.mySide();
+    Side me0 = m.mySide();
+    if (th(m) != null) { ccue.table.SeatRecord.Row tr = th(m).record().row(th(m).myTag()); if (tr != null && tr.army() != null) me0 = Side.valueOf(tr.army()); }
+    final Side me = me0; log.println("PLAYS " + me);
+    HeuristicBot bot = new HeuristicBot(); Random r = new Random(host ? 1 : 2); RandomPlayer rp = new RandomPlayer(r); int[] n = new int[4]; long quiet = System.currentTimeMillis(); int seen = -1;
     long end = System.currentTimeMillis() + Integer.getInteger("secs", 500) * 1000L;
     while (System.currentTimeMillis() < end) {
       int[] st = { 0 };
@@ -202,6 +229,7 @@ public final class HiddenOnlineCheck {
     Side me = m.mySide();
     if (take || Boolean.getBoolean("look")) { for (int i = 0; i < 40 && m.game.hand(me).stream().anyMatch(Card::isHidden); i++) Thread.sleep(250);
       log.println("HAND " + m.game.hand(me) + ", refused " + m.hidden.claimRefused); }
+    for (int i = 0; i < 120 && m.server.playingBack(); i++) Thread.sleep(250);   // the moves since the last visit shown first (act() refuses meanwhile)
     if (Boolean.getBoolean("concede")) SwingUtilities.invokeAndWait(() -> m.act(new Action(Action.Type.CONCEDE, me.name())));
     HeuristicBot bot = new HeuristicBot(); Random r = new Random(m.game.historySize()); RandomPlayer rp = new RandomPlayer(r); int[] n = new int[3]; int from = m.game.historySize(); long quiet = System.currentTimeMillis();
     while (System.currentTimeMillis() - quiet < 6000 && m.game.phase() != Game.Phase.OVER) {

@@ -2201,6 +2201,7 @@
  "ui.server.pick": "打开哪一局？",
  "ui.server.playBack": "正在回放你上次打开此对局以来的 {0} 步。",
  "ui.server.playBack1": "正在回放你上次打开此对局以来的 1 步。",
+ "ui.server.playBackWait": "请稍候：你上次打开此对局以来的步骤仍在回放。",
  "ui.server.refused": "有一步未被接受（{0}）。本局将恢复与对手一致。",
  "ui.server.removed": "此对局长时间没有走棋，已被删除，因此不在你的列表中。",
  "ui.server.removedChat": "长时间没有走棋，已被删除并移出你的列表：{0}。",

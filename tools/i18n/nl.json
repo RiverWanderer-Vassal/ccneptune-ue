@@ -2201,6 +2201,7 @@
  "ui.server.pick": "Welke partij openen?",
  "ui.server.playBack": "{0} zetten afspelen die gedaan zijn sinds je deze partij voor het laatst had.",
  "ui.server.playBack1": "1 zet afspelen die gedaan is sinds je deze partij voor het laatst had.",
+ "ui.server.playBackWait": "Een moment: de zetten die gedaan zijn sinds je deze partij voor het laatst had, worden nog afgespeeld.",
  "ui.server.refused": "Een zet werd niet aanvaard ({0}). Dit spel wordt weer gelijkgetrokken met dat van je tegenstander.",
  "ui.server.removed": "Deze partij is verwijderd na lange tijd zonder zet, dus ze staat niet meer in je lijst.",
  "ui.server.removedChat": "Verwijderd na lange tijd zonder zet, en uit je lijst: {0}.",

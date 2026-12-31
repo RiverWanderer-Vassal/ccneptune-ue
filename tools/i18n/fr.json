@@ -2201,6 +2201,7 @@
  "ui.server.pick": "Ouvrir quelle partie ?",
  "ui.server.playBack": "Rejeu des {0} coups joués depuis votre dernier passage dans cette partie.",
  "ui.server.playBack1": "Rejeu d'1 coup joué depuis votre dernier passage dans cette partie.",
+ "ui.server.playBackWait": "Un instant : les coups joués depuis votre dernier passage dans cette partie sont encore en cours de rejeu.",
  "ui.server.refused": "Un coup n'a pas été accepté ({0}). Cette partie est remise en accord avec celle de votre adversaire.",
  "ui.server.removed": "Cette partie a été supprimée après une longue période sans coup ; elle a donc quitté votre liste.",
  "ui.server.removedChat": "Supprimée après une longue période sans coup, et retirée de votre liste : {0}.",

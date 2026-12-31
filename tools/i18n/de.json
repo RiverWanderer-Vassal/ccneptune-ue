@@ -2201,6 +2201,7 @@
  "ui.server.pick": "Welche Partie öffnen?",
  "ui.server.playBack": "Spiele {0} Züge ab, die seit deinem letzten Besuch in dieser Partie gemacht wurden.",
  "ui.server.playBack1": "Spiele 1 Zug ab, der seit deinem letzten Besuch in dieser Partie gemacht wurde.",
+ "ui.server.playBackWait": "Einen Moment: Die Züge seit deinem letzten Besuch in dieser Partie werden noch gezeigt.",
  "ui.server.refused": "Ein Zug wurde nicht angenommen ({0}). Dieses Spiel wird wieder mit dem deines Gegners abgeglichen.",
  "ui.server.removed": "Diese Partie wurde nach langer Zeit ohne Zug entfernt und ist daher nicht mehr in deiner Liste.",
  "ui.server.removedChat": "Nach langer Zeit ohne Zug entfernt und aus deiner Liste genommen: {0}.",
