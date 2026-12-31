@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "Cannot undo: that step rolled dice or drew cards.",
  "ui.module.undone": "CCNep UE: last step undone.",
  "ui.module.unknownScenario": "CCNep UE: unknown scenario {0}",
+ "ui.module.waitCards": "Drawing cards…",
+ "ui.module.waitMoment": "One moment…",
  "ui.more.table": "Table…",
  "ui.names.accept": "Accept",
  "ui.names.anyone": "Anyone with the code",

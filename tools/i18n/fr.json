@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "Annulation impossible : cette étape a lancé des dés ou pioché des cartes.",
  "ui.module.undone": "CCNep UE : dernière étape annulée.",
  "ui.module.unknownScenario": "CCNep UE : scénario inconnu {0}",
+ "ui.module.waitCards": "Pioche des cartes…",
+ "ui.module.waitMoment": "Un instant…",
  "ui.more.table": "Table…",
  "ui.names.accept": "Accepter",
  "ui.names.anyone": "Toute personne ayant le code",

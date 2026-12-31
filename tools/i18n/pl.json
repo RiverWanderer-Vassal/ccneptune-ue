@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "Nie można cofnąć: w tym kroku rzucano kośćmi lub dobierano karty.",
  "ui.module.undone": "CCNep UE: ostatni krok cofnięty.",
  "ui.module.unknownScenario": "CCNep UE: nieznany scenariusz {0}",
+ "ui.module.waitCards": "Dobieranie kart…",
+ "ui.module.waitMoment": "Chwileczkę…",
  "ui.more.table": "Stół…",
  "ui.names.accept": "Przyjmij",
  "ui.names.anyone": "Każdy z kodem",

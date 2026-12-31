@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "Rückgängig nicht möglich: Bei diesem Schritt wurde gewürfelt oder wurden Karten gezogen.",
  "ui.module.undone": "CCNep UE: letzter Schritt zurückgenommen.",
  "ui.module.unknownScenario": "CCNep UE: unbekanntes Szenario {0}",
+ "ui.module.waitCards": "Karten werden gezogen…",
+ "ui.module.waitMoment": "Einen Moment…",
  "ui.more.table": "Tisch…",
  "ui.names.accept": "Annehmen",
  "ui.names.anyone": "Jeder mit dem Code",

@@ -1144,7 +1144,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   void beginGame(Game g, Set<String> options) {
     if (options.contains("SECURE_DICE")) {   // secure dice from the UE dice service: register the game; the opening deal comes from it too
       Set<String> o = new TreeSet<>(options); o.remove("SECURE_DICE");
-      serviceBusy = true; panelFlash(I18n.t("ui.module.serviceWaiting"));
+      serviceBusy = true; waitKey = "ui.module.serviceWaiting"; panelFlash(I18n.t(waitKey));
       String label = logName();   // the scenario and its date only: never GameModule.getUserId(), the VASSAL password (core docs/fair-play.md)
       final boolean hide = HiddenPlay.wanted(g.scenario, o, mySide() != null);   // hidden hands (Mark, 22 Nov 2026): on with the service's dice, two players, never against the computer
       final Side me = mySide(); final ccue.engine.Hands.SeatKey[] handKey = new ccue.engine.Hands.SeatKey[1];
@@ -2042,7 +2042,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0))) && canSeeHand(Side.valueOf(a.arg(0)));
     boolean note = a.type == Action.Type.NOTE && a.args.size() > 1 && canAct(Side.valueOf(a.arg(1))) && (!"VISIT".equals(a.arg(0)) || canSeeHand(Side.valueOf(a.arg(1))));
     if (a.type != Action.Type.OVERRIDE && !concede && !note && (d == null || !canActOn(d))) throw new IllegalArgumentException(I18n.t("ui.module.notYourDecision"));
-    if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
+    if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t(serviceBusy ? waitKey : "ui.module.secureWaiting")); return; }   // refused at once with a note, never queued (core standard "A click is never held silently")
     if (game.hiddenHands()) {   // hidden hands: checked as this computer sees it, own cards named shown; a draw or a reshuffle goes to the service
       hidden.attach(game, mySide());
       Game r = Game.replayHidden(game.scenario, game.encodedHistory(), hidden::opener, mySide(), false); Action t = Action.decode(a.core()); HiddenHands.prepare(r, t);
@@ -2067,6 +2067,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   /** Waiting for the dice service. */
   boolean serviceBusy;
+  /** What it is waiting for, as the note shown to a click refused meanwhile (the dice, the cards, a card shown). */
+  String waitKey = "ui.module.serviceWaiting";
   /** The highest dice-service number this client has been given (numbers used by undone actions stay used). */
   int serviceHigh;
   /** Ask the dice service for this action's seed (in the background), then apply it as usual. start: the options of a
@@ -2075,7 +2077,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     String gid = start != null ? null : game.diceGame();
     if (start != null) for (String o : start) if (o.startsWith("DICE:")) gid = o.substring(5);
     final String g = gid; final int seq = start != null ? 1 : Math.max(game.nextServiceSeq(), serviceHigh + 1); final String hash = Fair.actionHash(x.core());
-    serviceBusy = true; panelFlash(I18n.t("ui.module.serviceWaiting"));
+    serviceBusy = true; waitKey = "ui.module.serviceWaiting"; panelFlash(I18n.t(waitKey));
     new Thread(() -> {
       DiceService.Roll r = null; Exception err = null;
       for (int attempt = 0; attempt < 2 && r == null; attempt++) {   // a network failure is tried once more
