@@ -348,15 +348,14 @@ final class Combat {
     /** The defender's choices: stand, Evade (if eligible and it has room), First Strike (if in hand). */
     /**
      * Hidden hands (as CCSB UE, Mark 4 Nov 2026): the defender is asked whenever he could be holding a First Strike as
-     * far as the attacker can see (copies not in the discards, in the attacker's hand or in play), so that a pause never
-     * tells the attacker the defender holds one. New games only (option FS_PAUSE, set when a game starts); solo card
+     * far as BOTH players can see: only copies in the discards or in play are counted out (core v0.202.2, Memoir '44's
+     * pattern). Copies in the attacker's hand are not: leaving the pause out for them would tell the defender where they are. New games only (option FS_PAUSE, set when a game starts); solo card
      * systems keep their own First Strike rules.
      */
     private boolean respondPossible(Game g, Piece a, Piece d) {
       if (!g.options.contains("FS_PAUSE") || g.solo != null || g.hands.get(d.side).isEmpty()) return false;
       int fs = g.board.isEpic() ? Card.ARCHERS.epicCount : Card.ARCHERS.count;
       for (Card c : g.discard) if (c == Card.ARCHERS) fs--;
-      for (Card c : g.hands.get(a.side)) if (c == Card.ARCHERS) fs--;
       if (g.epic != null) { for (Card c : g.epic.playedCards) if (c == Card.ARCHERS) fs--; }
       else if (g.played == Card.ARCHERS) fs--;
       return fs > 0;
@@ -832,12 +831,11 @@ final class Combat {
       if (canReinforce(g, d) && g.mayHold(d.side, Card.REINFORCED_RAMS)) o.add("RRAMS");   // (hidden hands: while a hidden card may be one)
       return o;
     }
-    /** As for Archers: ask whenever the defender could hold the card, so a pause never shows that he does. */
+    /** As for Archers: ask whenever the defender could hold the card as far as both players can see (discards and play only). */
     private boolean pause(Game g, Piece a, Piece d) {
       if (!g.options.contains("FS_PAUSE") || g.solo != null || g.hands.get(d.side).isEmpty() || !canReinforce(g, d)) return false;
       int n = Card.REINFORCED_RAMS.count;
       for (Card c : g.discard) if (c == Card.REINFORCED_RAMS) n--;
-      for (Card c : g.hands.get(a.side)) if (c == Card.REINFORCED_RAMS) n--;
       if (g.played == Card.REINFORCED_RAMS) n--;
       return n > 0;
     }
