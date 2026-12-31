@@ -35,6 +35,8 @@ final class HiddenPlay {
     /** The identities this player may hold a seat with, the current one first. */
     List<Identity> identities();
     void busy(boolean on);
+    /** The note shown meanwhile to a click refused while busy (an i18n key). */
+    void waitsFor(String key);
     void flash(String s);
     /** Something the player must see (a window of its own). */
     void warn(String s);
@@ -54,6 +56,7 @@ final class HiddenPlay {
         return ids;
       }
       @Override public void busy(boolean on) { m.serviceBusy = on; }
+      @Override public void waitsFor(String key) { m.waitKey = key; }
       @Override public void flash(String s) { m.panelFlash(s); }
       @Override public void warn(String s) {
         m.panelFlash(s);
@@ -242,7 +245,8 @@ final class HiddenPlay {
     if (!game.equals(gid)) { fail.accept(new IllegalStateException("another game is on this computer")); return false; }   // (a new game's was taken over before its start: starting)
     final boolean proof = g.hiddenHands() ? g.hiddenProof() : a.args.contains(HiddenHands.PROOF);
     final int next = g.hiddenLastDeal() + 1; final String hash = Fair.actionHash(a.core());
-    m.busy(true); m.flash(ccnepue.ui.I18n.t("ui.module.serviceWaiting"));
+    String wait = n instanceof HiddenHands.NeedDeal ? "ui.module.waitCards" : "ui.module.waitMoment";   // a deal, or a card shown or given back
+    m.busy(true); m.waitsFor(wait); m.flash(ccnepue.ui.I18n.t(wait));
     new Thread(() -> {
       Exception err = null;
       try {

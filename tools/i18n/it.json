@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "Impossibile annullare: quel passo ha tirato dadi o pescato carte.",
  "ui.module.undone": "CCNep UE: ultimo passo annullato.",
  "ui.module.unknownScenario": "CCNep UE: scenario sconosciuto {0}",
+ "ui.module.waitCards": "Pesca delle carte…",
+ "ui.module.waitMoment": "Un momento…",
  "ui.more.table": "Tavolo…",
  "ui.names.accept": "Accetta",
  "ui.names.anyone": "Chiunque abbia il codice",

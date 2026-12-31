@@ -88,12 +88,12 @@ public final class PrivacyNotice {
     NEW_KEYS.put("ui.privacy.useHead", "How it is used");
     NEW_KEYS.put("ui.privacy.sumHead", "Privacy in short");
     NEW_KEYS.put("ui.privacy.sum.sold", "Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them.");
-    NEW_KEYS.put("ui.privacy.sum.dice", "Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown.");
+    NEW_KEYS.put("ui.privacy.sum.dice", "Game data: what our server keeps of a game, such as its rolls, is deleted 12 months after the game ends. Players can check the rolls from the Dice record in their game. No names are shown.");
     NEW_KEYS.put("ui.privacy.sum.tourn", "Tournaments: once a day the module downloads the tournament schedules from GitHub. Nothing about you is sent with it.");
     NEW_KEYS.put("ui.privacy.tournHead", "Tournament schedules");
     NEW_KEYS.put("ui.privacy.siteHead", "commandsandcolors.net");
     NEW_KEYS.put("ui.privacy.site", "When a game ends, the module reads that battle's public page on commandsandcolors.net (a site we don't run) to show its results and see whether your game is already logged, and for a tournament you've signed up for it reads the sign-up page to find your code; nothing about you or your game is sent, but like any website the site sees your internet address.");
-    NEW_KEYS.put("ui.privacy.sum.discord", "Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move.");
+    NEW_KEYS.put("ui.privacy.sum.discord", "Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 90 days after its last move.");
     NEW_KEYS.put("ui.privacy.sum.report", "Reports and feedback go on a public issue. An email you give stays private.");
     NEW_KEYS.put("ui.privacy.sum.files", "Game files you send for support are kept privately, seen only by those fixing the modules.");
     NEW_KEYS.put("ui.privacy.sum.address", "Our server forgets your internet address within 3 days.");

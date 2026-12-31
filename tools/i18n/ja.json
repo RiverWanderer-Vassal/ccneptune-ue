@@ -1765,6 +1765,8 @@
  "ui.module.undoRevealed": "元に戻せません：その手順でダイスを振ったかカードを引きました。",
  "ui.module.undone": "CCNep UE：最後のステップを取り消しました。",
  "ui.module.unknownScenario": "CCNep UE：不明なシナリオ {0}",
+ "ui.module.waitCards": "カードを引いています…",
+ "ui.module.waitMoment": "少々お待ちください…",
  "ui.more.table": "卓…",
  "ui.names.accept": "受ける",
  "ui.names.anyone": "コードを持つ誰でも",
