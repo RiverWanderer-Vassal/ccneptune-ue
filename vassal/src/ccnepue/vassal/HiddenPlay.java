@@ -89,7 +89,9 @@ final class HiddenPlay {
   }
   /** Neptune's Swell and Squall take effect the moment they are drawn (NEP.Q18), so the service must deal them face up
    *  (shown on its public record as they are dealt). Hidden hands are offered only once the service does. */
-  static final boolean SERVICE_SHOWS_WEATHER = !"false".equals(System.getProperty("ccnepue.hiddenHands"));   // the service deals them face up from 0.6.63 (fairplay-service PR 100)
+  static final boolean SERVICE_SHOWS_WEATHER = "true".equals(System.getProperty("ccnepue.hiddenHands"));   // the service deals them face up from 0.6.63
+  // (fairplay-service PR 100); switched off for new games (coordinator, 31 Dec 2026) until the bot test of Napoleonics'
+  // faults has passed on the module and Mark has seen it: -Dccnepue.hiddenHands=true offers them again
   /** The start option a player ticks off for a casual game (Mark, 22 Nov 2026: on by default with the service's dice). */
   static final String NO_OPTION = "NO_HIDDEN_HANDS";
 
