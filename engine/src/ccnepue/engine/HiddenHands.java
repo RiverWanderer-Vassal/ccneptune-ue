@@ -62,6 +62,8 @@ public final class HiddenHands {
   void moved(Action a) { if (a.type != Action.Type.NOTE) place = Hands.nextPlace(place, a.core() + "|" + (a.seed == null ? "" : a.seed)); }
   /** Deals asked of the service and used by no action, found by the action being applied (both players are told). */
   int unusedNow;
+  /** The deals the service has numbered so far that this game never used. */
+  int unused() { return lastDeal - used.size(); }
 
   /** This computer's own cards (and every card once the game is published): k to {card, salt}, or null. Not state. */
   transient IntFunction<String[]> opener;

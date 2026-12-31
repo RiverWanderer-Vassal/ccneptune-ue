@@ -767,7 +767,11 @@ final class ServerPlay {
           last = null; timers(st, false);
           if (m.panel != null) m.panel.refresh();
         });
-      } catch (Exception e) { LOG.log(Level.INFO, "room open", e); fail(near, reason(e)); }
+      } catch (Exception e) { 
+        LOG.log(Level.INFO, "room open", e);
+        if (ccue.vassal.FairPlaySignIn.signIn(e)) SwingUtilities.invokeLater(() -> ccue.vassal.FairPlaySignIn.offer(near, I18n::t, () -> open(id, near, wantSeat, takeHere), null));   // both players sign in (Mark, 31 Dec 2026)
+        else fail(near, reason(e));
+      }
     }, "ccnepue-room-join").start();
   }
 

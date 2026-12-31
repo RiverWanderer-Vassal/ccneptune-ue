@@ -40,6 +40,9 @@ import javax.swing.SwingUtilities;
  */
 public final class FairPlaySignIn {
   private FairPlaySignIn() {}
+  /** The start option of a game between two players begun with sign-in required (both players see it in the START): a
+   *  module lets no player who isn't signed in act in it. Games begun before don't have it and go on as they were. */
+  public static final String OPTION = "SIGNIN";
   static final Logger LOG = Logger.getLogger(FairPlaySignIn.class.getName());
 
   /** English for every word used here; a module's own key of the same name wins. */
@@ -70,6 +73,8 @@ public final class FairPlaySignIn {
       { "ui.fairplay.signedIn", "Signed in with Discord: your next games use online dice again." },
       { "ui.fairplay.banned", "Online dice: your Discord account is banned from the Vassal Integration Services Discord, so it can't use online dice. Your rolls are made on this computer and marked ⚠ in the log. Ask the module's maintainer if you think this is a mistake." },
       { "ui.fairplay.bannedWhy", "this Discord account is banned from online dice" },
+      { "ui.signin.twoPlayers", "To play other people, sign in with Discord first. Solo games and games against the computer don't need it." },
+      { "ui.signin.notNow", "Not now" },
     };
     for (String[] e : s) EN.put(e[0], e[1]);
   }
@@ -115,10 +120,34 @@ public final class FairPlaySignIn {
   }
 
   /**
+   * A game with another player needs both signed in (Mark, 31 Dec 2026: "make it mandatory"; docs/fair-play.md rule 14):
+   * go runs on the event thread at once when this computer is signed in, else after the player has signed in from the
+   * offer made here. Not now: go never runs, and notNow (may be null) does. On the event thread; never for a solo game or
+   * one against the computer, nor to open a game begun before.
+   */
+  public static void gate(Component near, Strings s, Runnable go, Runnable notNow) {
+    if (AccountIdentity.get().signedIn()) { go.run(); return; }
+    offer(near, s, go, notNow);
+  }
+  /** The offer alone: for a seat the service refused (401), whatever this computer thinks of its sign-in. */
+  public static void offer(Component near, Strings s, Runnable signedIn, Runnable notNow) {
+    Object[] options = { t(s, "ui.fairplay.signInYes"), t(s, "ui.signin.notNow") };
+    int a = JOptionPane.showOptionDialog(near, "<html><body style='width:340px'>" + t(s, "ui.signin.twoPlayers") + "</body></html>", t(s, "ui.signin.title"),
+        JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE, null, options, options[0]);
+    if (a != 0) { if (notNow != null) notNow.run(); return; }
+    show(near, s, () -> { if (AccountIdentity.get().signedIn()) signedIn.run(); else if (notNow != null) notNow.run(); });
+  }
+
+  /**
    * Tools › Sign in with Discord…: the sign-in window. Modal; on closing, the sign-in is checked off the event thread and
    * signedIn runs on the event thread if this computer is now signed in.
    */
   public static void window(Component near, Strings s, Runnable signedIn) {
+    final boolean was = AccountIdentity.get().signedIn();
+    show(near, s, () -> { if (AccountIdentity.get().signedIn() && !was && signedIn != null) signedIn.run(); });
+  }
+  /** The window; closed runs on the event thread once the sign-in has been checked after it closes (or could not be). */
+  private static void show(Component near, Strings s, Runnable closed) {
     final String url = DiceService.url;
     final AccountIdentity ai = AccountIdentity.get();
     JPanel p = new JPanel(new GridBagLayout());
@@ -178,7 +207,6 @@ public final class FairPlaySignIn {
     }, "ccue-signin").start());
     refresh.addActionListener(e -> load.run());
     load.run();
-    final boolean was = ai.signedIn();
     ReadableButton close = new ReadableButton(t(s, "ui.signin.close")); close.addActionListener(e -> dialog.dispose());
     JPanel foot = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6)); foot.add(close);
     JPanel root = new JPanel(new BorderLayout()); root.setBorder(BorderFactory.createEmptyBorder(10, 10, 4, 10));
@@ -189,8 +217,8 @@ public final class FairPlaySignIn {
     dialog.setVisible(true);
     watch.stop();
     new Thread(() -> {
-      try { ai.refresh(url); if (ai.signedIn() && !was && signedIn != null) SwingUtilities.invokeLater(signedIn); }
-      catch (Exception e) { LOG.log(Level.FINE, "sign-in check", e); }
+      try { ai.refresh(url); } catch (Exception e) { LOG.log(Level.FINE, "sign-in check", e); }
+      SwingUtilities.invokeLater(closed);
     }, "ccue-signin").start();
   }
 

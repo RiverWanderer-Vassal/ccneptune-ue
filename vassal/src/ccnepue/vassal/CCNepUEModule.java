@@ -1142,6 +1142,13 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     beginGame(game, o);
   }
   void beginGame(Game g, Set<String> options) {
+    final boolean solo = mySide() == null || ccue.seat.SeatPlayers.choice(options) != null || computerGame();
+    // two players: both sign in with Discord (Mark, 31 Dec 2026: "make it mandatory", solo aside)
+    if (!solo && !options.contains(ccue.vassal.FairPlaySignIn.OPTION)) {
+      Set<String> so = new TreeSet<>(options); so.add(ccue.vassal.FairPlaySignIn.OPTION);
+      ccue.vassal.FairPlaySignIn.gate(holder, I18n::t, () -> beginGame(g, so), () -> { pendingOptions = options; if (panel != null) panel.refresh(); });
+      return;
+    }
     if (options.contains("SECURE_DICE")) {   // secure dice from the UE dice service: register the game; the opening deal comes from it too
       Set<String> o = new TreeSet<>(options); o.remove("SECURE_DICE");
       serviceBusy = true; waitKey = "ui.module.serviceWaiting"; panelFlash(I18n.t(waitKey));
@@ -1150,7 +1157,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       final Side me = mySide(); final ccue.engine.Hands.SeatKey[] handKey = new ccue.engine.Hands.SeatKey[1];
       new Thread(() -> {
         String gid = null; Exception err = null; boolean dealt = false;
-        try { gid = DiceService.newGame(label); } catch (Exception e) { err = e; }
+        try { gid = DiceService.newGame(label, solo); } catch (Exception e) { err = e; }
         if (gid != null && hide) {   // the service deals the Command cards: registered with the deck and both seats
           Set<String> ho = new TreeSet<>(o); ho.add("DICE:" + gid); ho.add(HiddenHands.OPTION);
           try { HiddenPlay.register(gid, g.scenario, ho); handKey[0] = hidden.claimNew(gid, me); dealt = true; } catch (Exception e) { System.err.println("CCNepUE: hidden hands not used (" + e + ")"); }
@@ -1159,6 +1166,13 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         SwingUtilities.invokeLater(() -> {
           serviceBusy = false;
           if (id == null) {
+            // sign-in needed or banned: said as it is, not "could not be reached" (core v0.95.0)
+            if (ccue.vassal.FairPlaySignIn.signIn(fail) || ccue.vassal.FairPlaySignIn.banned(fail)) {
+              panelFlash(ccue.vassal.FairPlaySignIn.why(I18n::t, fail));
+              beginGame(g, o);
+              SwingUtilities.invokeLater(() -> ccue.vassal.FairPlaySignIn.refused(fail, holder, I18n::t, null));
+              return;
+            }
             int ok = JOptionPane.showConfirmDialog(holder, I18n.t("ui.module.serviceDown", fail == null ? "" : fail.getMessage()), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
             if (ok == JOptionPane.YES_OPTION) beginGame(g, o); else pendingOptions = options;
             return;
@@ -2104,9 +2118,18 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       });
     }, "ccnepue-dice").start();
   }
+  /** A game between two players begun with sign-in required (FairPlaySignIn.OPTION; Mark, 31 Dec 2026: "make it
+   *  mandatory", solo aside): nobody acts in it without signing in with Discord; the action is made once they have. */
+  private boolean signInFirst(Action a) {
+    if (game == null || !game.option(ccue.vassal.FairPlaySignIn.OPTION) || mySide() == null || a.type == Action.Type.CONCEDE || a.type == Action.Type.NOTE
+        || ccue.vassal.AccountIdentity.get().signedIn()) return false;
+    SwingUtilities.invokeLater(() -> ccue.vassal.FairPlaySignIn.gate(holder, I18n::t, () -> { try { actLocal(a); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, null));
+    return true;
+  }
 
   /** Apply here and send to everyone (randomness, if any, made by this client: unsecured). */
   void actLocal(Action a) {
+    if (signInFirst(a)) return;
     Decision d = game.decision();
     if (game.hiddenHands()) {   // hidden hands: own cards named are shown; what the service must do first is asked, then the action is made again
       hidden.attach(game, mySide());

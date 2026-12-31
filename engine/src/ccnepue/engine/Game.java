@@ -387,6 +387,8 @@ public final class Game {
   /** Whether the game has shown card k (played, discarded, drawn face up), or published every card. */
   public boolean hiddenWasShown(int k) { return hh != null && (hh.published || hh.shown.containsKey(k)); }
   public int hiddenLastDeal() { return hh == null ? 0 : hh.lastDeal; }
+  /** Hidden hands: the deals asked for so far that this game never used (a turn taken back, or a card asked for early). */
+  public int hiddenUnused() { return hh == null ? 0 : hh.unused(); }
   public int hiddenK(Card standIn) { return hh == null ? -1 : hh.kOf(standIn); }
   public Map<Integer, String[]> hiddenShown() { return hh == null ? Collections.emptyMap() : hh.shownCards(); }
   public String hiddenGame() { return hh == null ? null : hh.gameId; }
