@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.92: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.94: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.206.0 (6b5e9c5)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.92; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.94; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.206.0 (6b5e9c5))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,15 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.92
+### What is new in 0.0.94
 
 ```
-0.0.92 (31 Dec 2026) - F8 holds the clocks; cards enlarge when too small to read
-- F8 now pauses both players' clocks, or starts them again (a game with no clocks says so). A comment on the last action is now Ctrl+J (Cmd+J on a Mac), or Shift+F8.
-- New setting "Enlarge cards on hover": Automatic (the new choice for everyone), Always or Never. Automatic enlarges a card only when it is too small to read on your screen.
-- Clicking an ordered ship that can't battle now says why (it already battled, a Transport that moved, a ship that moved too far, or no enemy in reach) and, where its order can be taken back, that a second click picks it to do so.
-- With Archers or Reinforced Rams offered, one click on the card in your hand plays it.
-- Problem reports now say how the enlarged cards were shown, to help track display faults.
+0.0.94 (31 Dec 2026) - A clean sea
+- The sea is clean: the brown specks on the water, the bright blue patches and the white specks in the black surround are gone. They came from the classic module's board picture, which was a recoloured land board.
 ```
 
 ### Materials in the module
