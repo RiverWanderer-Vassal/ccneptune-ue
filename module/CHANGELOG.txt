@@ -1,6 +1,7 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
 Next build
+- Card manifest: it lists only the hand cards your screen shows face up (Mark, 31 Dec 2026: it must never show anything you don't know). Playing both sides on one computer with hands hidden, the hand of the side not deciding now reads Hidden there too; before, the manifest showed both hands.
 - Scenario browser: the set-up starts with one question, How do you want to play?, as four tiles (Against the computer, Two players, Solo, Watch), as in the other modules. Under it you see only what your answer needs: your side for a game against Varrobot or another player, where the game is played only for two players, and no options when you watch.
 - Terrain names now come from the shared rule for terrain a special rule changes. No Neptune battle has such a rule (Arginusae's islands are already called Island), so nothing you see changes; a future battle that renames a tile will show the rule's name.
 
