@@ -2,6 +2,11 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.88 (31 Dec 2026) - Reactions asked only when there is a real choice
+- You are never asked about Archers or Reinforced Rams once every copy is in the discard pile or your opponent's hand.
+- New setting, "Only ask when I hold a reaction card" (off to begin with), in the module's Settings and as a tick on the reaction question itself. With it on, you are asked only when you hold a card that could answer, and you stand at once, without a pause, when you don't.
+- "Stand; skip reactions this turn", "Stand; skip reactions until further notice" and More… › "Ask me about reactions again" are gone.
+
 0.0.87 (31 Dec 2026) - No flank letters on the battlefield
 - The big L and R letters in the battlefield's side borders are gone.
 
