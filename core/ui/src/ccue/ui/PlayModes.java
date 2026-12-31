@@ -39,7 +39,8 @@ public final class PlayModes extends JPanel {
   static final Color CHOSEN_TEXT = new Color(0xFB, 0xF6, 0xE9);
 
   public PlayModes(Function<String, String> text, java.util.Set<Mode> shown, Consumer<Mode> onChange) {
-    super(new GridLayout(0, 2, 6, 6));
+    super(null);
+    setLayout(new Grid());
     this.text = text; this.onChange = onChange;
     setOpaque(false);
     for (Mode m : Mode.values()) {
@@ -124,6 +125,73 @@ public final class PlayModes extends JPanel {
       } finally { g.dispose(); }
     }
     @Override protected void paintBorder(Graphics g) { if (!chosenLook()) super.paintBorder(g); }
+  }
+
+  /** Two tiles to a row, each row as tall as its longer tile needs at the column's real width, so a title or line that wraps
+   *  (a long word in German, a larger text size, a narrow column) grows its row and is never cut (Mark, 31 Dec 2026, MacBook:
+   *  "Against the computer" took two lines and its line under it lost its last words). The height asked for follows the
+   *  panel's width; when the width changes the panel asks to be laid out again. */
+  private final class Grid implements LayoutManager {
+    static final int GAP = 6;
+    private int asked = -1;
+    @Override public void addLayoutComponent(String n, Component c) { }
+    @Override public void removeLayoutComponent(Component c) { }
+    @Override public Dimension minimumLayoutSize(Container p) { return preferredLayoutSize(p); }
+    @Override public Dimension preferredLayoutSize(Container p) {
+      Insets in = p.getInsets();
+      int natural = 0; for (Component c : p.getComponents()) natural = Math.max(natural, c.getPreferredSize().width);
+      int w = width(p);
+      int colW = w > 0 ? col(p, w) : natural;
+      int h = 0; int[] rows = rows(p, colW);
+      for (int r : rows) h += r;
+      h += Math.max(0, rows.length - 1) * GAP + in.top + in.bottom;
+      asked = w;
+      return new Dimension(w > 0 ? w : 2 * natural + GAP + in.left + in.right, h);
+    }
+    @Override public void layoutContainer(Container p) {
+      Insets in = p.getInsets();
+      int w = p.getWidth(), colW = col(p, w);
+      int[] rows = rows(p, colW);
+      int y = in.top; Component[] cs = p.getComponents();
+      for (int i = 0, r = 0; i < cs.length; i += 2, r++) {
+        cs[i].setBounds(in.left, y, colW, rows[r]);
+        if (i + 1 < cs.length) cs[i + 1].setBounds(in.left + colW + GAP, y, w - in.left - in.right - colW - GAP, rows[r]);
+        y += rows[r] + GAP;
+      }
+      int need = y - GAP + in.bottom;
+      if (w != asked || (need != p.getHeight() && w > 0)) { asked = w; SwingUtilities.invokeLater(p::revalidate); }
+    }
+    /** The width to fit: the panel's own once laid out, else its parent's (less the parent's insets). */
+    private int width(Container p) {
+      if (p.getWidth() > 0) return p.getWidth();
+      Container up = p.getParent();
+      if (up == null || up.getWidth() <= 0) return 0;
+      Insets ui = up.getInsets(); return up.getWidth() - ui.left - ui.right;
+    }
+    private int col(Container p, int w) { Insets in = p.getInsets(); return Math.max(1, (w - in.left - in.right - GAP) / 2); }
+    private int[] rows(Container p, int colW) {
+      Component[] cs = p.getComponents();
+      int[] rows = new int[(cs.length + 1) / 2];
+      for (int i = 0; i < cs.length; i++) rows[i / 2] = Math.max(rows[i / 2], tall(cs[i], colW));
+      return rows;
+    }
+  }
+
+  /** How tall a tile must be to show its words whole at width {@code w}. */
+  static int tall(Component c, int w) {
+    int h = c.getPreferredSize().height;
+    if (c instanceof AbstractButton) {
+      AbstractButton b = (AbstractButton) c;
+      Object v = b.getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey);
+      if (v instanceof javax.swing.text.View) {
+        Insets in = b.getInsets();
+        javax.swing.text.View view = (javax.swing.text.View) v;
+        float textW = Math.max(1, w - in.left - in.right);
+        view.setSize(textW, 0);
+        h = Math.max(h, (int) Math.ceil(view.getPreferredSpan(javax.swing.text.View.Y_AXIS)) + in.top + in.bottom);
+      }
+    }
+    return h;
   }
 
   private void change(Mode m) { mode = m; if (onChange != null) onChange.accept(m); }

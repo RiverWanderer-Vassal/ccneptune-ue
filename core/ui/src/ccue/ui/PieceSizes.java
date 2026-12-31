@@ -42,9 +42,11 @@ public final class PieceSizes {
   }
   /** The Labels view's sizes (Mark, 31 Dec 2026, 22:29, from the proofs at 22:09-22:24: "Cav is standard for cav (medium
    *  blocks), inf for foot (small blocks). others are in proportion to the relative block sizes"): a foot label is
-   *  24 mm against the printed 54 mm hex; a mounted one 25.5 mm, the most that keeps a Leader and a marker inside the
-   *  hex beside cavalry and artillery (the proof's 29.3 mm did not). Labels alone; true scale stays in the Blocks view. */
-  public static final double LABEL_FOOT_MM = 24.0, LABEL_MOUNTED_MM = 25.5;
+   *  24 mm, a mounted one 29.3 mm, against the printed 54 mm hex, everything inside the hex with the Leader tucked in
+   *  behind as far as that takes (22:48, on the card: "29.3 mm, Leader tucked in"; beside cavalry about 40% of him
+   *  shows, beside artillery about a quarter, behind a large label almost none). Labels alone; true scale stays in the
+   *  Blocks view. */
+  public static final double LABEL_FOOT_MM = 24.0, LABEL_MOUNTED_MM = 29.3;
   /** In the Labels view a Leader stands closer in behind his unit: at most this share of him shows (Mark, 31 Dec 2026,
    *  21:54: "the leader and unit blocks can nudge in together a bit not so that the hex edge is not overlapped"). */
   public static final double LABEL_LEADER_SHOWS = 0.75;
@@ -139,7 +141,8 @@ public final class PieceSizes {
   static Places solve(double uw, double uh, double lw, double lh, double mk, boolean block, double maxShows, String what) {
     double rc = HEX_MM / Math.sqrt(3);
     java.util.List<double[]> cands = new java.util.ArrayList<>();   // {shows, margin, ux, uy, lx, ly}
-    for (double ux = -6; ux <= 12; ux += 1) for (double uy = -2; uy <= 16; uy += 1) {
+    boolean wide = maxShows < LEADER_SHOWS;   // the Labels view's bigger pieces need a wider search
+    for (double ux = wide ? -12 : -6; ux <= 12; ux += 1) for (double uy = wide ? -8 : -2; uy <= 16; uy += 1) {
       double mu = boxMargin(ux, uy, uw, uh, block);
       if (mu < EDGE_MM) continue;
       double st = maxShows < LEADER_SHOWS ? 1.0 : 0.5;
@@ -184,11 +187,22 @@ public final class PieceSizes {
     }
     if (best == null) {   // still none (the Labels view's large labels with a Leader): the marker may lie over the Leader's edge, as little as it can, never over the unit
       double least = 1e18;
-      for (int i = 0; i < Math.min(cands.size(), 400); i++) {
+      for (int i = 0; i < cands.size() && (i < 400 || best == null); i += i < 400 ? 1 : 7) {   // past the best 400 (sampled) only if none fits yet
         double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
-        for (double mx = ux - uw / 2 - mk; mx <= ux + uw / 2 + mk; mx += 0.5) for (double my = -rc; my <= uy; my += 0.5) {
+        for (double mx = ux - uw / 2 - mk; mx <= ux + uw / 2 + mk; mx += 0.5) for (double my = -rc; my <= rc; my += 0.5) {
           if (overlap(mx, my, mk, mk, ux, uy, uw, uh) > 0 || boxMargin(mx, my, mk, mk, block) < EDGE_MM) continue;
           double o = overlap(mx, my, mk, mk, lx, ly, lw, lh) * 1000 - c[0] * 100 + (my - mx) * 0.001;
+          if (o < least) { least = o; best = new double[] { ux, uy, lx, ly, mx, my }; }
+        }
+      }
+    }
+    if (best == null) {   // and none even so (a large label with a Leader in the Labels view: no 13 mm left clear in the hex): the marker over as little of the two as it can
+      double least = 1e18;
+      for (int i = 0; i < cands.size(); i += Math.max(1, cands.size() / 200)) {
+        double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
+        for (double mx = -HEX_MM / 2; mx <= HEX_MM / 2; mx += 0.5) for (double my = -rc; my <= rc; my += 0.5) {
+          if (boxMargin(mx, my, mk, mk, block) < EDGE_MM) continue;
+          double o = overlap(mx, my, mk, mk, ux, uy, uw, uh) * 3 + overlap(mx, my, mk, mk, lx, ly, lw, lh) - c[0] * 1500;   // the Leader showing counts most
           if (o < least) { least = o; best = new double[] { ux, uy, lx, ly, mx, my }; }
         }
       }
