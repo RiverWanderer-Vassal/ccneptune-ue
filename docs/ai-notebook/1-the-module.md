@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.94: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.95: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.206.0 (6b5e9c5)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.94; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.95; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.206.0 (6b5e9c5))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,11 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.94
+### What is new in 0.0.95
 
 ```
-0.0.94 (31 Dec 2026) - A clean sea
-- The sea is clean: the brown specks on the water, the bright blue patches and the white specks in the black surround are gone. They came from the classic module's board picture, which was a recoloured land board.
+0.0.95 (31 Dec 2026) - A sunk ship shows the strength it fought with
+- The number on a sunk ship (battlefield edge and Victory Banner track) is now its strength at the start of the combat that sank it, before that combat's hits and any retreat losses, no longer its full strength (Mark, 31 Dec 2026, all games).
 ```
 
 ### Materials in the module
