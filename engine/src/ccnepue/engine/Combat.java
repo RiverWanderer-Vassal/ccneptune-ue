@@ -87,6 +87,16 @@ final class Combat {
     if (!los(g, p.hex, h)) return "why.los";
     return null;
   }
+  /**
+   * Why an ordered ship of the side on turn cannot battle at all now (core v0.206.0 standard "A unit that can't battle says
+   * why", from CCN 0.1.519): a "why.<key>[:n]" text, or null when it has a target.
+   */
+  public static String whyNoBattle(Game g, Piece p) {
+    if (p == null || p.isLeader() || p.gone || p.hex == null || !p.ordered || p.side != g.active) return null;
+    if (p.noBattle) return p.kind.moveBattle == 0 ? "why.transportMoved" : "why.movedFar:" + Moves.battleAllowance(g, p);   // NEP.Q8
+    if (!canBattle(g, p)) return p.battled ? "why.battled" : null;
+    return targets(g, p).isEmpty() ? "why.noTarget" : null;
+  }
   /** The enemy piece a battle in this hex would strike: a unit, or a lone leader. */
   static Piece enemyAt(Game g, Hex h, Side s) {
     Piece u = g.unitAt(h); if (u != null) return u.side != s ? u : null;

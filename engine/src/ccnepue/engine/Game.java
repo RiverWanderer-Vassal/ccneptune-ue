@@ -529,6 +529,8 @@ public final class Game {
   public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
   /** The order on this piece may still be taken back (UNORDER), re-opening the orders if need be. */
   public boolean canUnorder(Piece p) { return Orders.canUnorder(this, p); }
+  /** Why an ordered ship of the side on turn cannot battle at all now ("why.<key>[:n]"), or null (core v0.206.0). */
+  public String whyNoBattle(Piece p) { return Combat.whyNoBattle(this, p); }
   /**
    * An ordered ship with no legal action left this turn, on the board as it is now (core UnitStates "done goes grey", core
    * v0.129.0): no move, ram or Diekplus left, no target to battle, and no second move to come (Move-Fire-Move). Display

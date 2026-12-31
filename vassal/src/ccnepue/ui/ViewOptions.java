@@ -51,7 +51,6 @@ public final class ViewOptions {
     LOG_POINTERS_EMAIL(true),
     PLACE_LABELS(true),
     TOOLTIPS(true),
-    CARD_ZOOM(true),
     SOUND(true),
     ANIMATION(true),
     WHEEL_ZOOM(true),

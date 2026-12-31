@@ -102,6 +102,8 @@ public final class BoardCanvas extends JComponent {
   final GamePanel panel;
   /** Command cards played, landing on the battlefield (core CardLanding). */
   final CardPlays plays = new CardPlays(this);
+  /** The ship whose reason for no battle was just said: a second click on it does what a click otherwise does. */
+  Integer whyShownFor;
   /** A command card of side s still on show on this screen (core CardLanding.showing, v0.204.0: the computer waits for it). */
   public boolean cardShowing(ccue.engine.Side s) { return plays.showing(x -> x == s); }
   final Controller c;
@@ -783,7 +785,7 @@ public final class BoardCanvas extends JComponent {
           shelfKey = o[1]; hover = null; Magnifier.hide();
           BufferedImage im = CardFaces.image((Card) o[1]);
           Point sp = new Point(p); SwingUtilities.convertPointToScreen(sp, this);
-          if (im != null) Magnifier.show(this, o[1], Magnifier.card(im, 300), new Point(sp.x + 20, sp.y - 460));
+          if (im != null && ccue.ui.CardZoom.enlarge(((Rectangle) o[0]).width)) Magnifier.show(this, o[1], Magnifier.card(im, 300), new Point(sp.x + 20, sp.y - 460));   // Enlarge cards on hover (core v0.205.0)
         }
         return true;
       }
@@ -2231,6 +2233,11 @@ public final class BoardCanvas extends JComponent {
       }
       case COMBAT: {
         if (selected != null && gm.targets(gm.piece(selected)).contains(h)) { attack(selected, h); return; }
+        if (u != null && u.side == gm.active() && u.ordered && !Objects.equals(whyShownFor, u.id)) {   // an ordered ship with no battle: why, and what a second click does (core v0.206.0)
+          String why = RuleNotes.rule(gm.whyNoBattle(u));
+          if (why != null) { whyShownFor = u.id; selected = null; panel.flash(why + "." + (gm.canUnorder(u) ? " " + I18n.t("ui.panel.noBattleAgainUnorder") : "")); repaint(); panel.refresh(); return; }
+        }
+        whyShownFor = null;
         if (selected != null && (u != null || l != null)) { String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.ATTACK, h); if (rn != null) panel.flash(rn); }   // why not (core RulesNote)
         selected = (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u)) && !Objects.equals(selected, u.id)) ? u.id : null;   // an ordered unit may be picked to take its order back
         if (selected != null && !c.canActPiece(d, u)) { panel.flash(I18n.t("ui.panel.notYourSection")); selected = null; }

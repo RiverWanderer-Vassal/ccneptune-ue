@@ -88,3 +88,11 @@ hand.windowFit	The hand's own window scales its cards as it is resized (core Car
 reactions.skipKeepsCard	Reactions asked only when there is a real choice (Memoir '44 pattern: one setting, no skip buttons)	screen	Reaction pause: no question when no card could answer; with "Only ask when I hold a reaction card" on, asked only while holding one; no skip-this-turn or until-further-notice buttons	v0.202.2
 board.noFlankLetters	No flank reminder letters on the boards	screen	Battlefield: no large L/R flank letters at the board edges, in every scenario	v0.202.1
 cards.knownOnly	Known and unknown cards: decisions count only cards known to the deciding side	screen	Pauses, prompts, buttons, hints and bots count own hand, discard since last shuffle, own set-aside, face-up and scenario-removed cards; never another hand, set-aside cards or the deck	v0.203.0
+cards.zoomSetting	Enlarge cards on hover: one setting Automatic / Always / Never (core CardZoom), Automatic by default	code	CardZoom\.	v0.205.0
+keys.f8Clocks	F8 holds the clocks; Ctrl/Cmd+J comments	screen	F8 pauses/resumes both clocks; Ctrl/Cmd+J (and Shift+F8) opens the comment	v0.206.0
+hover.inWindow	Hover cards drawn by their window	screen	Hover cards in the window's popup layer (core Magnifier); report line "Hover cards: N shown"	v0.206.0
+battle.whyNot	A unit that can't battle says why	screen	Clicking an ordered unit with no battle dice explains why and what a second click does	v0.206.0
+reactions.oneClick	A reaction card plays with one click	screen	One click on First Strike (or the like) in hand plays it while its button shows	v0.206.0
+lessons.backNext	Lesson windows go back and forward, and close cleanly	screen	Next after Back goes forward over done steps; window close ends the lesson	v0.206.0
+community.notesTab	Community rules with the battle's own notes	screen	Community rules window has a Battle notes tab and the C&C.net page link	v0.206.0
+i18n.oneVoice	Translations: one voice, one word	screen	One form of address and one word per game term per language, with a glossary per language	v0.206.0

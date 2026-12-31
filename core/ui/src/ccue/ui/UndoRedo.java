@@ -13,7 +13,7 @@ import javax.swing.*;
  * every game, Mark 19 Nov 2026): the two buttons, a pair of the same size, each a drawn turning arrow, the one the
  * other's mirror image ("not symmetrical ... show good recognisable icons - let tooltips explain what is possible and
  * what's going on"); their hover says what each would do now or why it can't; and the keys: Ctrl+Z (Cmd+Z) and Page Up
- * undo, Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo, F8 a comment on the
+ * undo, Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo, Ctrl/Cmd+J (or Shift+F8) a comment on the
  * last action. The rules (how far back) are core's {@link ccue.engine.Undo}; the game does the undo and the redo.
  *
  * Strings the game supplies: {@code ui.undo.name, .keys, .takesBack, .rule, .nothing, .cannot}, {@code ui.redo.name,
@@ -83,16 +83,27 @@ public final class UndoRedo {
    * @param panel   the game panel (its window is the main one)
    * @param off     true while the keys belong to something else (a tour using Page Up, no game)
    * @param ownWin  whether a window is one of the module's own (the battlefield's, the hand's) besides the panel's
-   * @param comment F8's comment window, or null
+   * @param comment the comment window (Ctrl/Cmd+J, also Shift+F8), or null
    */
-  public KeyEventDispatcher keys(Component panel, BooleanSupplier off, Predicate<Window> ownWin, Runnable comment) {
+  public KeyEventDispatcher keys(Component panel, BooleanSupplier off, Predicate<Window> ownWin, Runnable comment) { return keys(panel, off, ownWin, comment, null); }
+  /**
+   * As {@link #keys(Component, BooleanSupplier, Predicate, Runnable)}, with F8 holding the clocks (core standard "F8
+   * holds the clocks; Ctrl/Cmd+J comments", from CCN 0.1.483, Mark 22 Dec 2026: "F8 for hold the clock, like in v4 /
+   * v5"; F8 needs Fn on many keyboards, so the comment moved to Ctrl/Cmd+J, Shift+F8 still working).
+   * @param holdClocks F8: hold the clocks, or resume them (the game's PlayerClocks pause/resume, told to the table; a game
+   *                   without clocks says so), or null
+   */
+  public KeyEventDispatcher keys(Component panel, BooleanSupplier off, Predicate<Window> ownWin, Runnable comment, Runnable holdClocks) {
     return e -> {
       if (e.getID() != KeyEvent.KEY_PRESSED || !panel.isShowing() || off.getAsBoolean()) return false;
       Window w = SwingUtilities.getWindowAncestor(panel);
       KeyboardFocusManager kfm = KeyboardFocusManager.getCurrentKeyboardFocusManager();
       Window active = kfm.getActiveWindow();
       boolean own = w != null && (w.isFocused() || active != null && ownWin.test(active));
-      if (e.getKeyCode() == KeyEvent.VK_F8 && e.getModifiersEx() == 0 && comment != null && own) { SwingUtilities.invokeLater(comment); return true; }
+      int mods0 = e.getModifiersEx() & (InputEvent.CTRL_DOWN_MASK | InputEvent.META_DOWN_MASK | InputEvent.ALT_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
+      if (own && e.getKeyCode() == KeyEvent.VK_F8 && mods0 == 0 && holdClocks != null) { SwingUtilities.invokeLater(holdClocks); return true; }
+      if (own && comment != null && (e.getKeyCode() == KeyEvent.VK_F8 && mods0 == InputEvent.SHIFT_DOWN_MASK
+          || e.getKeyCode() == KeyEvent.VK_J && mods0 == Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx())) { SwingUtilities.invokeLater(comment); return true; }
       if (w == null || active == null || active != w && active instanceof Dialog && ((Dialog) active).isModal()) return false;
       Component fo = kfm.getFocusOwner();
       boolean typing = fo instanceof javax.swing.text.JTextComponent && ((javax.swing.text.JTextComponent) fo).isEditable();
