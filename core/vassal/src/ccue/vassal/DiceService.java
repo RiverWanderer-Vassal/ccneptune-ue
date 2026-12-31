@@ -76,12 +76,15 @@ public final class DiceService {
    * secret goes with it ({@link #player}). Refused: {@link Refused#signIn} (the module needs sign-in), {@link
    * Refused#banned}, {@link Refused#capacity}; the caller starts the game without the service, as when it is down.
    */
-  public static String newGame(String label) throws Exception {
+  public static String newGame(String label) throws Exception { return newGame(label, false); }
+  /** solo: one player, or a player against the computer. The service then asks for no sign-in (fairplay-service 0.6.71;
+   *  Mark, 31 Dec 2026: sign-in is mandatory "except for solo"); such a game can't take a second player there. */
+  public static String newGame(String label, boolean solo) throws Exception {
     String l = label.length() > 200 ? label.substring(0, 200) : label;
     String secret = null;
     try { secret = player.get(); } catch (RuntimeException ignored) { }
     return field(post("/games", "{\"module\":\"" + Fair.SERVICE_MODULE + "\",\"label\":" + quote(l)
-        + (secret != null && secret.matches("[0-9a-f]{32,128}") ? ",\"secret\":" + quote(secret) : "") + "}"), "gameId");
+        + (secret != null && secret.matches("[0-9a-f]{32,128}") ? ",\"secret\":" + quote(secret) : "") + (solo ? ",\"solo\":true" : "") + "}"), "gameId");
   }
 
   /**

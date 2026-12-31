@@ -31,6 +31,19 @@ public final class HandWatch {
   private final Map<Integer, Integer> firstSeen = new HashMap<>();
   private final Set<String> told = new HashSet<>();
 
+  /** Whether the deck registered with the service is the one this battle should have, copy for copy (Mark, 31 Dec 2026):
+   *  deck is what this computer works out from the scenario and the start options. True too for a record that does not
+   *  list its deck (a service before 0.6.71). */
+  public static boolean deckMatches(String record, java.util.Collection<String> deck) {
+    Matcher m = DECK.matcher(record);
+    if (!m.find()) return true;
+    List<String> theirs = new ArrayList<>(), ours = new ArrayList<>(deck);
+    Matcher c = Pattern.compile("\"([^\"]*)\"").matcher(m.group(1)); while (c.find()) theirs.add(c.group(1));
+    java.util.Collections.sort(theirs); java.util.Collections.sort(ours);
+    return theirs.equals(ours);
+  }
+  private static final Pattern DECK = Pattern.compile("\"deck\":\\[([^\\]]*)\\]");
+
   /** What is new and unexplained. record: the service's (JSON); mine: this computer's seats, each with its public key;
    *  shown: whether the game shows card k; actions: how many actions the game has. Each finding is given once. */
   public synchronized List<Finding> check(String record, Map<String, String> mine, IntPredicate shown, int actions) {

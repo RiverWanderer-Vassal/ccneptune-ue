@@ -60,6 +60,11 @@ public final class HiddenServiceCheck {
     volatile String refused;
     void sent(Action a) { other.game.applyRecorded(Action.decode(a.encode())); refresh(); other.refresh(); waiting = false; }
   }
+  /** The deals the game used, or the cards it gave back, as the module tells the service. */
+  @SuppressWarnings("unchecked") static String numbers(Game g, String field) throws Exception {
+    java.lang.reflect.Field h = Game.class.getDeclaredField("hh"); h.setAccessible(true); java.lang.reflect.Field f = HiddenHands.class.getDeclaredField(field); f.setAccessible(true);
+    return Hands.numberText((Collection<Integer>) f.get(h.get(g)));
+  }
   static void edt(Runnable r) throws Exception { SwingUtilities.invokeAndWait(r); }
   static void settle(Client c) throws Exception { for (int i = 0; i < 6000 && (c.waiting || c.busy); i++) Thread.sleep(5); if (c.trouble != null) throw new IllegalStateException(c.trouble); if (c.waiting) throw new IllegalStateException("still waiting"); }
 
@@ -128,5 +133,13 @@ public final class HiddenServiceCheck {
       for (int i = 0; i < 4; i++) { Thread.sleep(25); edt(fA::refresh); }
     }
     check(fA.warned.size() == 1 && fB.warned.isEmpty(), sc.code + ": the player is warned of the card shown " + fA.warned);
+    // a player asks for their next card early (a changed module could): the real draw then leaves a gap, and both are told
+    if (fA.game.phase() == Game.Phase.OVER) return;
+    int had = fA.warned.size(); boolean top = fA.game.decision().side == Side.TOP; Client asker = top ? fA : fB;
+    try { HandService.deal(gid, Fair.actionHash("another place"), Fair.actionHash("EARLY"), top ? "TOP" : "BOTTOM", 1, numbers(fA.game, "used"), numbers(fA.game, "back"), HandService.Caller.seat(top ? "TOP" : "BOTTOM", Hands.seatKey(asker.id.secret(Hands.VERSION), Fair.SERVICE_MODULE, gid))); } catch (ccue.vassal.DiceService.Refused e) { if (String.valueOf(e.getMessage()).contains("left in the deck")) return; throw e; }   // (the deck happens to be empty)
+    for (int j = 0; j < 600 && (fA.warned.size() == had || fB.warned.isEmpty()) && fA.game.phase() != Game.Phase.OVER; j++) {
+      Client me = fA.game.decision().side == Side.TOP ? fA : fB; edt(() -> { Action x = choose(me); if (x != null) me.act(x); }); settle(me); edt(fA::refresh); edt(fB::refresh); edt(() -> { });
+    }
+    check(fA.warned.size() == had + 1 && fB.warned.size() == 1 || fA.game.phase() == Game.Phase.OVER && fB.warned.isEmpty(), sc.code + ": both players are told of a card asked for early " + fA.warned + fB.warned + " " + fA.game.phase());
   }
 }
