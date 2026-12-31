@@ -14,6 +14,8 @@ import java.util.*;
  * known to them"): the hand cards the screen shows face up, by the screen's own rule ({@link GamePanel#faceUp}: in solo
  * the side not deciding keeps its hand face down, pass and play shows only the side whose player pressed), the card in
  * play, the discards, Swell and Squall set aside face up. Core works out Hidden (the draw deck, every card face down).
+ * Tested by harness/ccnepue/ui/ManifestPrivacyCheck on core {@link ccue.ui.ManifestPrivacy} for every viewer (standard
+ * manifest.private).
  */
 public final class NepCardManifest implements CardManifest.Host {
   final Controller c;
