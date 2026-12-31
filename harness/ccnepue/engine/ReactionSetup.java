@@ -6,7 +6,7 @@ import java.util.Random;
 public final class ReactionSetup {
   public static Game game() {
     Game g = new Game(Scenario.parse("code: T\nname: Test\nboard: 13 11\nside: TOP Carthaginian cards=4\nside: BOTTOM Roman cards=4 first\nbanners: 9\nunit: BOTTOM MS 6,6\nunit: TOP MS 6,5\n"), new Random(1));
-    g.applyRecorded(Action.decode("CONCEDE|START|FS_PAUSE"));
+    g.applyRecorded(Action.decode("CONCEDE|START|FS_PAUSE|KNOWN_CARDS"));
     for (Side sd : Side.values()) { g.hands.get(sd).removeIf(c -> c == Card.ARCHERS || c == Card.REINFORCED_RAMS); while (g.hands.get(sd).size() < 4) { Card c = g.deck.remove(0); if (c != Card.ARCHERS && c != Card.REINFORCED_RAMS) g.hands.get(sd).add(c); else g.deck.add(c); } }
     g.deck.removeIf(c -> c == Card.ARCHERS);
     g.hands.get(Side.BOTTOM).set(1, Card.ARCHERS); g.hands.get(Side.BOTTOM).set(2, Card.ARCHERS);
