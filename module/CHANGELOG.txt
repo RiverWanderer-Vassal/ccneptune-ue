@@ -1,5 +1,5 @@
 Next build
-- Labels view (Mark, 31 Dec 2026, all modules): ships and admirals are drawn larger, in proportion to the other games' labels, with the admiral closer in and everything inside its hex. The ship's type (LS, MS, HS...) is written like the strength number, the same size on every label. Labels and One block are always flat: the tilted battlefield is for Blocks and Figures.
+- Labels view (Mark, 31 Dec 2026, all modules): ships and admirals are drawn larger (a ship's label 36 mm wide on the 54 mm hex), in proportion to the other games' labels, with the admiral tucked in behind his ship and everything inside its hex. The ship's type (LS, MS, HS...) is written like the strength number, the same size on every label. Labels and One block are always flat: the tilted battlefield is for Blocks and Figures.
 
 0.0.100 (31 Dec 2026) - A button for the card manifest
 - Card manifest: a small list button at the bottom right of the card table opens it (Mark, 31 Dec 2026), as More… › Card manifest still does. Its window minimises like the chat and keeps its size and place, and its list starts afresh, every twisty shut, whenever who is looking changes (a hand-over in pass and play, a change of side).
