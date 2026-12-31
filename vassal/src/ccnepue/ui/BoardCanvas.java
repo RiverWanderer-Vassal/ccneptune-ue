@@ -1181,7 +1181,7 @@ public final class BoardCanvas extends JComponent {
         double k = Math.min(r.getWidth() / im.getWidth(), r.getHeight() / im.getHeight()) * (p == null ? 0.62 : 1), w = im.getWidth() * k, h = im.getHeight() * k;
         g.drawImage(im, (int) Math.round(r.getCenterX() - w / 2), (int) Math.round(r.getCenterY() - h / 2), (int) Math.round(w), (int) Math.round(h), null);
         if (p != null && !p.isLeader() && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) {
-          ccue.ui.BannerTrack.badge(g, String.valueOf(p.startBlocks), r.getBounds(), f, numeralView());   // as the board shows it (core v0.197.0)
+          ccue.ui.BannerTrack.badge(g, String.valueOf(gm.bannerStrength(p)), r.getBounds(), f, numeralView());   // as the board shows it (core v0.197.0)
         }
       }
     }

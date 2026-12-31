@@ -37,6 +37,7 @@ public final class ScriptedRules {
     noneOnBoard();
     reactionPause();
     whyNoBattle();
+    bannerStrength();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
@@ -45,6 +46,18 @@ public final class ScriptedRules {
   /** Core v0.202.2 (Mark, 31 Dec 2026: "just follow the memoir 44 pattern"): the defender's pause for Archers counts out
    *  only what both players can see (the discards, cards in play); copies in the attacker's hand still pause, or leaving
    *  the pause out would tell the defender where they are. */
+  /** Core v0.206.3 banners.strengthAtStart: an eliminated ship's banner shows its strength at the start of the combat
+   *  that eliminated it. */
+  static void bannerStrength() {
+    Game g = gameWith("KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+    noReplyCards(g);
+    Piece a = at(g, "6,6"), d = at(g, "6,5");
+    d.blocks = 3;   // it had already lost a block
+    play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+    attack(g, a, "6,5", "MMM");
+    yes("The target is eliminated", d.gone);
+    eq("Banner strength: 3 at the start of the fatal combat, not 4 at the start of the game", 3, g.bannerStrength(d));
+  }
   static void whyNoBattle() {
     Game g = gameWith("FS_PAUSE|KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5", "unit: BOTTOM TR 7,9");
     noReplyCards(g);
