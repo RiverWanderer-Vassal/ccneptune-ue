@@ -79,8 +79,8 @@ public final class ScriptedRules {
   /** Core v0.210.3 "Combat ends by itself when it is over": no ship left that can battle, the Finish combat press is
    *  skipped and the End turn question comes (it still waits); older games keep the press. */
   static void combatEndsItself() {
-    for (int k = 0; k < 2; k++) {
-      Game g = gameWith(k == 0 ? "KNOWN_CARDS|END_DRAW|COMBAT_ENDS" : "KNOWN_CARDS|END_DRAW", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+    for (int k = 0; k < 3; k++) {
+      Game g = gameWith(k == 0 ? "KNOWN_CARDS|END_DRAW|COMBAT_ENDS" : k == 1 ? "KNOWN_CARDS|END_DRAW" : "KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
       noReplyCards(g);
       Piece a = at(g, "6,6"); at(g, "6,5").blocks = 3;
       play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
@@ -89,6 +89,8 @@ public final class ScriptedRules {
       Decision d = g.decision();
       if (k == 0) eq("Combat over: straight to End turn, which still waits", Decision.Kind.END_TURN, d == null ? null : d.kind);
       else eq("Combat over in a game from before 0.0.96: Finish combat still pressed", Decision.Kind.COMBAT, d == null ? null : d.kind);
+      if (k == 1) eq("Combat over, End turn still to come: the button says Finish combat", false, g.combatOverDraws());
+      if (k == 2) eq("Combat over and the press draws (no End turn step): the button says End turn (draw)", true, g.combatOverDraws());
     }
   }
   static void whyNoBattle() {

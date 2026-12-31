@@ -284,6 +284,7 @@ public final class GamePanel extends JPanel {
       if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.comment.menuTip"))); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
+      if (c.game() != null) { JMenuItem cm = new JMenuItem(I18n.t("ui.manifest.title")); cm.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manifest.menuTip"))); cm.addActionListener(ev -> NepCardManifest.toggle(this, c)); m.add(cm); }   // core CardManifest (v0.209.0)
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)
       else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.seatsTip"))); si.addActionListener(ev -> c.seats()); m.add(si); }
@@ -1013,7 +1014,7 @@ public final class GamePanel extends JPanel {
         break;
       case COMBAT:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
-        if (c.canFinish(d)) button(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; act(new Action(Action.Type.COMBAT_DONE)); }, true);
+        if (c.canFinish(d)) button(I18n.t(g.combatOverDraws() ? "ui.panel.endTurnDraw" : "ui.panel.finishCombat"), () -> { board.selected = null; act(new Action(Action.Type.COMBAT_DONE)); }, true);   // no ship can battle and the press draws: named for that
         else readyButton(g, d);
         backAndReset();
         break;
