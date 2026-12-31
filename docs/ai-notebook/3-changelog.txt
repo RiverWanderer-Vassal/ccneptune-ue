@@ -2,6 +2,9 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.86 (31 Dec 2026) - Dice never stand in the way of a ship
+- With the dice lying on the battlefield, pressing a ship beside or between them now picks up or drags the ship. Before, the whole area round all the dice took the press, so the dice moved (or cleared) instead. Only the dice themselves and their caption take a press now.
+
 0.0.85 (31 Dec 2026) - Archers and Reinforced Rams always asked
 - "Skip this turn" and "Always skip" no longer answer for you while you hold Archers or Reinforced Rams: you are asked whether to play the card, and the skip buttons don't show.
 - The game over window names the last ship or admiral lost before saying who struck the blow.

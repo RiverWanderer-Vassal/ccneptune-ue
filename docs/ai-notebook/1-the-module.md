@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.85: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.86: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.201.1 (47b796d)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.85; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.86; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.201.1 (47b796d))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,12 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.85
+### What is new in 0.0.86
 
 ```
-0.0.85 (31 Dec 2026) - Archers and Reinforced Rams always asked
-- "Skip this turn" and "Always skip" no longer answer for you while you hold Archers or Reinforced Rams: you are asked whether to play the card, and the skip buttons don't show.
-- The game over window names the last ship or admiral lost before saying who struck the blow.
+0.0.86 (31 Dec 2026) - Dice never stand in the way of a ship
+- With the dice lying on the battlefield, pressing a ship beside or between them now picks up or drags the ship. Before, the whole area round all the dice took the press, so the dice moved (or cleared) instead. Only the dice themselves and their caption take a press now.
 ```
 
 ### Materials in the module
