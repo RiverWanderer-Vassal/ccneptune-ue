@@ -1,1 +1,2 @@
 guest.welcome | No Guest build of Neptune is made, so there is no Guest welcome to show; build it if Guest builds return | Mark, 14 Dec 2026: "I don't need guest builds for now"
+community.label | Every Neptune scenario comes from the fan variant (none is GMT-published), so no scenario is marked "(Community)" | Mark, 31 Dec 2026, asked whether to mark them all: "No, then."
