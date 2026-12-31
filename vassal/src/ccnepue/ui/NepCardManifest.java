@@ -9,22 +9,28 @@ import java.util.*;
 
 /**
  * Neptune's card manifest (core CardManifest, v0.209.0; Mark, 31 Dec 2026: a twisty list, deck › card › each copy's place
- * in colour). Only what this player may see is reported (core standard "Known and unknown cards"): their own hand (both
- * hands only when both are played here), the card in play, the discards, Swell and Squall set aside face up. Core works
- * out Hidden (the draw deck, the other hand) itself.
+ * in colour). Only what this player may see is reported (core standard "Known and unknown cards"; Mark, 31 Dec 2026:
+ * "it is absolutely essential that manifest feature does not reveal any information to a player or observer that is not
+ * known to them"): the hand cards the screen shows face up, by the screen's own rule ({@link GamePanel#faceUp}: in solo
+ * the side not deciding keeps its hand face down, pass and play shows only the side whose player pressed), the card in
+ * play, the discards, Swell and Squall set aside face up. Core works out Hidden (the draw deck, every card face down).
  */
 public final class NepCardManifest implements CardManifest.Host {
   final Controller c;
-  NepCardManifest(Controller c) { this.c = c; }
+  /** Whether the screen shows this card of this side's hand face up (GamePanel.faceUp): the manifest lists no other. */
+  final java.util.function.BiPredicate<Side, Card> faceUp;
+  NepCardManifest(Controller c, java.util.function.BiPredicate<Side, Card> faceUp) { this.c = c; this.faceUp = faceUp; }
 
-  public static void toggle(Component near, Controller c) { CardManifest.toggle(near, I18n.t("ui.manifest.title"), new NepCardManifest(c), "ccnepue/manifest"); }
+  public static void toggle(Component near, Controller c, java.util.function.BiPredicate<Side, Card> faceUp) { CardManifest.toggle(near, I18n.t("ui.manifest.title"), new NepCardManifest(c, faceUp), "ccnepue/manifest"); }
 
   @Override public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
 
   @Override public List<CardManifest.Deck> decks() {
     Game g = c.game(); if (g == null) return Collections.emptyList();
     boolean epicDeck = g.scenario.cols >= 20;   // as Game: the Epic battlefield plays with the Epic deck
-    List<Side> mine = new ArrayList<>(); for (Side s : Side.values()) if (c.canAct(s) && c.canSeeHand(s)) mine.add(s);
+    Map<Side, List<Card>> up = new EnumMap<>(Side.class);   // each side's cards shown face up here
+    for (Side s : Side.values()) { List<Card> l = new ArrayList<>(); for (Card k : g.hand(s)) if (!k.isHidden() && faceUp.test(s, k)) l.add(k); if (!l.isEmpty()) up.put(s, l); }
+    List<Side> mine = new ArrayList<>(up.keySet());
     List<Card> inPlay = new ArrayList<>();
     if (g.epic != null) inPlay.addAll(g.epic.playedCards); else if (g.played() != null) inPlay.add(g.played());
     List<CardManifest.Row> rows = new ArrayList<>();
@@ -33,7 +39,7 @@ public final class NepCardManifest implements CardManifest.Host {
       if (total <= 0 || k.isHidden()) continue;
       List<CardManifest.Place> ps = new ArrayList<>(); int held = 0;
       for (Side s : mine) {
-        int n = Collections.frequency(g.hand(s), k); held += n;
+        int n = Collections.frequency(up.get(s), k); held += n;
         if (n > 0) ps.add(new CardManifest.Place(CardManifest.Role.IN_HAND, mine.size() > 1 ? I18n.t("ui.manifest.IN_HAND") + " (" + I18n.side(g, s) + ")" : null, n));
       }
       int w = Collections.frequency(g.weather, k), d = Collections.frequency(g.discardPile(), k);
