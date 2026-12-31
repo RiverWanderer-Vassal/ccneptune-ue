@@ -152,7 +152,7 @@ public final class Tour {
         spec.append(spec.length() == 0 ? "" : " ").append(h.c).append(',').append(h.r);
       }
       Hex show = empty != null ? empty : first;
-      String head = "<b>" + I18n.t("terrain." + t.name()) + "</b>: " + I18n.t("ui.tour.terrainStep", n);
+      String head = "<b>" + TerrainNames.title(g, first, t) + "</b>: " + I18n.t("ui.tour.terrainStep", n);
       l.add(new String[] { spec.toString(), head, show.c + "," + show.r, head, "T" });
     }
     if (l.isEmpty()) l.add(step("", I18n.t("ui.tour.noTerrain")));

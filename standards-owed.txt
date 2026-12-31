@@ -1,4 +1,2 @@
 # Core standards Neptune has not caught up with yet (tools/standards_check.py; this list only shrinks).
 # asked of Mark through the coordinator as exceptions (30 Dec 2026): Neptune has no Community scenarios and no Guest build
-browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"
-terrain.byRuleCore  # core TerrainByRule (v0.210.1): no Neptune scenario re-casts a tile by special rule (terrain-names/summary.md: none), so nothing passes through it yet
