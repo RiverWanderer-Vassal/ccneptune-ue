@@ -426,6 +426,14 @@ public final class Game {
     HiddenHands v = new HiddenHands("", "", true); v.opener = pub; v.omniscient = true;
     return replay(s, encoded, v);
   }
+  /** This game replayed in full; with hidden hands as this computer sees it (its own cards known), so a trial step on the
+   *  screen (would it be legal? where would it lead?) is judged as this player's game, not on stand-ins (Napoleonics'
+   *  bot test, 31 Dec 2026). */
+  public Game again() {
+    if (hh == null) return replay(scenario, encodedHistory());
+    HiddenHands v = new HiddenHands("", "", true); v.keep(hh);
+    return replay(scenario, encodedHistory(), v);
+  }
   /** Hidden hands: the game's cards have been published into it (the game is over). */
   public boolean hiddenPublished() { return hh != null && hh.published; }
   static Game replay(Scenario s, List<String> encoded, HiddenHands view) {

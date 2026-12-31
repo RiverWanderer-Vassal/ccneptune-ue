@@ -2168,8 +2168,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public void requestOverride(Action a) {
     if (!opponentPresent()) { act(a); return; }
-    Game copy = Game.replay(game.scenario, game.encodedHistory());   // legal? (throws if not)
-    copy.apply(Action.decode(a.encode()));
+    try { game.again().apply(Action.decode(a.encode())); }   // legal? (throws if not; as this computer sees the game)
+    catch (ccnepue.engine.HiddenHands.Need n) { /* hidden hands: legal, and its card is dealt when it is made */ }
     String id = REQ + "-" + (++requestSeq);
     pendingOverrides.put(id, a);
     GameModule.getGameModule().getServer().sendToOthers(new RequestCmd(id, "OVERRIDE", mySide().name(), a.encode()));

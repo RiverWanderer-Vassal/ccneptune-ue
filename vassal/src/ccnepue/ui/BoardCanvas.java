@@ -2332,8 +2332,8 @@ public final class BoardCanvas extends JComponent {
     }
     // core DoubleClick (v0.183.0; Mark, 30 Dec 2026, "End movement anyway"): ordering always ends; movement ends
     // whenever the side can battle at all, the piece then gets its single click in the new phase
-    final Scenario sc = gm.scenario; final List<String> hist = gm.encodedHistory();
-    ccue.ui.DoubleClick.Verdict v = ccue.ui.DoubleClick.judge(mode, skip, d.kind == Kind.ORDER, () -> new Trial(Game.replay(sc, hist)),
+    final Game base = gm;
+    ccue.ui.DoubleClick.Verdict v = ccue.ui.DoubleClick.judge(mode, skip, d.kind == Kind.ORDER, () -> new Trial(base.again()),
         t -> { Decision nd = t.g.decision(); return nd != null && (nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT) && !nd.pieces.isEmpty(); });
     if (v == ccue.ui.DoubleClick.Verdict.PASS) return false;
     if (v == ccue.ui.DoubleClick.Verdict.NOTHING) return true;
@@ -2386,7 +2386,7 @@ public final class BoardCanvas extends JComponent {
     boolean ok = false;
     for (Piece q : gm.pieces()) {
       if (!q.ordered || q.side != d.side || !gm.canUnorder(q)) continue;
-      try { Game t = Game.replay(gm.scenario, gm.encodedHistory()); t.apply(new Action(Action.Type.UNORDER, String.valueOf(q.id))); t.apply(new Action(Action.Type.ORDER, String.valueOf(p.id))); ok = t.piece(p.id).ordered; } catch (RuntimeException ex) { ok = false; }
+      try { Game t = gm.again(); t.apply(new Action(Action.Type.UNORDER, String.valueOf(q.id))); t.apply(new Action(Action.Type.ORDER, String.valueOf(p.id))); ok = t.piece(p.id).ordered; } catch (RuntimeException ex) { ok = false; }
       break;
     }
     if (!ok) return false;
@@ -2406,7 +2406,7 @@ public final class BoardCanvas extends JComponent {
     Piece en = u != null ? u : l;
     if (en == null || en.side == d.side) return false;
     Game t;
-    try { t = Game.replay(gm.scenario, gm.encodedHistory()); t.apply(new Action(Action.Type.MOVES_DONE)); } catch (RuntimeException ex) { return false; }
+    try { t = gm.again(); t.apply(new Action(Action.Type.MOVES_DONE)); } catch (RuntimeException ex) { return false; }
     if (t.lastStepRevealed()) return false;   // ending movement would roll or draw: not on a click
     Decision td = t.decision();
     if (td == null || td.kind != Kind.COMBAT || !c.canAct(td.side)) return false;
