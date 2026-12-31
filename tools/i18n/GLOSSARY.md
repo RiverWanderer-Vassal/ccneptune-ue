@@ -1,5 +1,9 @@
 # Neptune UE glossary: one word per game term
 
+**One voice, one word** (core standard, 31 Dec 2026): this table is the overview. Each language's full list, with the
+shared terms, the address form and the words never to use, is `glossary_<lang>.md` beside it; `TRANSLATOR_BRIEF.md` says
+how to translate new texts. English is definitive.
+
 Terms shared with the other UE games follow their glossaries (ccnapoleonics-ue `tools/i18n/glossary_<lang>.md`,
 ccmedieval-ue, ccancients-ue and ccsamuraibattles-ue `tools/i18n/GLOSSARY.md`). Neptune's own (naval) terms are below.
 Card names are those in `<lang>.json` (card.*).
