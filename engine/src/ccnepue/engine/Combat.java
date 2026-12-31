@@ -199,6 +199,9 @@ final class Combat {
 
   // =============================================================== one battle by an ordered unit
 
+  /** Core v0.203.0 "Known and unknown cards" (Mark, 31 Dec 2026): a pause both players see counts out only the cards both
+   *  know (the discards, face-up cards), never one side's hand. New games from 0.0.90; older games keep their count. */
+  public static final String KNOWN_CARDS = "KNOWN_CARDS";
   /** A battle: Ranged Combat, or Close Combat with its Evade/First Strike, advance, bonus combat and Battle Back. */
   static final class Battle implements Game.Proc {
     final int att; final Hex target; final boolean bonus; final Seq seq = new Seq();
@@ -356,6 +359,7 @@ final class Combat {
       if (!g.options.contains("FS_PAUSE") || g.solo != null || g.hands.get(d.side).isEmpty()) return false;
       int fs = g.board.isEpic() ? Card.ARCHERS.epicCount : Card.ARCHERS.count;
       for (Card c : g.discard) if (c == Card.ARCHERS) fs--;
+      if (!g.options.contains(KNOWN_CARDS)) for (Card c : g.hands.get(a.side)) if (c == Card.ARCHERS) fs--;   // games before 0.0.90 keep their count
       if (g.epic != null) { for (Card c : g.epic.playedCards) if (c == Card.ARCHERS) fs--; }
       else if (g.played == Card.ARCHERS) fs--;
       return fs > 0;
@@ -834,9 +838,12 @@ final class Combat {
     /** As for Archers: ask whenever the defender could hold the card as far as both players can see (discards and play only). */
     private boolean pause(Game g, Piece a, Piece d) {
       if (!g.options.contains("FS_PAUSE") || g.solo != null || g.hands.get(d.side).isEmpty() || !canReinforce(g, d)) return false;
-      int n = Card.REINFORCED_RAMS.count;
+      boolean known = g.options.contains(KNOWN_CARDS);
+      int n = known && g.board.isEpic() ? Card.REINFORCED_RAMS.epicCount : Card.REINFORCED_RAMS.count;
       for (Card c : g.discard) if (c == Card.REINFORCED_RAMS) n--;
-      if (g.played == Card.REINFORCED_RAMS) n--;
+      if (!known) for (Card c : g.hands.get(a.side)) if (c == Card.REINFORCED_RAMS) n--;   // games before 0.0.90 keep their count
+      if (known && g.epic != null) { for (Card c : g.epic.playedCards) if (c == Card.REINFORCED_RAMS) n--; }
+      else if (g.played == Card.REINFORCED_RAMS) n--;
       return n > 0;
     }
     @Override public Decision run(Game g) {

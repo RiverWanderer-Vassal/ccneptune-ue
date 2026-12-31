@@ -933,6 +933,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         else if (o.equals(Game.CONFIRM_ROLLS)) v = max(v, "0.0.66");   // Confirmed rolls
         else if (o.equals("FEWEST_IGNORE")) v = max(v, "0.0.54");
         else if (o.equals("NONE_ON_BOARD")) v = max(v, "0.0.82");
+        else if (o.equals("KNOWN_CARDS")) v = max(v, "0.0.90");
       }
       else if (a.startsWith("OVERRIDE|MANUAL") || a.startsWith("OVERRIDE|ORDER") || a.startsWith("OVERRIDE|DRAW") || a.startsWith("OVERRIDE|DISCARD")) v = max(v, "0.0.50");
     }

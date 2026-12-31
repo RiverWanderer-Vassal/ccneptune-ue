@@ -45,18 +45,19 @@ public final class ScriptedRules {
    *  only what both players can see (the discards, cards in play); copies in the attacker's hand still pause, or leaving
    *  the pause out would tell the defender where they are. */
   static void reactionPause() {
-    for (int k = 0; k < 2; k++) {
-      Game g = gameWith("FS_PAUSE", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+    for (int k = 0; k < 3; k++) {
+      Game g = gameWith(k == 2 ? "FS_PAUSE" : "FS_PAUSE|KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
       noReplyCards(g);
       g.deck.removeIf(c -> c == Card.ARCHERS);
-      if (k == 0) { g.hands.get(Side.BOTTOM).set(1, Card.ARCHERS); g.hands.get(Side.BOTTOM).set(2, Card.ARCHERS); }
+      if (k != 1) { g.hands.get(Side.BOTTOM).set(1, Card.ARCHERS); g.hands.get(Side.BOTTOM).set(2, Card.ARCHERS); }
       else { g.discard.add(Card.ARCHERS); g.discard.add(Card.ARCHERS); }
       Piece a = at(g, "6,6");
       play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
       attack(g, a, "6,5", "");
       boolean asked = g.decision() != null && g.decision().kind == Decision.Kind.RESPOND && g.decision().side == Side.TOP;
       if (k == 0) yes("Reaction pause: both Archers in the attacker's hand, the defender is still asked", asked);
-      else eq("Reaction pause: both Archers in the discards, no question", false, asked);
+      else if (k == 1) eq("Reaction pause: both Archers in the discards, no question", false, asked);
+      else eq("Reaction pause: a game from before 0.0.90 keeps its count (attacker's hand counted out)", false, asked);
     }
   }
 
