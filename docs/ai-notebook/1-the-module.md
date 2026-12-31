@@ -1,27 +1,29 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.91: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.92: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.204.0 (9e093b4)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.206.0 (6b5e9c5)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.91; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.204.0 (9e093b4))
+- **Version:** 0.0.92; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.206.0 (6b5e9c5))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.91
+### What is new in 0.0.92
 
 ```
-0.0.91 (31 Dec 2026) - Played cards you can read
-- A card played on the battlefield is now about twice the size, never too small to read on a laptop, and at most 60% of the battlefield's height.
-- At the end of a turn every played card clears from the battlefield, the other player's waiting card too.
-- Varrobot waits up to 5 seconds before ending its turn while its card is still on show, so you can read it.
+0.0.92 (31 Dec 2026) - F8 holds the clocks; cards enlarge when too small to read
+- F8 now pauses both players' clocks, or starts them again (a game with no clocks says so). A comment on the last action is now Ctrl+J (Cmd+J on a Mac), or Shift+F8.
+- New setting "Enlarge cards on hover": Automatic (the new choice for everyone), Always or Never. Automatic enlarges a card only when it is too small to read on your screen.
+- Clicking an ordered ship that can't battle now says why (it already battled, a Transport that moved, a ship that moved too far, or no enemy in reach) and, where its order can be taken back, that a second click picks it to do so.
+- With Archers or Reinforced Rams offered, one click on the card in your hand plays it.
+- Problem reports now say how the enlarged cards were shown, to help track display faults.
 ```
 
 ### Materials in the module
@@ -49,7 +51,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2620, de 2620, en 2214, es 2620, fr 2620, it 2620, ja 2620, ko 2620, nl 2620, pl 2620, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2620
+**Translations (keys per language):** da 2627, de 2627, en 2221, es 2627, fr 2627, it 2627, ja 2627, ko 2627, nl 2627, pl 2627, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2627
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 
