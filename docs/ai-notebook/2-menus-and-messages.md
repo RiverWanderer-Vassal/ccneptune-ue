@@ -1388,6 +1388,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
 
+## ui.cardZoom
+
+- Always [ui.cardZoom.ALWAYS]
+- Automatic [ui.cardZoom.AUTO]
+- Never [ui.cardZoom.NEVER]
+- Enlarge cards on hover [ui.cardZoom.label]
+- Automatic enlarges a card only when it is too small to read on your screen. [ui.cardZoom.tip]
+
 ## ui.cardplay
 
 - Click or drag to the In Play area, or drag it aside [ui.cardplay.acknowledge]
@@ -1433,17 +1441,18 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.clock
 
+- This game has no clocks, so F8 has nothing to hold. [ui.clock.none]
 - {0} (paused) [ui.clock.paused]
 - Clocks paused by {0}. [ui.clock.pausedBy]
 - Clocks started again by {0}. [ui.clock.resumedBy]
-- Thinking time {0}: it runs while the game waits on this fleet. Click the clock to pause both clocks for a break. [ui.clock.tip]
-- Thinking time {0}. Clocks paused by {1}: click the clock, or play on, to start them again. [ui.clock.tipPaused]
+- Thinking time {0}: it runs while the game waits on this fleet. Click the clock, or press F8, to pause both clocks for a break. [ui.clock.tip]
+- Thinking time {0}. Clocks paused by {1}: click the clock, press F8, or play on, to start them again. [ui.clock.tipPaused]
 
 ## ui.comment
 
 - About: [ui.comment.about]
 - Last action: {0} [ui.comment.after]
-- Comment on the last action (F8) [ui.comment.buttonTip]
+- Comment on the last action (Ctrl+J, or Cmd+J on a Mac) [ui.comment.buttonTip]
 - Cancel [ui.comment.cancel]
 - Varrobot (the computer opponent) [ui.comment.kind.bot]
 - A bug [ui.comment.kind.bug]
@@ -2180,7 +2189,6 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Movement arrows for the current turn [ui.opt.ARROWS]
 - Log every game automatically (Documents/C&C Ultimate Edition for Vassal/Neptune) [ui.opt.AUTO_LOG]
 - Battle close-up: the battlefield zooms in on each attack, then back [ui.opt.BATTLE_CLOSEUP]
-- Hover: enlarged cards [ui.opt.CARD_ZOOM]
 - Choices beside the ship (stand or evade, flags, advance, bonus attack) [ui.opt.CHOICE_BUBBLE]
 - Clicks move on to the next step (an ordered ship starts movement, an enemy ends it and battles) [ui.opt.CLICK_THROUGH]
 - Click to Roll: see the dice and the symbols that hit before each of your attacks is rolled [ui.opt.CLICK_TO_ROLL]
@@ -2279,6 +2287,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - More… [ui.panel.more]
 - {0} — click a green hex to move {1}, or a red enemy ship to ram it or pass through it (Diekplus) [ui.panel.moveHint]
 - moves first [ui.panel.movesFirst]
+- Click it again to pick it, to take its order back. [ui.panel.noBattleAgainUnorder]
 - No bonus Close Combat [ui.panel.noBonusAttack]
 - No undo: the last step rolled dice or drew cards [ui.panel.noUndo]
 - Touch move: nothing can be taken back in this game [ui.panel.noUndoTouch]
@@ -3071,6 +3080,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - This card's ships battle by ranged combat only [why.noCloseCard]
 - This card's ships may not fire [why.noFireCard]
 - Only ships with ranged fire battle at range: this ship must be next to its target [why.noMissile]
+- No enemy ship is in reach: a ship battles one next to it, or fires at one in range and in line of sight [why.noTarget]
 - Only ordered ships move and battle [why.notOrdered]
 - Movement: a ship may not move onto another ship's hex [why.occupied]
 - This ship fires at most {0|one:# hex|other:# hexes} [why.range]
