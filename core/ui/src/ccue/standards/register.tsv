@@ -80,6 +80,8 @@ browser.playModes	Scenario browser: one question first (core PlayModes)	code	Pla
 tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0
 tieBreaks.shared	One set of Match tie-breaks for both players, told before the start (core GameOver.matchBegins)	code	matchBegins\(	v0.194.0
 pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	PieceSizes\.	v0.192.0
+labels.sizes	Labels view: foot 24 mm, mounted 25.5 mm, the rest in proportion; Leader closer in (core PieceSizes.labelPlaces)	code	labelPlaces\(	v0.215.0
+labels.code	Labels view: the unit code in the strength numeral's form, one size on every label (core PieceSizes.codeMm)	code	codeMm\(	v0.215.0
 pieces.numeralFixed	Strength numbers: one numeral size in Labels, One block and multi-block (core PieceSizes.numeralMm)	code	numeralMm\(	v0.199.0
 leaders.namePlate	Leader names on a plate, off by default in game (core LeaderName)	code	LeaderName\.	v0.199.0
 tools.underLog	The commands panel at the foot of the side column, under the battle log, in every hand layout	screen	Battlefield: the panel with Back, Forward, Reset, More… at the bottom right under the battle log (hand in a column, band, row and window)	v0.199.6

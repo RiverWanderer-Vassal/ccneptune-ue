@@ -33,7 +33,21 @@ public final class PieceSizes {
     /** The label's width on its block in the One block view (mm). */
     public double stickerMm() { return wMm * STICKER; }
     public boolean leader() { return this == LEADER || this == FOOT_LEADER; }
+    /** The label's width in the <b>Labels</b> view (mm): foot {@link #LABEL_FOOT_MM}, mounted {@link #LABEL_MOUNTED_MM},
+     *  the rest in proportion to their blocks (a foot Leader with the foot, everything else with the mounted). */
+    public double labelW() { return wMm * labelScale(); }
+    /** The label's height in the Labels view (mm). */
+    public double labelH() { return hMm * labelScale(); }
+    double labelScale() { return this == FOOT || this == FOOT_LEADER ? LABEL_FOOT_MM / FOOT.wMm : LABEL_MOUNTED_MM / MOUNTED.wMm; }
   }
+  /** The Labels view's sizes (Mark, 31 Dec 2026, 22:29, from the proofs at 22:09-22:24: "Cav is standard for cav (medium
+   *  blocks), inf for foot (small blocks). others are in proportion to the relative block sizes"): a foot label is
+   *  24 mm against the printed 54 mm hex; a mounted one 25.5 mm, the most that keeps a Leader and a marker inside the
+   *  hex beside cavalry and artillery (the proof's 29.3 mm did not). Labels alone; true scale stays in the Blocks view. */
+  public static final double LABEL_FOOT_MM = 24.0, LABEL_MOUNTED_MM = 25.5;
+  /** In the Labels view a Leader stands closer in behind his unit: at most this share of him shows (Mark, 31 Dec 2026,
+   *  21:54: "the leader and unit blocks can nudge in together a bit not so that the hex edge is not overlapped"). */
+  public static final double LABEL_LEADER_SHOWS = 0.75;
   /** A label on its block in the One block view is 86% of the block's face, as GMT's stickers on their blocks. */
   /** Before v0.198.0 a label on a block was this share of it; now {@link #BLOCK_MARGIN_MM} all round. */
   @Deprecated
@@ -78,11 +92,19 @@ public final class PieceSizes {
     return PLACES.computeIfAbsent(unit + "/" + (leader == null ? Kind.LEADER : leader) + "/" + block,
         k -> solve(unit, leader == null ? Kind.LEADER : leader, block));
   }
+  /** The places in the <b>Labels</b> view: the labels at their Labels sizes ({@link Kind#labelW}), the Leader closer in
+   *  ({@link #LABEL_LEADER_SHOWS}), all of it at least {@link #EDGE_MM} inside the hex. */
+  public static Places labelPlaces(Kind unit, Kind leader) {
+    Kind l = leader == null ? Kind.LEADER : leader;
+    if (unit == null) return new Places(new Point2D.Double(), new Point2D.Double(), labelPlaces(Kind.MOUNTED, Kind.LEADER).marker);
+    return PLACES.computeIfAbsent(unit + "/" + l + "/labels", k -> solve(unit.labelW(), unit.labelH(), l.labelW(), l.labelH(),
+        Kind.MARKER.wMm, false, LABEL_LEADER_SHOWS, unit + " and " + l + " (Labels)"));
+  }
   /** Works out every combination's places on a background thread (about 3 s in all), so the board never waits. */
   public static void warm() {
     Thread t = new Thread(() -> {
       for (boolean b : new boolean[] { false, true }) for (Kind u : new Kind[] { Kind.FOOT, Kind.MOUNTED, Kind.LARGE, Kind.WIDE })
-        for (Kind l : new Kind[] { Kind.LEADER, Kind.FOOT_LEADER }) places(u, l, b);
+        for (Kind l : new Kind[] { Kind.LEADER, Kind.FOOT_LEADER }) { places(u, l, b); if (!b) labelPlaces(u, l); }
     }, "PieceSizes places");
     t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
   }
@@ -112,16 +134,20 @@ public final class PieceSizes {
     return Math.hypot(gx, gy);
   }
   static Places solve(Kind unit, Kind leader, boolean block) {
-    double uw = unit.wMm, uh = unit.hMm, lw = leader.wMm, lh = leader.hMm, mk = Kind.MARKER.wMm, rc = HEX_MM / Math.sqrt(3);
+    return solve(unit.wMm, unit.hMm, leader.wMm, leader.hMm, Kind.MARKER.wMm, block, LEADER_SHOWS, unit + " and " + leader);
+  }
+  static Places solve(double uw, double uh, double lw, double lh, double mk, boolean block, double maxShows, String what) {
+    double rc = HEX_MM / Math.sqrt(3);
     java.util.List<double[]> cands = new java.util.ArrayList<>();   // {shows, margin, ux, uy, lx, ly}
     for (double ux = -6; ux <= 12; ux += 1) for (double uy = -2; uy <= 16; uy += 1) {
       double mu = boxMargin(ux, uy, uw, uh, block);
       if (mu < EDGE_MM) continue;
-      for (double lx = ux - uw / 2 - lw / 2; lx <= ux; lx += 0.5) for (double ly = uy - uh / 2 - lh / 2 - 4; ly <= uy - uh / 2; ly += 0.5) {
+      double st = maxShows < LEADER_SHOWS ? 1.0 : 0.5;
+      for (double lx = ux - uw / 2 - lw / 2; lx <= ux; lx += st) for (double ly = uy - uh / 2 - lh / 2 - 4; ly <= (maxShows < LEADER_SHOWS ? uy : uy - uh / 2); ly += st) {
         double ov = overlap(lx, ly, lw, lh, ux, uy, uw, uh);
         if (ov == 0) continue;                       // he stands behind his unit, touching it
         double shows = 1 - ov / (lw * lh);
-        if (shows > LEADER_SHOWS + 1e-9) continue;
+        if (shows > maxShows + 1e-9) continue;
         double ml = boxMargin(lx, ly, lw, lh, block);
         if (ml < EDGE_MM) continue;
         cands.add(new double[] { Math.round(shows * 100) / 100.0, Math.min(mu, ml), ux, uy, lx, ly });
@@ -132,12 +158,12 @@ public final class PieceSizes {
     // (a block's sides included), as high and as far out as the hex allows (Mark 17:37: "up a bit, off to the left a
     // bit more. use the same relative spacing away from the other 2 in all cases")
     double[] best = null; double bestM = -1, bestS = -1, bestH = -1e9;
-    double d = block ? DEPTH_MM : 0, G = MARKER_GAP_MM;
+    double d = block ? DEPTH_MM : 0, G = MARKER_GAP_MM, ms = maxShows < LEADER_SHOWS ? 0.5 : 0.25, tol = ms / 2 + 0.005;   // the Labels view searches coarser (its pieces are bigger), so the board never waits
     for (int i = 0; i < cands.size() && (i < 400 || best == null); i++) {   // past the best 400 only if none fits yet
       double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
-      for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += 0.25) for (double my = -rc; my <= uy; my += 0.25) {
+      for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += ms) for (double my = -rc; my <= uy; my += ms) {
         double gu = gap(mx, my, mk, mk, ux, uy, uw, uh, d), gl = gap(mx, my, mk, mk, lx, ly, lw, lh, d);
-        if (Math.abs(gu - G) > 0.13 || Math.abs(gl - G) > 0.13) continue;
+        if (Math.abs(gu - G) > tol || Math.abs(gl - G) > tol) continue;
         double mm = boxMargin(mx, my, mk, mk, block);
         if (mm < EDGE_MM) continue;
         double m = Math.round(c[1] * 10) / 10.0, high = mx - my;   // the unit's and Leader's room first, then the marker out (right, turned round) and up
@@ -149,14 +175,25 @@ public final class PieceSizes {
       for (int i = 0; i < cands.size(); i++) {
         double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
         if (lx > ux - uw / 4) continue;              // he still stands to the side (right, once turned round)
-        for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += 0.25) for (double my = -rc; my <= uy; my += 0.25) {
+        for (double mx = ux - uw / 2; mx <= ux + uw / 2 + mk + G; mx += ms) for (double my = -rc; my <= uy; my += ms) {
           if (overlap(mx, my, mk, mk, ux, uy, uw, uh) + overlap(mx, my, mk, mk, lx, ly, lw, lh) > 0 || boxMargin(mx, my, mk, mk, block) < EDGE_MM) continue;
           double g = c[0] * 1000 + Math.min(gap(mx, my, mk, mk, ux, uy, uw, uh, d), gap(mx, my, mk, mk, lx, ly, lw, lh, d)) * 10 + (mx - my) * 0.001;
           if (g > far) { far = g; best = new double[] { ux, uy, lx, ly, mx, my }; }
         }
       }
     }
-    if (best == null) throw new IllegalStateException("no places for " + unit + " and " + leader);
+    if (best == null) {   // still none (the Labels view's large labels with a Leader): the marker may lie over the Leader's edge, as little as it can, never over the unit
+      double least = 1e18;
+      for (int i = 0; i < Math.min(cands.size(), 400); i++) {
+        double[] c = cands.get(i); double ux = c[2], uy = c[3], lx = c[4], ly = c[5];
+        for (double mx = ux - uw / 2 - mk; mx <= ux + uw / 2 + mk; mx += 0.5) for (double my = -rc; my <= uy; my += 0.5) {
+          if (overlap(mx, my, mk, mk, ux, uy, uw, uh) > 0 || boxMargin(mx, my, mk, mk, block) < EDGE_MM) continue;
+          double o = overlap(mx, my, mk, mk, lx, ly, lw, lh) * 1000 - c[0] * 100 + (my - mx) * 0.001;
+          if (o < least) { least = o; best = new double[] { ux, uy, lx, ly, mx, my }; }
+        }
+      }
+    }
+    if (best == null) throw new IllegalStateException("no places for " + what);
     // worked out with the Leader on the left, then turned round: he stands on the right (Mark 16:54, from CCN v5.1)
     return new Places(new Point2D.Double(-best[0], best[1]), new Point2D.Double(-best[2], best[3]), new Point2D.Double(-best[4], best[5]));
   }
@@ -330,6 +367,27 @@ public final class PieceSizes {
   public static void numeralMm(Graphics2D g, int n, double picX, double picY, double picW, double picH, double unitsPerMm) {
     double gap = NUMERAL_GAP_MM * unitsPerMm;
     numeralCentred(g, n, picX + picW - gap, picY + picH - gap - 0.2 * unitsPerMm, NUMERAL_MM * unitsPerMm);
+  }
+  /** The unit's code in the Labels view (LN, HC, FA...), one size on every label of every type: the strength numeral's
+   *  form, black and bold with a white edge, no box (Mark, 31 Dec 2026, 22:21 "how about the same approach as for the
+   *  strength label?", 22:24 "increase font size 1.5x", 22:26 fixed across all unit types; about as tall as the
+   *  classic module's code). */
+  public static final double CODE_MM = 5.7;
+  /** The code centred at cx, cy (board units), its capitals {@link #CODE_MM} high. */
+  public static void codeMm(Graphics2D g0, String code, double cx, double cy, double unitsPerMm) {
+    if (code == null || code.isEmpty()) return;
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    Font f = new Font("SansSerif", Font.BOLD, 100);
+    TextLayout cap = new TextLayout("H", f, g.getFontRenderContext()), tl = new TextLayout(code, f, g.getFontRenderContext());
+    double h = CODE_MM * unitsPerMm, s = h / Math.max(1, cap.getBounds().getHeight());   // capital height, so every code is the same size
+    java.awt.geom.Rectangle2D b = tl.getBounds(), cb = cap.getBounds();
+    AffineTransform t = new AffineTransform();
+    t.translate(cx - b.getCenterX() * s, cy - cb.getCenterY() * s); t.scale(s, s);
+    Shape sh = tl.getOutline(t);
+    g.setColor(Color.WHITE); g.setStroke(new BasicStroke((float) Math.max(1.6, h * 0.24), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(sh);
+    g.setColor(new Color(10, 10, 10)); g.fill(sh);
+    g.dispose();
   }
   /** The numeral's centre: at the lower right of the face. */
   public static Point2D numeralAt(double faceCx, double faceCy, double faceW, double faceH) {

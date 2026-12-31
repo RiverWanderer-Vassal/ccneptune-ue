@@ -1007,7 +1007,7 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final TiltView tilt = new TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && (tiltPreview || panel != null && !film && ViewOptions.on(Opt.TILT)); }
+  boolean tilting() { return g() != null && !gmtSizes() && (tiltPreview || panel != null && !film && ViewOptions.on(Opt.TILT)); }   // never tilted in Labels or One block (core v0.215.0)
   /** A scenario browser preview drawn tilted (its own choice, whatever the battlefield's setting; as CCA UE). */
   boolean tiltPreview;
   double viewW() { if (!tilting()) return boardW(); tiltSetup(); return tilt.width(); }
@@ -1465,11 +1465,20 @@ public final class BoardCanvas extends JComponent {
   static boolean gmtSizes() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS || ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS; }
   static final ccue.ui.PieceSizes.Kind SHIP_KIND = ccue.ui.PieceSizes.Kind.WIDE, ADMIRAL_KIND = ccue.ui.PieceSizes.Kind.LEADER;
   static ccue.ui.PieceSizes.Places gmtPlaces() {
+    if (labelSizes()) return ccue.ui.PieceSizes.labelPlaces(SHIP_KIND, ADMIRAL_KIND);   // Labels: the Leader closer in, all inside the hex (core v0.215.0)
     return ccue.ui.PieceSizes.places(SHIP_KIND, ADMIRAL_KIND, ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS);
   }
+  /** The Labels view's own sizes (core v0.215.0, standard labels.sizes; Mark, 31 Dec 2026: "Cav is standard for cav ...
+   *  others are in proportion"): a ship as the wide block scaled with the mounted label, the admiral with it. One block
+   *  keeps GMT's block sizes. */
+  static boolean labelSizes() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS; }
+  static double shipW() { return labelSizes() ? SHIP_KIND.labelW() : SHIP_KIND.wMm; }
+  static double shipH() { return labelSizes() ? SHIP_KIND.labelH() : SHIP_KIND.hMm; }
+  static double admW() { return labelSizes() ? ADMIRAL_KIND.labelW() : ADMIRAL_KIND.wMm; }
+  static double admH() { return labelSizes() ? ADMIRAL_KIND.labelH() : ADMIRAL_KIND.hMm; }
   /** An attached admiral's half width (board units) for clicks: his drawn size. */
   double leaderHalf(Piece l) {
-    if (gmtSizes()) return ADMIRAL_KIND.wMm * UPM / 2;
+    if (gmtSizes()) return admW() * UPM / 2;
     BufferedImage im = art(l); return (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2;
   }
   Point2D leaderSpot(Point2D p, Piece u) {
@@ -1488,7 +1497,7 @@ public final class BoardCanvas extends JComponent {
       Point2D up = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = up.getX(), y = up.getY();
       Point2D c0 = leaderSpot(centre(l.hex), u);
       double half = leaderHalf(l);
-      if (gmtSizes()) { if (Math.abs(x - c0.getX()) < half && Math.abs(y - c0.getY()) < ADMIRAL_KIND.hMm * UPM / 2 && !onShip(l.hex, u, x, y)) return l.hex; continue; }
+      if (gmtSizes()) { if (Math.abs(x - c0.getX()) < half && Math.abs(y - c0.getY()) < admH() * UPM / 2 && !onShip(l.hex, u, x, y)) return l.hex; continue; }
       if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() + (figures() ? half : -half * 0.1)) return l.hex;   // the leader's visible top only: the rest is the unit
     }
     return null;
@@ -1501,14 +1510,14 @@ public final class BoardCanvas extends JComponent {
     Point2D c0 = leaderSpot(centre(h), u);
     double half = leaderHalf(l) + 3;
     Point2D up = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = up.getX(), y = up.getY();
-    if (gmtSizes()) return Math.abs(x - c0.getX()) < half && Math.abs(y - c0.getY()) < ADMIRAL_KIND.hMm * UPM / 2 + 3 && !onShip(h, u, x, y);
+    if (gmtSizes()) return Math.abs(x - c0.getX()) < half && Math.abs(y - c0.getY()) < admH() * UPM / 2 + 3 && !onShip(h, u, x, y);
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() + (figures() ? half : -half * 0.1);
   }
 
   /** GMT sizes: the board point (x, y) is on the ship's own face, which stands in front of its admiral. */
   boolean onShip(Hex h, Piece u, double x, double y) {
     Point2D o = gmtPlaces().unit(UPM), c = centre(h);
-    return Math.abs(x - (c.getX() + o.getX())) < SHIP_KIND.wMm * UPM / 2 && Math.abs(y - (c.getY() + o.getY())) < SHIP_KIND.hMm * UPM / 2;
+    return Math.abs(x - (c.getX() + o.getX())) < shipW() * UPM / 2 && Math.abs(y - (c.getY() + o.getY())) < shipH() * UPM / 2;
   }
 
   /** Power of Three First Strike: the enemy units next to the chosen unit. */
@@ -1770,7 +1779,7 @@ public final class BoardCanvas extends JComponent {
    */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
-    double w = SHIP_KIND.wMm * UPM, side = w * 2 / 57.0, band = w * 10 / 57.0, h = SHIP_KIND.hMm * UPM;   // GMT's wide block (core v0.195.0)
+    double w = shipW() * UPM, side = w * 2 / 57.0, band = w * 10 / 57.0, h = shipH() * UPM;   // the wide block at the Labels size (core v0.215.0)
     double x = p.getX() - w / 2, y = p.getY() - h / 2 + R * 0.04;
     base(g, u, new Point2D.Double(p.getX(), y + h + R * 0.04), R * 1.55, R * 0.5, d);
     Composite old = g.getComposite();
@@ -1778,7 +1787,7 @@ public final class BoardCanvas extends JComponent {
     ccue.ui.PieceLook.labelCounter(g, im, sideColor(u.side), x, y, w, h, side, band, ccue.ui.PieceLook.PLAIN);
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
+    if (u.kind != null) ccue.ui.PieceSizes.codeMm(g, u.kind.name(), p.getX(), y + band / 2, UPM);   // the ship's code in the numeral's form, centred on the top band (core v0.215.0, labels.code)
     ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Labels always numbered (core v0.210.0); Medieval's numeral at one size (core v0.199.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
     g.setComposite(old);
@@ -1863,7 +1872,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = art(l);
     double sc = attached ? LEADER_ATTACHED : LEADER_ALONE;
     double iw = (im == null ? 57 : im.getWidth()) * sc, ih = (im == null ? 57 : im.getHeight()) * sc;
-    if (gmtSizes()) { iw = ADMIRAL_KIND.wMm * UPM; ih = ADMIRAL_KIND.hMm * UPM; }
+    if (gmtSizes()) { iw = admW() * UPM; ih = admH() * UPM; }
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canActPiece(d, l) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);

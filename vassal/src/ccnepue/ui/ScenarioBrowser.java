@@ -693,7 +693,7 @@ public final class ScenarioBrowser extends JPanel {
         switch (k) {
           case SWAP: if (!listShown()) swap(); break;
           case VIEW: if (!listShown() && !touring()) setSheetView(!sheetView); break;
-          case TILT: if (!listShown() && !touring() && !sheetView && !ViewOptions.heavyOff(ViewOptions.Opt.TILT)) toggleTilt(); break;
+          case TILT: if (!listShown() && !touring() && !sheetView && !(ViewOptions.heavyOff(ViewOptions.Opt.TILT) || BoardCanvas.gmtSizes())) toggleTilt(); break;
           case TERRAIN_ONLY: if (!listShown() && !touring()) setTerrainOnly(!terrainOnly); break;
           case LIST: if (!touring()) setList(!listOn); break;
           case SAVE_LIST: if (listOn && selected != null) ScenarioPieces.save(ScenarioBrowser.this, pieces); break;
@@ -706,7 +706,7 @@ public final class ScenarioBrowser extends JPanel {
         switch (k) {
           case SWAP: return !l;
           case VIEW: return !l && !touring();
-          case TILT: return !l && !touring() && !sheetView && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
+          case TILT: return !l && !touring() && !sheetView && !(ViewOptions.heavyOff(ViewOptions.Opt.TILT) || BoardCanvas.gmtSizes());
           case TERRAIN_ONLY: return !l && !touring();
           case LIST: return !touring();
           case SAVE_LIST: return listOn && selected != null;
@@ -714,7 +714,7 @@ public final class ScenarioBrowser extends JPanel {
         }
       }
       @Override public boolean on(ccue.ui.MapButtons.Kind k) {
-        return k == MB.LIST && listShown() || k == MB.TILT && previewTilt && !sheetView && !touring() && !listShown() && !ViewOptions.heavyOff(ViewOptions.Opt.TILT);
+        return k == MB.LIST && listShown() || k == MB.TILT && previewTilt && !sheetView && !touring() && !listShown() && !(ViewOptions.heavyOff(ViewOptions.Opt.TILT) || BoardCanvas.gmtSizes());
       }
       @Override public String tip(ccue.ui.MapButtons.Kind k) {
         switch (k) {
@@ -724,7 +724,7 @@ public final class ScenarioBrowser extends JPanel {
           case LIST: return I18n.t(listOn ? "ui.browser.btn.listOff" : "ui.browser.btn.listOn");
           case SAVE_LIST: return I18n.t(listOn ? "ui.browser.btn.savePieces" : "ui.browser.btn.savePiecesOff");
           case WINDOW: return I18n.t(BattlefieldWindow.isOpen() ? "ui.battleWin.backTip" : "ui.battleWin.openTip");
-          case TILT: return I18n.t(touring() || listShown() || sheetView || ViewOptions.heavyOff(ViewOptions.Opt.TILT) ? "ui.browser.btn.tiltOff" : previewTilt ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
+          case TILT: return I18n.t(touring() || listShown() || sheetView || (ViewOptions.heavyOff(ViewOptions.Opt.TILT) || BoardCanvas.gmtSizes()) ? "ui.browser.btn.tiltOff" : previewTilt ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
           default: return null;
         }
       }
