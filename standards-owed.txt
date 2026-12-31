@@ -3,5 +3,4 @@
 community.label
 guest.welcome
 browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"
-manifest.core  # core CardManifest (v0.209.1): Neptune has no card manifest yet
 terrain.byRuleCore  # core TerrainByRule (v0.210.1): no Neptune scenario re-casts a tile by special rule (terrain-names/summary.md: none), so nothing passes through it yet
