@@ -1023,10 +1023,21 @@ public class CCNepHarness {
       java.lang.reflect.Method centre = board.getClass().getDeclaredMethod("centre", Board.Hex.class); centre.setAccessible(true);
       java.lang.reflect.Method ts = board.getClass().getDeclaredMethod("toScreen", double.class, double.class); ts.setAccessible(true);
       Piece ship = null; Board.Hex to = null;
-      for (Piece p : g.pieces()) if (!p.gone && !p.isLeader() && p.hex != null && g.leaderAt(p.hex) == null) {
-        for (Board.Hex h : g.board.allHexes()) if (!g.occupied(h) && Board.distance(h, p.hex) == 2) { to = h; break; }
-        if (to != null) { ship = p; break; }
-      }
+      // a ship beside the dice on the table first (0.0.85 lost such a drag to the dice): under the box round them all but on no die or caption
+      java.lang.reflect.Field cb = board.getClass().getDeclaredField("cwBounds"); cb.setAccessible(true);
+      java.lang.reflect.Method hit = board.getClass().getDeclaredMethod("cwHit", java.awt.Point.class); hit.setAccessible(true);
+      java.awt.geom.Rectangle2D dice = (java.awt.geom.Rectangle2D) cb.get(board);
+      String near = dice == null ? "no dice on the table" : "no ship beside the dice";
+      for (int pass = 0; pass < 2 && ship == null; pass++)
+        for (Piece p : g.pieces()) if (!p.gone && !p.isLeader() && p.hex != null && g.leaderAt(p.hex) == null) {
+          java.awt.geom.Point2D c = (java.awt.geom.Point2D) centre.invoke(board, p.hex);
+          if (pass == 0) { java.awt.geom.Point2D sc = (java.awt.geom.Point2D) ts.invoke(board, c.getX(), c.getY());
+            if (dice == null || !dice.contains(c) || (Boolean) hit.invoke(board, new java.awt.Point((int) sc.getX(), (int) sc.getY()))) continue; }
+          Board.Hex t2 = null;
+          for (Board.Hex h : g.board.allHexes()) if (!g.occupied(h) && Board.distance(h, p.hex) == 2) { t2 = h; break; }
+          if (t2 != null) { ship = p; to = t2; if (pass == 0) near = "ship beside the dice"; break; }
+        }
+      ctx[3] = near;
       if (ship == null) { where[0] = "no ship with room"; return; }
       java.awt.geom.Point2D a = (java.awt.geom.Point2D) centre.invoke(board, ship.hex), b = (java.awt.geom.Point2D) centre.invoke(board, to);
       a = (java.awt.geom.Point2D) ts.invoke(board, a.getX(), a.getY()); b = (java.awt.geom.Point2D) ts.invoke(board, b.getX(), b.getY());
@@ -1068,7 +1079,7 @@ public class CCNepHarness {
     } catch (Exception e) { back[0] = "error " + e; e.printStackTrace(log); } });
     idle();
     boolean ok = dragOk && menu[0].contains(ccnepue.ui.I18n.t("ui.manual.backPlain")) && back[0].contains("rules on");
-    log.println("RESULT manual: " + (ok ? "OK" : "FAIL") + " (drag " + where[0] + (dragOk ? " moved" : " NOT moved") + "; off the battlefield window " + (offOpen[0] ? "open" : "not found") + "; menu: " + menu[0] + "back: " + back[0] + ")");
+    log.println("RESULT manual: " + (ok ? "OK" : "FAIL") + " (drag " + where[0] + (dragOk ? " moved" : " NOT moved") + ", " + ctx[3] + "; off the battlefield window " + (offOpen[0] ? "open" : "not found") + "; menu: " + menu[0] + "back: " + back[0] + ")");
   }
   static void lookTest(GameModule gm, CCNepUEModule m, String out) throws Exception {
     final Object[] r = new Object[4];
