@@ -284,7 +284,7 @@ public final class GamePanel extends JPanel {
       if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.comment.menuTip"))); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
-      if (c.game() != null) { JMenuItem cm = new JMenuItem(I18n.t("ui.manifest.title")); cm.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manifest.menuTip"))); cm.addActionListener(ev -> NepCardManifest.toggle(this, c, this::faceUp)); m.add(cm); }   // core CardManifest (v0.209.0)
+      if (c.game() != null) { JMenuItem cm = new JMenuItem(I18n.t("ui.manifest.title")); cm.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manifest.menuTip"))); cm.addActionListener(ev -> openManifest()); m.add(cm); }   // core CardManifest (v0.209.0); the same window as the card table's button
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)
       else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.seatsTip"))); si.addActionListener(ev -> c.seats()); m.add(si); }
@@ -590,6 +590,7 @@ public final class GamePanel extends JPanel {
     if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
     passPlaySeen = g.historySize();
     handOver().refresh();
+    ccue.ui.CardManifest.refreshAll();   // a change of viewer (hand-over, side, seat) rebuilds the manifest at once (core v0.214.0)
     flip.setEnabled(c.isObserver());
     flip.setToolTipText(ccue.ui.Tip.wrap(I18n.t(c.isObserver() ? "ui.panel.flipTip" : "ui.panel.flipPlayers")));
     // the left-hand bar is the side whose baseline is at the bottom of the screen
@@ -2005,6 +2006,18 @@ public final class GamePanel extends JPanel {
    * played here) the side not deciding keeps its hand face down, except a First Strike it could play right now, unless
    * the "show both hands" option is on.
    */
+  /** The card manifest window (core CardManifest v0.214.0): the More… item and the card table's button open the same one. */
+  void openManifest() { NepCardManifest.toggle(this, c, this::faceUp, this::viewerKey); }
+  /** Who is looking, in words that change when the viewer does (core CardManifest.Host.viewer): the seat or observer,
+   *  the pass-and-play side at the screen, and whose hands this screen shows face up; a change rebuilds the list at once. */
+  String viewerKey() {
+    Game g = c.game(); if (g == null) return "";
+    StringBuilder b = new StringBuilder(c.isObserver() ? "observer" : "seat");
+    for (Side s : Side.values()) b.append(' ').append(s.name()).append(c.canAct(s) ? "+" : "-").append(faceUp(s, null) ? "up" : "down");
+    if (passPlay()) b.append(" screen=").append(handOver().covered() ? "covered" : String.valueOf(handOver().shown()));
+    return b.toString();
+  }
+
   boolean faceUp(Side s, Card cd) {
     Game g = c.game(); if (g == null || !c.canAct(s) || !c.canSeeHand(s)) return false;   // team play: the Overall Commander's hand is his alone
     if (passPlay()) return handOver().mayShow(s.name());   // pass and play: the side whose player pressed sees its whole hand, nobody else any
@@ -2040,7 +2053,7 @@ public final class GamePanel extends JPanel {
         public String sideName(String side) { Game g = c.game(); return g == null ? side : I18n.side(g, Side.valueOf(side)); }
         public Color sideColour(String side) { return board.sideColor(Side.valueOf(side)); }
         public boolean busy() { return board.busy(); }
-        public void revealed(String side) { GamePanel.this.refresh(); repaintAll(); }
+        public void revealed(String side) { GamePanel.this.refresh(); repaintAll(); ccue.ui.CardManifest.refreshAll(); }
         public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
       });
       ViewOptions.addListener(() -> SwingUtilities.invokeLater(() -> { if (handOver != null) { handOver.refresh(); repaintAll(); } }));   // ticked or unticked mid-game
@@ -2065,8 +2078,15 @@ public final class GamePanel extends JPanel {
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }
+    /** The card manifest button (core CardManifest.button, standard manifest.button; Mark, 31 Dec 2026: "a small button
+     *  within the played cards/decks area"): laid over the table's bottom right corner, so nothing moves or resizes. */
+    final ccue.ui.ReadableButton manifestBtn;
+    static final int BTN = 24, BTN_PAD = 8;
     CardTable() {
       setPreferredSize(new Dimension(EAST_W, H));
+      setLayout(null);
+      manifestBtn = ccue.ui.CardManifest.button(new NepCardManifest(c, GamePanel.this::faceUp, GamePanel.this::viewerKey), BTN, GamePanel.this::openManifest);
+      add(manifestBtn);
       setToolTipText("");
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
@@ -2092,6 +2112,12 @@ public final class GamePanel extends JPanel {
       return null;
     }
     Rectangle diceArea() { return new Rectangle(px - 2, 92, lw() - px - 6, H - 100); }
+    @Override public void doLayout() {
+      int sz = Math.max(22, Math.min(28, (int) Math.round(BTN * k)));
+      manifestBtn.setBounds(getWidth() - sz - (int) Math.round(BTN_PAD * k), getHeight() - sz - (int) Math.round(BTN_PAD * k), sz, sz);
+    }
+    /** The button's place in the table's own units (the dice keep clear of it). */
+    Rectangle btnArea() { Rectangle r = manifestBtn.getBounds(); return new Rectangle((int) (r.x / k) - 2, (int) (r.y / k) - 2, (int) Math.ceil(r.width / k) + 4, (int) Math.ceil(r.height / k) + 4); }
     @Override protected void paintComponent(Graphics g0) {
       Graphics2D gr = (Graphics2D) g0.create();
       if (k != 1) { gr.setColor(DARK); gr.fillRect(0, 0, getWidth(), getHeight()); gr.scale(k, k); }
@@ -2137,8 +2163,11 @@ public final class GamePanel extends JPanel {
         gr.setColor(Color.WHITE); label(gr, I18n.t("ui.panel.cardDice"), a.x, a.y + 10, a.width);
         int[] left = g.symbolsLeft(); int[] seen = new int[4];
         int dz = Math.min(26, (a.width - 4) / 3), col = 0, row = 0;
+        Rectangle btn = btnArea();
         for (Face f : cd) {
           int x = a.x + col * (dz + 3), y = a.y + 16 + row * (dz + 3);
+          for (int guard = 0; guard < 6 && btn.intersects(new Rectangle(x, y, dz, dz)); guard++) {   // a die never sits under the manifest button
+            if (++col == 3) { col = 0; row++; } x = a.x + col * (dz + 3); y = a.y + 16 + row * (dz + 3); }
           BufferedImage im = BoardCanvas.face(f);
           if (im != null) gr.drawImage(im, x, y, dz, dz, null);
           int k = f.weight() != null ? f.weight().ordinal() : f == Face.RAM ? 3 : -1;

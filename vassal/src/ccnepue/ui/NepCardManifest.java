@@ -5,6 +5,7 @@ import ccnepue.engine.*;
 import ccue.engine.Side;
 import ccue.ui.CardManifest;
 import java.awt.Component;
+import java.awt.Window;
 import java.util.*;
 
 /**
@@ -21,9 +22,16 @@ public final class NepCardManifest implements CardManifest.Host {
   final Controller c;
   /** Whether the screen shows this card of this side's hand face up (GamePanel.faceUp): the manifest lists no other. */
   final java.util.function.BiPredicate<Side, Card> faceUp;
-  NepCardManifest(Controller c, java.util.function.BiPredicate<Side, Card> faceUp) { this.c = c; this.faceUp = faceUp; }
+  /** Who is looking (core Host.viewer, v0.214.0): seat, observer, pass-and-play side, whose hands show face up. */
+  final java.util.function.Supplier<String> viewer;
+  NepCardManifest(Controller c, java.util.function.BiPredicate<Side, Card> faceUp) { this(c, faceUp, () -> ""); }
+  NepCardManifest(Controller c, java.util.function.BiPredicate<Side, Card> faceUp, java.util.function.Supplier<String> viewer) { this.c = c; this.faceUp = faceUp; this.viewer = viewer; }
 
-  public static void toggle(Component near, Controller c, java.util.function.BiPredicate<Side, Card> faceUp) { CardManifest.toggle(near, I18n.t("ui.manifest.title"), new NepCardManifest(c, faceUp), "ccnepue/manifest"); }
+  /** One window for the More… item and the button on the card table (one prefs node; core OwnWindow minimises it like the chat). */
+  public static final String PREFS = "ccnepue/manifest";
+  public static Window toggle(Component near, Controller c, java.util.function.BiPredicate<Side, Card> faceUp, java.util.function.Supplier<String> viewer) { return CardManifest.toggle(near, I18n.t("ui.manifest.title"), new NepCardManifest(c, faceUp, viewer), PREFS); }
+
+  @Override public String viewer() { try { return String.valueOf(viewer.get()); } catch (RuntimeException e) { return ""; } }
 
   @Override public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
 

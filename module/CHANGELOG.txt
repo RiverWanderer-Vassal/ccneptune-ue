@@ -1,3 +1,6 @@
+Next build
+- Card manifest: a small list button at the bottom right of the card table opens it (Mark, 31 Dec 2026), as More… › Card manifest still does. Its window minimises like the chat and keeps its size and place, and its list starts afresh, every twisty shut, whenever who is looking changes (a hand-over in pass and play, a change of side).
+
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
 0.0.99 (31 Dec 2026) - Hidden cards tied to the dice, private card manifest, How do you want to play?

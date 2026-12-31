@@ -54,6 +54,9 @@ public final class CardManifest {
     List<Deck> decks();
     /** A word in the player's language, or null for core's English ({@link #EN}). */
     default String text(String key, Object... args) { return null; }
+    /** Who is looking now (a seat, a side, "observer"; any words that change when the viewer does). When it changes the
+     *  list is rebuilt at once with every twisty shut, so nothing of the last viewer's list stays on screen. */
+    default String viewer() { return ""; }
   }
 
   /** One line of the list: its words, its role (null for a deck or card line) and its key for keeping twisties open. */
@@ -129,7 +132,12 @@ public final class CardManifest {
       refresh();
     }
     /** Rebuilt only when something changed; open twisties kept, decks open the first time. */
+    String lastViewer;
     public void refresh() {
+      String who = String.valueOf(host.viewer());
+      boolean newViewer = lastViewer != null && !lastViewer.equals(who);
+      lastViewer = who;
+      if (newViewer) { shown = ""; root.removeAllChildren(); model.reload(); }   // a new viewer: no open twisty, nothing kept
       List<Line> lines = build(host);
       StringBuilder sig = new StringBuilder(); for (Line l : lines) sig.append(l.level).append(l.role).append(l.text).append('\n');
       if (sig.toString().equals(shown)) return;
@@ -155,31 +163,79 @@ public final class CardManifest {
     public List<String> rows() { List<String> out = new ArrayList<>(); for (int i = 0; i < tree.getRowCount(); i++) out.add(String.valueOf(tree.getPathForRow(i).getLastPathComponent())); return out; }
   }
 
-  private static final Map<String, JDialog> open = new HashMap<>();
-  /** The window: opens it, or closes it when it is open. {@code prefsNode} keeps its place and size (e.g. "ccsbue/cardManifest"). */
-  public static JDialog toggle(Component near, String title, Host host, String prefsNode) {
-    JDialog was = open.get(prefsNode);
-    if (was != null && was.isDisplayable()) { open.remove(prefsNode); was.dispose(); return null; }
+  private static final Map<String, Window> open = new HashMap<>();
+  /** The window: opens it, or closes it when it is open (a minimised one comes back instead). It minimises like the chat
+   *  window and keeps its place and size ({@link OwnWindow}) under {@code prefsNode} (e.g. "ccsbue/cardManifest"). */
+  public static Window toggle(Component near, String title, Host host, String prefsNode) {
+    Window was = open.get(prefsNode);
+    if (was != null && was.isDisplayable()) {
+      if (!was.isShowing() || was instanceof Frame && (((Frame) was).getExtendedState() & Frame.ICONIFIED) != 0) { OwnWindow.front(was); return was; }
+      open.remove(prefsNode); was.dispose(); return null;
+    }
     View v = new View(host);
-    JDialog win = new JDialog(near == null ? null : SwingUtilities.getWindowAncestor(near), title, Dialog.ModalityType.MODELESS);
+    Window owner = near == null ? null : near instanceof Window ? (Window) near : SwingUtilities.getWindowAncestor(near);
+    Window win = OwnWindow.make(owner, title);
     win.setName("ccue.cardManifest");
-    win.setContentPane(new JPanel(new BorderLayout())); win.getContentPane().add(new JScrollPane(v.tree), BorderLayout.CENTER);
-    java.util.prefs.Preferences p = java.util.prefs.Preferences.userRoot().node(prefsNode);
-    win.setBounds(p.getInt("x", 180), p.getInt("y", 120), p.getInt("w", 460), p.getInt("h", 600));
-    win.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-    win.addComponentListener(new java.awt.event.ComponentAdapter() {
-      void save() { Rectangle b = win.getBounds(); p.putInt("x", b.x); p.putInt("y", b.y); p.putInt("w", b.width); p.putInt("h", b.height); }
-      @Override public void componentMoved(java.awt.event.ComponentEvent e) { save(); }
-      @Override public void componentResized(java.awt.event.ComponentEvent e) { save(); }
-    });
-    javax.swing.Timer tick = new javax.swing.Timer(1000, e -> v.refresh());
-    win.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { tick.stop(); open.remove(prefsNode, win); } });
-    tick.start(); open.put(prefsNode, win);
+    JPanel cp = new JPanel(new BorderLayout()); cp.add(new JScrollPane(v.tree), BorderLayout.CENTER);
+    ((RootPaneContainer) win).setContentPane(cp);
+    Rectangle at = owner != null ? owner.getBounds() : new Rectangle(80, 80, 1000, 700);
+    OwnWindow.keepPlace(win, prefsNode, new Rectangle(at.x + Math.max(0, at.width - 500), at.y + 120, 460, 600));
+    // a quarter-second tick: a change of viewer the game didn't report (refreshAll) is still caught at once
+    javax.swing.Timer tick = new javax.swing.Timer(250, e -> v.refresh());
+    win.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { tick.stop(); open.remove(prefsNode, win); views.remove(v); } });
+    tick.start(); open.put(prefsNode, win); views.add(v);
     win.setVisible(true);
     return win;
   }
-  /** Whether the window kept under this node is open. */
-  public static boolean isOpen(String prefsNode) { JDialog d = open.get(prefsNode); return d != null && d.isDisplayable(); }
+  private static final List<View> views = new ArrayList<>();
+  /**
+   * Every open manifest follows the game now, not at its next tick: call it whenever the viewer changes (pass and play's
+   * hand-over, a solo change of side, Choose side, a seat taken or left) and when another game is opened. On the event thread.
+   */
+  public static void refreshAll() { for (View v : new ArrayList<>(views)) v.refresh(); }
+  /** Closes every manifest window (a game closed). */
+  public static void closeAll() { for (Window w : new ArrayList<>(open.values())) w.dispose(); open.clear(); }
+  /** Whether the window kept under this node is open (also while minimised). */
+  public static boolean isOpen(String prefsNode) { Window d = open.get(prefsNode); return d != null && d.isDisplayable(); }
+
+  /**
+   * The small button that opens the manifest from the played cards and decks (Mark, 31 Dec 2026: "a small button within
+   * the played cards/decks area"): a square button with a list picture and the hover text "Card manifest". The game puts
+   * it over its own cards area at a fixed place (it has no layout of its own to change), so nothing moves or resizes.
+   * {@code size} is its side in pixels (22 to 28 suits a header row).
+   */
+  public static ReadableButton button(Host host, int size, Runnable open) {
+    ReadableButton b = new ReadableButton(listIcon(Math.max(12, size - 8)));
+    b.setName("ccue.cardManifest.button");
+    b.setToolTipText(t(host, "ui.manifest.title"));
+    b.getAccessibleContext().setAccessibleName(t(host, "ui.manifest.title"));
+    b.setMargin(new Insets(0, 0, 0, 0)); b.setFocusable(false);
+    Dimension d = new Dimension(size, size); b.setPreferredSize(d); b.setSize(d); b.setMinimumSize(d); b.setMaximumSize(d);
+    b.addActionListener(e -> open.run());
+    return b;
+  }
+  /** Three lines with a twisty before each, the list the button opens. */
+  static Icon listIcon(int px) {
+    return new Icon() {
+      public int getIconWidth() { return px; }
+      public int getIconHeight() { return px; }
+      public void paintIcon(Component c, Graphics g0, int x, int y) {
+        Graphics2D g = (Graphics2D) g0.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(c != null && c.isEnabled() ? c.getForeground() : Color.GRAY);
+        float row = px / 3f, tri = Math.max(3, px * 0.22f), stroke = Math.max(1.5f, px / 9f);
+        g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < 3; i++) {
+          float cy = y + row * i + row / 2f, indent = i == 0 ? 0 : tri * 0.9f;
+          java.awt.geom.Path2D t = new java.awt.geom.Path2D.Float();
+          t.moveTo(x + indent, cy - tri / 2f); t.lineTo(x + indent + tri * 0.8f, cy); t.lineTo(x + indent, cy + tri / 2f); t.closePath();
+          g.fill(t);
+          g.draw(new java.awt.geom.Line2D.Float(x + indent + tri * 1.3f, cy, x + px - 1, cy));
+        }
+        g.dispose();
+      }
+    };
+  }
 
   static String t(Host h, String key, Object... args) {
     String s = h == null ? null : h.text(key, args);
