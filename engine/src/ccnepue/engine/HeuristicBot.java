@@ -328,6 +328,9 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
   // ================================================================ the defender
 
   Action respond(Game g, Decision d) {
+    // Battle Back or Decline (BB_ASK): a Battle Back costs the defender nothing in Neptune (no hits come back from it), so the
+    // bot always battles back
+    if (d.options.contains("BACK")) { reason = "battles back"; return new Action(Action.Type.RESPOND, "BACK"); }
     Piece me = d.subject > 0 ? g.piece(d.subject) : null;
     Piece att = null;
     if (me != null) for (Hex n : g.board.neighbours(me.hex)) { Piece u = g.unitAt(n); if (u != null && u.side != me.side && u.ordered) { att = u; break; } }

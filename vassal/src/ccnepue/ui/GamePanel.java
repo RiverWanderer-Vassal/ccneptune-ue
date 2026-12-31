@@ -54,14 +54,18 @@ public final class GamePanel extends JPanel {
     {   // Pieces and Hover over pieces (core PieceLook): one choice each
       opts.addSeparator();
       JMenu pm = new JMenu(I18n.t("ui.pieces")); ButtonGroup pg = new ButtonGroup();
-      for (ccue.ui.PieceLook.Style st : ViewOptions.PIECE_STYLES) {
-        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.pieces." + st.name()), ViewOptions.pieces() == st);
-        it.addActionListener(ev -> { ViewOptions.setPieces(st, true); board.repaint(); }); pg.add(it); pm.add(it);
+      for (int i = 0; i < ViewOptions.PIECE_CHOICES.length; i++) {   // core v0.210.0 "Pieces choices": One block twice (number, icons)
+        final ccue.ui.PieceLook.Style st = ViewOptions.PIECE_CHOICES[i]; final boolean icons = "COUNTERS_ICONS".equals(ViewOptions.PIECE_KEYS[i]);
+        boolean on = ViewOptions.pieces() == st && (st != ccue.ui.PieceLook.Style.COUNTERS || ViewOptions.raw(ViewOptions.Opt.STRENGTH_ICONS) == icons);
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.pieces." + ViewOptions.PIECE_KEYS[i]), on);
+        it.addActionListener(ev -> { if (st == ccue.ui.PieceLook.Style.COUNTERS) ViewOptions.set(ViewOptions.Opt.STRENGTH_ICONS, icons); ViewOptions.setPieces(st, true); board.repaint(); }); pg.add(it); pm.add(it);
       }
       opts.add(pm);
-      JMenu hm = new JMenu(I18n.t("ui.hover")); ButtonGroup hg = new ButtonGroup();
-      for (ccue.ui.PieceLook.Hover h : ccue.ui.PieceLook.Hover.values()) {
-        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.hover." + h.name()), ViewOptions.hover() == h);
+      JMenu hm = new JMenu(I18n.t("ui.unitDetails.label")); ButtonGroup hg = new ButtonGroup();   // Unit details (core v0.208.0)
+      ccue.ui.PieceLook.Hover[] hs = { ccue.ui.PieceLook.Hover.SUMMARY, ccue.ui.PieceLook.Hover.FULL, ccue.ui.PieceLook.Hover.NONE };
+      for (int i = 0; i < hs.length; i++) {
+        final ccue.ui.PieceLook.Hover h = hs[i];
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.unitDetails." + ccue.ui.UnitDetails.MODES[i]), ViewOptions.hover() == h);
         it.addActionListener(ev -> ViewOptions.setHover(h, true)); hg.add(it); hm.add(it);
       }
       opts.add(hm);
@@ -1016,6 +1020,11 @@ public final class GamePanel extends JPanel {
       case RESPOND: {
         if (d.options.size() == 1 && (d.options.contains("READY") || d.options.contains("SEEN"))) {   // Confirmed rolls: Ready / Seen, always asked (hot seat too)
           String o = d.options.get(0); button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), true);
+          break;
+        }
+        if (d.options.contains("BACK")) {   // Battle Back or Decline (core v0.209.3; Mark: "an important tactical decision"), at every play level
+          button(respondLabel("BACK"), () -> act(new Action(Action.Type.RESPOND, "BACK")), ccue.ui.PromptKit.Role.GO, null);
+          button(respondLabel("NO_BACK"), () -> act(new Action(Action.Type.RESPOND, "NO_BACK")), ccue.ui.PromptKit.Role.COSTLY, null).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.respond.NO_BACKTip")));
           break;
         }
         // solo: the side not on turn plays a First Strike it holds by chance (one roll per decision), if chosen

@@ -10,8 +10,8 @@ import javax.swing.*;
 
 /**
  * A side's Victory Banner track (core standard "The Victory Banner track"; Mark, 9 Nov 2026, CCN #114), opened by clicking
- * the banner count on its bar: in the order they were won, the block of each enemy unit eliminated (its strength when it
- * was eliminated) or leader lost, the objective tile for each permanent objective banner, a banner for anything else, the
+ * the banner count on its bar: in the order they were won, the block of each enemy unit eliminated (its strength at the
+ * start of the combat that eliminated it, before that combat's hits and retreat losses: never its full strength) or leader lost, the objective tile for each permanent objective banner, a banner for anything else, the
  * turn under each; then, past a faint line, the temporary banners held now (an hourglass, the objective's name under
  * it); then the banners still to win as empty numbered slots. A floating, resizeable window owned by the game's window,
  * never always on top; it stays until its close box or a second click on the count; the slots scale with it.
@@ -30,7 +30,7 @@ public final class BannerTrack extends JComponent {
     public Color back;
     /** The side's banner drawn small in the slot's lower right (an objective banner). */
     public boolean corner;
-    /** The number in a round badge, lower right (a unit's strength), or null. */
+    /** The number in a round badge, lower right, or null: a unit's strength at the start of the combat that eliminated it. */
     public String badge;
     /** The words under the slot: the turn it was won, or for a held banner the objective's name (fitted, wrapped). */
     public String under;

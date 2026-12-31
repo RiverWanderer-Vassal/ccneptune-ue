@@ -353,9 +353,22 @@ public final class FrontDoor {
     b.setModel(m);
     b.setForeground(SUPPRESSED_TEXT); b.setFocusable(false);
     b.putClientProperty(SUPPRESSED, Boolean.TRUE);
+    // the greyed mask over the whole button (Mark, 31 Dec 2026), drawn by its border; PromptKit's buttons and faceless
+    // links draw or skip it themselves
+    if (!(b instanceof PromptKit.Btn) && b.isBorderPainted() && !(b.getBorder() instanceof ReadableButton.MaskBorder)) {
+      b.putClientProperty(MASK_WAS, b.getBorder() == null ? NO_BORDER : b.getBorder());
+      b.setBorder(new ReadableButton.MaskBorder(b.getBorder()));
+    }
     if (tip != null) b.setToolTipText(wrap(tip));
   }
-  static final String SUPPRESSED_WAS = "ccue.frontDoor.suppressedWas";
+  static final String SUPPRESSED_WAS = "ccue.frontDoor.suppressedWas", MASK_WAS = "ccue.frontDoor.maskWas";
+  static final Object NO_BORDER = new Object();
+  static void unmask(JButton b) {
+    Object was = b.getClientProperty(MASK_WAS);
+    if (was == null) return;
+    b.putClientProperty(MASK_WAS, null);
+    b.setBorder(was == NO_BORDER ? null : (javax.swing.border.Border) was);
+  }
   /**
    * The readable replacement for {@code b.setEnabled(on)} on a button that greys and ungreys as a page changes (Mark,
    * 1 Dec 2026: "bad styling of a button when disabled - text cannot be read", Quick setup's Back on the Mac): off, it is
@@ -370,7 +383,7 @@ public final class FrontDoor {
       return;
     }
     Object[] was = (Object[]) b.getClientProperty(SUPPRESSED_WAS);
-    b.putClientProperty(SUPPRESSED, null); b.putClientProperty(SUPPRESSED_WAS, null);
+    b.putClientProperty(SUPPRESSED, null); b.putClientProperty(SUPPRESSED_WAS, null); unmask(b);
     if (was == null) { b.setModel(new javax.swing.DefaultButtonModel()); b.setForeground(null); b.setFocusable(true); return; }
     b.setModel((javax.swing.ButtonModel) was[0]); b.setForeground((Color) was[1]); b.setFocusable((Boolean) was[2]);
     b.setToolTipText((String) was[3]);

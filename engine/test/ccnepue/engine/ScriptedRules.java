@@ -38,6 +38,8 @@ public final class ScriptedRules {
     reactionPause();
     whyNoBattle();
     bannerStrength();
+    battleBackAsk();
+    combatEndsItself();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
@@ -57,6 +59,37 @@ public final class ScriptedRules {
     attack(g, a, "6,5", "MMM");
     yes("The target is eliminated", d.gone);
     eq("Banner strength: 3 at the start of the fatal combat, not 4 at the start of the game", 3, g.bannerStrength(d));
+  }
+  /** Core v0.209.3 "Battle back or decline" (Neptune 8: the defender "may Battle Back"): new games ask, with Decline. */
+  static void battleBackAsk() {
+    for (int k = 0; k < 3; k++) {
+      Game g = gameWith(k == 2 ? "KNOWN_CARDS" : "KNOWN_CARDS|BB_ASK", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+      noReplyCards(g);
+      Piece a = at(g, "6,6"), d = at(g, "6,5");
+      play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+      attack(g, a, "6,5", "LLLL");   // no hits: the target stays
+      boolean asked = g.decision() != null && g.decision().kind == Decision.Kind.RESPOND && g.decision().options.contains("BACK") && g.decision().side == Side.TOP;
+      if (k == 2) { eq("Battle back: a game from before 0.0.96 battles back without asking", false, asked); continue; }
+      yes("Battle back: the defender is asked, with Decline", asked && g.decision().options.contains("NO_BACK"));
+      int before = a.blocks;
+      if (k == 0) { act(g, "RESPOND|NO_BACK"); eq("Battle back declined: the attacker takes no roll", before, a.blocks); yes("Battle back declined: the attacker's side goes on", g.decision() != null && g.decision().side == Side.BOTTOM); }
+      else { act(g, "RESPOND|BACK", "MMMM"); yes("Battle back taken: the attacker loses blocks", a.gone || a.blocks < before); }
+    }
+  }
+  /** Core v0.210.3 "Combat ends by itself when it is over": no ship left that can battle, the Finish combat press is
+   *  skipped and the End turn question comes (it still waits); older games keep the press. */
+  static void combatEndsItself() {
+    for (int k = 0; k < 2; k++) {
+      Game g = gameWith(k == 0 ? "KNOWN_CARDS|END_DRAW|COMBAT_ENDS" : "KNOWN_CARDS|END_DRAW", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");
+      noReplyCards(g);
+      Piece a = at(g, "6,6"); at(g, "6,5").blocks = 3;
+      play(g, Card.PROBE_CENTER); order(g, a); movesDone(g);
+      attack(g, a, "6,5", "MMM");   // sunk: no battle back
+      for (int i = 0; i < 3 && g.decision() != null && (dk(g) == Decision.Kind.ADVANCE || dk(g) == Decision.Kind.BONUS_ATTACK); i++) act(g, "DECLINE");
+      Decision d = g.decision();
+      if (k == 0) eq("Combat over: straight to End turn, which still waits", Decision.Kind.END_TURN, d == null ? null : d.kind);
+      else eq("Combat over in a game from before 0.0.96: Finish combat still pressed", Decision.Kind.COMBAT, d == null ? null : d.kind);
+    }
   }
   static void whyNoBattle() {
     Game g = gameWith("FS_PAUSE|KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5", "unit: BOTTOM TR 7,9");

@@ -284,6 +284,19 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       if (!Boolean.TRUE.equals(moved.booleanValue())) { cz.setValue(names[0]); moved.setValue(Boolean.TRUE); savePrefsQuietly(); }   // once: Automatic
       Runnable apply = () -> { int i = Arrays.asList(names).indexOf(cz.getValueString()); ccue.ui.CardZoom.set(ccue.ui.CardZoom.Mode.values()[i < 0 ? 0 : i]); };
       apply.run(); cz.addPropertyChangeListener(e -> apply.run()); }
+    // ---- Played card: how to put it away: On hover (default) / Always / Off (core v0.207.0 CardLanding.Hint; Mark, 31 Dec
+    //      2026); Neptune had no hint setting before. The count of cards seen with their hint is kept across sessions.
+    { String[] modes = ccue.ui.CardLanding.HINT_MODES, labels = new String[modes.length];
+      for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.cardHint." + modes[i]);
+      VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccnepue." + ccue.ui.CardLanding.HINT_PREF, I18n.t("ui.cardHint.label"), labels);
+      hc.setValue(labels[0]);
+      option(gm, UI_TAB, hc, labels[0]);
+      Runnable ap = () -> { String v = hc.getValueString(); for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ccue.ui.CardLanding.hint = ccue.ui.CardLanding.parseHint(modes[i]); };
+      ap.run(); hc.addPropertyChangeListener(e -> ap.run());
+      VASSAL.configure.IntConfigurer seen = new VASSAL.configure.IntConfigurer("ccnepue." + ccue.ui.CardLanding.HINT_SEEN_PREF, null, 0);
+      gm.getPrefs().addOption(null, seen);
+      ccue.ui.CardLanding.hintSeen = () -> seen.getIntValue(0);
+      ccue.ui.CardLanding.hintSeenSet = n -> { seen.setValue(n); savePrefsQuietly(); }; }
     // ---- Reactions: only ask when I hold a reaction card (core v0.202.2; Mark 31 Dec 2026: "just follow the memoir 44 pattern")
     { VASSAL.configure.BooleanConfigurer oa = new VASSAL.configure.BooleanConfigurer("ccnepue.ONLY_ASK_REACTION", I18n.t("ui.reactions.onlyAsk"), Boolean.FALSE);
       option(gm, PREFS_TAB, oa, Boolean.FALSE);
@@ -291,23 +304,44 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       oa.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setOnlyAskHolding(Boolean.TRUE.equals(oa.booleanValue()), false));
       ccnepue.ui.GamePanel.onlyAskSave = v -> { oa.setValue(v); try { gm.getPrefs().save(); } catch (IOException ignored) { } }; }
     // ---- Pieces and Hover over pieces (core PieceLook, standard "Piece display options", v0.130.0)
-    { final ccue.ui.PieceLook.Style[] ps = ViewOptions.PIECE_STYLES; final String[] pn = new String[ps.length];
-      for (int i = 0; i < ps.length; i++) pn[i] = I18n.t("ui.pieces." + ps[i].name());
+    // Pieces choices (core v0.210.0 row "Pieces choices"): Blocks / One block, with a number / One block, with strength
+    // icons / Labels. The two One-block entries are the old One block per ship with the strength-icons tick off and on.
+    { final ccue.ui.PieceLook.Style[] ps = ViewOptions.PIECE_CHOICES; final String[] pn = new String[ps.length];
+      for (int i = 0; i < ps.length; i++) pn[i] = I18n.t("ui.pieces." + ViewOptions.PIECE_KEYS[i]);
+      final String pieceStored = gm.getPrefs().getStoredValue("ccnepue.PIECES") == null ? null : String.valueOf(gm.getPrefs().getStoredValue("ccnepue.PIECES"));
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccnepue.PIECES", I18n.t("ui.pieces"), pn);
       pc.setValue(pn[0]); option(gm, UI_TAB, pc, pn[0]);
-      final ccue.ui.PieceLook.Hover[] hs = ccue.ui.PieceLook.Hover.values(); final String[] hn = new String[hs.length];
-      for (int i = 0; i < hs.length; i++) hn[i] = I18n.t("ui.hover." + hs[i].name());
-      VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccnepue.HOVER", I18n.t("ui.hover"), hn);
-      if (gm.getPrefs().getStoredValue("ccnepue.HOVER") == null && "false".equals(String.valueOf(gm.getPrefs().getStoredValue("ccnepue.TOOLTIPS")))) hc.setValue(hn[2]); else hc.setValue(hn[0]);   // an old "no hover" kept
+      { VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccnepue.PIECES_CHOICES_MOVED", null, "");
+        gm.getPrefs().addOption(null, moved);
+        if (moved.getValueString() == null || moved.getValueString().isEmpty()) {   // once: the old One block per ship (any language) moves to its entry
+          if (pieceStored != null && !java.util.Arrays.asList(pn).contains(pieceStored))
+            pc.setValue(pn[ViewOptions.raw(ViewOptions.Opt.STRENGTH_ICONS) ? 2 : 1]);
+          moved.setValue("1"); savePrefsQuietly();
+        } }
+      // Unit details (core UnitDetails, v0.208.0; Mark, 31 Dec 2026 "Build as shown"): With Shift key (the small label at
+      // rest, the full details while Shift is held) / On hover (the full details) / Off, in place of Hover over pieces
+      // (Full / Summary / None). Once: Full and Summary move to With Shift key, None stays Off.
+      final ccue.ui.PieceLook.Hover[] hs = { ccue.ui.PieceLook.Hover.SUMMARY, ccue.ui.PieceLook.Hover.FULL, ccue.ui.PieceLook.Hover.NONE }; final String[] hn = new String[hs.length];
+      for (int i = 0; i < hs.length; i++) hn[i] = I18n.t("ui.unitDetails." + ccue.ui.UnitDetails.MODES[i]);
+      VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccnepue." + ccue.ui.UnitDetails.PREF, I18n.t("ui.unitDetails.label"), hn);
+      hc.setValue(hn[0]);
       option(gm, UI_TAB, hc, hn[0]);
+      { VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccnepue." + ccue.ui.UnitDetails.MOVED, null, "");
+        gm.getPrefs().addOption(null, moved);
+        if (moved.getValueString() == null || moved.getValueString().isEmpty()) {
+          Object old = gm.getPrefs().getStoredValue("ccnepue.HOVER");
+          boolean none = old != null ? I18n.t("ui.hover.NONE").equals(String.valueOf(old)) || "NONE".equals(String.valueOf(old)) : "false".equals(String.valueOf(gm.getPrefs().getStoredValue("ccnepue.TOOLTIPS")));
+          hc.setValue(hn[none ? 2 : 0]); moved.setValue("1"); savePrefsQuietly();
+        } }
       Runnable ap = () -> {
-        int i = Math.max(0, java.util.Arrays.asList(pn).indexOf(pc.getValueString())); ViewOptions.setPieces(ps[i], false);
+        int i = Math.max(0, java.util.Arrays.asList(pn).indexOf(pc.getValueString()));
+        ViewOptions.setQuiet(ViewOptions.Opt.STRENGTH_ICONS, i == 2); ViewOptions.setPieces(ps[i], false);
         int j = Math.max(0, java.util.Arrays.asList(hn).indexOf(hc.getValueString())); ViewOptions.setHover(hs[j], false);
       };
       ap.run(); pc.addPropertyChangeListener(e -> ap.run()); hc.addPropertyChangeListener(e -> ap.run());
       ViewOptions.setLookSaver(v -> {
-        if (v instanceof ccue.ui.PieceLook.Style) pc.setValue(pn[java.util.Arrays.asList(ps).indexOf(v)]);
-        else if (v instanceof ccue.ui.PieceLook.Hover) hc.setValue(hn[((ccue.ui.PieceLook.Hover) v).ordinal()]);
+        if (v instanceof ccue.ui.PieceLook.Style) { int k = java.util.Arrays.asList(ps).indexOf(v); if (v == ccue.ui.PieceLook.Style.COUNTERS && ViewOptions.raw(ViewOptions.Opt.STRENGTH_ICONS)) k = 2; pc.setValue(pn[Math.max(0, k)]); }
+        else if (v instanceof ccue.ui.PieceLook.Hover) hc.setValue(hn[Math.max(0, java.util.Arrays.asList(hs).indexOf(v))]);
         try { gm.getPrefs().save(); } catch (IOException ignored) { }
       });
       ViewOptions.addListener(() -> {   // Quick setup's clean board turns the hover tick off: Hover over pieces follows
@@ -2003,6 +2037,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
 
   @Override public void act(Action a) {
     showAll();   // never on a position missing a step already received
+    if (server.playingBack()) { panelFlash(I18n.t("ui.server.playBackWait")); return; }   // by email: the moves since the last visit are still being shown (a Concede then was lost; two-copy test, 31 Dec 2026)
     Decision d = game.decision();
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0))) && canSeeHand(Side.valueOf(a.arg(0)));
     boolean note = a.type == Action.Type.NOTE && a.args.size() > 1 && canAct(Side.valueOf(a.arg(1))) && (!"VISIT".equals(a.arg(0)) || canSeeHand(Side.valueOf(a.arg(1))));

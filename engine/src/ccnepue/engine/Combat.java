@@ -25,7 +25,15 @@ final class Combat {
     g.decision = g.dec(Decision.Kind.COMBAT, g.active, "prompt.combat", g.active);
     for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
     // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
-    if (g.decision.pieces.isEmpty() && !anyBattled(g)) finish(g);
+    // games from 0.0.96 (core v0.210.3 "Combat ends by itself when it is over"; Mark, 31 Dec 2026): after a battle too, with
+    // no ship left that can battle and nothing else to choose, the Finish combat press is skipped; the turn's end still waits
+    if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && (!anyBattled(g) || endsItself(g))) finish(g);
+  }
+  public static final String ENDS_ITSELF = "COMBAT_ENDS";
+  /** Only where an End turn press follows (core v0.210.3: arriving at the draw never draws by itself). Solo and Epic games
+   *  draw and end the turn at the Finish combat press, so there that press stays. */
+  static boolean endsItself(Game g) {
+    return g.options.contains(ENDS_ITSELF) && g.solo == null && g.epic == null && ccue.engine.PlayFlow.askEndTurn(false, false, !g.options.contains(Game.END_DRAW));
   }
   static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled) return true; return false; }
 
@@ -212,6 +220,10 @@ final class Combat {
   /** Core v0.203.0 "Known and unknown cards" (Mark, 31 Dec 2026): a pause both players see counts out only the cards both
    *  know (the discards, face-up cards), never one side's hand. New games from 0.0.90; older games keep their count. */
   public static final String KNOWN_CARDS = "KNOWN_CARDS";
+  /** Core v0.209.2/3 "Battle back or decline" (Mark, 31 Dec 2026: "Ability to decline battle back is an important tactical
+   *  decision"; the rules say the defender "may Battle Back", Neptune 8): every Battle Back is asked, at every play level,
+   *  with a red Decline. New games from 0.0.96; older games battle back by themselves as they were played. */
+  public static final String BB_ASK = "BB_ASK";
   /** A battle: Ranged Combat, or Close Combat with its Evade/First Strike, advance, bonus combat and Battle Back. */
   static final class Battle implements Game.Proc {
     final int att; final Hex target; final boolean bonus; final Seq seq = new Seq();
@@ -277,10 +289,16 @@ final class Combat {
             return dd;
           }
           if (firstStrike != null || evaded) return null;
-          stage = 8;
-          g.log("log.battleBack", Msg.p(d), Msg.p(a));
-          back = new Strike(seq, d, a, Strike.Type.BATTLE_BACK);
-          g.push(back); see(g, a.side, back, d, a, "prompt.seeBattleBack"); return null;   // Confirmed rolls: the attacker sees the Battle Back coming
+          if (g.options.contains(BB_ASK) && diceOf(g, new Strike(seq, d, a, Strike.Type.BATTLE_BACK), d, a) > 0) {   // may Battle Back: asked (core v0.209.3)
+            stage = 12;
+            Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.battleBackAsk", Msg.p(d), Msg.p(a));
+            dd.options.add("BACK"); dd.options.add("NO_BACK"); dd.pieces.add(d.id); dd.hexes.add(a.hex); dd.subject = d.id;
+            return dd;
+          }
+          return battleBack(g, a, d);
+        }
+        case 13: {   // the defender chose to Battle Back
+          return battleBack(g, a, g.piece(defId));
         }
         case 5: {   // advanced: the cavalry's extra hex
           if (!bonus && a.kind.cavalry() && !cavExtraOffered && cavExtraAllowed(g, a)) {
@@ -306,13 +324,26 @@ final class Combat {
           dd.hexes.addAll(hs); dd.canDecline = true; dd.subject = a.id;
           return dd;
         }
-        default: return null;   // 1, 4, 7: waiting for input (handled in accept); 8, 9: done
+        default: return null;   // 1, 4, 7, 12: waiting for input (handled in accept); 8, 9: done
       }
+    }
+
+    Decision battleBack(Game g, Piece a, Piece d) {
+      stage = 8;
+      g.log("log.battleBack", Msg.p(d), Msg.p(a));
+      back = new Strike(seq, d, a, Strike.Type.BATTLE_BACK);
+      g.push(back); see(g, a.side, back, d, a, "prompt.seeBattleBack"); return null;   // Confirmed rolls: the attacker sees the Battle Back coming
     }
 
     @Override public boolean accept(Game g, Action a) {
       Piece at = g.piece(att);
       switch (stage) {
+        case 12: {   // Battle Back or Decline (BB_ASK)
+          if (a.type != Action.Type.RESPOND) return false;
+          if ("BACK".equals(a.arg(0))) { stage = 13; return true; }
+          if ("NO_BACK".equals(a.arg(0))) { g.log("log.noBattleBack", Msg.p(g.piece(defId))); stage = 8; return true; }
+          return false;
+        }
         case 1: {
           if (a.type != Action.Type.RESPOND) return false;
           Piece d = g.piece(defId);

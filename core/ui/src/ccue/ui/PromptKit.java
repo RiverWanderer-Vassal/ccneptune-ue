@@ -134,6 +134,7 @@ public final class PromptKit {
       if (off) fg = OFF_TEXT;
       setForeground(fg);
       super.paintComponent(g0);
+      if (off) ReadableButton.mask(this, g0, CORNER * 2);   // the greyed mask over face, picture and label (Mark, 31 Dec 2026)
     }
     @Override public void setForeground(Color c) { if (c != null && !c.equals(getForeground())) super.setForeground(c); }
   }

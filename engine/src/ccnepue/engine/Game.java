@@ -347,6 +347,8 @@ public final class Game {
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.54: only the fewest flags that save blocks (Mark 29 Dec 2026)
     o.add(END_DRAW);   // games from 0.0.49: End turn before the draw
     o.add(Orders.NONE_ON_BOARD);   // games from 0.0.82: "order 1 unit" only with none of the named units on the board (Mark 30 Dec 2026)
+    o.add(Combat.ENDS_ITSELF);   // games from 0.0.96: combat ends by itself when no ship can battle (core v0.210.3)
+    o.add(Combat.BB_ASK);   // games from 0.0.96: every Battle Back asked, with a Decline (core v0.209.3; Neptune 8 "may Battle Back")
     o.add(Combat.KNOWN_CARDS);   // games from 0.0.90: pauses count out only the cards both players know (core v0.203.0)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
