@@ -2,6 +2,11 @@ Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-e
 
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.98 (31 Dec 2026) - Discord sign-in for two-player games; hidden hands fixes
+- Fixed: a player who took a side with Vassal's own Choose side on joining could find their cards never opened in a hidden-hands game. The module now takes up the seat as soon as it is chosen.
+- Sign in with Discord to play other people (Mark, 31 Dec 2026: "make it mandatory"): a two-player game starts, and is joined, only by players signed in with Discord. The module offers the sign-in when it is needed. Solo games and games against the computer need none, and games already under way go on as they were. In every language.
+- Hidden hands, warnings (Mark, 31 Dec 2026: "a popup as well as to the log"): both players see a window, and the log a line, when a card was asked for before it was due or the cards are not dealt from this battle's deck; you see one, and the log a line, when the other computer looks at a card of yours that no rule shows, or takes your seat. New card draws are held to a tighter limit.
+
 0.0.97 (31 Dec 2026) - Card manifest; End turn (draw)
 - A click made while cards are being drawn or shown is refused at once with "Drawing cards…" or "One moment…", so you know what the game is waiting for (it said "Rolling the dice…"). Neptune never holds a click back to play later, so the stall found in Ancients (every click waiting behind one made during a deal) can't happen here.
 - Privacy notice (Mark, 31 Dec 2026): a game's data is deleted 12 months after the game ends, and a by-email game nobody plays after 90 days instead of 60, with Discord warnings a week and 24 hours before. In every language.
