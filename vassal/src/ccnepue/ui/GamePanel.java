@@ -280,7 +280,6 @@ public final class GamePanel extends JPanel {
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
-      if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)
       else if (CommandersGuide.applies(c.game())) { JMenuItem si = new JMenuItem(I18n.t("ui.module.seats")); si.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.seatsTip"))); si.addActionListener(ev -> c.seats()); m.add(si); }
       if (CommandersGuide.applies(c.game())) { JMenuItem gi = new JMenuItem(I18n.t("ui.panel.commandersGuide")); gi.addActionListener(ev -> CommandersGuide.show(this, c)); m.add(gi); }
@@ -1027,21 +1026,24 @@ public final class GamePanel extends JPanel {
           if (fsPlay) { flash(I18n.t("ui.panel.soloFirstStrike")); SwingUtilities.invokeLater(() -> act(new Action(Action.Type.RESPOND, "ARCHERS"))); return; }
           hideFs = true;
         }
-        // nothing to decide but what is hidden: solo answers at once; a player who chose to skip reactions stands
+        // nothing to decide but what is hidden (core v0.202.2, "Reactions: asked only when there is a real choice"; Mark, 31 Dec
+        // 2026: "just follow the memoir 44 pattern"): the engine only pauses while a copy of Archers or Reinforced Rams could
+        // still be in this hand; with "Only ask when I hold a reaction card" on, a player who holds none stands at once, no delay,
+        // and a player who holds one is always asked. Solo answers at once.
         boolean onlyHidden = true; for (String o : d.options) if (!o.equals("STAND") && !o.equals("ARCHERS") && !o.equals("RRAMS")) onlyHidden = false;
-        // a reaction card in hand is never answered by a standing skip (core v0.201.1, reactions.skipKeepsCard; Mark, Medieval
-        // report 216: "It should be granted automatically whilst First Strike is in hand"): the reply is asked, no skip buttons
         boolean holds = d.options.contains("ARCHERS") || d.options.contains("RRAMS");
-        boolean skip = onlyHidden && !holds && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
+        boolean skip = !solo && onlyHidden && !holds && onlyAskHolding;
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
           if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.RESPOND, "STAND")); }); }
           break;
         }
         for (String o : d.options) if (!(hideFs && o.equals("ARCHERS"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("STAND"));
-        if (!solo && onlyHidden && !holds) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
-          button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
-          button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
+        if (!solo && (onlyHidden || holds)) {   // the setting, as a tick on the reaction prompt too
+          JCheckBox t = new JCheckBox(I18n.t("ui.reactions.onlyAsk"), onlyAskHolding);
+          t.setOpaque(false); t.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.reactions.onlyAskTip")));
+          t.addActionListener(ev -> setOnlyAskHolding(t.isSelected(), true));
+          promptButtons.add(t);
         }
         break;
       }
@@ -1103,8 +1105,12 @@ public final class GamePanel extends JPanel {
     }, false);
     b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.visitTip")));
   }
-  /** Reactions skipped: for one turn ("turn:side"), or until further notice (More... turns it off again). */
-  String skipReactionsTurn; boolean skipReactionsAlways; int autoStandAt = -1;
+  int autoStandAt = -1;
+  /** "Only ask when I hold a reaction card" (Settings and the reaction prompt's tick; off by default, core v0.202.2). */
+  static volatile boolean onlyAskHolding;
+  /** Saves the setting (the module's Settings entry), set by the module. */
+  public static java.util.function.Consumer<Boolean> onlyAskSave;
+  public static void setOnlyAskHolding(boolean on, boolean save) { onlyAskHolding = on; if (save && onlyAskSave != null) onlyAskSave.accept(on); }
   /** Team play, once a game: the Commander's Guide opens by itself. */
   String guideShownFor;
   void guideOnce(Game g) {
@@ -1160,8 +1166,8 @@ public final class GamePanel extends JPanel {
     return b;
   }
   static final String[] DECLINE_KEYS = { "ui.chooser.cancel", "ui.panel.tourBack", "ui.panel.epicClear", "ui.panel.epicPass", "ui.panel.epicSkip",
-      "ui.panel.epicNoOrder", "ui.panel.dsCancel", "ui.panel.passTurn", "ui.panel.skipCard", "ui.panel.skipTurn",
-      "ui.panel.skipAlways", "ui.panel.stay", "ui.panel.retreatStop", "ui.panel.noBonusAttack", "ui.panel.firstConcede", "ui.panel.retreatInFull",
+      "ui.panel.epicNoOrder", "ui.panel.dsCancel", "ui.panel.passTurn", "ui.panel.skipCard",
+      "ui.panel.stay", "ui.panel.retreatStop", "ui.panel.noBonusAttack", "ui.panel.firstConcede", "ui.panel.retreatInFull",
       "ui.panel.halt" };
   private java.util.Set<String> declines;
   java.util.Set<String> declines() {

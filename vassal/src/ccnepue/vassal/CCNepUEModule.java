@@ -272,6 +272,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       option(gm, UI_TAB, al, Boolean.FALSE);
       ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()));
       al.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()))); }
+    // ---- Reactions: only ask when I hold a reaction card (core v0.202.2; Mark 31 Dec 2026: "just follow the memoir 44 pattern")
+    { VASSAL.configure.BooleanConfigurer oa = new VASSAL.configure.BooleanConfigurer("ccnepue.ONLY_ASK_REACTION", I18n.t("ui.reactions.onlyAsk"), Boolean.FALSE);
+      option(gm, PREFS_TAB, oa, Boolean.FALSE);
+      ccnepue.ui.GamePanel.setOnlyAskHolding(Boolean.TRUE.equals(oa.booleanValue()), false);
+      oa.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setOnlyAskHolding(Boolean.TRUE.equals(oa.booleanValue()), false));
+      ccnepue.ui.GamePanel.onlyAskSave = v -> { oa.setValue(v); try { gm.getPrefs().save(); } catch (IOException ignored) { } }; }
     // ---- Pieces and Hover over pieces (core PieceLook, standard "Piece display options", v0.130.0)
     { final ccue.ui.PieceLook.Style[] ps = ViewOptions.PIECE_STYLES; final String[] pn = new String[ps.length];
       for (int i = 0; i < ps.length; i++) pn[i] = I18n.t("ui.pieces." + ps[i].name());
