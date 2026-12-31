@@ -165,4 +165,16 @@ public final class DiceLanding {
     g.setColor(Color.WHITE); TextFit.draw(g, cap, cx + 10, cy + fm.getAscent() + 2, tw, -1);
     return new Rectangle2D.Double(cx, cy, cw, chh);
   }
+
+  /**
+   * Whether a press lands on the dice on the battlefield: on one of their parts (each roll's dice, each die, each caption,
+   * as the game drew them), never on the board between them. Neptune found it (31 Dec 2026): one box round every roll
+   * covered the units beside and between the rolls, so a press on such a unit moved or cleared the dice and the unit's
+   * click or drag was lost. hitsOne says whether the press is on one part (the game's own test, e.g. through a tilt).
+   */
+  public static boolean pressed(java.util.List<? extends Rectangle2D> parts, java.util.function.Predicate<Rectangle2D> hitsOne) {
+    if (parts == null) return false;
+    for (Rectangle2D r : parts) if (r != null && hitsOne.test(r)) return true;
+    return false;
+  }
 }
