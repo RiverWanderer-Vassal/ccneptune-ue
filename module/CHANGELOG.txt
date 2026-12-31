@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.84 (31 Dec 2026) - The hand's window scales its cards
+- With the hand in a window of its own, the cards now grow and shrink as you resize the window, in one row or several, whichever makes them largest.
+
 0.0.83 (30 Dec 2026) - Each card's alternative as printed
 - Metopon never offers "order 1 unit of your choice", since the card doesn't print one.
 
