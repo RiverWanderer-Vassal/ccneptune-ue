@@ -1990,6 +1990,20 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Line of sight: drag from hex to hex. Hold {0} to show it to your opponent. Esc to finish. [ui.los.on]
 - Shown to your opponent [ui.los.shared]
 
+## ui.manifest
+
+- Discarded [ui.manifest.DISCARDED]
+- Hidden [ui.manifest.HIDDEN]
+- In hand [ui.manifest.IN_HAND]
+- In play [ui.manifest.IN_PLAY]
+- Elsewhere [ui.manifest.OTHER]
+- Set aside [ui.manifest.SET_ASIDE]
+- {0} ({1}) [ui.manifest.count]
+- Command cards [ui.manifest.deck]
+- {0}: {1} [ui.manifest.line]
+- Every Command card and where its copies are, as far as you can see: in your hand, in play, set aside face up (Swell and Squall) or discarded. The rest read Hidden. [ui.manifest.menuTip]
+- Card manifest [ui.manifest.title]
+
 ## ui.manual
 
 - Apply {0} hits [ui.manual.applyHits]
@@ -2102,6 +2116,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Cannot undo: that step rolled dice or drew cards. [ui.module.undoRevealed]
 - CCNep UE: last step undone. [ui.module.undone]
 - CCNep UE: unknown scenario {0} [ui.module.unknownScenario]
+- Drawing cards… [ui.module.waitCards]
+- One moment… [ui.module.waitMoment]
 
 ## ui.more
 
@@ -2408,7 +2424,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.privacy
 
 - Back to the summary [ui.privacy.back]
-- When a game uses online dice, the dice are rolled on our server so neither player can change them. Each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown. [ui.privacy.fair]
+- When a game uses online dice, the dice are rolled on our server so neither player can change them. The game data we keep, such as the rolls and any hidden cards, is deleted 12 months after the game ends. A game nobody finishes counts as ended at its last move. Players can check the rolls from the Dice record in their game. No names are shown. [ui.privacy.fair]
 - Online dice [ui.privacy.fairHead]
 - This game uses online dice. [ui.privacy.fairNote]
 - Full details [ui.privacy.full]
@@ -2430,8 +2446,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - commandsandcolors.net [ui.privacy.siteHead]
 - Our server forgets your internet address within 3 days. [ui.privacy.sum.address]
 - Questions about your data? Ask through Help › Report an issue (choose "Request"). [ui.privacy.sum.ask]
-- Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown. [ui.privacy.sum.dice]
-- Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move. [ui.privacy.sum.discord]
+- Game data: what our server keeps of a game, such as its rolls, is deleted 12 months after the game ends. Players can check the rolls from the Dice record in their game. No names are shown. [ui.privacy.sum.dice]
+- Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 90 days after its last move. [ui.privacy.sum.discord]
 - Game files you send for support are kept privately, seen only by those fixing the modules. [ui.privacy.sum.files]
 - Your progress and the GMT boxes you say you own are kept with your Discord sign-in, and deleted once a year passes without use. [ui.privacy.sum.kept]
 - Game files sent for support may also teach the computer opponent how people play: only the moves are used, as counts with no names. [ui.privacy.sum.learn]
@@ -2446,7 +2462,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Last updated: 30 December 2026. [ui.privacy.updated]
 - Nothing is ever sold. What the modules send or keep is used only to run the features on this page, to improve the modules and to help you. What we learn may be shared with players, with no names. [ui.privacy.use]
 - How it is used [ui.privacy.useHead]
-- Turn-based games are kept on our server, with the players' names and moves, until 60 days after the last move. You sign in with Discord to play them, and the server keeps your Discord name and account number so it knows your seats and can send your game notes, and forgets them once you have not used turn-based games for a year. Notes come by Discord message, or in a game channel on our Discord server where its members can see the players' names, the battle and whose turn it is. The channel closes 48 hours after the game ends. Your Discord status can also show the game and battle you are playing. The module tells the Discord app on your own computer, not our server, and Discord shows it to others unless you hide it in Discord's settings. [ui.privacy.why]
+- Turn-based games are kept on our server, with the players' names and moves, until 90 days after the last move. You sign in with Discord to play them, and the server keeps your Discord name and account number so it knows your seats and can send your game notes, and forgets them once you have not used turn-based games for a year. Notes come by Discord message, or in a game channel on our Discord server where its members can see the players' names, the battle and whose turn it is. The channel closes 48 hours after the game ends. Your Discord status can also show the game and battle you are playing. The module tells the Discord app on your own computer, not our server, and Discord shows it to others unless you hide it in Discord's settings. [ui.privacy.why]
 - Turn-based games and Discord [ui.privacy.whyHead]
 
 ## ui.reactions
