@@ -40,22 +40,45 @@ public final class BoardCanvas extends JComponent {
     if (epicCrop == null) { BufferedImage full = Art.get(EPIC_ART); if (full != null) epicCrop = full.getSubimage(0, 150, Math.min(3533, full.getWidth()), Math.min(1222, full.getHeight() - 150)); }
     return epicCrop;
   }
-  /** The sea board without its printed flank letters (the big L and R in the side borders, two each side; Mark, 31 Dec 2026,
-   *  as Medieval 0.0.141): each letter's patch is covered by the same patch two hex rows away (the border and the hexes'
-   *  outline repeat every two rows, 2 x 115.5 art pixels), so no seam shows. */
+  /** The sea board, drawn clean. The v5 module's art (ccn_map_hq.png) is CCA's land board recoloured, which left brown
+   *  specks of the grass all over the sea, bright blue river remnants, and white specks of the wood grain in the black
+   *  surround (coordinator, 31 Dec 2026). So the board is drawn afresh on the art's own geometry: black surround, open sea
+   *  in every hex (rows 1-11; 13 hexes on odd rows, 12 on even), the art's olive hex outlines and the two dotted section
+   *  lines. Only the printed GMT logo is copied from the art. The flank letters (L, R) go with the surround, as Mark asked
+   *  (31 Dec 2026, as Medieval 0.0.141). */
   static BufferedImage cleanBoard() {
     BufferedImage src = Art.get(BOARD_ART);
     if (src == null) return null;
     if (cleanFor == src) return clean;
     double k = src.getWidth() / 1800.0;
-    BufferedImage im = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_RGB);
-    Graphics2D g = im.createGraphics(); g.drawImage(src, 0, 0, null);
-    int p = (int) Math.round(2 * 115.5 * k);
-    int[][] boxes = { { 16, 217, 104, 341, p }, { 1704, 217, 1794, 341, p }, { 16, 1145, 104, 1239, -p }, { 1704, 1145, 1794, 1239, -p } };   // art pixels: x0, y0, x1, y1, source shift
-    for (int[] b : boxes) {
-      int x0 = (int) Math.round(b[0] * k), y0 = (int) Math.round(b[1] * k), x1 = (int) Math.round(b[2] * k), y1 = (int) Math.round(b[3] * k);
-      g.drawImage(src.getSubimage(x0, y0 + b[4], x1 - x0, y1 - y0), x0, y0, null);
-    }
+    int w = src.getWidth(), h = src.getHeight();
+    BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+    Graphics2D g = im.createGraphics();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+    g.setColor(Color.BLACK); g.fillRect(0, 0, w, h);
+    int lx0 = (int) Math.round(1748 * k), ly0 = (int) Math.round(60 * k), lx1 = (int) Math.round(1792 * k), ly1 = (int) Math.round(102 * k);
+    if (lx1 <= w && ly1 <= h) g.drawImage(src.getSubimage(lx0, ly0, lx1 - lx0, ly1 - ly0), lx0, ly0, null);   // the GMT logo
+    double rad = 133.5 / Math.sqrt(3) * k;
+    List<Path2D> hexes = new ArrayList<>();
+    Area field = new Area();
+    for (int r = 1; r <= 11; r++)
+      for (int c = 1; c <= (r % 2 == 1 ? 13 : 12); c++) {
+        double cx = ((r % 2 == 1 ? 97 : 164) + 133.5 * (c - 1)) * k, cy = (145.5 + 115.5 * (r - 1)) * k;
+        Path2D hp = new Path2D.Double();
+        for (int i = 0; i < 6; i++) {
+          double an = Math.toRadians(90 + 60 * i), x = cx + rad * Math.cos(an), y = cy - rad * Math.sin(an);
+          if (i == 0) hp.moveTo(x, y); else hp.lineTo(x, y);
+        }
+        hp.closePath(); hexes.add(hp); field.add(new Area(hp));
+      }
+    g.setColor(new Color(153, 217, 234)); g.fill(field);   // the art's sea
+    g.setClip(field);
+    g.setColor(new Color(102, 113, 50)); g.setStroke(new BasicStroke((float) (1.3 * k)));
+    for (Path2D hp : hexes) g.draw(hp);
+    g.setColor(new Color(30, 36, 4));
+    g.setStroke(new BasicStroke((float) (1.5 * k), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[] { (float) (6 * k), (float) (3 * k) }, 0f));
+    for (double x : new double[] { 631.5, 1165.5 }) g.draw(new Line2D.Double(x * k, 0, x * k, h));   // the section lines
     g.dispose();
     clean = im; cleanFor = src;
     return im;
