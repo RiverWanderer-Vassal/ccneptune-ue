@@ -114,8 +114,11 @@ public final class ViewOptions {
   // counters), and Counters: one block per ship, its strength a number on the face or block icons up the side (core
   // standard "Strength on a single block", v0.137.0). No Figures (Neptune has no figure art).
   public static final ccue.ui.PieceLook.Style[] PIECE_STYLES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.LABELS };
+  /** The Pieces list as shown (core v0.210.0 "Pieces choices"): One block twice, with a number and with strength icons. */
+  public static final ccue.ui.PieceLook.Style[] PIECE_CHOICES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.LABELS };
+  public static final String[] PIECE_KEYS = { "BLOCKS", "COUNTERS", "COUNTERS_ICONS", "LABELS" };
   private static ccue.ui.PieceLook.Style pieces = ccue.ui.PieceLook.Style.BLOCKS;
-  private static ccue.ui.PieceLook.Hover hover = ccue.ui.PieceLook.Hover.FULL;
+  private static ccue.ui.PieceLook.Hover hover = ccue.ui.PieceLook.Hover.SUMMARY;   // Unit details: With Shift key (core v0.208.0)
   private static java.util.function.Consumer<Object> lookSaver;
   public static ccue.ui.PieceLook.Style pieces() { return pieces; }
   /** Hover over pieces: none while the hover tick (Quick setup's clean board) is off. */
@@ -128,7 +131,7 @@ public final class ViewOptions {
   }
   public static void setLookSaver(java.util.function.Consumer<Object> s) { lookSaver = s; }
   /** Shown as one of the choices above, not as a tick of its own (no figure art; hover is Hover over pieces). */
-  public static boolean asChoice(Opt o) { return o == Opt.FIGURES || o == Opt.TOOLTIPS; }
+  public static boolean asChoice(Opt o) { return o == Opt.FIGURES || o == Opt.TOOLTIPS || o == Opt.STRENGTH_ICONS; }   // strength icons: a Pieces entry (core v0.210.0)
   /** Where the hand goes (a display choice, kept on this computer): AUTO (Epic: a band across the top; otherwise the
    *  column down the left), BAND or COLUMN. A hand window is opened from the same menu. */
   public static final String[] HAND_LAYOUTS = { "AUTO", "BAND", "COLUMN" };

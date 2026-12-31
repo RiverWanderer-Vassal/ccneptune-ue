@@ -71,6 +71,8 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
     public Rectangle2D landed; public boolean toCorner;
     /** Taken from a rack (CCN Epic's Courier Rack), not played from the hand: a film plays it out of the rack. */
     public boolean rack;
+    /** One of the first cards this player ever sees: its put-away hint shows without a hover ({@link #FIRST_CARDS}). */
+    public boolean firstHint; boolean hintCounted;
     public Play(BufferedImage im, S side, boolean command) { this.im = im; this.shown = im; this.side = side; this.command = command; }
     /** Gone (rolls: the game's roll count now, or -1 when not known). */
     public boolean done(long now, int rolls) {
@@ -99,6 +101,63 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
   public boolean filmIn;
   /** The cards on their way in, as last painted (filmIn): {play, where it lands, progress (under 0: not yet set off)}. */
   public final List<Object[]> arriving = new ArrayList<>();
+
+  /**
+   * The put-away hint ("Click or drag to the In Play area…") under a card waiting for a click (Mark, 31 Dec 2026: "I'm
+   * considering that there hints should only show in mouseover", then "build this way, not forgetting card zoom - in
+   * that case the hint goes below the ZOOMed card"): {@link Hint#HOVER} (default) shows it while the pointer rests on the
+   * card, and for the first {@link #FIRST_CARDS} cards this player ever sees; {@link Hint#ALWAYS}; {@link Hint#OFF}. The
+   * game's own {@link #hints()} (its old on/off tick) still turns it off.
+   */
+  public enum Hint { HOVER, ALWAYS, OFF }
+  public static final String[] HINT_MODES = { "HOVER", "ALWAYS", "OFF" };
+  public static volatile Hint hint = Hint.HOVER;
+  public static Hint parseHint(String v) { if (v != null) for (Hint h : Hint.values()) if (h.name().equalsIgnoreCase(v.trim())) return h; return Hint.HOVER; }
+  /** The preference the game keeps the choice in, and the count of cards seen with their hint. */
+  public static final String HINT_PREF = "CARD_HINT_MODE", HINT_SEEN_PREF = "CARD_HINT_SEEN";
+  /** How many of a player's first cards show their hint without a hover. */
+  public static final int FIRST_CARDS = 3;
+  /** The count of cards seen with their hint so far, kept by the game across sessions (in memory by default). */
+  private static int seenHere;
+  public static java.util.function.IntSupplier hintSeen = () -> seenHere;
+  public static java.util.function.IntConsumer hintSeenSet = n -> seenHere = n;
+  /** The old on/off tick, carried over once: off becomes Off, on becomes On hover. */
+  public static Hint fromOldTick(Boolean on) { return Boolean.FALSE.equals(on) ? Hint.OFF : Hint.HOVER; }
+  /** The setting's words in English (keys {@code ui.cardHint.*}); games copy them into every language. */
+  public static final Map<String, String> HINT_EN;
+  static {
+    Map<String, String> m = new LinkedHashMap<>();
+    m.put("ui.cardHint.label", "Played card: how to put it away");
+    m.put("ui.cardHint.HOVER", "On hover");
+    m.put("ui.cardHint.ALWAYS", "Always");
+    m.put("ui.cardHint.OFF", "Off");
+    m.put("ui.cardHint.tip", "The note under a played card saying how to put it away. On hover shows it when you point at the card, and for your first few cards.");
+    HINT_EN = Collections.unmodifiableMap(m);
+  }
+  /** Where the pointer is on the battlefield component, or null (off it). */
+  Point pointer;
+  /** The game passes every pointer move over the battlefield (null when it leaves): the hint and the enlarged card follow. */
+  public void pointer(Point at) {
+    P before = hovered(); pointer = at; P now = hovered();
+    if (before != now) repaint();
+  }
+  /** The card the pointer rests on, as last painted, or null. */
+  public P hovered() {
+    if (pointer == null) return null;
+    P hit = null; for (P p : plays) { Rectangle2D r = rects.get(p); if (r != null && p.offAt == 0 && hits(r, pointer)) hit = p; }
+    return hit;
+  }
+  /** Is this card's hint shown now? */
+  boolean hintNow(P p) {
+    if (!hints()) return false;
+    switch (hint) {
+      case OFF: return false;
+      case ALWAYS: return true;
+      default:
+        if (!p.hintCounted && !film()) { p.hintCounted = true; int n = hintSeen.getAsInt(); if (n < FIRST_CARDS) { p.firstHint = true; hintSeenSet.accept(n + 1); } }
+        return p.firstHint || p == hovered();
+    }
+  }
 
   protected CardLanding() { timer = new javax.swing.Timer(25, e -> tick()); }
 
@@ -317,6 +376,24 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
       paintCommand(g0, p, new Rectangle2D.Double(p.placed.getX() - cw / 2, p.placed.getY() - ch / 2, cw, ch), now);
     }
     for (P p : plays) if (!p.command) paintMarker(g0, p, now);
+    paintZoom(g0, now);
+  }
+  /**
+   * Card zoom on the battlefield (core CardZoom): a landed card the pointer rests on, drawn too small to read on this
+   * screen, is shown enlarged over its place, with its hint below the enlarged card (Mark, 31 Dec 2026).
+   */
+  protected void paintZoom(Graphics2D g0, long now) {
+    P p = hovered(); if (p == null || p.shown == null || film()) return;
+    Rectangle2D r = rects.get(p); if (r == null) return;
+    Point2D c = new Point2D.Double(r.getCenterX(), r.getCenterY());
+    double k = scaleAt(c); if (k <= 0) return;
+    if (!CardZoom.enlarge((int) Math.round(r.getWidth() * k))) return;
+    double w = CardSizes.ZOOM_W / k, h = w * p.shown.getHeight() / p.shown.getWidth();
+    double x = Math.max(4, Math.min(boardW() - w - 4, c.getX() - w / 2)), y = Math.max(4, Math.min(boardH() - h - 4, c.getY() - h / 2));
+    Rectangle2D z = new Rectangle2D.Double(x, y, w, h);
+    drawCard(g0, p.shown, z, p.command ? sideColor(p.side) : new Color(240, 200, 60), 1f, 3f);
+    boolean waiting = p.command ? p.offAt == 0 && !p.auto : p.ack;
+    if (waiting && hintNow(p)) caption(g0, z, true, 17);
   }
 
   /** A command card landing at {@code land}, landed, or leaving. */
@@ -346,21 +423,41 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
       g.draw(new RoundRectangle2D.Double(r.getX() - 4, r.getY() - 4, r.getWidth() + 8, r.getHeight() + 8, 14, 14));
       g.dispose();
     }
-    if (t >= 1 && p.offAt == 0 && !p.auto && !(p == held && moved) && hints()) caption(g0, r, down(p.side), 19);
+    if (t >= 1 && p.offAt == 0 && !p.auto && !(p == held && moved) && hintNow(p) && !zoomedNow(p, r)) caption(g0, r, down(p.side), 19);
+  }
+  /** Is this card shown enlarged now (hovered and too small to read), so its hint goes under the enlarged card? */
+  boolean zoomedNow(P p, Rectangle2D r) {
+    if (p != hovered() || film()) return false;
+    double k = scaleAt(new Point2D.Double(r.getCenterX(), r.getCenterY()));
+    return k > 0 && CardZoom.enlarge((int) Math.round(r.getWidth() * k));
   }
   /** A command card has landed at r (the game may note where, e.g. for the card table's order). */
   protected void landed(P p, Rectangle2D r) { }
 
-  /** The "how to put it away" caption below (or above) a card. */
+  /**
+   * The "how to put it away" caption below (or above) a card, never over it (Mark, 31 Dec 2026, Medieval tilted: "stop
+   * obscuring the card with the hint"). It is drawn in the card's own upright frame, anchored at the card's centre as the
+   * card is ({@link #drawCard}): anchored at a point of its own, a tilted board foreshortened the gap and the caption rode
+   * up over the card's title. Where there is no room on that side within the board, it goes on the other side.
+   */
   protected void caption(Graphics2D g0, Rectangle2D r, boolean below, int size) {
     String cap = acknowledgeText(); if (cap == null || cap.isEmpty()) return;
-    Graphics2D g = (Graphics2D) g0.create();
+    Graphics2D g = anchored(g0, r.getCenterX(), r.getCenterY());
     g.setFont(new Font("SansSerif", Font.BOLD, size)); FontMetrics fm = g.getFontMetrics();
-    double cw = fm.stringWidth(cap) + 16, chh = fm.getHeight() + 6, x = r.getCenterX() - cw / 2, y = below ? r.getMaxY() + 6 : r.getY() - chh - 6;
-    { Graphics2D ga = anchored(g, x + cw / 2, y + chh / 2); g.dispose(); g = ga; }
+    double cw = fm.stringWidth(cap) + 16, chh = fm.getHeight() + 6, x = r.getCenterX() - cw / 2;
+    Rectangle2D at = captionRect(r, cw, chh, below, boardH());
+    double y = at.getY();
     g.setColor(new Color(20, 24, 18, 200)); g.fill(new RoundRectangle2D.Double(x, y, cw, chh, 10, 10));
     g.setColor(new Color(240, 225, 180)); g.drawString(cap, (float) (x + 8), (float) (y + 3 + fm.getAscent()));
     g.dispose();
+  }
+
+  /** Where a caption cw x chh goes for card r: 6 units below it (or above), on the other side when that one would leave
+   *  the board (height boardH); never over the card. */
+  public static Rectangle2D captionRect(Rectangle2D r, double cw, double chh, boolean below, double boardH) {
+    double yb = r.getMaxY() + 6, ya = r.getY() - chh - 6;
+    boolean b = below ? (yb + chh <= boardH || ya < 0) : (ya < 0 && yb + chh <= boardH);
+    return new Rectangle2D.Double(r.getCenterX() - cw / 2, b ? yb : ya, cw, chh);
   }
 
   /** A marker card: in, held beside its piece, then onto the piece (kept until its dice or the turn's end) or off. */
@@ -396,7 +493,7 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
     drawCard(g0, p.shown, new Rectangle2D.Double(cx - w / 2, cy - h / 2, w, h), sideColor(p.side), alpha, w > R ? 4f : 2f);
     if (p.ack && el >= FLY_MS) {
       Rectangle2D rr = new Rectangle2D.Double(cx - w / 2, cy - h / 2, w, h); rects.put(p, rr);
-      if (hints()) caption(g0, rr, true, 17);
+      if (hintNow(p) && !zoomedNow(p, rr)) caption(g0, rr, true, 17);
     }
     if (unit != null && el >= FLY_MS && el < FLY_MS + hold) {   // a line to the piece it is played on
       Graphics2D gl = (Graphics2D) g0.create();

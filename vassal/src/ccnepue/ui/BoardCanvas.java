@@ -369,6 +369,8 @@ public final class BoardCanvas extends JComponent {
     if (!anims.isEmpty()) animTimer.start();
   }
   final javax.swing.Timer hoverTimer = new javax.swing.Timer(450, e -> showHover());
+  { ccue.ui.UnitDetails.install();   // Unit details: Shift on its own shows the full details (core v0.208.0)
+    ccue.ui.UnitDetails.listen(() -> { if (hover != null && isShowing()) { Magnifier.hide(); hoverTimer.stop(); showHover(); } }); }
 
   /** Render a scenario's opening position as a picture (scenario browser preview). */
   public static BufferedImage preview(Game g, int width) { return preview(g, width, false, null, null); }
@@ -474,6 +476,7 @@ public final class BoardCanvas extends JComponent {
     MouseAdapter m = new MouseAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
         lastMouse = e.getPoint();
+        if (panel != null && !film) plays.pointer(e.getPoint());   // the played card's put-away hint and its enlargement follow the pointer (core v0.207.0)
         String bt = panel != null && !film ? buttonTip(e.getPoint()) : null;   // the board's buttons (core BoardButtons, as CCA UE)
         setToolTipText(bt);
         if (bt != null) { if (hover != null) { hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); } return; }
@@ -482,9 +485,10 @@ public final class BoardCanvas extends JComponent {
         if (panel != null && !film) setToolTipText(ruleNoteAt(h));   // a picked ship over a hex the rules refuse it: why not (core RulesNote)
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
       }
-      @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
+      @Override public void mouseExited(MouseEvent e) { plays.pointer(null); if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
+        if (e.isShiftDown()) ccue.ui.UnitDetails.used();   // Shift-click picks: not the details
         if (panel != null && panel.selectedCard != null) { panel.selectedCard = null; panel.refresh(); return; }   // a card waiting for its section: a click elsewhere puts it back
         cwPress = null;
         if (panel != null && !film && SwingUtilities.isLeftMouseButton(e) && !e.isAltDown()) { Point2D b = toBoard(e.getX(), e.getY()); if (plays.grab(b.getX(), b.getY(), e.getPoint())) { pressAt = null; return; } }   // a card played: clicked or dragged
@@ -520,6 +524,7 @@ public final class BoardCanvas extends JComponent {
       Point drag;
       boolean panButton(MouseEvent e) { return SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e)); }
       @Override public void mouseWheelMoved(MouseWheelEvent e) {
+        if (e.isShiftDown()) ccue.ui.UnitDetails.used();   // Shift + wheel slides the map: not the details
         if (!ViewOptions.on(Opt.WHEEL_ZOOM) || g() == null) return;
         // wheel / two-finger scroll moves the map (Shift: sideways); Ctrl or Cmd + wheel zooms about the pointer
         if (tilting() && e.isAltDown()) {   // the tilted battlefield: Alt / Option + wheel turns the camera (3 degrees a step)
@@ -1715,8 +1720,7 @@ public final class BoardCanvas extends JComponent {
     g.setColor(sc.darker()); g.fill(sideFace); g.setColor(sc); g.fill(topFace);
     double[] lab = onBlockFace(g, im, sc, x, y, iw, ih);
     g.setComposite(old);
-    paintMarkers(g, u, x + 2, y + 2);
-    if (!ViewOptions.on(Opt.STRENGTH)) return;
+    paintMarkers(g, u, x + 2, y + 2);   // One block: always its number or icons (core v0.210.0: the strength tick is for Blocks and Figures)
     Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -1775,7 +1779,7 @@ public final class BoardCanvas extends JComponent {
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Medieval's numeral at one size (core v0.199.0)
+    ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Labels always numbered (core v0.210.0); Medieval's numeral at one size (core v0.199.0)
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, aa);
     g.setComposite(old);
     paintMarkers(g, u, x + side + 2, y + band + 2);
@@ -2155,7 +2159,7 @@ public final class BoardCanvas extends JComponent {
 
   String hoverHtml(Hex at) {
     Game gm = g();
-    if (ViewOptions.hover() == ccue.ui.PieceLook.Hover.SUMMARY) {   // Hover over pieces: summary (side, ship type, strength)
+    if (ViewOptions.hover() == ccue.ui.PieceLook.Hover.SUMMARY && !ccue.ui.UnitDetails.shiftHeld()) {   // Unit details, With Shift key, at rest: the small label (side, ship type, strength)
       Piece su = gm.unitAt(at), sl = gm.leaderAt(at);
       if (su != null) return "<html><b>" + I18n.cap(I18n.piece(gm, su)) + "</b><br>" + I18n.t("ui.hover.blocks", su.blocks) + (sl != null ? "<br>" + I18n.piece(gm, sl) : "") + "</html>";
       if (sl != null) return "<html><b>" + I18n.cap(I18n.piece(gm, sl)) + "</b></html>";
@@ -2190,7 +2194,17 @@ public final class BoardCanvas extends JComponent {
     Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);
     String html = hoverHtml(hover);
     if (html == null) { Magnifier.hide(); return; }   // plain open sea: nothing to say
-    Magnifier.show(this, hover, Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html), new Point(sp.x + 22, sp.y + 22));
+    boolean full = ViewOptions.hover() == ccue.ui.PieceLook.Hover.FULL || ccue.ui.UnitDetails.shiftHeld();
+    JComponent card = Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html);
+    Window w = SwingUtilities.getWindowAncestor(this);
+    if (full && (u != null || l != null) && w != null && w.isShowing()) {   // a ship's full details: beside its hex and its neighbours, never over them (core UnitDetails)
+      Point2D cc = centre(hover), ts = toScreen(cc.getX(), cc.getY()); Point us = new Point((int) Math.round(ts.getX()), (int) Math.round(ts.getY()));
+      SwingUtilities.convertPointToScreen(us, this);
+      Point place = ccue.ui.UnitDetails.place(card.getPreferredSize(), us, R * scaleAt(cc), new Rectangle(w.getLocationOnScreen(), w.getSize()));
+      Magnifier.show(this, (ccue.ui.UnitDetails.shiftHeld() ? "shift" : "") + hover, card, place);
+      return;
+    }
+    Magnifier.show(this, hover, card, new Point(sp.x + 22, sp.y + 22));
   }
 
   // ---------------------------------------------------------------- input

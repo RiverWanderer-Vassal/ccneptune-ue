@@ -39,6 +39,7 @@ public final class BrowserLook {
       g.dispose();
       setForeground(isEnabled() ? fg : new Color(0x9a8c6c));
       super.paintComponent(g0);
+      if (!isEnabled() || FrontDoor.suppressed(this)) ReadableButton.mask(this, g0, 10);   // the greyed mask (Mark, 31 Dec 2026)
     }
   }
   public static Color blend(Color a, Color b, double k) { return new Color((int) (a.getRed() * (1 - k) + b.getRed() * k), (int) (a.getGreen() * (1 - k) + b.getGreen() * k), (int) (a.getBlue() * (1 - k) + b.getBlue() * k)); }

@@ -34,6 +34,38 @@ public class ReadableButton extends JButton {
   /** How strongly a greyed button's picture is drawn (a picture that greys itself is drawn as it asks). */
   public static final float ICON_ALPHA = 0.6f;
 
+  /** The greyed mask (Mark, 31 Dec 2026, picking from four looks: "mask at 60% make this a core standard approach for
+   *  disabled buttons in the modules"): {@link #FACE} at this strength over the whole greyed button, face, picture and
+   *  label, so it reads plainly as not available now; its hover says why. */
+  public static final float MASK_ALPHA = 0.6f;
+  private static volatile boolean masked = true;
+  /** Turns the greyed mask off for a build that keeps the earlier greyed look (a game's 12 Days build); on by default. */
+  public static void setMasked(boolean on) { masked = on; }
+  /** Whether greyed buttons are masked. */
+  public static boolean masked() { return masked; }
+  /** Paints the greyed mask over c's whole face, a round rect of corner {@code arc} (nothing when the mask is off). */
+  public static void mask(Component c, Graphics g0, int arc) {
+    if (!masked) return;
+    Graphics2D g = (Graphics2D) g0.create();
+    try {
+      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, MASK_ALPHA));
+      g.setColor(FACE); g.fillRoundRect(1, 1, c.getWidth() - 2, c.getHeight() - 2, arc, arc);
+    } finally { g.dispose(); }
+  }
+  /** A border that draws {@code inner}, then the greyed mask over the whole button: how {@code FrontDoor.suppress} masks
+   *  a button that draws its own face. */
+  static final class MaskBorder implements javax.swing.border.Border {
+    final javax.swing.border.Border inner;
+    MaskBorder(javax.swing.border.Border inner) { this.inner = inner; }
+    @Override public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
+      if (inner != null) inner.paintBorder(c, g, x, y, w, h);
+      mask(c, g, Math.min(12, h - 2));
+    }
+    @Override public Insets getBorderInsets(Component c) { return inner == null ? new Insets(0, 0, 0, 0) : inner.getBorderInsets(c); }
+    @Override public boolean isBorderOpaque() { return false; }
+  }
+
   /** An icon that draws its own greyed state readably (it reads {@code c.isEnabled()}): drawn at full strength. */
   public interface SelfDimming { }
 
@@ -75,6 +107,7 @@ public class ReadableButton extends JButton {
       g.setColor(FACE); g.fillRoundRect(1, 1, w - 3, h - 3, arc, arc);
       g.setColor(EDGE); g.setStroke(new BasicStroke(1f)); g.drawRoundRect(1, 1, w - 3, h - 3, arc, arc);
       label(b, g, TEXT);
+      mask(b, g, arc);
     } finally { g.dispose(); }
     return true;
   }
