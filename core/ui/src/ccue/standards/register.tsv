@@ -80,6 +80,7 @@ browser.playModes	Scenario browser: one question first (core PlayModes)	code	Pla
 tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0
 tieBreaks.shared	One set of Match tie-breaks for both players, told before the start (core GameOver.matchBegins)	code	matchBegins\(	v0.194.0
 pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	PieceSizes\.	v0.192.0
+hands.allCards	Hidden hands protect every card: every hidden deck dealt locked; harness HiddenCardsCheck (save, log, commands, screen)	code	HiddenCardsCheck	v0.216.2
 labels.sizes	Labels view: foot 24 mm, mounted 25.5 mm, the rest in proportion; Leader closer in (core PieceSizes.labelPlaces)	code	labelPlaces\(	v0.215.0
 labels.code	Labels view: the unit code in the strength numeral's form, one size on every label (core PieceSizes.codeMm)	code	codeMm\(	v0.215.0
 pieces.numeralFixed	Strength numbers: one numeral size in Labels, One block and multi-block (core PieceSizes.numeralMm)	code	numeralMm\(	v0.199.0

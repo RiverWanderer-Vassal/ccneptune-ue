@@ -1,4 +1,5 @@
 Next build
+- Hidden hands protect every card (Mark, 31 Dec 2026, all modules): Neptune's only hidden deck is the Command cards, and every one is already dealt locked. A new test plays games for each player and an observer, live and by email, and finds no card you haven't been shown in a save, a log, anything sent to the other computer or on the screen.
 - Labels view (Mark, 31 Dec 2026, all modules): ships and admirals are drawn larger (a ship's label 36 mm wide on the 54 mm hex), in proportion to the other games' labels, with the admiral tucked in behind his ship and everything inside its hex. The ship's type (LS, MS, HS...) is written like the strength number, the same size on every label. Labels and One block are always flat: the tilted battlefield is for Blocks and Figures.
 
 0.0.100 (31 Dec 2026) - A button for the card manifest

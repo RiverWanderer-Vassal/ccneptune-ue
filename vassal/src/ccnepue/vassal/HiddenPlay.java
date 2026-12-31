@@ -17,6 +17,8 @@ import javax.swing.SwingUtilities;
 
 /**
  * This computer's part in hidden hands (engine: ccnepue.engine.HiddenHands; cc-ue-core docs/fair-play.md rule 13; ported
+ * Core standard hands.allCards (v0.216.2, "Hidden hands protect every card"): Neptune's only deck is the Command cards,
+ * all dealt locked; harness/ccnepue/engine/HiddenCardsCheck finds no unseen card in the save, log, commands or screen.
  * from CCN UE's HiddenPlay, ccnapoleonics-ue PR 262). The
  * fair play service deals each Command card locked to its seat; this class holds the seat's key, opens this player's
  * own cards (kept in memory only, never in a save or log), asks the service for what an action needs (a deal, a card a
