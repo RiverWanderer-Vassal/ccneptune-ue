@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "De computer van je tegenstander vroeg om een van je kaarten te zien ({0}), terwijl niets in het spel daarom vroeg. Vraag je tegenstander ernaar.",
  "ui.hidden.shownLine": "Een kaart van {0} ({1}) is aan de computer van de tegenstander getoond, en niets in de partij vroeg daarom.",
  "ui.hidden.seatLine": "Een andere computer heeft nu de hand van {0} in deze partij.",
+ "ui.hidden.seen": "De speler aan de andere kant had jouw plaats eerder in deze partij en heeft dus een deel van je kaarten gezien.",
+ "ui.hidden.seenLine": "De speler aan de andere kant had de plaats van {0} eerder in deze partij en heeft een deel van die kaarten gezien.",
  "ui.hidden.early": "Er is een kaart gevraagd voordat het tijd was, en die is daarna nooit gedeeld. Dat kan gebeuren als een beurt wordt teruggenomen, als een oudere opgeslagen partij wordt geopend of als beide spelers op hetzelfde moment iets doen. Het gebeurt ook als iemand vooraf naar zijn volgende kaart kijkt. Als geen van de eerste drie klopt, vraag het dan aan je tegenstander.",
  "ui.hidden.deck": "Het kaartendeck in deze partij is niet het deck dat deze slag hoort te hebben. Stop deze partij, vraag het aan je tegenstander en begin een nieuwe.",
  "ui.hidden.deckLine": "Het kaartendeck in deze partij is niet het deck dat deze slag hoort te hebben.",

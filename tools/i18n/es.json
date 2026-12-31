@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "El ordenador de tu rival pidió ver una de tus cartas ({0}) y nada en la partida lo requería. Pregúntale a tu rival.",
  "ui.hidden.shownLine": "Se mostró una carta de {0} ({1}) al ordenador del rival, y nada en la partida lo pedía.",
  "ui.hidden.seatLine": "Otro ordenador tiene ahora la mano de {0} en esta partida.",
+ "ui.hidden.seen": "El jugador del otro bando ocupó tu puesto antes en esta partida, así que ha visto algunas de tus cartas.",
+ "ui.hidden.seenLine": "El jugador del otro bando ocupó el puesto de {0} antes en esta partida y ha visto algunas de esas cartas.",
  "ui.hidden.early": "Se pidió una carta antes de tiempo y nunca llegó a repartirse. Puede ocurrir cuando se deshace un turno, cuando se abre una partida guardada anterior o cuando ambos jugadores actúan en el mismo momento. También ocurre cuando alguien mira su próxima carta antes de tiempo. Si no es ninguno de los tres primeros casos, pregunta a tu rival.",
  "ui.hidden.deck": "El mazo de cartas de esta partida no es el que debería tener esta batalla. Detén esta partida, pregunta a tu rival y empieza una nueva.",
  "ui.hidden.deckLine": "El mazo de cartas de esta partida no es el que debería tener esta batalla.",

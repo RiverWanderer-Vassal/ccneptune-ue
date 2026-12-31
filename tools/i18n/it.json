@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "Il computer del tuo avversario ha chiesto di vedere una delle tue carte ({0}) e niente nella partita lo richiedeva. Chiedi spiegazioni al tuo avversario.",
  "ui.hidden.shownLine": "Una carta di {0} ({1}) è stata mostrata al computer dell'avversario, e nulla nella partita lo richiedeva.",
  "ui.hidden.seatLine": "Un altro computer ha ora la mano di {0} in questa partita.",
+ "ui.hidden.seen": "Il giocatore dell’altro schieramento ha occupato il tuo posto in precedenza in questa partita, quindi ha visto alcune delle tue carte.",
+ "ui.hidden.seenLine": "Il giocatore dell’altro schieramento ha occupato il posto di {0} in precedenza in questa partita e ha visto alcune di quelle carte.",
  "ui.hidden.early": "Una carta è stata chiesta prima del tempo e poi mai distribuita. Può succedere quando si annulla un turno, quando si apre un salvataggio più vecchio o quando entrambi i giocatori agiscono nello stesso momento. Succede anche quando qualcuno guarda in anticipo la sua prossima carta. Se nessuno dei primi tre casi è quello giusto, chiedi al tuo avversario.",
  "ui.hidden.deck": "Il mazzo di carte di questa partita non è quello che questa battaglia dovrebbe avere. Ferma questa partita, chiedi al tuo avversario e iniziane una nuova.",
  "ui.hidden.deckLine": "Il mazzo di carte di questa partita non è quello che questa battaglia dovrebbe avere.",

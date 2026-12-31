@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "L'ordinateur de votre adversaire a demandé à voir une de vos cartes ({0}) alors que rien dans la partie ne l'exigeait. Interrogez votre adversaire.",
  "ui.hidden.shownLine": "Une carte de {0} ({1}) a été montrée à l'ordinateur de l'adversaire, et rien dans la partie ne le demandait.",
  "ui.hidden.seatLine": "Un autre ordinateur détient maintenant la main de {0} dans cette partie.",
+ "ui.hidden.seen": "Le joueur de l’autre camp a occupé votre place plus tôt dans cette partie : il a donc vu certaines de vos cartes.",
+ "ui.hidden.seenLine": "Le joueur de l’autre camp a occupé la place de {0} plus tôt dans cette partie et a vu certaines de ces cartes.",
  "ui.hidden.early": "Une carte a été demandée avant son heure, puis n'a jamais été distribuée. Cela peut arriver quand un tour est annulé, quand une sauvegarde plus ancienne est ouverte ou quand les deux joueurs agissent au même instant. Cela arrive aussi quand quelqu'un regarde sa prochaine carte à l'avance. Si aucun des trois premiers cas ne convient, parlez-en à votre adversaire.",
  "ui.hidden.deck": "Le paquet de cartes de cette partie n'est pas celui que cette bataille devrait avoir. Arrêtez cette partie, parlez-en à votre adversaire et commencez-en une nouvelle.",
  "ui.hidden.deckLine": "Le paquet de cartes de cette partie n'est pas celui que cette bataille devrait avoir.",

@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "Komputer przeciwnika poprosił o pokazanie jednej z twoich kart ({0}), choć nic w grze tego nie wymagało. Zapytaj o to przeciwnika.",
  "ui.hidden.shownLine": "Karta gracza {0} ({1}) została pokazana komputerowi przeciwnika, choć nic w grze tego nie wymagało.",
  "ui.hidden.seatLine": "Inny komputer ma teraz rękę gracza {0} w tej partii.",
+ "ui.hidden.seen": "Gracz drugiej strony zajmował wcześniej twoje miejsce w tej partii, więc widział część twoich kart.",
+ "ui.hidden.seenLine": "Gracz drugiej strony zajmował wcześniej miejsce gracza {0} w tej partii i widział część tych kart.",
  "ui.hidden.early": "Poproszono o kartę przed czasem i nigdy jej nie rozdano. Może się tak zdarzyć, gdy tura zostanie cofnięta, gdy otwarto starszy zapis gry albo gdy obaj gracze działają w tej samej chwili. Zdarza się to też, gdy ktoś wcześniej podgląda swoją następną kartę. Jeśli żaden z trzech pierwszych przypadków nie pasuje, zapytaj przeciwnika.",
  "ui.hidden.deck": "Talia kart w tej partii nie jest talią, którą powinna mieć ta bitwa. Przerwij tę partię, zapytaj przeciwnika i zacznij nową.",
  "ui.hidden.deckLine": "Talia kart w tej partii nie jest talią, którą powinna mieć ta bitwa.",

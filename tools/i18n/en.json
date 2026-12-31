@@ -1597,6 +1597,8 @@
  "ui.hidden.shownEarly": "Your opponent's computer asked to see one of your cards ({0}), and nothing in the game called for it. Ask your opponent about it.",
  "ui.hidden.shownLine": "A card of {0}'s ({1}) was shown to the opponent's computer, and nothing in the game called for it.",
  "ui.hidden.seatLine": "Another computer now holds {0}'s hand in this game.",
+ "ui.hidden.seen": "The player on the other side held your seat earlier in this game, so they have seen some of your cards.",
+ "ui.hidden.seenLine": "The player on the other side held {0}'s seat earlier in this game and has seen some of those cards.",
  "ui.hidden.early": "A card was asked for before it was due, and then never dealt. This can happen when a turn is taken back, when an older save is opened, or when both players act at the same moment. It also happens when someone looks at their next card early. If none of the first three fits, ask your opponent about it.",
  "ui.hidden.deck": "The card deck in this game is not the deck this battle should have. Stop this game, ask your opponent about it, and start a new one.",
  "ui.hidden.deckLine": "The card deck in this game is not the deck this battle should have.",

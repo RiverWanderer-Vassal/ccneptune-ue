@@ -28,7 +28,8 @@ public final class HandService {
   public static final class Seat { public final String seat, army; public final boolean bot;
     public Seat(String seat, String army, boolean bot) { this.seat = seat; this.army = army; this.bot = bot; } }
   /** A deal as the service answered it. */
-  public static final class Deal { public int d, left; public String seat, sig; public List<Hands.Slot> cards = new ArrayList<>(); public boolean repeat; }
+  public static final class Deal { public int d, left; public String seat, sig; public List<Hands.Slot> cards = new ArrayList<>(); public boolean repeat;
+    /** What is new in the record, when it was asked for ({@link HandWatch#hear}), or null. */ public String news; }
   /** A seat's claim (or new key): its signed public key and the cards it holds, locked to it. */
   public static final class Claim { public String seat, pub, sig; public List<Hands.Slot> held = new ArrayList<>(); }
 
@@ -51,14 +52,20 @@ public final class HandService {
   public static void register(String game, List<String> deck, List<Seat> seats, String starter, String main) throws Exception {
     register(game, deck, seats, ",\"v\":2,\"starter\":" + q(Hands.sha256(starter)) + (main == null ? "" : ",\"main\":" + q(main)));
   }
+  /** The same, with every card tied to the dice (service 0.6.72; docs/fair-play.md rule 13). True when the service does it:
+   *  the game then notes it in its start options, asks for every deal with the number of the last roll it has used, and
+   *  checks deals with it. False from an older service: the game is played as before. */
+  public static boolean registerByRoll(String game, List<String> deck, List<Seat> seats, String starter, String main) throws Exception {
+    return register(game, deck, seats, ",\"v\":2,\"rolls\":true,\"starter\":" + q(Hands.sha256(starter)) + (main == null ? "" : ",\"main\":" + q(main))).contains("\"rolls\":true");
+  }
   /** Registers a game without proof (modules the service still allows it for). */
   public static void register(String game, List<String> deck, List<Seat> seats) throws Exception { register(game, deck, seats, ""); }
-  private static void register(String game, List<String> deck, List<Seat> seats, String more) throws Exception {
+  private static String register(String game, List<String> deck, List<Seat> seats, String more) throws Exception {
     StringBuilder b = new StringBuilder("{\"deck\":[");
     for (int i = 0; i < deck.size(); i++) { if (i > 0) b.append(','); b.append(q(deck.get(i))); }
     b.append("],\"seats\":[");
     for (int i = 0; i < seats.size(); i++) { Seat s = seats.get(i); if (i > 0) b.append(','); b.append("{\"seat\":").append(q(s.seat)).append(",\"army\":").append(q(s.army)).append(s.bot ? ",\"bot\":true" : "").append('}'); }
-    post("/games/" + game + "/hands", b.append("]").append(more).append("}").toString());
+    return post("/games/" + game + "/hands", b.append("]").append(more).append("}").toString());
   }
 
   /** Claims a seat with its key. The first claim wins; another computer's claim on the seat is refused (409). Signed in with
@@ -76,15 +83,21 @@ public final class HandService {
    *  the deals used so far plus the cards given back ({@link Hands#numberText}). The service gives the number; the same
    *  request again brings the same deal. */
   public static Deal deal(String game, String place, String actionHash, String seat, int count, String used, String back, Caller by) throws Exception {
+    return deal(game, place, actionHash, seat, count, used, back, -1, -1, by);
+  }
+  /** The same in a game registered with {@link #registerByRoll}: rolls, the number of the last roll the game has used (0:
+   *  none; negative: a game not tied to the dice). since: the last event {@link HandWatch} has heard of, so the reply
+   *  brings what is new ({@link Deal#news}); negative: not asked for. */
+  public static Deal deal(String game, String place, String actionHash, String seat, int count, String used, String back, int rolls, int since, Caller by) throws Exception {
     for (int tries = 0; ; ) {
       try {
         return dealOf(post("/games/" + game + "/hands/deal", "{\"place\":" + q(place) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"seat\":" + q(seat) + ",\"count\":" + count
-            + ",\"used\":" + q(used) + ",\"back\":" + q(back) + by.json() + "}"));
+            + ",\"used\":" + q(used) + ",\"back\":" + q(back) + (rolls < 0 ? "" : ",\"rolls\":" + rolls) + (since < 0 ? "" : ",\"since\":" + since) + by.json() + "}"));
       } catch (DiceService.Refused e) { if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; } throw e; }
     }
   }
   private static Deal dealOf(String body) {
-    Deal r = new Deal();
+    Deal r = new Deal(); int n = body.indexOf(",\"news\":{"); if (n >= 0) { r.news = body.substring(n + 1); body = body.substring(0, n) + "}"; }
     r.d = Integer.parseInt(field(body, "d")); r.seat = field(body, "seat"); r.sig = field(body, "sig"); r.left = Integer.parseInt(field(body, "left"));
     r.cards = slots(body, "cards"); r.repeat = body.contains("\"repeat\":true");
     return r;
@@ -143,12 +156,21 @@ public final class HandService {
     return claimOf(post("/games/" + game + "/hands/relock", "{\"seat\":" + q(seat) + ",\"pub\":" + q(newKey.pub) + ",\"tokenHash\":" + q(newKey.tokenHash)
         + playerJson() + ",\"approver\":{\"seat\":" + q(approverSeat) + ",\"token\":" + q(approver.token) + "}}"));
   }
+  /** This player leaves the seat (Vassal's Retire, or another side chosen in the module) for the next signed-in player who
+   *  claims it, who gets its cards (service 0.6.72). Only the computer that holds the seat can: a seat whose player is
+   *  merely away can't be taken over (Mark, 31 Dec 2026). An older service refuses (404): the seat stays theirs. */
+  public static void release(String game, String seat, Hands.SeatKey key) throws Exception {
+    post("/games/" + game + "/hands/release", "{\"seat\":" + q(seat) + ",\"token\":" + q(key.token) + "}");
+  }
   /** End game for this seat. True once seats of two armies have pressed it: every card is then published. */
   public static boolean finish(String game, String seat, Hands.SeatKey key) throws Exception {
     return post("/games/" + game + "/hands/finish", "{\"seat\":" + q(seat) + ",\"token\":" + q(key.token) + "}").contains("\"finished\":true");
   }
   /** The public record (JSON): deals and fingerprints during the game, every card and salt once it is over. */
   public static String record(String game) throws Exception { return get("/games/" + game + "/hands"); }
+  /** What is new in the record since event number since, for {@link HandWatch#hear}: a few rows where the record is a row
+   *  a card. From 0 it lists the deck too. (An older service answers with the whole record, which reads the same.) */
+  public static String news(String game, int since) throws Exception { return get("/games/" + game + "/hands?since=" + Math.max(0, since)); }
   /** The published cards of a finished game, or an empty list while it is in progress (its record lists the cards shown
    *  so far, which are not the whole deal: a game that took them for it would record a part of the hands as all). */
   public static List<Hands.Card> published(String game) throws Exception {
