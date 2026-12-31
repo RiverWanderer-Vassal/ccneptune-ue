@@ -1029,14 +1029,17 @@ public final class GamePanel extends JPanel {
         }
         // nothing to decide but what is hidden: solo answers at once; a player who chose to skip reactions stands
         boolean onlyHidden = true; for (String o : d.options) if (!o.equals("STAND") && !o.equals("ARCHERS") && !o.equals("RRAMS")) onlyHidden = false;
-        boolean skip = onlyHidden && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
+        // a reaction card in hand is never answered by a standing skip (core v0.201.1, reactions.skipKeepsCard; Mark, Medieval
+        // report 216: "It should be granted automatically whilst First Strike is in hand"): the reply is asked, no skip buttons
+        boolean holds = d.options.contains("ARCHERS") || d.options.contains("RRAMS");
+        boolean skip = onlyHidden && !holds && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
           if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.RESPOND, "STAND")); }); }
           break;
         }
         for (String o : d.options) if (!(hideFs && o.equals("ARCHERS"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("STAND"));
-        if (!solo && onlyHidden) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
+        if (!solo && onlyHidden && !holds) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
           button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
           button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, false).setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.skipTip")));
         }

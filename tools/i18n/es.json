@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Se guarda junto al registro de la partida: {0}",
  "ui.flow.lead.aboutOneIn": "aproximadamente una posibilidad entre {0}",
  "ui.flow.lead.attack": "Cayó ante {0}.",
+ "ui.flow.lead.byClose": "{0} en combate cuerpo a cuerpo",
+ "ui.flow.lead.byFire": "disparos de {0}",
+ "ui.flow.lead.byRam": "{0} al embestir",
  "ui.flow.lead.clear.1": "Una victoria clara.",
  "ui.flow.lead.clear.2": "Una victoria decisiva.",
  "ui.flow.lead.close.1": "Se decidió en el último estandarte.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Un último turno arrollador: los {0} tomaron {2} estandartes para acabar.",
  "ui.flow.lead.storm.2": "Los {0} terminaron por todo lo alto: {2} estandartes en el último turno.",
  "ui.flow.lead.storm.3": "{2} estandartes en el último turno lo resolvieron para los {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Una sorpresa: los {0} han ganado el {1} % de las {2} partidas registradas en commandsandcolors.net.",
  "ui.flow.lead.upset.2": "Contra la historia: los {0} han ganado el {1} % de las {2} partidas registradas en commandsandcolors.net.",
  "ui.flow.log.checking": "Buscando esta partida en commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Una retirada va hacia el propio lado del barco, nunca sobre ni a través de otros barcos o hexágonos infranqueables",
  "why.terrain": "Movimiento: ningún barco puede entrar en ese hexágono",
  "why.transportMoved": "Un transporte mueve o combate en un turno, no ambas cosas",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} en combate cuerpo a cuerpo",
- "ui.flow.lead.byFire": "disparos de {0}",
- "ui.flow.lead.byRam": "{0} al embestir"
+ "ui.flow.lead.last.1": "El último en caer fue {1}.",
+ "ui.flow.lead.last.2": "La última pérdida fue {1}.",
+ "ui.flow.lead.attackOnly": "El golpe final vino de {0}."
 }

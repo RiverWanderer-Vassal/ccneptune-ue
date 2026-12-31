@@ -223,6 +223,10 @@ public final class GameOver {
       { "ui.flow.lead.overwhelm.1", "An overwhelming attack: {0}." },
       { "ui.flow.lead.overwhelm.2", "There was no escaping it: {0}." },
       { "ui.flow.lead.attack", "It fell to {0}." },
+      // the unit that gave up the last banner, where the first line does not name it (Mark, 31 Dec 2026: "what fell?")
+      { "ui.flow.lead.last.1", "The last to fall was {1}." },
+      { "ui.flow.lead.last.2", "The last loss was {1}." },
+      { "ui.flow.lead.attackOnly", "The last blow came from {0}." },
       { "ui.flow.lead.oneIn", "one chance in {0}" },
       { "ui.flow.lead.aboutOneIn", "about one chance in {0}" },
       { "ui.flow.lead.expected.1", "As expected: the {0} have won {1}% of the {2} games logged on commandsandcolors.net." },
@@ -471,7 +475,15 @@ public final class GameOver {
       case LEADER: first = x.unit == null ? null : pick(go, "ui.flow.lead.leader", w, x.unit); break;
       default: first = null;
     }
-    String attack = x.kind == Finish.Kind.OBJECTIVE ? null : attackLine(go, x);
+    // a storm or a plain last attack does not name the unit lost: name it before "It fell to ..." (Mark, 31 Dec 2026,
+    // on "It fell to a British Light Infantry unit in melee.": "what fell?")
+    if ((x.kind == Finish.Kind.STORM || x.kind == Finish.Kind.OTHER) && x.unit != null) {
+      String last = pick(go, "ui.flow.lead.last", w, x.unit);
+      first = first == null ? last : first + " " + last;
+    }
+    boolean named = first != null && x.kind != Finish.Kind.OBJECTIVE;
+    String attack = x.kind == Finish.Kind.OBJECTIVE ? null : named ? attackLine(go, x)
+        : x.attackers == null || x.attackers.isEmpty() ? null : go.t("ui.flow.lead.attackOnly", x.attackers);   // no "it" with nothing named
     if (first == null && attack == null) return null;
     return first == null ? attack : attack == null ? first : first + " " + attack;
   }
