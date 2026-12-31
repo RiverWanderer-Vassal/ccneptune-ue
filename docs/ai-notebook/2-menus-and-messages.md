@@ -455,6 +455,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} draws no card this turn (a named leader was lost). [log.namedLeaderNoDraw]
 - {0} is lost: {1}'s Command falls to {2} cards (one card fewer is drawn at the end of this turn). [log.namedLeaderOwnTurn]
 - {0} has lost both its named leaders: {1} wins the battle at once. [log.namedLeadersLost]
+- {0} does not battle back. [log.noBattleBack]
 - {0} has no battle dice here. [log.noDice]
 - {0} gives no orders. [log.noOrders]
 - No units of that kind: 1 unit of the player's choice may be ordered. [log.oneUnitChoice]
@@ -547,6 +548,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## prompt
 
 - {0} may make a Momentum Advance into {1}. [prompt.advance]
+- {0} may battle back against {1}. [prompt.battleBackAsk]
 - {0} may make a bonus Close Combat. [prompt.bonus]
 - {0} may move one more hex. [prompt.cavExtra]
 - {0}: add a surviving champion to a hoplite unit (one each; {1} left). [prompt.championBlock]
@@ -1387,6 +1389,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit Vassal and start it again; your game log reopens the game. [ui.bug.moduleReplaced]
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
+
+## ui.cardHint
+
+- Always [ui.cardHint.ALWAYS]
+- On hover [ui.cardHint.HOVER]
+- Off [ui.cardHint.OFF]
+- Played card: how to put it away [ui.cardHint.label]
+- The note under a played card saying how to put it away. On hover shows it when you point at the card, and for your first few cards. [ui.cardHint.tip]
 
 ## ui.cardZoom
 
@@ -2317,8 +2327,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Take back every step of this phase: it starts again. [ui.panel.resetPhaseTip]
 - Nothing done in this phase yet: take back the previous phase's steps, as far as allowed, so it starts again. [ui.panel.resetPrevTip]
 - Play Archers [ui.panel.respond.ARCHERS]
+- Battle Back [ui.panel.respond.BACK]
 - Evade [ui.panel.respond.EVADE]
 - Archers? [ui.panel.respond.FIRST_STRIKE_TRY]
+- Decline [ui.panel.respond.NO_BACK]
+- Do not battle back: the attacker takes no Battle Back roll. [ui.panel.respond.NO_BACKTip]
 - Ready: roll [ui.panel.respond.READY]
 - Play Reinforced Rams [ui.panel.respond.RRAMS]
 - Seen [ui.panel.respond.SEEN]
@@ -2356,7 +2369,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.pieces
 
 - Blocks [ui.pieces.BLOCKS]
-- One block per ship [ui.pieces.COUNTERS]
+- One block, its strength as a number [ui.pieces.COUNTERS]
+- One block, its strength as small blocks up its side [ui.pieces.COUNTERS_ICONS]
 - Counters with labels (ship type and strength) [ui.pieces.LABELS]
 - {0} × {1} [ui.pieces.count]
 - game pieces [ui.pieces.fileName]
@@ -2603,6 +2617,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Open which game? [ui.server.pick]
 - Playing back {0} moves made since you last had this game. [ui.server.playBack]
 - Playing back 1 move made since you last had this game. [ui.server.playBack1]
+- One moment: the moves made since you last had this game are still being shown. [ui.server.playBackWait]
 - A move was not accepted ({0}). This game is brought back into line with your opponent's. [ui.server.refused]
 - This game was removed after a long time with no move, so it has left your list. [ui.server.removed]
 - Removed after a long time with no move, and from your list: {0}. [ui.server.removedChat]
@@ -3028,6 +3043,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Takes back your last step: {0} [ui.undo.takesBack]
 - Touch move: nothing can be taken back. [ui.undo.touchMove]
 - You are watching: only the players can undo. [ui.undo.watching]
+
+## ui.unitDetails
+
+- On hover [ui.unitDetails.HOVER]
+- Off [ui.unitDetails.OFF]
+- With Shift key [ui.unitDetails.SHIFT]
+- Unit details [ui.unitDetails.label]
+- Rest the pointer on a unit for its name and strength; hold Shift for its full details. On hover shows the full details at once. [ui.unitDetails.tip]
 
 ## ui.version
 
