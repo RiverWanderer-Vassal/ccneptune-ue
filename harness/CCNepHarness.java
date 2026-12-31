@@ -1219,6 +1219,17 @@ public class CCNepHarness {
       javax.swing.border.Border b = p.handWin == null ? null : ((javax.swing.JComponent) p.handWin.getContentPane()).getBorder();
       if (p.handWin != null) snapWindow(p.handWin, out + "/8b_hand_window_alone.png");
       log.println("RESULT hand window title: " + (title != null && title.endsWith(" hand") && b instanceof javax.swing.border.MatteBorder ? "OK" : "FAIL") + " (" + title + ")");
+      if (p.handWin != null) {   // core CardSizes.winFit (v0.200.0; Mark 31 Dec 2026): the cards follow the window both ways
+        final javax.swing.JDialog hw = p.handWin; final int[] sz = new int[4];
+        java.lang.reflect.Field cwF = ccnepue.ui.GamePanel.HandBar.class.getDeclaredField("ch"); cwF.setAccessible(true);
+        SwingUtilities.invokeAndWait(() -> hw.setSize(900, 260)); idle(); Thread.sleep(500); idle(); SwingUtilities.invokeAndWait(p.hand::repaint); idle(); Thread.sleep(300);
+        sz[0] = cwF.getInt(p.hand);
+        SwingUtilities.invokeAndWait(() -> hw.setSize(450, 700)); idle(); Thread.sleep(500); idle(); SwingUtilities.invokeAndWait(p.hand::repaint); idle(); Thread.sleep(300);
+        sz[1] = cwF.getInt(p.hand); snapWindow(hw, out + "/8c_hand_window_tall.png");
+        SwingUtilities.invokeAndWait(() -> hw.setSize(1400, 520)); idle(); Thread.sleep(500); idle(); SwingUtilities.invokeAndWait(p.hand::repaint); idle(); Thread.sleep(300);
+        sz[2] = cwF.getInt(p.hand); snapWindow(hw, out + "/8c_hand_window_big.png");
+        log.println("RESULT hand window fits its cards: " + (sz[2] > sz[0] && sz[1] > 60 ? "OK" : "FAIL") + " (card heights " + sz[0] + ", " + sz[1] + ", " + sz[2] + ")");
+      }
     }
     log.println("WINDOWS hand out: dialogs open " + open + "; handWin " + (p.handWin != null) + " showing " + (p.handWin != null && p.handWin.isShowing()) + "; logWin " + (p.logWin != null) + "; hand in " + (p.hand.getParent() == null ? "null" : p.hand.getParent().getClass().getName()) + "; same panel " + (pf.get(m) == p));
     SwingUtilities.invokeAndWait(p::closeWindows);

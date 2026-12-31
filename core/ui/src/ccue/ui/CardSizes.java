@@ -46,4 +46,40 @@ public final class CardSizes {
     int maxCh = columnH <= 0 ? ZOOM_W * ch0 / cw0 : (int) ((columnH - reserved) / cardsTall);
     return Math.max(cw0, Math.min(Math.min(ZOOM_W, columnW - 22), maxCh * cw0 / ch0));
   }
+
+  /** In a hand's own window, the largest card height shown (Napoleonics' art size; never blown up past it). */
+  public static final int WIN_MAX_CH = 560;
+  /** In a hand's own window, the smallest card height before cards overlap instead of shrinking further. */
+  public static final int WIN_MIN_CH = 60;
+
+  /** {@link #winFit(int, int, int, int, int, int, int, int, int, int, int)} with Napoleonics' limits (560 and 60). */
+  public static int[] winFit(int n, int w, int h, int extraW, int rowExtra, int gapX, int gapY, int cw0, int ch0) {
+    return winFit(n, w, h, extraW, rowExtra, gapX, gapY, cw0, ch0, WIN_MAX_CH, WIN_MIN_CH);
+  }
+
+  /**
+   * The hand's cards fitted to the hand's own window, both ways, as the window is resized (Napoleonics' HandBar.winFit;
+   * Mark, 31 Dec 2026: "the CCM detached hand does not auto scale like the CCN one does"). n cards in a room w x h;
+   * extraW is width taken by separators; each row also takes rowExtra (a raised card's lift) and rows are gapY apart,
+   * cards gapX apart. The cards are as large as the room lets them be, up to maxCh high, in the fewest rows that reach
+   * the largest size; below minCh they keep that size (no smaller than 24, nor taller than the room) and overlap in as
+   * few rows as fit. cw0 x ch0 is the card art's shape. Returns { card height, rows, cards per row, step from one card's
+   * left edge to the next }.
+   */
+  public static int[] winFit(int n, int w, int h, int extraW, int rowExtra, int gapX, int gapY, int cw0, int ch0, int maxCh, int minCh) {
+    n = Math.max(1, n);
+    int best = -1, bestR = 1;
+    for (int r = 1; r <= n; r++) {
+      int cols = (n + r - 1) / r;
+      int chW = (w - extraW - (cols - 1) * gapX) / cols * ch0 / cw0, chH = (h - r * rowExtra - (r - 1) * gapY) / r;
+      int ch = Math.min(chW, chH);
+      if (ch >= maxCh) { best = maxCh; bestR = r; break; }   // as large as they go: the fewest rows that allow it
+      if (ch > best) { best = ch; bestR = r; }
+    }
+    if (best >= minCh) return new int[] { best, bestR, (n + bestR - 1) / bestR, best * cw0 / ch0 + gapX };
+    int ch = Math.max(24, Math.min(minCh, h - rowExtra));
+    int rows = Math.max(1, Math.min(n, (h + gapY) / (ch + rowExtra + gapY))), cols = (n + rows - 1) / rows, cw = ch * cw0 / ch0;
+    int step = cols <= 1 ? cw + gapX : Math.max(16, Math.min(cw + gapX, (w - extraW - cw) / (cols - 1)));
+    return new int[] { ch, rows, cols, step };
+  }
 }

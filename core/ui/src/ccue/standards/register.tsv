@@ -73,7 +73,7 @@ backReset.noUnorder	Back and Reset in the prompt strip: no "Un-order <unit>" but
 doubleClick.core	Clicks: a double-click ends the phase (core DoubleClick)	code	DoubleClick\.judge\(	v0.180.0
 blocks.mountedFile	Blocks stand on the ground of their hex (mounted files at the core spacing)	code	mountedFile\(	v0.181.0	ccnue,ccaue,ccmue,ccsbue
 leader.standardTucked	Leaders as a standard or a block (a standard tucked in beside its unit)	code	standardAt\(	v0.181.0	ccaue,ccmue
-cards.help	Special cards carry a "?" help mark (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue
+cards.help	Special cards (never Command cards) carry a "?" help mark at the bottom right (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue
 unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	UnitMenu\.	v0.183.0
 browser.column	Scenario browser: one middle column for every game (core BrowserColumn)	code	BrowserColumn\(	v0.186.0
 browser.playModes	Scenario browser: one question first (core PlayModes)	code	PlayModes\(	v0.188.0
@@ -83,3 +83,5 @@ pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	P
 pieces.numeralFixed	Strength numbers: one numeral size in Labels, One block and multi-block (core PieceSizes.numeralMm)	code	numeralMm\(	v0.199.0
 leaders.namePlate	Leader names on a plate, off by default in game (core LeaderName)	code	LeaderName\.	v0.199.0
 tools.underLog	The commands panel at the foot of the side column, under the battle log, in every hand layout	screen	Battlefield: the panel with Back, Forward, Reset, More… at the bottom right under the battle log (hand in a column, band, row and window)	v0.199.6
+cards.noHelpOnCommand	No "?" help mark on any Command card (Tactic, Leadership, Scout included)	screen	Hand: Command cards show no "?"; a special card's "?" sits at its bottom right	v0.199.9
+hand.windowFit	The hand's own window scales its cards as it is resized (core CardSizes.winFit)	screen	Hand in its own window: drag the window larger and smaller; the cards grow and shrink with it, in rows when that makes them larger	v0.200.0

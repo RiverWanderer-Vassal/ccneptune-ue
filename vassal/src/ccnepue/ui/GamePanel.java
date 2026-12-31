@@ -1806,6 +1806,7 @@ public final class GamePanel extends JPanel {
       // in a window of its own the window names whose hand it is, with a band in the army's colour (core HandWindow,
       // v0.180.0; Mark, 30 Dec 2026, "French hand (not French: cards). ok."): no name panel beside the cards
       if (inWindow()) ccue.ui.HandWindow.show(handWin, (JComponent) handWin.getContentPane(), (k, a) -> I18n.has(k) ? I18n.t(k, a) : null, I18n.side(g, s), board.sideColor(s));
+      if (inWindow()) { paintWindow(gr, g, s, h, d, playable); gr.dispose(); return; }   // the cards fitted to the window both ways (core v0.200.0)
       if (horizontal) { paintRow(gr, g, s, h, d, playable); gr.dispose(); return; }
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
@@ -1881,6 +1882,38 @@ public final class GamePanel extends JPanel {
       for (int j = 0; j < cards.size(); j++) if (lifted(cards.get(j), handIdx.get(j))) paintPlayButtons(gr, g, rects.get(j));
       // the window button: take the hand out into a window of its own (or back), in the side's box so it covers no card
       winR = inWin ? new Rectangle(Wd - 6 - 18, 6, 18, 18) : new Rectangle(head - 4 - 22, H - 6 - 22, 18, 18);
+      gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(winR.x, winR.y, 18, 18, 5, 5);
+      gr.setColor(new Color(255, 255, 255, 210)); gr.drawRect(winR.x + 5, winR.y + 3, 9, 7); gr.drawRect(winR.x + 3, winR.y + 7, 9, 7);
+    }
+    /** The hand in its own window (core CardSizes.winFit, v0.200.0; Mark, 31 Dec 2026: the window scales its cards as it is
+     *  resized, as Napoleonics does): the cards in as many rows as make them largest, as a block centred in the window, no
+     *  larger than the zoomed card and, before they overlap, no smaller than 60 pixels high. A lifted card rises into the
+     *  room above its row; its play buttons straddle its foot. */
+    void paintWindow(Graphics2D gr, Game g, Side s, List<Card> h, Decision d, boolean playable) {
+      int H = getHeight(), Wd = getWidth();
+      final int rowExtra = 8 + BTN_H / 2, gapX = 6, gapY = 6;
+      int n = h.size(), x0 = 6, w = Wd - x0 - 8 - 22, hh = H - 8;   // the window button keeps the top right corner
+      int[] f = ccue.ui.CardSizes.winFit(n, w, hh, 0, rowExtra, gapX, gapY, HandBar.CW, HandBar.CH, ZOOM_W * HandBar.CH / HandBar.CW, ccue.ui.CardSizes.WIN_MIN_CH);
+      int CH = f[0], CW = CH * HandBar.CW / HandBar.CH, rows = f[1], cols = f[2], step = f[3];
+      cw = CW; ch = CH;
+      int blockW = (Math.min(cols, Math.max(1, n)) - 1) * step + CW, blockH = rows * (CH + rowExtra) + (rows - 1) * gapY;
+      int bx = x0 + Math.max(0, (w - blockW) / 2), by = 4 + Math.max(0, (hh - blockH) / 2) + 8;
+      for (int k = 0; k < n; k++) {
+        Card cd = h.get(k);
+        int row = k / cols, col = k % cols;
+        Rectangle r = new Rectangle(bx + col * step, by + row * (CH + rowExtra + gapY) - (lifted(cd, orig[k]) ? 6 : 0), CW, CH);
+        boolean hot = playable && d.cards.contains(cd);
+        boolean up = faceUp(s, cd);
+        if (g.solo != null && g.solo.mode == Solo.Mode.PO3 && c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))
+          up = Boolean.TRUE.equals(g.solo.seen.get(s)) || (orig[k] == 0 && g.solo.kept.get(s) == cd) || ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS);
+        drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, lifted(cd, orig[k]));
+        slotOf.add(-1); upOf.add(up);
+        if (playable && !d.cards.contains(cd)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, r.width, r.height, 7, 7); }
+        rects.add(r); cards.add(cd); handIdx.add(orig[k]);
+      }
+      playButtons.clear();
+      for (int j = 0; j < cards.size(); j++) if (lifted(cards.get(j), handIdx.get(j))) paintPlayButtons(gr, g, rects.get(j));
+      winR = new Rectangle(Wd - 6 - 18, 6, 18, 18);
       gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(winR.x, winR.y, 18, 18, 5, 5);
       gr.setColor(new Color(255, 255, 255, 210)); gr.drawRect(winR.x + 5, winR.y + 3, 9, 7); gr.drawRect(winR.x + 3, winR.y + 7, 9, 7);
     }
