@@ -17,10 +17,10 @@ import ccue.ui.ManifestPrivacy;
  * button is pressed like the next player. Prints ALL OK.
  */
 public final class PassPlayManifestCheck {
-  static JDialog manifest() throws Exception {
+  static Window manifest() throws Exception {
     java.lang.reflect.Field f = CardManifest.class.getDeclaredField("open"); f.setAccessible(true);
-    @SuppressWarnings("unchecked") Map<String, JDialog> m = (Map<String, JDialog>) f.get(null);
-    return m.get("ccnepue/manifest-test");
+    @SuppressWarnings("unchecked") Map<String, Window> m = (Map<String, Window>) f.get(null);
+    return m.get(NepCardManifest.PREFS);
   }
   static boolean covered(Window w) {
     if (!(w instanceof RootPaneContainer) || !w.isShowing()) return true;   // not on screen: nothing to see
@@ -34,8 +34,8 @@ public final class PassPlayManifestCheck {
         while (!q.isEmpty()) { Component b = q.poll(); if (b instanceof JButton && b.isShowing()) return (JButton) b; if (b instanceof Container) q.addAll(Arrays.asList(((Container) b).getComponents())); } }
     return null;
   }
-  static int inHand(JDialog d) {
-    JTree t = null; Deque<Component> q = new ArrayDeque<>(Arrays.asList(d.getContentPane().getComponents()));
+  static int inHand(Window d) {
+    JTree t = null; Deque<Component> q = new ArrayDeque<>(Arrays.asList(((RootPaneContainer) d).getContentPane().getComponents()));
     while (!q.isEmpty()) { Component c = q.pop(); if (c instanceof JTree) { t = (JTree) c; break; } if (c instanceof Container) q.addAll(Arrays.asList(((Container) c).getComponents())); }
     if (t == null) return -1;
     for (int i = 0; i < t.getRowCount(); i++) t.expandRow(i);
@@ -54,16 +54,22 @@ public final class PassPlayManifestCheck {
     ManifestPrivacyCheck.F_DECK.setAccessible(true); ManifestPrivacyCheck.F_HANDS.setAccessible(true);
     ViewOptions.setQuiet(ViewOptions.Opt.PASS_AND_PLAY, true);
     ViewOptions.setQuiet(ViewOptions.Opt.SOLO_SHOW_HANDS, false);
-    List<String> problems = new ArrayList<>(); int views = 0, handOvers = 0, coveredChecks = 0, treeChecks = 0, minimised = 0;
+    List<String> problems = new ArrayList<>(); int views = 0, handOvers = 0, coveredChecks = 0, treeChecks = 0, minimised = 0, manifestMinimised = 0;
     for (String f : a) { Scenario sc = Scenario.parse(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(f)), "UTF-8"));
       Random r = new Random(sc.code.hashCode()); Game g0 = new Game(sc, r); g0.start(Collections.emptySet());
       Standalone s = new Standalone(g0); JFrame[] fr = new JFrame[1]; GamePanel[] gp = new GamePanel[1];
       edt(() -> { gp[0] = new GamePanel(s); s.panel = gp[0]; fr[0] = new JFrame("test"); fr[0].add(gp[0]); fr[0].setSize(1400, 900); fr[0].setVisible(true); gp[0].refresh();
-        CardManifest.toggle(gp[0], "manifest", new NepCardManifest(s, gp[0]::faceUp), "ccnepue/manifest-test"); });
+        gp[0].table.manifestBtn.doClick(); });   // opened with the card table's button (standard manifest.button)
       Thread.sleep(500);
+      if (manifest() == null) { problems.add(sc.code + ": the card table's button opened no manifest window"); continue; }
+      String shot = System.getProperty("shot");   // a picture of the card table with its button, to look at
+      if (shot != null) edt(() -> { CardTableShot: { java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(gp[0].table.getWidth(), gp[0].table.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D gr = im.createGraphics(); gp[0].table.paint(gr); gr.dispose(); try { javax.imageio.ImageIO.write(im, "png", new java.io.File(shot + "-" + sc.code + ".png")); } catch (java.io.IOException e) { } } });
       RandomPlayer pl = new RandomPlayer(r); int rejects = 0;
       for (int i = 0; i < Integer.getInteger("steps", 400) && s.game.phase() != Game.Phase.OVER; i++) {
         Game g = s.game; boolean[] ok = { false };
+        final Window mw = manifest(); final boolean preMini = i % 5 == 2 && mw instanceof Frame;   // minimised before the seat changes
+        if (preMini) { edt(() -> ((Frame) mw).setExtendedState(Frame.ICONIFIED)); Thread.sleep(150); }
         edt(() -> { try { g.apply(pl.choose(g)); ok[0] = true; } catch (ccue.engine.GameError e) { } gp[0].refresh(); gp[0].handOver().refresh(); });
         if (!ok[0]) { if (++rejects > 200) break; i--; continue; } rejects = 0;
         Thread.sleep(30);
@@ -72,6 +78,8 @@ public final class PassPlayManifestCheck {
         if (mini) { edt(() -> fr[0].setExtendedState(Frame.ICONIFIED)); Thread.sleep(150); edt(() -> fr[0].setExtendedState(Frame.NORMAL)); Thread.sleep(300); edt(() -> gp[0].handOver().refresh()); minimised++; }
         // wait for the cover when a hand-over is due (the board finishes first)
         for (int w = 0; w < 40; w++) { boolean[] due = { false }; edt(() -> { ccue.ui.HandOver h = gp[0].handOver(); String d = deciding(g); due[0] = d != null && !d.equals(h.shown()) && !h.covered(); h.refresh(); }); if (!due[0]) break; Thread.sleep(100); }
+        if (preMini) { edt(() -> ((Frame) mw).setExtendedState(Frame.NORMAL)); Thread.sleep(300); manifestMinimised++; }
+        if (manifest() == null || !manifest().isDisplayable()) { problems.add(tag + ": the manifest window closed"); break; }
         boolean[] cov = { false }; String[] shown = { null };
         edt(() -> { cov[0] = gp[0].handOver().covered(); shown[0] = gp[0].handOver().shown(); });
         // (1) what the manifest lists for the side at the screen
@@ -82,20 +90,23 @@ public final class PassPlayManifestCheck {
         edt(() -> { try { pr.addAll(ManifestPrivacy.check(tag + (cov[0] ? " (covered)" : " (" + at + " at the screen)"), () -> new NepCardManifest(s, gp[0]::faceUp).decks(), ManifestPrivacyCheck.known(g, sees), rd[0], rd[1])); } catch (Exception e) { throw new RuntimeException(e); } });
         problems.addAll(pr); views++;
         // (2) covered screen: the manifest window covered too
-        if (cov[0]) { JDialog d = manifest(); boolean[] c2 = { true }; edt(() -> c2[0] = covered(d)); coveredChecks++; if (!c2[0]) problems.add(tag + ": screen covered but the manifest window is not"); 
+        if (cov[0]) { Window d = manifest();
+          final boolean miniM = handOvers % 4 == 1 && d instanceof Frame;   // the manifest window itself minimised across the hand-over
+          if (miniM) { edt(() -> ((Frame) d).setExtendedState(Frame.ICONIFIED)); Thread.sleep(200); manifestMinimised++; } boolean[] c2 = { true }; edt(() -> c2[0] = covered(d)); coveredChecks++; if (!c2[0]) problems.add(tag + ": screen covered but the manifest window is not"); 
           // the next player presses
           handOvers++; edt(() -> { JButton b = coverButton(fr[0]); if (b != null) b.doClick(); else problems.add(tag + ": no button on the cover"); });
-          Thread.sleep(1300);   // the manifest refreshes once a second
+          Thread.sleep(450);   // a change of viewer rebuilds the list at once (refreshAll, or the 250 ms tick)
+          if (miniM) { edt(() -> ((Frame) d).setExtendedState(Frame.NORMAL)); Thread.sleep(300); }
           boolean[] c3 = { false }; String[] sh = { null }; int[] n = { -1 };
           edt(() -> { c3[0] = gp[0].handOver().covered(); sh[0] = gp[0].handOver().shown(); n[0] = inHand(d); });
           if (!c3[0] && sh[0] != null) { treeChecks++; int holds = 0; for (Card k : s.game.hand(Side.valueOf(sh[0]))) if (!k.isHidden()) holds++;
             if (n[0] > holds) problems.add(tag + ": manifest window shows " + n[0] + " in hand, " + sh[0] + " holds " + holds); }
         }
       }
-      edt(() -> { try { JDialog d = manifest(); if (d != null) d.dispose(); } catch (Exception e) { } fr[0].dispose(); gp[0].handOver().dispose(); });
+      edt(() -> { try { Window d = manifest(); if (d != null) d.dispose(); } catch (Exception e) { } fr[0].dispose(); gp[0].handOver().dispose(); });
     }
     for (String p : problems.subList(0, Math.min(20, problems.size()))) System.out.println("BAD " + p);
-    System.out.println("views " + views + ", hand-overs pressed " + handOvers + ", covered checks " + coveredChecks + ", window list checks " + treeChecks + ", minimised " + minimised);
+    System.out.println("views " + views + ", hand-overs pressed " + handOvers + ", covered checks " + coveredChecks + ", window list checks " + treeChecks + ", game window minimised " + minimised + ", manifest window minimised " + manifestMinimised);
     System.out.println(problems.isEmpty() && handOvers > 0 && treeChecks > 0 ? "ALL OK" : "FAILED " + problems.size());
     System.exit(problems.isEmpty() && handOvers > 0 && treeChecks > 0 ? 0 : 1);
   }
