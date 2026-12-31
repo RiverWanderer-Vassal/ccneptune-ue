@@ -36,10 +36,31 @@ public final class BoardCanvas extends JComponent {
   double ystep() { return epicBoard() ? 116.5 : 115.5; }
   private static BufferedImage epicCrop;
   BufferedImage boardArt() {
-    if (!epicBoard()) return Art.get(BOARD_ART);
+    if (!epicBoard()) return cleanBoard();
     if (epicCrop == null) { BufferedImage full = Art.get(EPIC_ART); if (full != null) epicCrop = full.getSubimage(0, 150, Math.min(3533, full.getWidth()), Math.min(1222, full.getHeight() - 150)); }
     return epicCrop;
   }
+  /** The sea board without its printed flank letters (the big L and R in the side borders, two each side; Mark, 31 Dec 2026,
+   *  as Medieval 0.0.141): each letter's patch is covered by the same patch two hex rows away (the border and the hexes'
+   *  outline repeat every two rows, 2 x 115.5 art pixels), so no seam shows. */
+  static BufferedImage cleanBoard() {
+    BufferedImage src = Art.get(BOARD_ART);
+    if (src == null) return null;
+    if (cleanFor == src) return clean;
+    double k = src.getWidth() / 1800.0;
+    BufferedImage im = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_RGB);
+    Graphics2D g = im.createGraphics(); g.drawImage(src, 0, 0, null);
+    int p = (int) Math.round(2 * 115.5 * k);
+    int[][] boxes = { { 16, 217, 104, 341, p }, { 1704, 217, 1794, 341, p }, { 16, 1145, 104, 1239, -p }, { 1704, 1145, 1794, 1239, -p } };   // art pixels: x0, y0, x1, y1, source shift
+    for (int[] b : boxes) {
+      int x0 = (int) Math.round(b[0] * k), y0 = (int) Math.round(b[1] * k), x1 = (int) Math.round(b[2] * k), y1 = (int) Math.round(b[3] * k);
+      g.drawImage(src.getSubimage(x0, y0 + b[4], x1 - x0, y1 - y0), x0, y0, null);
+    }
+    g.dispose();
+    clean = im; cleanFor = src;
+    return im;
+  }
+  private static BufferedImage clean, cleanFor;
   /** Side-colour bands above and below the board art, with the army names. */
   static final double BAND = 28;
   /** Board units per art pixel for the blocks: foot 90 px, cavalry 100, elephants and chariots 110, leaders 57. */
