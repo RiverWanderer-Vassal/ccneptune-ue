@@ -1013,7 +1013,7 @@ public final class GamePanel extends JPanel {
         break;
       case COMBAT:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
-        if (c.canFinish(d)) button(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; act(new Action(Action.Type.COMBAT_DONE)); }, true);
+        if (c.canFinish(d)) button(I18n.t(g.combatOverDraws() ? "ui.panel.endTurnDraw" : "ui.panel.finishCombat"), () -> { board.selected = null; act(new Action(Action.Type.COMBAT_DONE)); }, true);   // no ship can battle and the press draws: named for that
         else readyButton(g, d);
         backAndReset();
         break;

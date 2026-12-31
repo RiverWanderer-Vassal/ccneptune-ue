@@ -35,6 +35,14 @@ final class Combat {
   static boolean endsItself(Game g) {
     return g.options.contains(ENDS_ITSELF) && g.solo == null && g.epic == null && ccue.engine.PlayFlow.askEndTurn(false, false, !g.options.contains(Game.END_DRAW));
   }
+  /** Combat is over and Finish combat would draw and end the turn at once (solo, Epic, games before End turn): the button
+   *  then says so (coordinator, 31 Dec 2026, core v0.210.3: one press, the player's, named for what it does). Display only. */
+  static boolean overAndDraws(Game g) {
+    Decision d = g.decision;
+    if (g.phase != Game.Phase.COMBAT || d == null || d.kind != Decision.Kind.COMBAT || !d.pieces.isEmpty() || !d.options.isEmpty()) return false;
+    if (g.epic == null ? (g.effective == Card.MOVE_FIRE_MOVE && !g.oneUnitChoice) : g.epic.anyMoveFireMove(g)) return false;   // movement comes next
+    return g.solo != null || g.epic != null || !ccue.engine.PlayFlow.askEndTurn(false, false, !g.options.contains(Game.END_DRAW));
+  }
   static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled) return true; return false; }
 
   static void finish(Game g) {

@@ -339,6 +339,8 @@ public final class Game {
     phaseDecision();
   }
 
+  /** Combat is over and its finish button draws and ends the turn (the button is named for that). */
+  public boolean combatOverDraws() { return Combat.overAndDraws(this); }
   public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public static Action startAction(Set<String> opts) {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
