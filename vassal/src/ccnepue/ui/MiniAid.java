@@ -58,7 +58,9 @@ public final class MiniAid {
   /** Terrain: its name and how it affects movement and battle. */
   public static String terrain(Game gm, Hex h) {
     Terrain t = gm.board.terrain(h);
-    StringBuilder sb = new StringBuilder("<b>").append(I18n.t("terrain." + t.name())).append("</b>");
+    ccue.ui.TerrainByRule.Shown sh = TerrainNames.of(gm, h);   // as a special rule names it (core TerrainByRule)
+    StringBuilder sb = new StringBuilder("<b>").append(sh.title).append("</b>");
+    if (sh.note != null) sb.append(" <font size=2><i>").append(sh.note).append("</i></font>");
     if (I18n.has("ui.aid.terrain." + t.name())) sb.append("<br><font size=2>").append(I18n.t("ui.aid.terrain." + t.name())).append("</font>");
     if (gm.board.hasRamparts(h)) sb.append("<br><font size=2>").append(I18n.t("ui.aid.ramparts")).append("</font>");
     return sb.toString();
