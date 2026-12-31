@@ -38,7 +38,7 @@ public final class GamePanel extends JPanel {
   /** The questions the gold edge is for: the game stops for an answer the player was not already on with. */
   static final java.util.EnumSet<Kind> ASK_KINDS = java.util.EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.RETREAT,
       Kind.EVADE, Kind.LEADER_RETREAT, Kind.LEADER_CHECK, Kind.ADVANCE, Kind.BONUS_ATTACK);
-  /** F8 (a comment on the last action), set by the module. */
+  /** Ctrl/Cmd+J (a comment on the last action), set by the module. */
   public static Runnable comment;
   java.awt.KeyEventDispatcher undoKeys;
   /** More… › Display options: a sub-option under its parent with the └ mark, greyed while the parent is off (core
@@ -251,9 +251,10 @@ public final class GamePanel extends JPanel {
       public void requestRedo() { c.requestRedo(); }
     }, I18n::t);
     undo = undoRedo.undo; redo = undoRedo.redo;
-    // Undo, Redo and F8 from any of the module's windows (core UndoRedo.keys; the keyboard standard)
+    // Undo, Redo, F8 (hold the clocks) and Ctrl/Cmd+J (a comment) from any of the module's windows (core UndoRedo.keys,
+    // v0.206.0 standard "F8 holds the clocks; Ctrl/Cmd+J comments")
     ccue.engine.RulesNote.prefix = I18n.t("ui.rulesNote.prefix");   // core rules notes in the game's words
-    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0 || (handOver != null && handOver.covered()), w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); });
+    undoKeys = undoRedo.keys(this, () -> c.game() == null || c.game().historySize() == 0 || tourStep >= 0 || (handOver != null && handOver.covered()), w -> ccue.ui.BattlefieldWindow.isActive() || w instanceof JDialog && ((JDialog) w).getOwner() == SwingUtilities.getWindowAncestor(this) && !((JDialog) w).isModal(), () -> { if (comment != null) comment.run(); }, this::holdClocks);
     // Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"): F1 the
     // player aids, F4 the chat's typing line, F12 the phase's finish button; Esc the player aids (a picked card first)
     fnKeys = new ccue.ui.KeyRouter(this, () -> c.game() != null, GamePanel::gameWindow)
@@ -1024,7 +1025,7 @@ public final class GamePanel extends JPanel {
           int key = g.historySize();
           if (fsRolledAt != key) { fsRolledAt = key; fsPlay = new java.util.Random().nextInt(2) == 0; }
           if (fsPlay) { flash(I18n.t("ui.panel.soloFirstStrike")); SwingUtilities.invokeLater(() -> act(new Action(Action.Type.RESPOND, "ARCHERS"))); return; }
-          hideFs = true;
+          hideFs = true; fsHiddenAt = g.historySize();
         }
         // nothing to decide but what is hidden (core v0.202.2, "Reactions: asked only when there is a real choice"; Mark, 31 Dec
         // 2026: "just follow the memoir 44 pattern"): the engine only pauses while a copy of Archers or Reinforced Rams could
@@ -1106,6 +1107,14 @@ public final class GamePanel extends JPanel {
     b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.visitTip")));
   }
   int autoStandAt = -1;
+  /** The step at which the solo choice left Archers' button out (a click on the card then plays nothing). */
+  int fsHiddenAt = -1;
+  /** F8: hold the clocks or start them again (told to the table); a game without clocks says so. */
+  void holdClocks() {
+    Game g = c.game(); if (g == null) return;
+    if (c.clockText(g.active()) == null) { flash(I18n.t("ui.clock.none")); return; }
+    c.toggleClocks(); leftBar.repaint(); rightBar.repaint();
+  }
   /** "Only ask when I hold a reaction card" (Settings and the reaction prompt's tick; off by default, core v0.202.2). */
   static volatile boolean onlyAskHolding;
   /** Saves the setting (the module's Settings entry), set by the module. */
@@ -1613,7 +1622,7 @@ public final class GamePanel extends JPanel {
       setPreferredSize(new Dimension(W, 600));
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
-          if (!ViewOptions.on(ViewOptions.Opt.CARD_ZOOM) || zoomed()) { Magnifier.hide(); return; }   // already as large as the zoom
+          if (!ccue.ui.CardZoom.enlarge(cw)) { Magnifier.hide(); return; }   // Enlarge cards on hover: Automatic / Always / Never (core v0.205.0)
           int i = hit(e.getPoint());
           if (i < 0) { Magnifier.hide(); return; }
           Card cd = cards.get(i);
@@ -1664,6 +1673,11 @@ public final class GamePanel extends JPanel {
         return;
       }
       if (d.kind == Kind.EPIC_KEEP && d.side == handSide()) return;
+      if (d.kind == Kind.RESPOND && d.side == handSide()) {   // a reaction card plays with one click while its button shows (core v0.206.0)
+        String o = cd == Card.ARCHERS ? "ARCHERS" : cd == Card.REINFORCED_RAMS ? "RRAMS" : null;
+        if (o != null && d.options.contains(o) && !(o.equals("ARCHERS") && fsHiddenAt == g.historySize())) act(new Action(Action.Type.RESPOND, o));
+        return;
+      }
       if (d.kind == Kind.PLAY_CARD && d.side == handSide()) {
         if (!d.cards.contains(cd)) { flash(I18n.t("ui.panel.cannotPlay", I18n.card(cd))); return; }
         selectedCard = null; act(new Action(Action.Type.PLAY_CARD, cd.name()));
@@ -2046,10 +2060,11 @@ public final class GamePanel extends JPanel {
       setToolTipText("");
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
-          Game g = c.game(); if (g == null || !ViewOptions.on(ViewOptions.Opt.CARD_ZOOM)) return;
-          Card cd = null;
-          if (play.contains(at(e))) cd = g.played();
-          else if (discR().contains(at(e)) && !g.discardPile().isEmpty()) cd = g.discardPile().get(g.discardPile().size() - 1);
+          Game g = c.game(); if (g == null) return;
+          Card cd = null; int shownW = 0;
+          if (play.contains(at(e))) { cd = g.played(); shownW = play.width; }
+          else if (discR().contains(at(e)) && !g.discardPile().isEmpty()) { cd = g.discardPile().get(g.discardPile().size() - 1); shownW = discR().width; }
+          if (cd != null && !ccue.ui.CardZoom.enlarge(shownW)) cd = null;   // Enlarge cards on hover (core v0.205.0)
           if (cd == null) { Magnifier.hide(); return; }
           BufferedImage im = CardFaces.image(cd); if (im == null) return;
           Point p = new Point(0, 0); SwingUtilities.convertPointToScreen(p, CardTable.this);

@@ -36,6 +36,7 @@ public final class ScriptedRules {
     diekplus();
     noneOnBoard();
     reactionPause();
+    whyNoBattle();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
@@ -44,6 +45,14 @@ public final class ScriptedRules {
   /** Core v0.202.2 (Mark, 31 Dec 2026: "just follow the memoir 44 pattern"): the defender's pause for Archers counts out
    *  only what both players can see (the discards, cards in play); copies in the attacker's hand still pause, or leaving
    *  the pause out would tell the defender where they are. */
+  static void whyNoBattle() {
+    Game g = gameWith("FS_PAUSE|KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5", "unit: BOTTOM TR 7,9");
+    noReplyCards(g);
+    Piece a = at(g, "6,6"), t = at(g, "7,9");
+    play(g, Card.PROBE_CENTER); order(g, a, t); move(g, t, "7,8"); movesDone(g);
+    eq("A ship that can't battle says why: a Transport that moved", "why.transportMoved", g.whyNoBattle(t));
+    eq("A ship with a target has no reason given", null, g.whyNoBattle(a));
+  }
   static void reactionPause() {
     for (int k = 0; k < 3; k++) {
       Game g = gameWith(k == 2 ? "FS_PAUSE" : "FS_PAUSE|KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");

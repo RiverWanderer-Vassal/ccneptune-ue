@@ -52,6 +52,32 @@ public final class ReactionTickCheck {
       if (!GamePanel.onlyAskHolding) res[0] = "ticking did not turn the setting on";
       else if (e != null && e.kind == Decision.Kind.RESPOND && e.side == Side.TOP) res[0] = "ticked, but still asked with no reaction card";
     }
+    // one click on Archers in the hand plays it while its button shows (core v0.206.0 "reactions.oneClick")
+    final String[] one = { "" };
+    final Game g2 = ReactionSetup.game(true);
+    GamePanel.setOnlyAskHolding(false, false);
+    SwingUtilities.invokeAndWait(() -> {
+      gp[0] = new GamePanel(new Controller() {
+        public Game game() { return g2; }
+        public boolean canAct(Side s) { return s == Side.TOP; }
+        public Side viewSide() { return Side.TOP; }
+        public void act(Action x) { g2.apply(x); gp[0].refresh(); }
+        public void requestUndo() { }
+        public void requestOverride(Action x) { }
+        public void startGame() { }
+        public boolean tourWanted() { return false; }
+      });
+      f[0].setContentPane(gp[0]); f[0].validate(); gp[0].refresh();
+    });
+    Thread.sleep(1500);
+    SwingUtilities.invokeAndWait(() -> {
+      GamePanel.HandBar h = gp[0].hand; int k = h.cards.indexOf(Card.ARCHERS);
+      if (k < 0 || k >= h.rects.size()) { one[0] = "Archers not drawn in the hand"; return; }
+      Rectangle r = h.rects.get(k); int before = g2.historySize();
+      h.press(new Point(r.x + r.width / 2, r.y + r.height / 2), 1);
+      if (g2.historySize() == before || g2.hand(Side.TOP).contains(Card.ARCHERS)) one[0] = "a click on Archers did not play it";
+    });
+    System.out.println("RESULT reaction card one click: " + (one[0].isEmpty() ? "OK (Archers played from the hand)" : "FAIL " + one[0]));
     System.out.println("RESULT reaction tick: " + (res[0].isEmpty() ? "OK (asked with both Archers in the attacker's hand; the tick shows; ticked, stands at once)" : "FAIL " + res[0]));
     System.exit(0);
   }

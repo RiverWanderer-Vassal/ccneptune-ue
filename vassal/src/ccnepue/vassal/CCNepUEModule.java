@@ -237,7 +237,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     });
     holder = new JPanel(new CardLayout());
     ccue.vassal.TournamentSignIn.wire(ccnepue.ui.Tournaments.P, holder, I18n::t);   // who the player is in a tournament (core v0.162.0)
-    ccnepue.ui.GamePanel.comment = () -> TestReports.comment(this);   // F8 and More… (core UndoRedo.keys: from any of the module's windows)
+    ccnepue.ui.GamePanel.comment = () -> TestReports.comment(this);   // Ctrl/Cmd+J and More… (core UndoRedo.keys: from any of the module's windows)
     holder.setMinimumSize(new Dimension(300, 200));
     holder.add(new JPanel(), "empty");
     // Vassal's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
@@ -272,6 +272,18 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       option(gm, UI_TAB, al, Boolean.FALSE);
       ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()));
       al.addPropertyChangeListener(e -> ccnepue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.booleanValue()))); }
+    // ---- Enlarge cards on hover: Automatic / Always / Never (core v0.205.0 CardZoom; Mark 31 Dec 2026: Automatic is the
+    //      new default, and everyone is moved to it once, whatever the old tick said)
+    { String[] codes = ccue.ui.CardZoom.MODES, names = new String[codes.length];
+      for (int i = 0; i < codes.length; i++) names[i] = I18n.t("ui.cardZoom." + codes[i]);
+      VASSAL.configure.StringEnumConfigurer cz = new VASSAL.configure.StringEnumConfigurer("ccnepue." + ccue.ui.CardZoom.PREF, I18n.t("ui.cardZoom.label"), names);
+      cz.setValue(names[0]);
+      VASSAL.configure.BooleanConfigurer moved = new VASSAL.configure.BooleanConfigurer("ccnepue." + ccue.ui.CardZoom.MOVED, null, Boolean.FALSE);
+      gm.getPrefs().addOption(null, moved);
+      option(gm, UI_TAB, cz, names[0]);
+      if (!Boolean.TRUE.equals(moved.booleanValue())) { cz.setValue(names[0]); moved.setValue(Boolean.TRUE); savePrefsQuietly(); }   // once: Automatic
+      Runnable apply = () -> { int i = Arrays.asList(names).indexOf(cz.getValueString()); ccue.ui.CardZoom.set(ccue.ui.CardZoom.Mode.values()[i < 0 ? 0 : i]); };
+      apply.run(); cz.addPropertyChangeListener(e -> apply.run()); }
     // ---- Reactions: only ask when I hold a reaction card (core v0.202.2; Mark 31 Dec 2026: "just follow the memoir 44 pattern")
     { VASSAL.configure.BooleanConfigurer oa = new VASSAL.configure.BooleanConfigurer("ccnepue.ONLY_ASK_REACTION", I18n.t("ui.reactions.onlyAsk"), Boolean.FALSE);
       option(gm, PREFS_TAB, oa, Boolean.FALSE);
