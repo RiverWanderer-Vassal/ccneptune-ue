@@ -1,27 +1,30 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.98: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.99: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.212.0 (6e1c937)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.213.0 (8645cc5)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.98; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.212.0 (6e1c937))
+- **Version:** 0.0.99; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.213.0 (8645cc5))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.98
+### What is new in 0.0.99
 
 ```
-0.0.98 (31 Dec 2026) - Discord sign-in for two-player games; hidden hands fixes
-- Fixed: a player who took a side with Vassal's own Choose side on joining could find their cards never opened in a hidden-hands game. The module now takes up the seat as soon as it is chosen.
-- Sign in with Discord to play other people (Mark, 31 Dec 2026: "make it mandatory"): a two-player game starts, and is joined, only by players signed in with Discord. The module offers the sign-in when it is needed. Solo games and games against the computer need none, and games already under way go on as they were. In every language.
-- Hidden hands, warnings (Mark, 31 Dec 2026: "a popup as well as to the log"): both players see a window, and the log a line, when a card was asked for before it was due or the cards are not dealt from this battle's deck; you see one, and the log a line, when the other computer looks at a card of yours that no rule shows, or takes your seat. New card draws are held to a tighter limit.
+0.0.99 (31 Dec 2026) - Hidden cards tied to the dice, private card manifest, How do you want to play?
+- Hidden hands, each card tied to the dice (Mark, 31 Dec 2026: "full fix next"): in new games the card you draw also depends on the dice rolled so far, so it cannot be looked up before your last roll of the turn. Games under way go on as they were.
+- Hidden hands, seats (Mark, 31 Dec 2026): a seat stays with the player who took it. When you leave it yourself, with Choose side, another player can take it up with its cards, and the other side is told if that player held a seat against them before. Nobody can take the seat of a player who is only away.
+- Hidden hands, fewer messages over the internet: what the other computer has been shown is learnt with your own card draws instead of by reading the game's whole record every minute, so a warning about it can come a little later (with your next card, or after about ten minutes of play).
+- Card manifest: it lists only the hand cards your screen shows face up (Mark, 31 Dec 2026: it must never show anything you don't know). Playing both sides on one computer with hands hidden, the hand of the side not deciding now reads Hidden there too; before, the manifest showed both hands.
+- Scenario browser: the set-up starts with one question, How do you want to play?, as four tiles (Against the computer, Two players, Solo, Watch), as in the other modules. Under it you see only what your answer needs: your side for a game against Varrobot or another player, where the game is played only for two players, and no options when you watch.
+- Terrain names now come from the shared rule for terrain a special rule changes. No Neptune battle has such a rule (Arginusae's islands are already called Island), so nothing you see changes; a future battle that renames a tile will show the rule's name.
 ```
 
 ### Materials in the module
@@ -49,7 +52,7 @@ Counted from the built module `CCNeptuneUltimate.vmod`. Families are the file-na
 
 **Data resources:** `ccnepue/i18n (.properties)` 21; `ccnepue/scenarios (.tsv)` 1; `ccnepue/scenarios (.txt)` 3
 
-**Translations (keys per language):** da 2665, de 2665, en 2259, es 2665, fr 2665, it 2665, ja 2665, ko 2665, nl 2665, pl 2665, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2665
+**Translations (keys per language):** da 2679, de 2679, en 2273, es 2679, fr 2679, it 2679, ja 2679, ko 2679, nl 2679, pl 2679, scen_da 17, scen_de 17, scen_es 17, scen_fr 17, scen_it 17, scen_ja 17, scen_ko 17, scen_nl 17, scen_pl 17, scen_zh 17, zh 2679
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 3 scenarios; columns: `code`, `name`, `date`, `ready`
 

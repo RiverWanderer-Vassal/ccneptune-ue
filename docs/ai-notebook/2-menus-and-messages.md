@@ -1287,6 +1287,15 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Up to 90 min (6–8 banners) [ui.browser.len.90]
 - Any [ui.browser.len.all]
 - Show only scenarios of about this length, judged by the banners needed to win. [ui.browser.lenTip]
+- How do you want to play? [ui.browser.mode]
+- Against the computer [ui.browser.mode.COMPUTER]
+- Varrobot plays the other fleet [ui.browser.mode.COMPUTER.tip]
+- Solo [ui.browser.mode.SOLO]
+- you play both fleets [ui.browser.mode.SOLO.tip]
+- Two players [ui.browser.mode.TWO]
+- here, online or turn-based [ui.browser.mode.TWO.tip]
+- Watch [ui.browser.mode.WATCH]
+- an observer at a table [ui.browser.mode.WATCH.tip]
 - My scenarios [ui.browser.myScenarios]
 - An empty battlefield [ui.browser.newBlank]
 - A copy of {0} [ui.browser.newCopy]
@@ -1913,15 +1922,17 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.hidden
 
 - Another computer already holds your side's cards in this game, so your hand can't be shown here. [ui.hidden.claimRefused]
+- The card deck in this game is not the deck this battle should have. Stop this game, ask your opponent about it, and start a new one. [ui.hidden.deck]
+- The card deck in this game is not the deck this battle should have. [ui.hidden.deckLine]
+- A card was asked for before it was due, and then never dealt. This can happen when a turn is taken back, when an older save is opened, or when both players act at the same moment. It also happens when someone looks at their next card early. If none of the first three fits, ask your opponent about it. [ui.hidden.early]
 - Hidden hands could not be set up online, so this game shows both hands as before. [ui.hidden.notUsed]
+- Another computer now holds {0}'s hand in this game. [ui.hidden.seatLine]
 - Another computer now holds your hand in this game, so new cards are sent there and not here. If that was not you, stop the game and ask your opponent. [ui.hidden.seatTaken]
 - The cards could not be dealt online just now ({0}). Try the step again in a moment. [ui.hidden.serviceDown]
 - Your opponent's computer asked to see one of your cards ({0}), and nothing in the game called for it. Ask your opponent about it. [ui.hidden.shownEarly]
 - A card of {0}'s ({1}) was shown to the opponent's computer, and nothing in the game called for it. [ui.hidden.shownLine]
-- Another computer now holds {0}'s hand in this game. [ui.hidden.seatLine]
-- A card was asked for before it was due, and then never dealt. This can happen when a turn is taken back, when an older save is opened, or when both players act at the same moment. It also happens when someone looks at their next card early. If none of the first three fits, ask your opponent about it. [ui.hidden.early]
-- The card deck in this game is not the deck this battle should have. Stop this game, ask your opponent about it, and start a new one. [ui.hidden.deck]
-- The card deck in this game is not the deck this battle should have. [ui.hidden.deckLine]
+- The player on the other side held your seat earlier in this game, so they have seen some of your cards. [ui.hidden.seen]
+- The player on the other side held {0}'s seat earlier in this game and has seen some of those cards. [ui.hidden.seenLine]
 - Sign in with Discord to see your hand in this game. [ui.hidden.signIn]
 
 ## ui.hover
@@ -2668,16 +2679,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Sign in with Discord [ui.signin.link]
 - Sign in with Discord… [ui.signin.menu]
 - Sign in with Discord: online dice know who started a game, as the Vassal Integration Services rules need. [ui.signin.menuTip]
+- Not now [ui.signin.notNow]
 - Discord sign-in is not available yet. [ui.signin.notSetUp]
 - Not signed in with Discord. [ui.signin.notSignedIn]
 - Approve in your browser. This window sees it by itself and closes. [ui.signin.opened]
 - Refresh [ui.signin.refresh]
 - Signed in with Discord as {0}. [ui.signin.signedInAs]
 - Sign in with Discord [ui.signin.title]
+- To play other people, sign in with Discord first. Solo games and games against the computer don't need it. [ui.signin.twoPlayers]
 - Unlink [ui.signin.unlink]
 - Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
-- To play other people, sign in with Discord first. Solo games and games against the computer don't need it. [ui.signin.twoPlayers]
-- Not now [ui.signin.notNow]
 
 ## ui.story
 
@@ -2914,6 +2925,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Waiting [ui.tag.waiting]
 - Your choice [ui.tag.yourChoice]
 - Your move [ui.tag.yourMove]
+
+## ui.terrainRule
+
+- Plays as {0} [ui.terrainRule.playsAs]
+- Plays as {0}, changed in this battle [ui.terrainRule.playsAsChanged]
+- In this battle [ui.terrainRule.thisBattle]
 
 ## ui.testPrompt
 
