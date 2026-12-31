@@ -17,6 +17,12 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public int blocks;
   /** Blocks the unit started the battle with (Rally restores up to this). */
   public int startBlocks;
+  /** Its blocks at the start of the latest combat it was rolled against (core v0.206.3 banners.strengthAtStart: an
+   *  eliminated ship's banner shows this, before that combat's hits and any retreat losses). Display only. */
+  public int fightBlocks = -1;
+  /** The step and rolling side of that combat: later rolls at it in the same step by the same side (a ram re-roll) are
+   *  the same combat; -1 if none yet. */
+  int fightStep = -1; Side fightBy;
   public boolean gone;          // eliminated, evaded off, or a war machine crew that escaped
   /** Scenario flags: no ranged weapons ("NR"), auxilia with bows (range 3), special unit name (e.g. Sacred Band). */
   public boolean noRanged, bow;
@@ -103,6 +109,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     p.firstMove = firstMove; p.enteredMarshThisMove = enteredMarshThisMove; p.climbed = climbed;
     p.cont = cont; p.spent = spent; p.rsRolled = rsRolled; p.diek = diek;
     p.orderCard = orderCard; p.issue = issue; p.oneUnit = oneUnit; p.seat = seat;
+    p.fightBlocks = fightBlocks; p.fightStep = fightStep; p.fightBy = fightBy;
     return p;
   }
   @Override public String toString() { return "#" + id + " " + (isLeader() ? name : side + " " + kind) + (hex == null ? "" : " @" + hex); }

@@ -136,6 +136,9 @@ public final class Game {
    *  from a Section card. */
   public int orderCost(Piece p) { return !p.isLeader() && option("GROVE:" + p.side) && p.hex != null && board.terrain(p.hex) == Board.Terrain.FOREST ? 2 : 1; }
   /** A hill for battle, or a hex the scenario says counts as one (308: the Gallic camps). */
+  /** The number an eliminated ship's banner shows: its strength at the start of the combat that eliminated it (core
+   *  v0.206.3), else its starting strength. */
+  public int bannerStrength(Piece p) { return p.fightBlocks > 0 ? p.fightBlocks : p.startBlocks; }
   public boolean hill(Board.Hex h) { return h != null && (board.terrain(h) == Board.Terrain.HILL || scenario.hillAlso.contains(h)); }
   /** 308: a hill next to a forest is too steep to climb from that forest, and they do not battle each other. */
   public boolean steepForestHill(Board.Hex hill, Board.Hex forest) {
@@ -657,7 +660,12 @@ public final class Game {
   Face rollDie() { return Face.DIE[rand(6)]; }
   List<Face> rollDice(int n) { List<Face> l = new ArrayList<>(); for (int i = 0; i < n; i++) l.add(rollDie()); return l; }
   /** A roll shown to the players; rolls not made for hits record no hit faces (results recording). */
-  Roll showRoll(Side s, Msg title, List<Face> f, int target) { Roll r = new Roll(s, title, f, target); r.hitFaces = EnumSet.noneOf(Face.class); rolls.add(r); return r; }
+  Roll showRoll(Side s, Msg title, List<Face> f, int target) {
+    Piece t = null;
+    if (target >= 0) try { t = piece(target); } catch (RuntimeException e) { t = null; }
+    if (t != null && !t.gone && !t.isLeader() && (t.fightStep != history.size() || t.fightBy != s)) { t.fightBlocks = t.blocks; t.fightStep = history.size(); t.fightBy = s; }
+    Roll r = new Roll(s, title, f, target); r.hitFaces = EnumSet.noneOf(Face.class); rolls.add(r); return r;
+  }
 
   void log(String key, Object... args) { log(new Msg(key, args)); }
   void log(Msg m) {

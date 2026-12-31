@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+0.0.95 (31 Dec 2026) - A sunk ship shows the strength it fought with
+- The number on a sunk ship (battlefield edge and Victory Banner track) is now its strength at the start of the combat that sank it, before that combat's hits and any retreat losses, no longer its full strength (Mark, 31 Dec 2026, all games).
+
 0.0.94 (31 Dec 2026) - A clean sea
 - The sea is clean: the brown specks on the water, the bright blue patches and the white specks in the black surround are gone. They came from the classic module's board picture, which was a recoloured land board.
 

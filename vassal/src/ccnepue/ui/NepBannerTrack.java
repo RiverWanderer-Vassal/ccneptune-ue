@@ -46,7 +46,7 @@ final class NepBannerTrack implements BannerTrack.Host {
       String tip = m == null ? I18n.t("ui.track.banner") : I18n.r(g, m);
       Piece p = m != null && "banner.piece".equals(m.key) && m.args.length > 0 && m.args[0] instanceof Msg.P ? piece(g, ((Msg.P) m.args[0]).id) : null;
       BufferedImage art = p == null ? null : BoardCanvas.art(p);
-      if (art != null) out.add(Slot.unit(art, panel.board.sideColor(p.side), p.isLeader() || p.startBlocks <= 1 ? null : String.valueOf(p.startBlocks), under, tip));
+      if (art != null) out.add(Slot.unit(art, panel.board.sideColor(p.side), p.isLeader() || p.startBlocks <= 1 ? null : String.valueOf(g.bannerStrength(p)), under, tip));
       else out.add(Slot.banner(under, tip));
     }
     return out;
