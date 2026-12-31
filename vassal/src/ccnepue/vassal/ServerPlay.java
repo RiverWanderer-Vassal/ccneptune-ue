@@ -198,7 +198,7 @@ final class ServerPlay {
     String v = games().get(game); if (v == null) return -1;
     String[] p = v.split("\t"); try { return p.length > 3 ? Integer.parseInt(p[3].trim()) : -1; } catch (NumberFormatException e) { return -1; }
   }
-  /** A game the server removed (service 0.5.1: unjoined after 7 days, others 60 days after their last move) leaves the list. */
+  /** A game the server removed (service 0.5.1: unjoined after 7 days, others 90 days after their last move) leaves the list. */
   static void forget(String game) { Map<String, String> g = games(); if (g.remove(game) != null) store(g); }
 
   // ------------------------------------------------------------ a new game by email: open its room

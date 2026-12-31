@@ -1,5 +1,8 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal - change log
 
+Next build
+- Privacy notice (Mark, 31 Dec 2026): a game's data is deleted 12 months after the game ends, and a by-email game nobody plays after 90 days instead of 60, with Discord warnings a week and 24 hours before. In every language.
+
 0.0.96 (31 Dec 2026) - Battle back or decline; unit details with the Shift key
 - In new games every Battle Back is asked: Battle Back, or a red Decline (Neptune's rules say the defender "may" battle back; Mark, 31 Dec 2026: "Ability to decline battle back is an important tactical decision"). Varrobot always battles back. Games started before keep battling back by themselves.
 - In new games, once no ordered ship can battle the combat phase ends by itself: there is no Finish combat to press, and End turn comes next and still waits for you. Solo and Epic games keep Finish combat, because there it also draws and ends the turn.
