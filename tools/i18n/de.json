@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Gespeichert neben dem Protokoll des Spiels: {0}",
  "ui.flow.lead.aboutOneIn": "etwa eine Chance von {0}",
  "ui.flow.lead.attack": "Sie fiel an {0}.",
+ "ui.flow.lead.byClose": "{0} im Nahkampf",
+ "ui.flow.lead.byFire": "Beschuss durch {0}",
+ "ui.flow.lead.byRam": "{0} beim Rammen",
  "ui.flow.lead.clear.1": "Ein klarer Sieg.",
  "ui.flow.lead.clear.2": "Ein entscheidender Sieg.",
  "ui.flow.lead.close.1": "Es ging bis zum letzten Banner.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Ein stürmischer letzter Zug: Die {0} holten {2} Banner, um es zu beenden.",
  "ui.flow.lead.storm.2": "Die {0} beendeten es mit Schwung: {2} Banner im letzten Zug.",
  "ui.flow.lead.storm.3": "{2} Banner im letzten Zug entschieden es für die {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Eine Überraschung: Die {0} haben {1} % der {2} auf commandsandcolors.net eingetragenen Partien gewonnen.",
  "ui.flow.lead.upset.2": "Gegen den Lauf der Geschichte: Die {0} haben {1} % der {2} auf commandsandcolors.net eingetragenen Partien gewonnen.",
  "ui.flow.log.checking": "Suche diese Partie auf commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Ein Rückzug führt zur eigenen Seite des Schiffs, nie auf oder durch andere Schiffe oder unpassierbare Felder",
  "why.terrain": "Bewegung: Kein Schiff darf dieses Feld betreten",
  "why.transportMoved": "Ein Transporter bewegt sich oder kämpft in einem Zug, nicht beides",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} im Nahkampf",
- "ui.flow.lead.byFire": "Beschuss durch {0}",
- "ui.flow.lead.byRam": "{0} beim Rammen"
+ "ui.flow.lead.last.1": "Als Letztes fiel {1}.",
+ "ui.flow.lead.last.2": "Der letzte Verlust war {1}.",
+ "ui.flow.lead.attackOnly": "Der letzte Schlag kam von {0}."
 }

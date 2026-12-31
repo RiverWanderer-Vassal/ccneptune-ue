@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Salvato accanto al registro della partita: {0}",
  "ui.flow.lead.aboutOneIn": "circa una possibilità su {0}",
  "ui.flow.lead.attack": "È caduta per mano di {0}.",
+ "ui.flow.lead.byClose": "{0} in corpo a corpo",
+ "ui.flow.lead.byFire": "tiro di {0}",
+ "ui.flow.lead.byRam": "{0} con lo speronamento",
  "ui.flow.lead.clear.1": "Una vittoria netta.",
  "ui.flow.lead.clear.2": "Una vittoria decisiva.",
  "ui.flow.lead.close.1": "Si è decisa all'ultimo stendardo.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Un ultimo turno travolgente: i {0} hanno preso {2} stendardi per chiudere.",
  "ui.flow.lead.storm.2": "I {0} hanno chiuso in bellezza: {2} stendardi nell'ultimo turno.",
  "ui.flow.lead.storm.3": "{2} stendardi nell'ultimo turno l'hanno decisa per i {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Una sorpresa: i {0} hanno vinto il {1}% delle {2} partite registrate su commandsandcolors.net.",
  "ui.flow.lead.upset.2": "Contro la storia: i {0} hanno vinto il {1}% delle {2} partite registrate su commandsandcolors.net.",
  "ui.flow.log.checking": "Cerco questa partita su commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Una ritirata va verso il lato della nave stessa, mai su o attraverso altre navi o esagoni invalicabili",
  "why.terrain": "Movimento: nessuna nave può entrare in quell'esagono",
  "why.transportMoved": "Un trasporto muove o combatte in un turno, non entrambe le cose",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} in corpo a corpo",
- "ui.flow.lead.byFire": "tiro di {0}",
- "ui.flow.lead.byRam": "{0} con lo speronamento"
+ "ui.flow.lead.last.1": "Per ultimo cadde {1}.",
+ "ui.flow.lead.last.2": "L'ultima perdita fu {1}.",
+ "ui.flow.lead.attackOnly": "Il colpo finale venne da {0}."
 }

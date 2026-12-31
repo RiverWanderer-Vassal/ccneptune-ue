@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "게임 기록 옆에 저장: {0}",
  "ui.flow.lead.aboutOneIn": "약 {0}분의 1 확률",
  "ui.flow.lead.attack": "{0}이(가) 결정지었습니다.",
+ "ui.flow.lead.byClose": "근접전의 {0}",
+ "ui.flow.lead.byFire": "{0}의 사격",
+ "ui.flow.lead.byRam": "{0}의 충각 공격",
  "ui.flow.lead.clear.1": "확실한 승리.",
  "ui.flow.lead.clear.2": "결정적인 승리.",
  "ui.flow.lead.close.1": "마지막 깃발까지 갔습니다.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "폭풍 같은 마지막 차례: {0}은(는) 깃발 {2}개를 얻어 끝냈습니다.",
  "ui.flow.lead.storm.2": "{0}은(는) 화려하게 마무리했습니다: 마지막 차례에 깃발 {2}개.",
  "ui.flow.lead.storm.3": "마지막 차례의 깃발 {2}개가 {0}의 승리를 결정했습니다.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "이변: {0}은(는) commandsandcolors.net에 기록된 {2}게임 중 {1}%를 이겼습니다.",
  "ui.flow.lead.upset.2": "역사를 거슬러: {0}은(는) commandsandcolors.net에 기록된 {2}게임 중 {1}%를 이겼습니다.",
  "ui.flow.log.checking": "commandsandcolors.net에서 이 게임을 찾는 중…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "후퇴는 함선 자기 진영 쪽으로 하며, 다른 함선이나 통과할 수 없는 헥스로 들어가거나 지나가지 않는다",
  "why.terrain": "이동: 어떤 함선도 그 헥스에 들어갈 수 없다",
  "why.transportMoved": "수송선은 한 턴에 이동하거나 싸우거나 둘 중 하나만 한다",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "근접전의 {0}",
- "ui.flow.lead.byFire": "{0}의 사격",
- "ui.flow.lead.byRam": "{0}의 충각 공격"
+ "ui.flow.lead.last.1": "마지막으로 쓰러진 것은 {1}였습니다.",
+ "ui.flow.lead.last.2": "마지막 손실은 {1}였습니다.",
+ "ui.flow.lead.attackOnly": "마지막 일격은 {0}에게서 나왔습니다."
 }

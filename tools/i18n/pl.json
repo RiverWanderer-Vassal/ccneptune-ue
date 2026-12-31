@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Zapisywane obok dziennika gry: {0}",
  "ui.flow.lead.aboutOneIn": "około jedna szansa na {0}",
  "ui.flow.lead.attack": "Przypadł on {0}.",
+ "ui.flow.lead.byClose": "{0} w walce wręcz",
+ "ui.flow.lead.byFire": "ostrzał: {0}",
+ "ui.flow.lead.byRam": "taranowanie: {0}",
  "ui.flow.lead.clear.1": "Wyraźne zwycięstwo.",
  "ui.flow.lead.clear.2": "Rozstrzygające zwycięstwo.",
  "ui.flow.lead.close.1": "Rozstrzygnęło się na ostatnim sztandarze.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Burzliwa ostatnia tura: {0} zdobyli {2} sztandary, by to zakończyć.",
  "ui.flow.lead.storm.2": "{0} zakończyli z rozmachem: {2} sztandary w ostatniej turze.",
  "ui.flow.lead.storm.3": "{2} sztandary w ostatniej turze rozstrzygnęły to dla {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Niespodzianka: {0} wygrali {1}% z {2} gier zapisanych na commandsandcolors.net.",
  "ui.flow.lead.upset.2": "Wbrew historii: {0} wygrali {1}% z {2} gier zapisanych na commandsandcolors.net.",
  "ui.flow.log.checking": "Szukam tej gry na commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Odwrót prowadzi w stronę własnej krawędzi okrętu, nigdy na ani przez inne okręty czy nieprzekraczalne heksy",
  "why.terrain": "Ruch: żaden okręt nie może wpłynąć na ten heks",
  "why.transportMoved": "Transportowiec w turze albo się porusza, albo walczy",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} w walce wręcz",
- "ui.flow.lead.byFire": "ostrzał: {0}",
- "ui.flow.lead.byRam": "taranowanie: {0}"
+ "ui.flow.lead.last.1": "Ostatnia strata: {1}.",
+ "ui.flow.lead.last.2": "Ostatnia utrata: {1}.",
+ "ui.flow.lead.attackOnly": "Ostatni cios: {0}."
 }

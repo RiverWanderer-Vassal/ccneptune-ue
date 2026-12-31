@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Enregistré à côté du journal de la partie : {0}",
  "ui.flow.lead.aboutOneIn": "environ une chance sur {0}",
  "ui.flow.lead.attack": "Elle est revenue à {0}.",
+ "ui.flow.lead.byClose": "{0} au corps à corps",
+ "ui.flow.lead.byFire": "tirs de {0}",
+ "ui.flow.lead.byRam": "{0} par éperonnage",
  "ui.flow.lead.clear.1": "Une victoire nette.",
  "ui.flow.lead.clear.2": "Une victoire décisive.",
  "ui.flow.lead.close.1": "Tout s'est joué à la dernière bannière.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Un dernier tour fracassant : les {0} ont pris {2} bannières pour conclure.",
  "ui.flow.lead.storm.2": "Les {0} ont fini en beauté : {2} bannières au dernier tour.",
  "ui.flow.lead.storm.3": "{2} bannières au dernier tour ont réglé l'affaire pour les {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Une surprise : les {0} ont gagné {1} % des {2} parties enregistrées sur commandsandcolors.net.",
  "ui.flow.lead.upset.2": "À rebours de l'histoire : les {0} ont gagné {1} % des {2} parties enregistrées sur commandsandcolors.net.",
  "ui.flow.log.checking": "Recherche de cette partie sur commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Une retraite se fait vers le propre bord du navire, jamais sur ni à travers d'autres navires ou des hex infranchissables",
  "why.terrain": "Mouvement : aucun navire ne peut entrer dans cet hex",
  "why.transportMoved": "Un transport se déplace ou combat pendant un tour, pas les deux",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} au corps à corps",
- "ui.flow.lead.byFire": "tirs de {0}",
- "ui.flow.lead.byRam": "{0} par éperonnage"
+ "ui.flow.lead.last.1": "Dernière perte : {1}.",
+ "ui.flow.lead.last.2": "La dernière perte fut {1}.",
+ "ui.flow.lead.attackOnly": "Le dernier coup vint de {0}."
 }

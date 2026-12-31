@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "ゲームのログの横に保存：{0}",
  "ui.flow.lead.aboutOneIn": "約{0}分の1の確率",
  "ui.flow.lead.attack": "{0}によって決まりました。",
+ "ui.flow.lead.byClose": "白兵戦の{0}",
+ "ui.flow.lead.byFire": "{0}の射撃",
+ "ui.flow.lead.byRam": "{0}の衝角攻撃",
  "ui.flow.lead.clear.1": "明確な勝利。",
  "ui.flow.lead.clear.2": "決定的な勝利。",
  "ui.flow.lead.close.1": "最後のバナーまでもつれました。",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "怒涛の最終手番：{0}はバナー{2}本を奪って決着をつけました。",
  "ui.flow.lead.storm.2": "{0}は見事に締めくくりました：最終手番でバナー{2}本。",
  "ui.flow.lead.storm.3": "最終手番のバナー{2}本が{0}の勝利を決めました。",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "番狂わせ：{0}はcommandsandcolors.netに記録された{2}ゲームの{1}%で勝っています。",
  "ui.flow.lead.upset.2": "歴史の流れに反して：{0}はcommandsandcolors.netに記録された{2}ゲームの{1}%で勝っています。",
  "ui.flow.log.checking": "commandsandcolors.netでこのゲームを探しています…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "退却は艦の自陣側へ向かい、他の艦や通行不能のヘクスに入ったり通ったりしない",
  "why.terrain": "移動：そのヘクスにはどの艦も入れない",
  "why.transportMoved": "輸送船は1ターンに移動か戦闘のどちらかを行う",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "白兵戦の{0}",
- "ui.flow.lead.byFire": "{0}の射撃",
- "ui.flow.lead.byRam": "{0}の衝角攻撃"
+ "ui.flow.lead.last.1": "最後に倒れたのは{1}でした。",
+ "ui.flow.lead.last.2": "最後の損失は{1}でした。",
+ "ui.flow.lead.attackOnly": "最後の一撃は{0}によるものでした。"
 }

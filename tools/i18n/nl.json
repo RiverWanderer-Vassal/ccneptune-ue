@@ -1435,6 +1435,9 @@
  "ui.flow.exit.where": "Opgeslagen naast het logboek van het spel: {0}",
  "ui.flow.lead.aboutOneIn": "ongeveer één kans op {0}",
  "ui.flow.lead.attack": "Die viel aan {0} toe.",
+ "ui.flow.lead.byClose": "{0} in handgemeen",
+ "ui.flow.lead.byFire": "vuur van {0}",
+ "ui.flow.lead.byRam": "{0} met de ram",
  "ui.flow.lead.clear.1": "Een duidelijke overwinning.",
  "ui.flow.lead.clear.2": "Een beslissende overwinning.",
  "ui.flow.lead.close.1": "Het ging tot de laatste banier.",
@@ -1481,6 +1484,8 @@
  "ui.flow.lead.storm.1": "Een stormachtige laatste beurt: de {0} pakten {2} banieren om het af te maken.",
  "ui.flow.lead.storm.2": "De {0} eindigden met een klap: {2} banieren in de laatste beurt.",
  "ui.flow.lead.storm.3": "{2} banieren in de laatste beurt beslisten het voor de {0}.",
+ "ui.flow.lead.unit": "{0}",
+ "ui.flow.lead.unitAn": "{0}",
  "ui.flow.lead.upset.1": "Een verrassing: de {0} wonnen {1}% van de {2} op commandsandcolors.net vastgelegde spellen.",
  "ui.flow.lead.upset.2": "Tegen de geschiedenis in: de {0} wonnen {1}% van de {2} op commandsandcolors.net vastgelegde spellen.",
  "ui.flow.log.checking": "Dit spel zoeken op commandsandcolors.net…",
@@ -2613,9 +2618,7 @@
  "why.retreatPath": "Een terugtocht gaat naar de eigen kant van het schip, nooit op of door andere schepen of onbegaanbare hexen",
  "why.terrain": "Beweging: geen schip mag die hex binnengaan",
  "why.transportMoved": "Een transportschip beweegt of vecht in een beurt, niet allebei",
- "ui.flow.lead.unit": "{0}",
- "ui.flow.lead.unitAn": "{0}",
- "ui.flow.lead.byClose": "{0} in handgemeen",
- "ui.flow.lead.byFire": "vuur van {0}",
- "ui.flow.lead.byRam": "{0} met de ram"
+ "ui.flow.lead.last.1": "Als laatste viel {1}.",
+ "ui.flow.lead.last.2": "Het laatste verlies was {1}.",
+ "ui.flow.lead.attackOnly": "De laatste slag kwam van {0}."
 }
