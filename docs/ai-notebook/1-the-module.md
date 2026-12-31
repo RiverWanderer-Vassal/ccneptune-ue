@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.88: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.89: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.2 (ecf8624)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.88; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.89; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.202.2 (ecf8624))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,13 +15,11 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.88
+### What is new in 0.0.89
 
 ```
-0.0.88 (31 Dec 2026) - Reactions asked only when there is a real choice
-- You are never asked about Archers or Reinforced Rams once every copy is in the discard pile or your opponent's hand.
-- New setting, "Only ask when I hold a reaction card" (off to begin with), in the module's Settings and as a tick on the reaction question itself. With it on, you are asked only when you hold a card that could answer, and you stand at once, without a pause, when you don't.
-- "Stand; skip reactions this turn", "Stand; skip reactions until further notice" and More… › "Ask me about reactions again" are gone.
+0.0.89 (31 Dec 2026) - The reaction pause gives nothing away
+- Whether you are asked about Archers or Reinforced Rams now depends only on what both players can see: the discard pile and the cards in play. Before, the cards in the attacking player's own hand were counted too, so not being asked told the defender where the rest of them were.
 ```
 
 ### Materials in the module
