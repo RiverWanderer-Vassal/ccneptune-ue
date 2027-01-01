@@ -56,6 +56,11 @@ final class Overrides {
           g.log(from != null && Board.distance(from, h) <= reach ? "log.monitorMoveOk" : "log.monitorMoveNo", Msg.p(p), h);
         }
         break; }
+      case "CATCHUP": {   // the side whose turn has just ended completes what its last card still allowed (CatchUp): OVERRIDE|CATCHUP|reason
+        g.need(CatchUp.available(g), "err.notLegalNow");
+        CatchUp.start(g, a.args.size() > 1 ? a.arg(a.args.size() - 1) : "");
+        break;
+      }
       case "REMOVE": { Piece p = g.piece(Integer.parseInt(a.arg(1))); g.removeNoBanner(p, "log.overrideRemove"); break; }
       // hand corrections (core PlayFlow.correction, v0.143.0; standard "Hand corrections", as CCN #167): a card drawn into a
       // hand, or one discarded from it at random, logged (never with hidden hands: the service holds the deck)

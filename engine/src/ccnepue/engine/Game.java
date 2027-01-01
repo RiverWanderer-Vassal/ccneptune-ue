@@ -66,6 +66,23 @@ public final class Game {
   public int sideTurns(Side s) { return sideTurns.getOrDefault(s, 0); }
 
   Side active; int turn; Phase phase = Phase.CARD; Side winner; boolean draw;
+  /** Catch-up (CatchUp): the last turn as it ended, whether a catch-up is under way, the pieces it may not order or
+   *  un-order, and what the current turn's start had scored before its card. */
+  CatchUp.TurnRecord lastTurn; boolean catchUp; final Set<Integer> catchUpLocked = new TreeSet<>(); int[] turnStartMark;
+  /** A catch-up is in progress (the side catching up is the active side). */
+  public boolean catchingUp() { return catchUp; }
+  /** The side that may catch up now, or null. */
+  public Side catchUpSide() { return CatchUp.available(this) ? lastTurn.side : null; }
+  /** A catch-up now would leave something to do: a ship to order, move or battle (tried on a copy of the game). */
+  public boolean catchUpUseful() {
+    if (!CatchUp.available(this)) return false;
+    try {
+      Game g = again(); g.apply(new Action(Action.Type.OVERRIDE, "CATCHUP", "?"));
+      return g.catchUp && g.decision != null && (!g.decision.pieces.isEmpty() || g.continuing() != null);
+    } catch (RuntimeException e) { return false; }
+  }
+  /** The side that would catch up (its last turn), whether or not it may now; null with Catch-up off or no turn ended. */
+  public Side catchUpCandidate() { return options.contains(CatchUp.OPTION) && lastTurn != null && solo == null && epic == null && phase != Phase.OVER ? lastTurn.side : null; }
   /** Why the game ended (results recording): banners, sudden-death, concession, draw; null while it goes on. */
   String endReason;
   public String endReason() { return endReason; }
@@ -351,6 +368,7 @@ public final class Game {
     o.add(Orders.NONE_ON_BOARD);   // games from 0.0.82: "order 1 unit" only with none of the named units on the board (Mark 30 Dec 2026)
     o.add(Combat.ENDS_ITSELF);   // games from 0.0.96: combat ends by itself when no ship can battle (core v0.210.3)
     o.add(Combat.BB_ASK);   // games from 0.0.96: every Battle Back asked, with a Decline (core v0.209.3; Neptune 8 "may Battle Back")
+    o.add(CatchUp.OPTION);   // games from 0.0.102: Catch-up in More… (provisional picks, CatchUp)
     o.add(Combat.KNOWN_CARDS);   // games from 0.0.90: pauses count out only the cards both players know (core v0.203.0)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
@@ -963,6 +981,7 @@ public final class Game {
     sunsetRoll();
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
     if (placeFollowersNext()) return;   // 308: a reinforcement placed before the turn
+    turnStartMark = CatchUp.startMark(this);   // a catch-up is possible while nothing more is scored
     turnCards();
   }
   /** The rest of the turn's start: the card phase. */
@@ -1078,6 +1097,8 @@ public final class Game {
 
   void endTurn() {
     phase = Phase.END; procs.clear();
+    if (catchUp) { CatchUp.end(this); return; }   // a catch-up's turn: no draw, the other side's turn again
+    if (options.contains(CatchUp.OPTION) && solo == null && epic == null) lastTurn = new CatchUp.TurnRecord(this);
     // End turn before the draw: the player (or the computer, at once) presses End turn; the draw comes after
     if (solo == null && epic == null && ccue.engine.PlayFlow.askEndTurn(false, false, !options.contains(END_DRAW))) { push(new EndTurnAsk()); return; }
     endTurnDraw();

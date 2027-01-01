@@ -7,8 +7,9 @@ import java.util.*;
 
 /** Random-game soak: every scenario given, N games each; invariants checked after every action; replays must match. */
 public final class Soak {
+  static int catchUps;
   public static void main(String[] a) throws Exception {
-    int games = Integer.parseInt(a[0]); int fails = 0, total = 0, skipped = 0;
+    int games = Integer.parseInt(a[0]); int fails = 0, total = 0, skipped = 0; catchUps = 0;
     Map<String, int[]> results = new TreeMap<>();
     Map<String, Integer> hits = new TreeMap<>();
     for (int i = 1; i < a.length; i++) {
@@ -23,6 +24,9 @@ public final class Soak {
           { String op = System.getProperty("opts", ""); g.start(op.isEmpty() ? Collections.<String>emptySet() : new TreeSet<>(Arrays.asList(op.split(",")))); }
           int steps = 0, rejects = 0;
           while (g.phase() != Game.Phase.OVER && steps < 20000) {
+            if (g.catchUpSide() != null && r.nextInt(3) == 0) {   // Catch-up now and then (CatchUp): it must start, play out and replay
+              g.apply(new Action(Action.Type.OVERRIDE, "CATCHUP", "soak")); catchUps++; steps++; check(g); continue;
+            }
             Action x = pl.choose(g);
             try { g.apply(x); rejects = 0; }
             catch (GameError e) {   // a random choice the engine rejects: try another (as CCSB: stuck after 200 in a row)
@@ -48,6 +52,7 @@ public final class Soak {
     }
     for (Map.Entry<String, int[]> e : results.entrySet()) System.out.println(e.getKey() + ": top " + e.getValue()[0] + ", bottom " + e.getValue()[1] + ", draw " + e.getValue()[2]);
     for (Map.Entry<String, Integer> e : hits.entrySet()) System.out.println("  log " + e.getKey() + ": " + e.getValue());
+    System.out.println("Catch-ups played: " + catchUps);
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
     System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);

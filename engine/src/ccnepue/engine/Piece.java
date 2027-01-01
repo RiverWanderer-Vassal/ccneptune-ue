@@ -99,6 +99,13 @@ public final class Piece implements ccue.engine.Msg.Ref {
     cont = -1; spent = 0; rsRolled = diek = false;
     orderCard = null; issue = 0; oneUnit = false; seat = "";
   }
+  /** The per-turn state of another copy of this piece (a catch-up puts back the turn as it ended). */
+  void copyTurn(Piece q) {
+    ordered = q.ordered; moved = q.moved; moveDone = q.moveDone; battled = q.battled; noBattle = q.noBattle; mustBattle = q.mustBattle;
+    detached = q.detached; leaderJoined = q.leaderJoined; climbed = q.climbed; fires = q.fires; extraDice = q.extraDice;
+    secondMoveDone = q.secondMoveDone; firstMove = q.firstMove; enteredMarshThisMove = q.enteredMarshThisMove;
+    cont = q.cont; spent = q.spent; rsRolled = q.rsRolled; diek = q.diek; orderCard = q.orderCard; issue = q.issue; oneUnit = q.oneUnit; seat = q.seat;
+  }
   Piece copy() {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.army = army; p.fixed = fixed; p.confine = confine;

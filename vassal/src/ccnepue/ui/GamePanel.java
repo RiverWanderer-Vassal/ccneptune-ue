@@ -284,6 +284,24 @@ public final class GamePanel extends JPanel {
       if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.comment.menuTip"))); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
+      // Optional rules (none change during a Neptune game) and Catch-up: the side whose turn has just ended completes it,
+      // until the other side plays its Command card (core InGameRules, v0.225.0; Neptune's picks in engine CatchUp)
+      if (c.game() != null && !c.isObserver() && c.game().catchUpCandidate() != null) {
+        Game cg = c.game();
+        ccue.ui.InGameRules.addTo(m, new ccue.ui.InGameRules.Host() {
+          public String t(String key, Object... args) { return I18n.t(key, args); }
+          public List<String> changeable() { return new ArrayList<>(ccnepue.engine.CatchUp.CHANGEABLE); }
+          public String label(String o) { return o; }
+          public boolean on(String o) { return cg.option(o); }
+          public void change(String o, boolean to) { }
+          public String catchUpSide() { return I18n.side(cg, cg.catchUpCandidate()); }
+          public boolean catchUpPossible() {   // greyed when there is nothing left to complete, or this player doesn't play that side
+            Side cu = cg.catchUpSide(); if (cu == null || !c.canAct(cu)) return false;
+            return cg.catchUpUseful();
+          }
+          public void catchUp() { overrideWithReason("CATCHUP"); }
+        });
+      }
       if (c.game() != null) { JMenuItem cm = new JMenuItem(I18n.t("ui.manifest.title")); cm.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manifest.menuTip"))); cm.addActionListener(ev -> openManifest()); m.add(cm); }   // core CardManifest (v0.209.0); the same window as the card table's button
       if (c.game() != null && c.game().historySize() > 0) { JMenuItem di = new JMenuItem(I18n.t("ui.dice.menu")); di.addActionListener(ev -> diceRecord()); m.add(di); }   // core standards "Dice record"
       if (c.onlineTable()) { JMenuItem ti = new JMenuItem(I18n.t("ui.more.table")); ti.addActionListener(ev -> c.seats()); m.add(ti); }   // the Table window (core table, as CCA)

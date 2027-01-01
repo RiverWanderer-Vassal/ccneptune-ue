@@ -51,7 +51,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCNEPUEI\t";
-  public static final String VERSION = "0.0.71";
+  public static final String VERSION = "0.0.101";   // package.sh stamps each build; committed with each release
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -381,7 +381,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // the check for a new version at start-up (core ModuleUpdate; on by default), once Neptune is released to the public
     if (updatesPublished()) { updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccnepue.UPDATE_CHECK", st("update.checkPref"), Boolean.TRUE); option(gm, SYSTEM_TAB, updateCheckPref, Boolean.TRUE); }
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system, and the Mac's app menu
-    ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(I18n.t("ui.about.menu", "Commands & Colors: Neptune UE"), this::showAbout));
+    ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(I18n.t("ui.about.menu", "Commands & Colors: Neptune - Ultimate Edition for Vassal"), this::showAbout));
     ccnepue.ui.GamePanel.debugHeader = () -> BugReports.environment();   // the debug details start with the module and computer
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       if (System.getProperty("ccnepue.diceUrl") != null) DiceService.url = System.getProperty("ccnepue.diceUrl");   // the module's own test setting (core reads -Dccue.diceUrl)
@@ -996,6 +996,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         else if (o.equals("FEWEST_IGNORE")) v = max(v, "0.0.54");
         else if (o.equals("NONE_ON_BOARD")) v = max(v, "0.0.82");
         else if (o.equals("KNOWN_CARDS")) v = max(v, "0.0.90");
+        else if (o.equals(ccnepue.engine.CatchUp.OPTION)) v = max(v, "0.0.102");   // Catch-up
       }
       else if (a.startsWith("OVERRIDE|MANUAL") || a.startsWith("OVERRIDE|ORDER") || a.startsWith("OVERRIDE|DRAW") || a.startsWith("OVERRIDE|DISCARD")) v = max(v, "0.0.50");
     }
@@ -1516,7 +1517,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (ccue.ui.OneWindow.front("ccnep.about")) return;
     ccue.ui.FrontDoor.AboutSpec a = new ccue.ui.FrontDoor.AboutSpec();
     a.t = I18n::t;
-    a.title = I18n.t("ui.about.menu", "Commands & Colors: Neptune UE");
+    a.title = I18n.t("ui.about.menu", "Commands & Colors: Neptune - Ultimate Edition for Vassal");
     a.name = "Commands & Colors: Neptune";
     a.picture = aboutPicture();
     a.versionLine = I18n.t("ui.browser.version", VERSION);
@@ -2286,6 +2287,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   String describeOverride(String enc) {
     Action a = Action.decode(enc);
+    if ("CATCHUP".equals(a.arg(0)) && game != null && game.catchUpSide() != null) return I18n.t("ui.panel.catchUp", I18n.side(game, game.catchUpSide())) + " (" + a.args.get(a.args.size() - 1) + ")";
     return I18n.t("ui.module.overrideDetail", String.join(" ", a.args.subList(0, Math.max(0, a.args.size() - 1))), a.args.isEmpty() ? "" : a.args.get(a.args.size() - 1));
   }
   void onReply(ReplyCmd r) {
