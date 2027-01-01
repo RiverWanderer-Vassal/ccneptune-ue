@@ -2008,7 +2008,10 @@ public final class BoardCanvas extends JComponent {
   /** When each roll was first shown (roll index -> ms), for the throw; a roll already on show when the game was drawn
    *  (a load, a replay) lies at rest. */
   private final Map<Integer, Long> thrownAt = new HashMap<>(); private Game thrownGame;
-  private final javax.swing.Timer diceTimer = new javax.swing.Timer(33, e -> repaint());
+  private final javax.swing.Timer diceTimer = new javax.swing.Timer(33, e -> { repaint(); this.diceFlight.stopWhenDown((javax.swing.Timer) e.getSource()); });   // stops once the dice are down, painted or not (core v0.245.0)
+  /** Whether the thrown dice are in the air, from the throw's own times (core DiceFlight, v0.245.0), never from the dice
+   *  being painted: light graphics switched on in mid-throw no longer keep the repaint timer running. */
+  final ccue.ui.DiceFlight diceFlight = new ccue.ui.DiceFlight();
   /**
    * The battle's dice thrown onto the battlefield instead of the combat window (Mark, 12 Nov 2026; CCN UE #189): each
    * roll flies from the unit that rolled it, tumbles and settles beside its target with the rolled faces up, true to
@@ -2032,13 +2035,13 @@ public final class BoardCanvas extends JComponent {
     Rectangle2D visible = null;
     if (panel != null && !film && getWidth() > 0) { Point2D a = toBoard(0, 0), z = toBoard(getWidth(), getHeight()); visible = new Rectangle2D.Double(Math.min(a.getX(), z.getX()), Math.min(a.getY(), z.getY()), Math.abs(z.getX() - a.getX()), Math.abs(z.getY() - a.getY())); }
     final Rectangle2D seen = visible;
-    Rectangle2D all = null; boolean moving = false; long prevEnd = 0; List<Rectangle2D> parts = new ArrayList<>();
+    Rectangle2D all = null; boolean moving = false; long prevEnd = 0, landAt = 0; List<Rectangle2D> parts = new ArrayList<>();
     for (int b = 0; b < show.size(); b++) {
       Game.Roll r = show.get(b); int idx = from + b;
       Long t0 = thrownAt.get(idx);
       if (t0 == null) { t0 = anim ? Math.max(now, prevEnd) : 0L; thrownAt.put(idx, t0); }   // rolls of one step land one after another
       double t = t0 == 0 ? 99 : (now - t0) / 1000.0;
-      if (t < 0) { moving = true; continue; }
+      if (t < 0) { moving = true; landAt = Math.max(landAt, t0 + 3000); continue; }   // (its flight not yet worked out: a generous landing)
       List<Face> dice = r.faces;
       Hex th = null, sh = null;
       if (r.targetId > 0) { Piece tp = gm.piece(r.targetId); th = tp.hex != null ? tp.hex : lastPos.get(tp.id); }
@@ -2079,7 +2082,7 @@ public final class BoardCanvas extends JComponent {
       Graphics2D gd = (Graphics2D) g.create();
       gd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
       boolean settled = t >= end + 0.15;
-      if (!settled) moving = true;
+      if (!settled) { moving = true; landAt = Math.max(landAt, t0 + (long) ((end + 0.15) * 1000)); }
       if (settled && rings && r.hitFaces != null) {   // the dice that counted, ringed on the table round their base
         int[] eff = effect(gm, r);   // only the dice that took effect (core DiceEffect, v0.125.0)
         int hitsLeft = eff[0], flagsLeft = eff[1];
@@ -2100,6 +2103,7 @@ public final class BoardCanvas extends JComponent {
     }
     cwBounds = all; cwParts = parts;   // a click clears them (until the next roll), a drag moves them, as the combat window
     diceRolling = moving;
+    if (moving && !film) diceFlight.thrown(Math.max(0, landAt - now)); else if (!film) diceFlight.landed();
     if (moving) { if (!diceTimer.isRunning()) diceTimer.start(); } else diceTimer.stop();
   }
   /** The combat window: every roll of the current battle (attack, battle back, leader checks…), stacked beside the target. */

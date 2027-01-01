@@ -1,3 +1,6 @@
+Next build
+- Graphics: a computer that was wrongly judged too slow for full graphics now gets them back by itself. Each session is judged afresh, and only a long slow spell turns the lighter graphics on.
+- Dice thrown onto the battlefield: the battlefield stops redrawing itself as soon as the dice are down, even if lighter graphics came on while they were in the air.
 0.0.102 (1 Jan 2027) - Catch-up, pieces laid out as in every game, Escape for the hand
 - More… › Catch-up: after your turn has ended, and until the other side plays its Command card, you can finish what your last card still allowed: order, move and battle with ships you could still use. A ship that moved doesn't move again, one that battled doesn't battle again, no card is drawn, and online the other player must agree first. In new games. (These details are provisional and still to be confirmed by Mark.)
 - Messages in the chat now start "Neptune:" instead of an internal tag, and About shows the module's full name.
