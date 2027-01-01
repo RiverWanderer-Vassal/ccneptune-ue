@@ -1195,6 +1195,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.battleWin
 
 - Put the battlefield back in the main window [ui.battleWin.backTip]
+- Battlefield in its own window [ui.battleWin.menu]
 - The battlefield in a window of its own (F6 switches windows) [ui.battleWin.openTip]
 - Battlefield — {0} [ui.battleWin.title]
 
@@ -1280,6 +1281,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The Command cards are dealt online, so neither computer holds the other player's hand: your opponent's cards are only backs until they are played. Swell and Squall are shown the moment they are drawn. Needs online dice; untick for a casual game. [ui.browser.hiddenHandsTip]
 - Historical command [ui.browser.historical]
 - Optional Epic Ancients II rule: the Overall Commander briefs his Field Generals once before play; after that he speaks to them only briefly, and only on Army Command turns. [ui.browser.historicalTip]
+- Join an open game… [ui.browser.joinGame]
 - Length: [ui.browser.len]
 - Up to 2 hours (9–12 banners) [ui.browser.len.120]
 - Up to 3 hours (13+ banners) [ui.browser.len.180]
@@ -1306,6 +1308,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - This scenario is not yet rules-complete [ui.browser.notReadyStart]
 - Scenarios with special rules the module does not enforce yet: listed to look at, not to play [ui.browser.notReadyTip]
 - Show scenarios not yet rules-complete (⚠) [ui.browser.notReadyToo]
+- Open a file… [ui.browser.openFile]
 - Opponent: [ui.browser.opponent]
 - A person [ui.browser.opponent.person]
 - Play against a person (here, online or by email), or against the computer. The computer plays the other side; choose your own side above. Two-player games only. [ui.browser.opponentTip]
@@ -1395,7 +1398,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Copy details [ui.bug.copy]
 - (The debug details are on your clipboard: paste them here.) [ui.bug.debugOnClipboard]
 - The module hit an error. Please report it so that it can be fixed. Your game log is saved here, and it replays the game exactly: {0} [ui.bug.message]
-- The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit Vassal and start it again; your game log reopens the game. [ui.bug.moduleReplaced]
+- The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit the module and open it again; your game log reopens the game. [ui.bug.moduleReplaced]
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
 
@@ -1732,6 +1735,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hints [ui.first.hintsTitle]
 - Your first battle against Varrobot, the computer opponent, with a hint for each step of your turn. [ui.first.intro]
 - Don't show Start here again [ui.first.never]
+- Start here as a new player [ui.first.preview]
+- The Start Screen as a new player sees it, with Start here open, for this session only. Nothing is saved. [ui.first.previewTip]
 - first to {0} banners [ui.first.scenario]
 - Fight your first sea battle [ui.first.step3]
 - Pick one of these battles. You get a side at random against Varrobot, with a hint for each step of your turn in a small window beside the battlefield. [ui.first.step3Text]
@@ -1900,6 +1905,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.hand
 
+- Put your hand in a window of its own. To put it back, close the window, or hold Shift and drag the window to an edge of the battlefield. [ui.hand.detachTip]
+- Let go with Shift held to dock: {0} [ui.hand.dockShift]
 - would order nothing in: {0} [ui.hand.idle]
 - Hand layout [ui.hand.layout]
 - Auto [ui.hand.layout.AUTO]
@@ -1908,6 +1915,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - no leader in these sections [ui.hand.noLeader]
 - {0} hand [ui.hand.title]
 - Hand in a window of its own [ui.hand.window]
+- Hold Shift and drag this window to an edge of the battlefield to put the hand back there, or close it. [ui.hand.windowTip]
 
 ## ui.handOver
 
@@ -1928,11 +1936,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hidden hands could not be set up online, so this game shows both hands as before. [ui.hidden.notUsed]
 - Another computer now holds {0}'s hand in this game. [ui.hidden.seatLine]
 - Another computer now holds your hand in this game, so new cards are sent there and not here. If that was not you, stop the game and ask your opponent. [ui.hidden.seatTaken]
+- The player on the other side held your seat earlier in this game, so they have seen some of your cards. [ui.hidden.seen]
+- The player on the other side held {0}'s seat earlier in this game and has seen some of those cards. [ui.hidden.seenLine]
 - The cards could not be dealt online just now ({0}). Try the step again in a moment. [ui.hidden.serviceDown]
 - Your opponent's computer asked to see one of your cards ({0}), and nothing in the game called for it. Ask your opponent about it. [ui.hidden.shownEarly]
 - A card of {0}'s ({1}) was shown to the opponent's computer, and nothing in the game called for it. [ui.hidden.shownLine]
-- The player on the other side held your seat earlier in this game, so they have seen some of your cards. [ui.hidden.seen]
-- The player on the other side held {0}'s seat earlier in this game and has seen some of those cards. [ui.hidden.seenLine]
 - Sign in with Discord to see your hand in this game. [ui.hidden.signIn]
 
 ## ui.hover
@@ -2068,10 +2076,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.mapTip
 
+- Add a comment on the last action to your test report [ui.mapTip.comment]
 - Dice tray: the last roll in a window of its own [ui.mapTip.diceTray]
 - Show the whole battlefield [ui.mapTip.fit]
 - Line of sight: drag from one hex to another to see whether the line between them is clear [ui.mapTip.los]
 - Turn off the line of sight thread [ui.mapTip.losOff]
+- Take a photo of the battlefield now [ui.mapTip.photo]
+- A photo of this moment has been taken [ui.mapTip.photoTaken]
+- Report on the whole game: a short report, the story with pictures, or the whole game (and a video if you want) [ui.mapTip.video]
 - Open the battlefield in a window of its own [ui.mapTip.window]
 - Put the battlefield back in the game window [ui.mapTip.windowBack]
 - Zoom in [ui.mapTip.zoomIn]
@@ -2087,6 +2099,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Your opponent declined. [ui.module.declined]
 - Online dice address (leave as it is) [ui.module.diceUrl]
 - CCNep UE: {0} [ui.module.flash]
+- Get the game from… [ui.module.getGame]
+- Get the game from: [ui.module.getGameAsk]
+- {0} (host) [ui.module.getGameHost]
+- Not now [ui.module.getGameLater]
+- No one else is at this table to get the game from. [ui.module.getGameNone]
+- Get the game from {0} [ui.module.getGameNow]
+- Replace your copy of the game with another player's (the host's unless you choose): for when your copy no longer matches the table's. Nothing is added to the log. [ui.module.getGameTip]
+- CCNep UE: getting the game from {0}. [ui.module.gotGame]
 - Battle notes of this game [ui.module.menuBattleNotes]
 - Commands & Colors: Ancients on BoardGameGeek [ui.module.menuBggAncients]
 - Community [ui.module.menuCommunity]
@@ -2102,7 +2122,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - It is not your decision [ui.module.notYourDecision]
 - You are connected to the Vassal server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
 - Connecting to the Vassal server — the server panel is open on the right.To play:1. Agree a room name with your opponent. One of you types it in New Room and clicks Create;&nbsp;&nbsp;&nbsp;the other double-clicks that room in Active Game Rooms to join.2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.3. Each player takes a side when asked (or Change side…). Everything you do is sent to your opponent.To leave: the disconnect icon at the top left of the server panel (next to connect). [ui.module.onlineSteps]
-- CCNep UE: out of step with the other player ({0}). Use Resync. [ui.module.outOfStep]
+- CCNep UE: out of step with the table ({0}). Use More… › Get the game from… to take the host's copy. [ui.module.outOfStep]
 - {0} Reason: {1} [ui.module.overrideDetail]
 - Override proposed — waiting for your opponent to agree. [ui.module.overrideProposed]
 - Play as: [ui.module.playAs]
@@ -2225,6 +2245,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Stop looking [ui.offer.withdraw]
 - Not looking [ui.offer.withdrawn]
 
+## ui.online
+
+- Online: connect or disconnect, join a game, leave this game's room, rooms and players [ui.online.buttonTip]
+- Connect to the Vassal server [ui.online.connect]
+- Disconnect from the Vassal server [ui.online.disconnect]
+- Leave the room {0} (back to the Main Room) [ui.online.leaveRoom]
+- Rooms and players… [ui.online.rooms]
+
 ## ui.opt
 
 - Accessibility: full location descriptions (sections) [ui.opt.ACCESSIBLE_TEXT]
@@ -2296,6 +2324,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The online record of this game's dice [ui.panel.diceAudit]
 - Diekplus [ui.panel.diekplus]
 - Discards {0} [ui.panel.discards]
+- Display… [ui.panel.display]
 - Display options [ui.panel.displayOptions]
 - Done [ui.panel.done]
 - Done ordering [ui.panel.doneOrdering]
@@ -2398,6 +2427,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - waiting [ui.panel.waiting]
 - Waiting for {0}: {1} [ui.panel.waitingFor]
 - You are playing: {0} [ui.panel.youArePlaying]
+
+## ui.photo
+
+- action {0} [ui.photo.action]
+- Photo saved in this game's folder: {0} [ui.photo.saved]
+- This action's photo is already taken: {0} [ui.photo.taken]
 
 ## ui.pieces
 
@@ -2600,11 +2635,19 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.rulesOff
 
 - Drag onto a hex to bring it back. [ui.rulesOff.dragOn]
+- Turn rules off… [ui.rulesOff.off]
 - Off the battlefield… [ui.rulesOff.offBoard]
 - Drag a piece onto a hex to bring it back. [ui.rulesOff.offBoardHow]
 - No ship or Leader has left the battlefield. [ui.rulesOff.offBoardNone]
 - The ships and Leaders that have left the battlefield: drag one onto a hex to bring it back. [ui.rulesOff.offBoardTip]
+- Turn the rules off to correct the battlefield by hand (Manual): the other player is asked first. [ui.rulesOff.offTip]
+- Turn rules on… [ui.rulesOff.on]
+- The rules are off. Press to turn them back on: the battlefield is checked, then one OK, and play goes on as it stands. [ui.rulesOff.onTip]
+- the other player [ui.rulesOff.otherPlayer]
 - RULES OFF — changes are made by hand [ui.rulesOff.strip]
+- Waiting for {0}… [ui.rulesOff.waiting]
+- The other player has been asked to turn the rules off. Click to take the request back. [ui.rulesOff.waitingTip]
+- Request taken back. [ui.rulesOff.withdrawn]
 
 ## ui.scenario
 
@@ -2914,6 +2957,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - much close combat [ui.story.what.muchMelee]
 - skirmishing [ui.story.what.skirmish]
 
+## ui.submit
+
+- A feature request… [ui.submit.feature]
+- Submit [ui.submit.menu]
+- A scenario… [ui.submit.scenario]
+- A variation (optional rule)… [ui.submit.variation]
+
 ## ui.table
 
 - Take your seats in the Table window: the host starts the game there once each fleet has its player and everyone is Ready. [ui.table.startAtTable]
@@ -3087,11 +3137,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.unitDetails
 
-- On hover [ui.unitDetails.HOVER]
-- Off [ui.unitDetails.OFF]
-- With Shift key [ui.unitDetails.SHIFT]
-- Unit details [ui.unitDetails.label]
-- Rest the pointer on a unit for its name and strength; hold Shift for its full details. On hover shows the full details at once. [ui.unitDetails.tip]
+- Hold Shift for details [ui.unitDetails.hint]
+- Unit summary on hover [ui.unitDetails.summary]
+- Rest the pointer on a unit for its name and strength. Hold Shift at any time for its full details. [ui.unitDetails.summaryTip]
 
 ## ui.version
 
