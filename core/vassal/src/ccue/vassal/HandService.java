@@ -58,6 +58,44 @@ public final class HandService {
   public static boolean registerByRoll(String game, List<String> deck, List<Seat> seats, String starter, String main) throws Exception {
     return register(game, deck, seats, ",\"v\":2,\"rolls\":true,\"starter\":" + q(Hands.sha256(starter)) + (main == null ? "" : ",\"main\":" + q(main))).contains("\"rolls\":true");
   }
+  /** What a registration with card rules gave: whether every card is tied to the dice, and the rules' face-up cards. */
+  public static final class Registered {
+    public boolean rolls;
+    /** The rules' cards dealt face up at registration (deal 0), checked against the rules and the service's signature. */
+    public List<Hands.FaceUp> faceUp = new ArrayList<>();
+    public String sig;
+  }
+  /** Registers a game with proof, as {@link #register(String, List, List, String, String)} or {@link #registerByRoll}
+   *  when byRoll, together with its scenario's card rules (service 0.6.73, core v0.222.0; docs/fair-play.md rule 13), fixed now and
+   *  never named again. null or empty rules register as before. Throws when the service gives cards or a signature
+   *  the rules do not explain, or when it does not know card rules (an older service): the game is then played
+   *  without hidden hands, never with the rules' cards open. */
+  public static Registered register(String game, List<String> deck, List<Seat> seats, String starter, String main, boolean byRoll, Hands.Rules rules) throws Exception {
+    boolean with = rules != null && !rules.isEmpty();
+    String body = register(game, deck, seats, ",\"v\":2" + (byRoll ? ",\"rolls\":true" : "") + ",\"starter\":" + q(Hands.sha256(starter))
+        + (main == null ? "" : ",\"main\":" + q(main)) + (with ? ",\"rules\":" + rulesJson(rules) : ""));
+    Registered r = new Registered(); r.rolls = body.contains("\"rolls\":true");
+    if (!with) return r;
+    int at = body.indexOf("\"rules\":{");
+    if (at < 0) throw new IllegalStateException("hand service: card rules not served");
+    String part = body.substring(at);
+    Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"seat\":\"((?:[^\"\\\\]|\\\\.)*)\",\"card\":\"((?:[^\"\\\\]|\\\\.)*)\",\"salt\":\"([A-Za-z0-9+/=]+)\",\"fp\":\"([0-9a-f]{64})\"\\}").matcher(part);
+    while (m.find()) r.faceUp.add(new Hands.FaceUp(Integer.parseInt(m.group(1)), unq(m.group(2)), unq(m.group(3)), m.group(4), m.group(5)));
+    Matcher sg = Pattern.compile("\"sig\"\\s*:\\s*\"([A-Za-z0-9+/=]+)\"").matcher(part);
+    r.sig = sg.find() ? sg.group(1) : null;
+    if (!Hands.rulesSigned(module(), game, rules, r.faceUp, r.sig)) throw new IllegalStateException("hand service: card rules do not check out");
+    return r;
+  }
+  static String rulesJson(Hands.Rules r) {
+    StringBuilder b = new StringBuilder("{\"fp\":").append(q(r.fp)).append(",\"faceUp\":[");
+    for (int i = 0; i < r.faceUp.size(); i++) { if (i > 0) b.append(','); b.append("{\"seat\":").append(q(r.faceUp.get(i)[0])).append(",\"card\":").append(q(r.faceUp.get(i)[1])).append(",\"when\":\"start\"}"); }
+    b.append("],\"out\":[");
+    for (int i = 0; i < r.out.size(); i++) { if (i > 0) b.append(','); b.append(q(r.out.get(i))); }
+    b.append("],\"notOpening\":[");
+    for (int i = 0; i < r.notOpening.size(); i++) { if (i > 0) b.append(','); b.append("{\"seat\":").append(q(r.notOpening.get(i)[0])).append(",\"card\":").append(q(r.notOpening.get(i)[1])).append('}'); }
+    return b.append("]}").toString();
+  }
+  private static String unq(String s) { return s.replace("\\\"", "\"").replace("\\\\", "\\"); }
   /** Registers a game without proof (modules the service still allows it for). */
   public static void register(String game, List<String> deck, List<Seat> seats) throws Exception { register(game, deck, seats, ""); }
   private static String register(String game, List<String> deck, List<Seat> seats, String more) throws Exception {

@@ -1145,7 +1145,7 @@ public class CCNepHarness {
           if (pauseKill) continue;   // the Start Screen's own windows are looked at first
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
-            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;   // the module's own windows (log, hand, video)
+            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep")) || Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccue.keep"))) continue;   // the module's own windows (log, hand, video)
             if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
             if (d instanceof ccnepue.ui.ScenarioEditor) continue;   // the scenario editor: its own test shuts it
             if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
@@ -1224,14 +1224,14 @@ public class CCNepHarness {
     log.println("WINDOWS log out: board width " + p.board().getWidth() + " of " + p.getWidth());
     SwingUtilities.invokeAndWait(() -> { try { dh.invoke(p); } catch (Exception e) { e.printStackTrace(log); } });
     idle(); Thread.sleep(800); idle(); snap(gm, out + "/8_hand_window.png");
-    int open = 0; for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) open++;
+    int open = 0; for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && (w instanceof javax.swing.JDialog || w instanceof javax.swing.JFrame)) open++;
     {   // core HandWindow (Mark 30 Dec 2026, "French hand (not French: cards)"): "<army> hand" and the army's band
-      String title = p.handWin == null ? null : p.handWin.getTitle();
-      javax.swing.border.Border b = p.handWin == null ? null : ((javax.swing.JComponent) p.handWin.getContentPane()).getBorder();
+      String title = p.handWin instanceof java.awt.Frame ? ((java.awt.Frame) p.handWin).getTitle() : p.handWin instanceof java.awt.Dialog ? ((java.awt.Dialog) p.handWin).getTitle() : null;
+      javax.swing.border.Border b = p.handWin == null ? null : ((javax.swing.JComponent) ((javax.swing.RootPaneContainer) p.handWin).getContentPane()).getBorder();
       if (p.handWin != null) snapWindow(p.handWin, out + "/8b_hand_window_alone.png");
       log.println("RESULT hand window title: " + (title != null && title.endsWith(" hand") && b instanceof javax.swing.border.MatteBorder ? "OK" : "FAIL") + " (" + title + ")");
       if (p.handWin != null) {   // core CardSizes.winFit (v0.200.0; Mark 31 Dec 2026): the cards follow the window both ways
-        final javax.swing.JDialog hw = p.handWin; final int[] sz = new int[4];
+        final java.awt.Window hw = p.handWin; final int[] sz = new int[4];
         java.lang.reflect.Field cwF = ccnepue.ui.GamePanel.HandBar.class.getDeclaredField("ch"); cwF.setAccessible(true);
         SwingUtilities.invokeAndWait(() -> hw.setSize(900, 260)); idle(); Thread.sleep(500); idle(); SwingUtilities.invokeAndWait(p.hand::repaint); idle(); Thread.sleep(300);
         sz[0] = cwF.getInt(p.hand);
@@ -1261,7 +1261,7 @@ public class CCNepHarness {
       idle();
     }
     java.util.prefs.Preferences.userRoot().node("ccnepue/logWindow").putBoolean("detached", false);
-    java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow").putBoolean("detached", false);
+    java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow").putBoolean("hand.detached", false);
     // the battlefield in its own window (core BattlefieldWindow), then back
     SwingUtilities.invokeAndWait(p::toggleBattleWindow);
     idle(); Thread.sleep(800); idle();

@@ -24,9 +24,11 @@ public final class OwnWindow {
       d.setModalityType(Dialog.ModalityType.MODELESS);
       d.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
       d.getRootPane().putClientProperty("Window.minimizable", Boolean.TRUE);
+      watch(d);
       return d;
     }
     JFrame f = new JFrame(title);
+    f.getRootPane().putClientProperty(OWNER, owner);   // the game's window in all but name: its keys work here (KeyRouter.ownedBy)
     if (owner != null) f.setIconImages(owner.getIconImages());
     f.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
     if (owner != null) follow(owner, f);
@@ -75,10 +77,66 @@ public final class OwnWindow {
     });
   }
 
-  /** Brings w back: shown, not minimised, in front. */
-  public static void front(Window w) {
-    if (w instanceof Frame) { Frame f = (Frame) w; if ((f.getExtendedState() & Frame.ICONIFIED) != 0) f.setExtendedState(Frame.NORMAL); }
+  /** The game window a frame of its own stands for (elsewhere than the Mac a frame has no owner). */
+  public static final String OWNER = "ccue.ownWindow.owner";
+  /** The window w belongs to: its owner, or for a frame of its own the game window it was made for. */
+  public static Window ownerOf(Window w) {
+    if (w == null) return null;
+    if (w.getOwner() != null) return w.getOwner();
+    Object o = w instanceof RootPaneContainer ? ((RootPaneContainer) w).getRootPane().getClientProperty(OWNER) : null;
+    return o instanceof Window ? (Window) o : null;
+  }
+  private static final String MINIMISED = "ccue.ownWindow.minimised";
+  /** Notes when a dialog is minimised with the Mac's yellow button: Java has no state for that on a dialog, and a
+   *  minimised dialog still counts as showing. */
+  public static void watch(JDialog d) {
+    d.addWindowListener(new Watch());
+  }
+  static final class Watch extends WindowAdapter {
+    static void mark(WindowEvent e, Object v) { Window w = e.getWindow(); if (w instanceof RootPaneContainer) ((RootPaneContainer) w).getRootPane().putClientProperty(MINIMISED, v); }
+    @Override public void windowIconified(WindowEvent e) { mark(e, Boolean.TRUE); }
+    @Override public void windowDeiconified(WindowEvent e) { mark(e, null); }
+  }
+  /** Whether w is minimised (a frame's state, or a Mac dialog put away with its yellow button) or hidden. */
+  public static boolean minimised(Window w) {
+    if (w == null || !w.isDisplayable()) return false;
+    if (!w.isShowing()) return true;
+    if (w instanceof Frame) return (((Frame) w).getExtendedState() & Frame.ICONIFIED) != 0;
+    return w instanceof RootPaneContainer && Boolean.TRUE.equals(((RootPaneContainer) w).getRootPane().getClientProperty(MINIMISED));
+  }
+
+  /**
+   * Brings w back: shown, not minimised, in front (Mark, 31 Dec 2026: "Card manifest button should bring back the window
+   * if it is minimised"). A frame is simply restored. Java cannot restore a dialog the Mac has minimised, so that one is
+   * swapped for a new dialog in the same place holding the same contents, listeners and name, and the old one is put
+   * away without telling its listeners it closed. Returns the window now showing: w, or the dialog that took its place.
+   */
+  public static Window front(Window w) {
+    if (w == null) return null;
+    if (w instanceof JDialog && minimised(w) && w.isShowing()) w = swap((JDialog) w);
+    if (w instanceof Frame) { Frame f = (Frame) w; if ((f.getExtendedState() & Frame.ICONIFIED) != 0) f.setExtendedState(f.getExtendedState() & ~Frame.ICONIFIED); }
     if (!w.isShowing()) w.setVisible(true);
     w.toFront();
+    return w;
+  }
+  static JDialog swap(JDialog old) {
+    JDialog d = new JDialog(old.getOwner(), old.getTitle());
+    d.setModalityType(Dialog.ModalityType.MODELESS);
+    d.setDefaultCloseOperation(old.getDefaultCloseOperation());
+    d.setName(old.getName());
+    d.getRootPane().putClientProperty("Window.minimizable", old.getRootPane().getClientProperty("Window.minimizable"));
+    Rectangle b = old.getBounds();
+    java.awt.event.WindowListener[] wl = old.getWindowListeners();
+    java.awt.event.ComponentListener[] cl = old.getComponentListeners();
+    for (java.awt.event.WindowListener l : wl) old.removeWindowListener(l);
+    for (java.awt.event.ComponentListener l : cl) old.removeComponentListener(l);
+    Container cp = old.getContentPane();
+    old.setContentPane(new JPanel());
+    old.dispose();
+    d.setContentPane(cp);
+    for (java.awt.event.WindowListener l : wl) d.addWindowListener(l);   // the Watch comes across too (it marks whichever window it hears)
+    for (java.awt.event.ComponentListener l : cl) d.addComponentListener(l);
+    d.setBounds(b);
+    return d;
   }
 }

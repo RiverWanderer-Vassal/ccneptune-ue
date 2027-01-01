@@ -90,7 +90,7 @@ public final class KeyRouter implements KeyEventDispatcher {
   public static boolean ownedBy(Window active, Window main) {
     if (active == main) return true;
     if (active instanceof Dialog && ((Dialog) active).isModal()) return false;
-    for (Window o = active.getOwner(); o != null; o = o.getOwner()) if (o == main) return true;
+    for (Window o = OwnWindow.ownerOf(active); o != null; o = OwnWindow.ownerOf(o)) if (o == main) return true;   // a frame of its own counts (OwnWindow)
     return false;
   }
 }

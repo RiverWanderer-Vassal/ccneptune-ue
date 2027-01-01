@@ -1,2 +1,6 @@
 # Core standards Neptune has not caught up with yet (tools/standards_check.py; this list only shrinks).
 # asked of Mark through the coordinator as exceptions (30 Dec 2026): Neptune has no Community scenarios and no Guest build
+# core v0.225.0 (1 Jan 2027): Catch-up needs Neptune's own engine work (what each Command card still allows after its
+# turn ends: a card-by-card rules question for Mark); Optional rules ▸ would be empty today (no Neptune scenario has
+# optional rules that may change during a game). Both go in together.
+more.inGameRules

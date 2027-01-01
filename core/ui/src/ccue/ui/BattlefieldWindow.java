@@ -33,7 +33,7 @@ public final class BattlefieldWindow {
   public static JFrame frame() { return win; }
   public static boolean holds(Component c) { return isOpen() && content == c; }
   public static boolean isActive() { return isOpen() && win.isActive(); }
-  public static void toFront() { if (isOpen()) { win.toFront(); win.requestFocus(); } }
+  public static void toFront() { if (isOpen()) { OwnWindow.front(win); win.requestFocus(); } }   // a minimised one comes back too
 
   /** Shows c in the window (opening it if need be, over main's screen or the one it was last on). */
   public static void show(Window main, Component c, String title, Runnable closed) {

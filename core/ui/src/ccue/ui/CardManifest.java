@@ -169,7 +169,7 @@ public final class CardManifest {
   public static Window toggle(Component near, String title, Host host, String prefsNode) {
     Window was = open.get(prefsNode);
     if (was != null && was.isDisplayable()) {
-      if (!was.isShowing() || was instanceof Frame && (((Frame) was).getExtendedState() & Frame.ICONIFIED) != 0) { OwnWindow.front(was); return was; }
+      if (OwnWindow.minimised(was)) { Window back = OwnWindow.front(was); open.put(prefsNode, back); return back; }
       open.remove(prefsNode); was.dispose(); return null;
     }
     View v = new View(host);
@@ -182,7 +182,7 @@ public final class CardManifest {
     OwnWindow.keepPlace(win, prefsNode, new Rectangle(at.x + Math.max(0, at.width - 500), at.y + 120, 460, 600));
     // a quarter-second tick: a change of viewer the game didn't report (refreshAll) is still caught at once
     javax.swing.Timer tick = new javax.swing.Timer(250, e -> v.refresh());
-    win.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { tick.stop(); open.remove(prefsNode, win); views.remove(v); } });
+    win.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { tick.stop(); open.remove(prefsNode, e.getWindow()); views.remove(v); } });
     tick.start(); open.put(prefsNode, win); views.add(v);
     win.setVisible(true);
     return win;

@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+package ccue.ui;
+
+import java.awt.*;
+import java.awt.event.*;
+import java.util.prefs.Preferences;
+import javax.swing.*;
+
+/**
+ * The hand's place on the screen and its window of its own, one piece of code for every game (Mark, 1 Jan 2027: "do make
+ * the hand window / panel handling absolutely core for CCUE"), from Napoleonics' hand window. The game gives only its
+ * cards (the component that draws them), its colours and its words; this class does the rest:
+ * <ul>
+ * <li><b>The layouts</b> ({@link #layout}): Auto, above the battlefield (the band), a column down the left, rows (or a
+ * row) along the battlefield, and the window; Auto takes the band on wide maps and the column on the standard one.</li>
+ * <li><b>The window</b>: opened from the detach button on the hand's strip ({@link HandDock#place},
+ * {@link HandDock#paintButton}, {@link #click}) or a menu; normal title bar and buttons, minimisable ({@link HandDock#window});
+ * its title names whose hand it is and a band of that army's colour runs inside its edge ({@link HandWindow}), changing
+ * as the hand shown switches between two hands ({@link #refresh}); closing it puts the hand back.</li>
+ * <li><b>Its place and size</b>, kept on this computer: the place always, the size only when the player set it (the size
+ * the module chose to fit the cards is never saved over his; Napoleonics, #ccnue, 28 Dec 2026), so a window the player
+ * never sized fits its cards as it opens ({@link Host#need}; Mark, 1 Dec 2026: "why all the waster space when the default
+ * hand window pops up ?"). Whether the hand was out is kept too, and it comes out again with the next game ({@link #sync}).</li>
+ * <li><b>Docking with Shift</b> ({@link HandDock.Docker}), and the zone lit meanwhile ({@link #paintHint}).</li>
+ * <li><b>Back from the button when minimised</b> ({@link OwnWindow#front}).</li>
+ * </ul>
+ */
+public class HandWin {
+  /** The game's part. */
+  public interface Host {
+    /** The window the game is in (the owner), or null. */
+    Window owner();
+    /** The game's main panel: docking zones are measured on it and lit over it. */
+    JComponent game();
+    /** The hand's contents for a new window (the component that draws the cards, with anything the game puts round it). */
+    JComponent content();
+    /** The game's words ({@code ui.hand.title} "{0} hand", the HandDock keys, the layouts' names). */
+    Strings words();
+    /** The army whose hand the window shows now, in the game's words, or null before a game. */
+    String army();
+    /** That army's colour, for the band inside the window's edge. */
+    Color colour();
+    /** The layout the game takes when the window is docked (its own name for it: "BAND", "COLUMN", "ROWS"...). */
+    void docked(String layout);
+    /** The window opened or closed: the game lays its screen out again. */
+    void placed();
+    /** A layout's name in the game's words, for the lit zone. */
+    default String layoutName(String layout) { return words() == null ? layout : words().t("ui.handLayout." + layout); }
+    /** The docked layouts this game has, in its own names (with {@link #rowName()} for the bottom row), or null for all three
+     *  (BAND, the row, COLUMN). A Shift-drag to an edge whose layout the game lacks lights nothing and docks nothing
+     *  (core v0.225.1; Medieval, which had only the column, lit a band at the top and then docked to the column). */
+    default java.util.Set<String> layouts() { return null; }
+    /** The game's name for the bottom row layout ("ROW" or "ROWS"). */
+    default String rowName() { return "ROW"; }
+    /** The window's title when the game has its own, else null (then "&lt;army&gt; hand"). */
+    default String title() { return null; }
+    /** Whether the window shows the army band inside its edge (a classic look may not). */
+    default boolean band() { return true; }
+    /** Whether docking goes by Shift (core); false keeps a game's own (Napoleonics' 12 Days build keeps hold-to-dock). */
+    default boolean shiftDock() { return true; }
+    /** The cards' room in the window and what they need, as {cards component, needed size} after a paint, or null: the
+     *  window then fits them as it opens, unless the player sized it. */
+    default Object[] need() { return null; }
+    /** The narrowest the fitted window may be (its toolbar, if any). */
+    default int minWidth() { return 320; }
+    /** Where a window never placed opens, on the screen. */
+    default Point firstPlace() { JComponent g = game(); Point p = g != null && g.isShowing() ? g.getLocationOnScreen() : new Point(80, 80); return new Point(p.x + 120, p.y + 120); }
+    /** Its size before the player sizes it. */
+    default Dimension firstSize() { return new Dimension(720, 170); }
+    /** Called with the window each time one is made (a game's extra listeners, key bindings). */
+    default void made(Window w) { }
+  }
+
+  /** Auto's choice: the band above the battlefield on a wide map, the column beside the standard one. */
+  public static String layout(String choice, boolean wideMap) { return "AUTO".equals(choice) ? (wideMap ? "BAND" : "COLUMN") : choice; }
+
+  final Preferences prefs; final String key; final Host host;
+  Window win; HandDock.Docker docker; long openedAt;
+  /** The size this class last gave the window (opening, fitting): not saved as the player's. */
+  Dimension setSize;
+  /** Where a dragged window would dock, in the game panel's coordinates, and the layout; null when none. */
+  Rectangle hint; String hintMode;
+
+  /** prefs: the node (e.g. "ccnue/cardWindows"); key: this window's name in it ("hand"): key.x, .y, .w, .h, .sized, .detached. */
+  public HandWin(Preferences prefs, String key, Host host) { this.prefs = prefs; this.key = key; this.host = host; }
+
+  public boolean isOpen() { return win != null && win.isDisplayable(); }
+  /** The window, or null. */
+  public Window window() { return isOpen() ? win : null; }
+  /** Whether the player left the hand out in its window (kept on this computer). */
+  public boolean detached(boolean byDefault) { return prefs.getBoolean(key + ".detached", byDefault); }
+
+  /** The detach button pressed (or the menu item): opens the window, or brings it back, minimised or not. */
+  public void open() {
+    if (isOpen()) { front(); return; }
+    Window owner = host.owner();
+    win = HandDock.window(owner, titleNow());
+    ((RootPaneContainer) win).setContentPane(host.content());
+    win.setMinimumSize(new Dimension(HandStrip.WIN_MIN_W, HandStrip.WIN_MIN_H));   // the cards always fit on it (HandStrip)
+    int w = prefs.getInt(key + ".w", host.firstSize().width), h = prefs.getInt(key + ".h", host.firstSize().height);
+    Point first = host.firstPlace();
+    win.setBounds(prefs.getInt(key + ".x", first.x), prefs.getInt(key + ".y", first.y), w, h);
+    setSize = new Dimension(w, h);
+    Window me = win;
+    win.addComponentListener(new ComponentAdapter() {
+      void save() {
+        if (win != me || OwnWindow.minimised(me)) return;
+        Rectangle b = me.getBounds();
+        if (b.x <= -30000 || b.y <= -30000) return;   // where Windows puts a minimised window
+        prefs.putInt(key + ".x", b.x); prefs.putInt(key + ".y", b.y);
+        if (b.getSize().equals(setSize)) return;   // the fit's size, not the player's
+        prefs.putInt(key + ".w", b.width); prefs.putInt(key + ".h", b.height); prefs.putBoolean(key + ".sized", true);
+      }
+      @Override public void componentMoved(ComponentEvent e) { save(); }
+      @Override public void componentResized(ComponentEvent e) { save(); }
+    });
+    win.addWindowListener(new WindowAdapter() {
+      @Override public void windowClosing(WindowEvent e) { prefs.putBoolean(key + ".detached", false); }
+      @Override public void windowClosed(WindowEvent e) { if (win == e.getWindow()) { win = null; gone(); } }   // closed by the player (close() cleans up itself)
+    });
+    prefs.putBoolean(key + ".detached", true);
+    openedAt = System.currentTimeMillis();
+    host.made(win);
+    refresh();
+    win.setVisible(true);
+    if (!prefs.getBoolean(key + ".sized", false)) fitSoon();   // a size the player chose stays as he left it
+    if (host.shiftDock()) follow();
+    host.placed();
+  }
+  void gone() { clear(); host.placed(); }
+  void clear() {
+    win = null; if (docker != null) { docker.stop(); docker = null; }
+    if (hint != null) { hint = null; hintMode = null; repaintGame(); }
+  }
+  /** Brings the open window to the front, also when minimised. */
+  public void front() {
+    if (!isOpen()) return;
+    Window w = OwnWindow.front(win);
+    if (w != win) { win = w; if (host.shiftDock()) follow(); }
+  }
+  /** Closes it without changing whether the player wants it out (the game closed, or the layout has no use for it). */
+  public void close() { if (win != null) { Window w = win; clear(); w.dispose(); } }
+  /** Docks the hand in a layout: closes the window and tells the game. */
+  public void dock(String layout) {
+    prefs.putBoolean(key + ".detached", false);
+    close();
+    host.docked(layout);
+    host.placed();
+  }
+  /** On each refresh of the game: open it if the player left it out (or byDefault), close it when not wanted. */
+  public void sync(boolean wanted, boolean byDefault) {
+    if (!wanted) { close(); return; }
+    JComponent g = host.game();
+    if (!isOpen() && g != null && g.isShowing() && detached(byDefault)) SwingUtilities.invokeLater(() -> { if (!isOpen() && g.isShowing()) open(); });
+  }
+  String titleNow() {
+    String t = host.title();
+    if (t != null) return t;
+    String a = host.army();
+    return HandWindow.title(host.words(), a == null ? "" : a).trim();
+  }
+  /** Title and band for the hand shown now (call on every repaint of the hand: one player may hold both hands). */
+  public void refresh() {
+    if (!isOpen()) return;
+    String t = titleNow();
+    if (win instanceof Dialog && !t.equals(((Dialog) win).getTitle())) ((Dialog) win).setTitle(t);
+    if (win instanceof Frame && !t.equals(((Frame) win).getTitle())) ((Frame) win).setTitle(t);
+    Container cp = ((RootPaneContainer) win).getContentPane();
+    Color c = host.colour();
+    if (host.band() && c != null && cp instanceof JComponent) {
+      JComponent k = (JComponent) cp;
+      if (!c.equals(k.getClientProperty("ccue.handWindow.colour"))) { k.setBorder(HandWindow.band(c)); k.putClientProperty("ccue.handWindow.colour", c); k.revalidate(); k.repaint(); }
+    }
+  }
+  /** Fits the window to its cards as it pops up, twice (fewer rows may suit the new shape); never narrower than minWidth. */
+  void fitSoon() {
+    javax.swing.Timer t = new javax.swing.Timer(120, null);
+    int[] n = { 0 };
+    t.addActionListener(e -> {
+      if (win == null || !win.isShowing() || ++n[0] > 2) { t.stop(); return; }
+      Object[] nd = host.need();
+      if (nd == null || !(nd[0] instanceof JComponent) || !(nd[1] instanceof Dimension)) { t.stop(); return; }
+      JComponent cards = (JComponent) nd[0]; Dimension need = (Dimension) nd[1];
+      int dw = win.getWidth() - cards.getWidth(), dh = win.getHeight() - cards.getHeight();
+      int w = Math.max(host.minWidth(), Math.min(win.getWidth(), need.width + dw)), h = Math.max(140, Math.min(win.getHeight(), need.height + dh));
+      if (w != win.getWidth() || h != win.getHeight()) { setSize = new Dimension(w, h); win.setSize(w, h); } else t.stop();
+    });
+    t.start();
+  }
+  void follow() {
+    if (docker != null) docker.stop();
+    docker = new HandDock.Docker(win, new HandDock.Host() {
+      @Override public Rectangle gameOnScreen() { JComponent g = host.game(); return g != null && g.isShowing() ? new Rectangle(g.getLocationOnScreen(), g.getSize()) : null; }
+      @Override public String modeAt(Rectangle w, Rectangle g) { return modeFor(HandDock.edge(w, g), host.rowName(), host.layouts()); }
+      @Override public void hint(String mode, Rectangle zone) {
+        JComponent g = host.game();
+        hintMode = mode; hint = mode == null || g == null ? null : HandDock.zone(mode.equals(host.rowName()) ? "ROW" : mode, g.getSize());
+        repaintGame();
+      }
+      @Override public void dock(String mode) { if (isOpen()) HandWin.this.dock(mode); }
+    }).dragByContent();
+  }
+  /** The game's layout for an edge ({@link HandDock#edge}), or null when the game has no such docked layout. */
+  public static String modeFor(String edge, String rowName, java.util.Set<String> layouts) {
+    String m = "ROW".equals(edge) ? rowName : edge;
+    return m == null || (layouts != null && !layouts.contains(m)) ? null : m;
+  }
+  void repaintGame() { JComponent g = host.game(); if (g != null) g.repaint(); }
+
+  /** The lit zone where a dragged window would dock, over the game panel: call from its paintChildren. */
+  public void paintHint(Graphics g0) {
+    if (hint == null || hintMode == null) return;
+    paintZone(g0, hint, HandDock.dockText(host.words(), host.layoutName(hintMode)), "COLUMN".equals(hintMode), host.game() != null ? host.game().getFont() : null);
+  }
+  /** A docking zone and its words, as every game draws it. */
+  public static void paintZone(Graphics g0, Rectangle z, String words, boolean column, Font base) {
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setColor(new Color(90, 150, 230, 70)); g.fillRoundRect(z.x + 3, z.y + 3, z.width - 6, z.height - 6, 14, 14);
+    g.setColor(new Color(90, 150, 230, 220)); g.setStroke(new BasicStroke(3f)); g.drawRoundRect(z.x + 3, z.y + 3, z.width - 6, z.height - 6, 14, 14);
+    g.setFont((base != null ? base : new Font("SansSerif", Font.PLAIN, 12)).deriveFont(Font.BOLD, 14f)); FontMetrics fm = g.getFontMetrics();
+    int tw = fm.stringWidth(words), tx = Math.max(z.x + 8, z.x + (z.width - tw) / 2), ty = column ? z.y + 60 : z.y + z.height / 2;
+    g.setColor(new Color(20, 30, 60, 200)); g.fillRoundRect(tx - 10, ty - fm.getAscent(), tw + 20, fm.getHeight() + 6, 10, 10);
+    g.setColor(Color.WHITE); g.drawString(words, tx, ty + 2);
+    g.dispose();
+  }
+  /** The zone being lit now, or null (for tests and games that draw it themselves). */
+  public Rectangle hint() { return hint; }
+  public String hintMode() { return hintMode; }
+
+  /** A click on the hand's strip: true when it hit the detach button at r (then the window opens or comes back). */
+  public boolean click(Point p, Rectangle r) { if (r == null || !r.contains(p)) return false; open(); return true; }
+  /** The detach button's tooltip at p, or null. */
+  public String tip(Point p, Rectangle r) { return r != null && r.contains(p) ? HandDock.tip(host.words()) : null; }
+}
