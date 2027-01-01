@@ -19,6 +19,9 @@ Kinds of check (the register's third column):
   code <regex>         the game's own code (vassal/src, engine/src; not core/) must contain a match
   no-text <regex>      no English text the code uses may match (a banned word or form)
   no-code <regex>      the game's own code must not match
+  ui-code / no-ui-code     the same, over vassal/src only (the Vassal side: the engine never touches Vassal, so its
+                           reflection on its own classes, such as copying a game, is not a door into Vassal; v0.227.0)
+  test-code / no-test-code the same, over the game's tests and checks (harness/, */test; v0.227.0)
   screen <path>        checked by the screen walk (tools/vassal-compat), not here: listed, never failed
 """
 import json, os, re, sys
@@ -64,14 +67,24 @@ def load_owed(path):
     return {l.split('#')[0].strip() for l in open(path, encoding='utf-8') if l.split('#')[0].strip()}
 
 
-def game_code():
+def game_code(tops=('vassal/src', 'engine/src')):
     out = []
-    for top in ('vassal/src', 'engine/src'):
+    for top in tops:
         for d, _, files in os.walk(os.path.join(ROOT, top)):
             for f in files:
                 if f.endswith('.java'):
                     out.append(open(os.path.join(d, f), encoding='utf-8', errors='replace').read())
     return '\n'.join(out)
+
+
+def test_tops():
+    tops = ['harness']
+    for top in ('engine', 'vassal', 'ui'):
+        if os.path.isdir(os.path.join(ROOT, top, 'test')):
+            tops.append(top + '/test')
+    if os.path.isdir(os.path.join(ROOT, 'test')):
+        tops.append('test')
+    return tuple(tops)
 
 
 def core_code():
@@ -113,6 +126,7 @@ def main():
         return
     items, ex, owed = load_register(REG), load_exceptions(EXC), load_owed(OWED)
     code, me = game_code(), game_name()
+    bodies = {'ui-code': None, 'test-code': None}
     allcode = code + '\n' + core_code()
     texts, used = game_texts(code, False), game_texts(allcode, True)
     missing, lines = [], []
@@ -123,7 +137,13 @@ def main():
         if k == 'screen':
             state = 'screen'
         else:
-            body = (used if k.startswith('no-') else texts) if k.endswith('text') else code
+            base = k[3:] if k.startswith('no-') else k
+            if base in bodies:
+                if bodies[base] is None:
+                    bodies[base] = game_code(('vassal/src',) if base == 'ui-code' else test_tops())
+                body = bodies[base]
+            else:
+                body = (used if k.startswith('no-') else texts) if k.endswith('text') else code
             found = re.search(pat, body, re.M) is not None
             ok = found if not k.startswith('no-') else not found
             state = 'passed' if ok else ('excepted' if it['id'] in ex else 'owed' if it['id'] in owed else 'MISSING')

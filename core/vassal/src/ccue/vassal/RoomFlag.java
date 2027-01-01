@@ -1,7 +1,5 @@
-package ccnepue.vassal;
+package ccue.vassal;
 
-import ccue.vassal.DiceService;
-import ccue.vassal.RoomLink;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,15 +15,15 @@ import java.util.logging.Logger;
  * The room never runs the rules; every computer checks each move it receives. When another seat's move fails this
  * computer's check, it is reported once to the room, which keeps it for the game's audit page with this module's
  * version (an older module can refuse what a newer rule allows: a record, not a verdict).
- * Possibly core (a seam: no CCA types here); noted for cc-ue-core docs/seeding.md.
+ * In core since v0.240.0 (shared services, step 2; was copied into every game).
  */
-final class RoomFlag {
+public final class RoomFlag {
   private static final Logger LOG = Logger.getLogger(RoomFlag.class.getName());
   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
   private RoomFlag() { }
 
   /** Reports move n; true when the room kept it (or had it already). An older service, or no network: false, quietly. */
-  static boolean report(String game, String seat, RoomLink.SeatToken t, int n, String reason, String version) {
+  public static boolean report(String game, String seat, RoomLink.SeatToken t, int n, String reason, String version) {
     if (t == null || n < 1) return false;
     String why = reason == null || reason.isEmpty() ? "?" : reason.length() > 300 ? reason.substring(0, 299) + "…" : reason;
     try {

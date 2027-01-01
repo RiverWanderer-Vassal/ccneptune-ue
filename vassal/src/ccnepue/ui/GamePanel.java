@@ -261,7 +261,7 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
-        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (selectedCard != null) { selectedCard = null; refresh(); return; } PlayerAids.escape(GamePanel.this); });
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (selectedCard != null) { selectedCard = null; refresh(); return; } escapeHand(); });   // lowest priority: the hand's window (core HandWin.escape, v0.230.0; was the Player Aids)
     reset.setMargin(new Insets(2, 4, 2, 4)); reset.setFocusable(false); reset.addActionListener(e -> resetPhase());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
     JButton banner = new ccue.ui.ReadableButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
@@ -438,7 +438,7 @@ public final class GamePanel extends JPanel {
   /** The hand's own window while it is open (core HandWin), else null. */
   public Window handWin;
   ccue.ui.HandWin handCore;
-  boolean handOut() { return handCore != null && handCore.isOpen(); }
+  boolean handOut() { return handCore != null && handCore.away(); }   // out, or closed by the player: never docked again by closing it (core HandWin.away, v0.230.0; standard hand.closeOnly)
   /**
    * The hand's own window is core's (ccue.ui.HandWin, v0.220.0; Mark, 1 Jan 2027: "do make the hand window / panel
    * handling absolutely core for CCUE"): place and size kept on this computer, fitted to the cards as it opens, docked
@@ -544,6 +544,10 @@ public final class GamePanel extends JPanel {
   }
   /** The hand in a window of its own (the strip's button, or More…): core HandWin opens it, or brings it back. */
   void detachHand() { handCore().open(); }
+  /** Escape: the hand's window opened or closed, never docked, never the Player Aids (core HandWin.escape, v0.230.0; Mark,
+   *  1 Jan 2027, 11:17). One window holds whichever hand this screen shows (solo: the side to play's), so there is no
+   *  other hand's window to close. */
+  void escapeHand() { Game g = c.game(); ccue.ui.HandWin.escape(g == null || hand.handSide() == null ? null : handCore()); }
   static java.util.prefs.Preferences handPrefs() { return java.util.prefs.Preferences.userRoot().node("ccnepue/handWindow"); }
 
   // ---------------------------------------------------------------- the battle log: docked at the right, or a window of its own
@@ -617,6 +621,8 @@ public final class GamePanel extends JPanel {
     syncLogWindow(); OffBoardWindow.refresh(this);
     placeHands();
     handCore().sync(true, false);   // out again if the player left it out (core HandWin)
+    { Decision nd = g.decision();   // a prompt that needs a card from this hand: a window the player closed opens again once (core v0.230.0, HandWin.cardNeeded)
+      handCore().cardNeeded(nd != null && (nd.kind == Kind.PLAY_CARD || nd.kind == Kind.EPIC_PLAY) && nd.side == hand.handSide() && c.canActOn(nd) && !c.replayingLog()); }
     FilmRecorder fr = c.recorder();
     if (fr != null && fr.recording() && g.phase() == Game.Phase.OVER) { fr.stop(g.historySize()); flash(I18n.t("ui.film.over")); }   // the film ends with the game
     if (g.turn() != turnSeen) { turnSeen = g.turn(); board.trackTurn(); selectedCard = null; }
@@ -1542,6 +1548,8 @@ public final class GamePanel extends JPanel {
     final Rectangle vbArea = new Rectangle();
     /** Where this bar's clock is drawn (a click pauses or resumes both clocks), or null. */
     Rectangle clockArea;
+    /** Where the hand icon with its card count is drawn, or null. */
+    Rectangle cardArea;
     StatusBar() {
       setPreferredSize(new Dimension(400, H));
       addMouseListener(new MouseAdapter() {
@@ -1549,6 +1557,9 @@ public final class GamePanel extends JPanel {
           if (g == null) return;
           if (clockArea != null && clockArea.contains(e.getPoint())) { c.toggleClocks(); leftBar.repaint(); rightBar.repaint(); return; }   // Pause / Resume
           if (vbArea.contains(e.getPoint())) { NepBannerTrack.toggle(StatusBar.this, GamePanel.this, s); return; }   // the banner track (core v0.124.0)
+          // the hand icon with its card count: the hand's window again, if it is closed or minimised (core v0.230.0 HandWin.open;
+          // Mark, 1 Jan 2027, 11:12), showing this side's hand
+          if (cardArea != null && cardArea.contains(e.getPoint()) && handCore != null && handCore.away()) { pinnedHand = s; pinnedTurn = g.turn(); handCore.open(); hand.repaint(); return; }
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
         }
@@ -1623,7 +1634,8 @@ public final class GamePanel extends JPanel {
       int handN = g.handShown(s);
       java.util.List<ccue.ui.CountIcons.Count> counts = java.util.Collections.singletonList(new ccue.ui.CountIcons.Count("cmd", handN, I18n.t("ui.panel.cnt.cmd", handN), true, Art.get("Command_card_back.png"), null, null, null));
       int cx0 = bx + gr.getFontMetrics().stringWidth(bl) + (compact ? 8 : 12);
-      if (cx0 + ccue.ui.CountIcons.width(gr, counts, compact) < (mirror ? textEdge - textW - 4 : getWidth() - 6)) ccue.ui.CountIcons.paint(gr, counts, cx0, compact ? 15 : 13, compact, null);
+      cardArea = null;
+      if (cx0 + ccue.ui.CountIcons.width(gr, counts, compact) < (mirror ? textEdge - textW - 4 : getWidth() - 6)) ccue.ui.CountIcons.paint(gr, counts, cx0, compact ? 15 : 13, compact, (r, k) -> cardArea = r);
       gr.setFont(lab); gr.setColor(Color.WHITE);
       vbArea.setBounds(bx - 4, 0, Math.max(gr.getFontMetrics().stringWidth(bl), slots * step) + 8, getHeight());
       for (int i = 0; i < slots; i++) {

@@ -1,6 +1,7 @@
 # Core's register of checkable standards (docs/standards-register.md). One line per item, tab-separated:
 # id	standard (docs/standards.md row)	kind	pattern	since	games (blank: all; else the game packages it applies to)
-# Kinds: text / code (must match), no-text / no-code (must not match), screen (the screen walk checks it; listed only).
+# Kinds: text / code (must match), no-text / no-code (must not match), ui-code / test-code and their no- forms (vassal/src
+# only; tests and checks only), screen (the screen walk checks it; listed only).
 # The game's own exceptions, with Mark's words: standards-exceptions.txt in its repository. Started 30 Dec 2026 from the
 # review of the five modules (38 rows found missing or different).
 title.noRulesEnforced	The title line	no-text	rules-enforced	v0.162.0
@@ -77,11 +78,14 @@ cards.help	Special cards (never Command cards) carry a "?" help mark at the bott
 unitMenu.core	A unit's actions in its right-click menu (core UnitMenu)	code	UnitMenu\.	v0.183.0
 browser.column	Scenario browser: one middle column for every game (core BrowserColumn)	code	BrowserColumn\(	v0.186.0
 browser.playModes	Scenario browser: one question first (core PlayModes)	code	PlayModes\(	v0.188.0
+browser.groupTournament	Scenario browser: Group by › 🏆 Tournament while the module knows a schedule (core TournamentBar.groupChoice, ScenarioGroups.BY_TOURNAMENT)	code	TournamentBar\.groupChoice\(|BY_TOURN	v0.227.0
 tieBreaks.named	Match tie-breaks named as such (core GameOver.tieLabel)	code	GameOver\.tieLabel	v0.189.0
 tieBreaks.shared	One set of Match tie-breaks for both players, told before the start (core GameOver.matchBegins)	code	matchBegins\(	v0.194.0
 pieces.sharedSizes	Labels and one block at shared sizes (core PieceSizes)	code	PieceSizes\.	v0.192.0
 hands.allCards	Hidden hands protect every card: every hidden deck dealt locked; harness HiddenCardsCheck (save, log, commands, screen)	code	HiddenCardsCheck	v0.216.2
 labels.sizes	Labels view: foot 24 mm, mounted 25.5 mm, the rest in proportion; Leader closer in (core PieceSizes.labelPlaces)	code	labelPlaces\(	v0.215.0
+one.sizes	One block view at 85% of the Labels view's sizes, its block thickness in proportion (Kind.oneD), bottom edge on the board (core PieceSizes.onePlaces, Kind.oneW)	code	onePlaces\(|oneW\(	v0.230.0
+tilt.blocksFigures	The tilted board in the Blocks, Figures and One block views, never Labels (core PieceSizes.tiltFor)	code	tiltFor\(	v0.232.0
 labels.code	Labels view: the unit code in the strength numeral's form, one size on every label (core PieceSizes.codeMm)	code	codeMm\(	v0.215.0
 pieces.numeralFixed	Strength numbers: one numeral size in Labels, One block and multi-block (core PieceSizes.numeralMm)	code	numeralMm\(	v0.199.0
 leaders.namePlate	Leader names on a plate, off by default in game (core LeaderName)	code	LeaderName\.	v0.199.0
@@ -117,6 +121,8 @@ lessons.core	Lessons on core (core Lesson, LessonRun, LessonCoach)	code	ccue\.le
 clicks.neverHeld	A click made while the game is busy is played later or refused with a note, never held silently	screen	Two copies at the table with hidden hands, the bot clicking while a card is dealt: no stall, each click played or refused with a note	v0.211.3
 hand.detachButton	The hand detaches from a button on its own strip (core HandDock.paintButton), not only a menu	code	HandDock\.paintButton\(	v0.218.0
 hand.shiftDock	The hand window docks only with Shift held (core HandDock.Docker, or HandWin)	code	HandDock\.Docker\(|HandWin\(	v0.218.0
+hand.closeOnly	Closing the hand window only closes it (never docks); the hand icon with the card count opens it again; a prompt that needs a card reopens it (core HandWin.open/cardNeeded)	code	cardNeeded\(	v0.230.0
+hand.escape	Escape opens and closes the active hand's window, closing the other hand's in solo; never docks, never the player aids (core HandWin.escape)	code	HandWin\.escape\(	v0.230.0
 hand.core	The hand's window on core HandWin (place and size kept, fitted, Shift docking, minimise, two hands)	code	HandWin\(	v0.220.0
 hand.strip	The hand strip's card and button places from core HandStrip, with a rendered check in every layout	code	HandStrip\.layout\(	v0.221.0
 unitDetails.noSetting	Unit details: no full card on hover; the only setting is Unit summary on hover (old saved choices never read)	no-code	UnitDetails\.(set|parse|migrateOnce)\(|UnitDetails\.MODES|ui\.unitDetails\.(HOVER|OFF|SHIFT)	v0.223.0
@@ -124,9 +130,17 @@ rulesOff.button	Turn rules off… button in the commands panel: off / waiting fo
 more.inGameRules	More… has Optional rules ▸ (logged override, opponent agrees online) and Catch-up (core InGameRules)	code	InGameRules\.	v0.225.0
 online.button	Toolbar Online button: connect, Join a game…, leave the room, Rooms and players… in a window (core OnlineButton)	code	OnlineButton\.hook\(	v0.225.0
 tools.startHereAsNew	Tools › Start here as a new player, this session only, nothing saved (core ModuleMenus.Tools.startHereAsNew)	code	startHereAsNew\(	v0.225.0
-log.window	The battle log's ⧉ button takes it into a window of its own and back, place and size kept (core LogWindow)	code	LogWindow\(	v0.225.0
+log.window	The battle log's ⧉ button takes it into a window of its own and back, place and size kept (core LogWindow)	code	\bLogWindow\(	v0.225.0
 retire.hidden	Vassal's Retire button stays hidden, also after a game starts (core RetireHidden)	code	RetireHidden\.keep\(	v0.225.0
-vassal.oneDoor	S12. One door to Vassal's internals: no reflection into Vassal outside core VassalHooks (VassalHooks.get/set/call, KNOWN row first)	no-code	\.setAccessible\(	v0.226.0
+vassal.oneDoor	S12. One door to Vassal's internals: no reflection into Vassal outside core VassalHooks (VassalHooks.get/set/call, KNOWN row first)	no-ui-code	\.setAccessible\(	v0.226.0
 words.quitModule	Player text says "Quit the module", never "quit Vassal" (Mark, 22 Dec 2026; core ModuleReplaced.WORDS)	no-text	(?i)\bquit Vassal\b	v0.226.0
 settings.order	Settings tabs in the standard order: Game Display, Game Manual, Game Setup, Game System (core SettingsOrder.open before any setting)	code	SettingsOrder\.open\(	v0.226.0
 settings.sharedTabs	A setting several games share sits on the same tab in every game (core SettingsTabs.SHARED)	screen	Open Settings: Only ask when I hold a reaction card on Game Setup; Start at the scenario browser on Game System; Click-o-Matic on Game Manual	v0.226.0
+cards.takeBack	With Touch move off, Back takes back a Command card play (card back in hand, hidden again with hidden hands) unless it drew, rolled or showed other hidden cards	screen	Open hands, Touch move off: play a Command card, press Back: the card is back in the hand, the turn at its card play	v0.234.0
+services.serverNames	Turn-based games: player names, invitations and the game list from core (ServerNames with its Host, or core ServerPlay's), no copy of its own	code	ServerNames\.Host|ServerPlay\.Host	v0.236.0
+services.serverPlay	Turn-based games on the server from core (ServerPlay with its Host; RoomText, RoomFlag), no copy of its own	code	ServerPlay\.Host	v0.240.0
+one.layout	One block view: pieces placed by core OneBlockLayout (table of every mix, nearest match otherwise)	code	OneBlockLayout\.get\(	v0.243.0
+labels.layout	Labels view: pieces placed by core LabelLayout (table of every flat mix, nearest match otherwise; counters whole, Paper Strength partly under the labels)	code	LabelLayout\.get\(	v0.244.0
+labels.bevel	Labels view: each label face-on and bevelled by core Bevel, no drop shadow (PieceLook.labelCounterBevelled)	code	labelCounterBevelled\(	v0.244.0
+blocks.flatLayout	Flat Blocks view: blocks, Leader, counters and markers placed by core FlatBlocks (markers behind the blocks and the Leader)	code	FlatBlocks\.	v0.241.0
+markers.bevel	Counters and markers lying on hexes (Napoleonics, Ancients, Medieval) in the flat views bevelled by core Bevel, no drop shadow	code	Bevel\.of\(	v0.241.0	ccnue,ccaue,ccmue

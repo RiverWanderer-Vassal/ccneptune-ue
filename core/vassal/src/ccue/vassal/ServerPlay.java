@@ -1,16 +1,7 @@
-package ccnepue.vassal;
+package ccue.vassal;
 
-import ccnepue.engine.Action;
-import ccnepue.engine.Decision;
-import ccnepue.engine.Game;
-import ccnepue.engine.Scenario;
-import ccue.engine.Side;
-import ccnepue.ui.I18n;
-import ccnepue.ui.ScenarioBrowser;
 import ccue.table.Identity;
-import ccue.vassal.AccountIdentity;
-import ccue.vassal.DiceService;
-import ccue.vassal.RoomLink;
+import ccue.ui.Strings;
 import java.awt.Component;
 import java.net.http.WebSocket;
 import java.util.ArrayList;
@@ -32,16 +23,115 @@ import VASSAL.configure.StringConfigurer;
  * opponent opens the game from the server (Games on the server…) with no file to swap. While both have the game open,
  * actions also arrive live. The game's log is still written here as before.
  *
- * <p>Ported from CCN UE's copy (29 Dec 2026, Mark: "a comprehensive update", Discord "with the same level of integration
- * as 12 Days"); copied from CCA 0.1.318 for Neptune (29 Dec 2026); the move into core is a candidate in core's docs/seeding.md. Neptune, like CCA, has no
- * anticipated answers, so every move goes to the room confirmed. Bot games never use the room (core principle: bot
- * games are "here" games).
+ * <p>Anticipated moves are kept as UE play by email has them: an answer assumed for the absent opponent goes to the
+ * room marked assumed. It and what follows stay pending, seen by the two players only (never by observers or
+ * spectator links), until the opponent confirms it (by playing on) or answers differently, which drops it and what
+ * followed. Bot games never use the server (core principle: bot games are "here" games).
+ *
+ * <p>In core since v0.240.0 (shared services, step 2, docs/plans/shared-services-move.md): it was copied into every game
+ * from Napoleonics'. The game gives its words, its game and its window through {@link Host}. One module runs in a
+ * Vassal process, so the games list, the waiting count and the player names are kept once ({@link #HOST}).
  */
-final class ServerPlay {
-  static final Logger LOG = Logger.getLogger(ServerPlay.class.getName());
-  static final String PREF_GAMES = "ccnepue.serverGames";
+public final class ServerPlay {
+  public static final Logger LOG = Logger.getLogger(ServerPlay.class.getName());
 
-  final CCNepUEModule m;
+  /** What is the game's: its words, the game open now, its window. Everything is asked on the event thread unless said. */
+  public interface Host {
+    /** The package-style prefix ("ccnue"): the preference names ({@code <prefix>.serverGames}), threads, the tests' {@code <prefix>.moveDays}. */
+    String prefix();
+    /** An army's name as players read it, from the seat's army: by default a Napoleonics-style nation name, "FRENCH" to
+     *  "French"; a game whose armies are the scenario's own side names ("Sassanid Persian") returns it unchanged. */
+    default String armyName(String army) { return army == null || army.isEmpty() ? army : army.charAt(0) + army.substring(1).toLowerCase(); }
+    Strings words();
+    /** The module's window, for the dialogs. */
+    Component holder();
+    /** This module's version ("0.1.560") and name. */
+    String version();
+    String moduleName();
+    /** The player's name as Vassal has it. */
+    String localName();
+    /** Whether a game is open. */
+    boolean gameOpen();
+    /** The open game's actions (encoded, as saved), and how many it has (a finished game's last card records included). */
+    List<String> history();
+    int historySize();
+    /** Whether the open game's last step revealed something (dice, a card): the room cannot take it back. */
+    boolean lastStepRevealed();
+    /** Whose decision comes next in the open game (seat, kind, turn); null when it is over. mover: the seat that just moved. */
+    RoomLink.Awaiting awaiting(String mover);
+    /** The game replayed from the scenario's text through these actions: whether its last step revealed something, and
+     *  whose decision follows (as {@link #awaiting}). Off the event thread. */
+    Step replayed(String scenarioText, List<String> actions, String mover);
+    /** The seat of the first decision of a new game of this scenario (after no actions), or null. Off the event thread. */
+    String firstSeat(String scenarioText);
+    /** A record at the end of the history that stays on this computer (a hidden-hands game's cards once it is over). */
+    boolean keptHere(String action);
+    /** The kind of an action, for the room's audit page ("MOVE"), or "?". */
+    String actionKind(String action);
+    /** The first of these actions this module's rules refuse, from the scenario's start: {its index, why}; null if none
+     *  (or one this module cannot read). Off the event thread. */
+    String[] firstRefused(String scenarioText, List<String> actions);
+    /** The board is still showing the last move (animations, dice) or its sounds play: the next waits. */
+    boolean busy();
+    /** Redraw the board and panels. */
+    void refresh();
+    /** The seat this computer plays ("TOP"), or null. */
+    String mySeat();
+    /** A game against a bot (never on the server: bot games are "here" games). */
+    boolean botGame();
+    /** No room opens for this game (a bot game, or no seat): what the game does instead (a saved game by email). */
+    default void noRoom() {}
+    /** The room could not be opened (after the chat note): what to do instead (by email as before; the Fair Play sign-in). */
+    void notOpened(Exception e);
+    /** The name the service knows the game's scenario by, and the game's dice game when it has one (else null). */
+    String serviceLabel();
+    String diceGame();
+    /** The seats and their armies for the room ("TOP" -> "FRENCH"), in seat order. */
+    Map<String, String> seatArmies();
+    /** A seat's army as the game lists it ("French"). */
+    String rosterName(String seat);
+    /** The open game's scenario (its name), and a scenario's text (null when this module has none: a Guest). */
+    String scenarioName();
+    String scenarioText(String scenario);
+    /** Keep a scenario's text that came with the room (a Guest). */
+    void carry(String scenario, String text);
+    /** Apply an action from the room as if from the table (sd: the seat, with "*" for an answer assumed for the absent
+     *  opponent); the reason this computer's rules refused it, or null. */
+    String receive(String sd, String action);
+    /** A short note over the board. */
+    void flash(String text);
+    /** Load the game from the scenario through these actions with no side question (the seat is the room's), keeping
+     *  the room's carried text when asked; the reason the moves could not all be rebuilt, or null. */
+    String load(String scenario, List<String> actions, boolean keepCarried);
+    /** Take this seat (the room's) without asking. */
+    void claimSide(String seat);
+    /** A refusal in the player's words when the game words it itself (Fair Play sign-in, a ban); null: core's. */
+    default String refusalWhy(Exception e) { return null; }
+    /** The game code dialog's title ("By email"). */
+    default String emailTitle() { return words().t("ui.where.EMAIL"); }
+    /** A short note in the module's chat. */
+    default void warn(String text) { GameModule.getGameModule().warn(text); }
+  }
+  /** A replayed game's last step: whether it revealed something, and whose decision follows. */
+  public static final class Step {
+    public final boolean revealed; public final RoomLink.Awaiting next;
+    public Step(boolean revealed, RoomLink.Awaiting next) { this.revealed = revealed; this.next = next; }
+  }
+
+  /** The module's host (one module to a Vassal process). */
+  static volatile Host HOST;
+  /** An army's name by the module's Host (the default before the module made one). */
+  static String armyOf(String army) {
+    Host h = HOST;
+    if (h != null) return h.armyName(army);
+    return army == null || army.isEmpty() ? army : army.charAt(0) + army.substring(1).toLowerCase();
+  }
+  static Strings w() { return HOST.words(); }
+  static String t(String key, Object... args) { return HOST.words().t(key, args); }
+  /** The preference that lists this computer's games on the server. */
+  public static String prefGames() { return HOST.prefix() + ".serverGames"; }
+
+  final Host m;
   RoomLink link; String seat; RoomLink.SeatToken token; volatile WebSocket socket; volatile boolean closing;
   /** The game open from the server (its id), and the actions still to play back since this player last had it. */
   String game; final java.util.ArrayDeque<RoomLink.Action> backlog = new java.util.ArrayDeque<>(); javax.swing.Timer playing;
@@ -54,37 +144,55 @@ final class ServerPlay {
   void playBack(List<RoomLink.Action> later) {
     backlog.clear(); backlog.addAll(later); playedBack = later.size();
     if (backlog.isEmpty()) { seenNow(); return; }
-    GameModule.getGameModule().warn(I18n.t(backlog.size() == 1 ? "ui.server.playBack1" : "ui.server.playBack", backlog.size()));
+    m.warn(t(backlog.size() == 1 ? "ui.server.playBack1" : "ui.server.playBack", backlog.size()));
     startPlayer(1200);
   }
   /** Applies the backlog one move at a time, each once the board and the sounds of the one before have finished. */
   void startPlayer(int firstDelay) {
     if (playing != null) playing.stop();
     playing = new javax.swing.Timer(400, e -> {
-      if (link == null || m.game == null) { ((javax.swing.Timer) e.getSource()).stop(); backlog.clear(); return; }
-      if (m.panel != null && m.panel.board().busy() || ccnepue.ui.Sounds.pending()) return;
+      if (link == null || !m.gameOpen()) { ((javax.swing.Timer) e.getSource()).stop(); backlog.clear(); return; }
+      if (m.busy()) return;
       RoomLink.Action a = backlog.poll();
-      if (a == null) { ((javax.swing.Timer) e.getSource()).stop(); playing = null; seenNow(); if (m.panel != null) m.panel.refresh(); return; }
-      if (a.n <= m.game.historySize()) return;
-      if (a.n != m.game.historySize() + 1) { ((javax.swing.Timer) e.getSource()).stop(); playing = null; backlog.clear(); resync(); return; }
+      if (a == null) { ((javax.swing.Timer) e.getSource()).stop(); playing = null; seenNow(); m.refresh(); return; }
+      if (a.n <= m.historySize()) return;
+      if (a.n != m.historySize() + 1) { ((javax.swing.Timer) e.getSource()).stop(); playing = null; backlog.clear(); resync(); return; }
       apply(a);
     });
     playing.setInitialDelay(firstDelay); playing.start();
   }
   /** How many moves the last opening played back (tests). */
-  int playedBack;
-  boolean playingBack() { return playing != null && playing.isRunning(); }
-  void seenNow() { if (game != null && m.game != null) seen(game, held(m.game.encodedHistory()).size()); }
+  public int playedBack;
+  public boolean playingBack() { return playing != null && playing.isRunning(); }
+  void seenNow() { if (game != null && m.gameOpen()) seen(game, held(m.history()).size()); }
 
   /** The room's state as last seen (timers: due time, out of time, ended). */
-  volatile RoomLink.State last;
+  public volatile RoomLink.State last;
   /** Set when New game › By email is chosen; the room opens once the game has started. */
-  boolean wanted;
-  final ExecutorService out = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "ccnepue-room"); t.setDaemon(true); return t; });
+  public boolean wanted;
+  final ExecutorService out = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, HOST.prefix() + "-room"); t.setDaemon(true); return t; });
 
-  ServerPlay(CCNepUEModule m) { this.m = m; }
+  /** The module's one ServerPlay (the latest made), for the player names' calls back. */
+  static volatile ServerPlay CURRENT;
+  public ServerPlay(Host m) { this.m = m; HOST = m; CURRENT = this; }
+  /** Player names, invitations and the game list (core ServerNames, v0.236.0; shared services, step 1). Its calls back
+   *  reach the module's own ServerPlay. */
+  public static final ServerNames NAMES = new ServerNames(new ServerNames.Host() {
+    ServerPlay sp() { return CURRENT; }
+    @Override public String prefix() { return HOST.prefix(); }
+    @Override public Strings words() { return (k, a) -> HOST.words().t(k, a); }   // asked when the names first speak, after the host is set
+    @Override public String playerSecret() { return ServerPlay.playerSecret(); }
+    @Override public String reason(Exception e) { return ServerPlay.reason(e); }
+    @Override public void fail(Component near, String why) { ServerPlay.fail(near, why); }
+    @Override public String when(String iso) { return ServerPlay.when(iso); }
+    @Override public void showCode(String id) { ServerPlay s = sp(); if (s != null) s.showCode(id); }
+    @Override public void chooseLocal(Component near) { ServerPlay s = sp(); if (s != null) s.chooseLocal(near); }
+    @Override public void open(String game, Component near, String seat, boolean elsewhere) { ServerPlay s = sp(); if (s != null) s.open(game, near, seat, elsewhere); }
+    @Override public void enterCode(Component near) { ServerPlay s = sp(); if (s != null) s.enterCode(near); }
+    @Override public java.util.logging.Logger log() { return LOG; }
+  });
 
-  boolean active() { return link != null && m.game != null; }
+  public boolean active() { return link != null && m.gameOpen(); }
 
   // ------------------------------------------------------------ identity and the list of games
 
@@ -92,9 +200,9 @@ final class ServerPlay {
    * This computer's own identity: the games seated with it before the player signed in with Discord (and every game of
    * a player who never does) keep using it. Never the Vassal password.
    */
-  static Identity identity() { return AccountIdentity.get().local(); }
+  public static Identity identity() { return AccountIdentity.get().local(); }
   /** Games this computer plays with the account identity (signed in with Discord: the same on every computer). */
-  static final String PREF_ACCOUNT_GAMES = "ccnepue.serverGamesAccount";
+  static String prefAccountGames() { return HOST.prefix() + ".serverGamesAccount"; }
   /**
    * The identity a game's seat is held with (Mark, 8 Dec 2026, "Use Discord sign-in as player identity"): the account's
    * for a game seated with it (or moved onto it); this computer's own for a game it already had; for a game new to this
@@ -110,12 +218,13 @@ final class ServerPlay {
   static RoomLink.SeatToken tokenFor(String game) { return RoomLink.token(identityFor(game).secret(RoomLink.PURPOSE), game); }
   /** The secret the service knows this player by, for Discord notes, names and the game list: the account identity's
    *  when signed in (linked to the same Discord account on every computer), else this computer's own. Never the Vassal password. */
-  static String playerSecret() { return AccountIdentity.serviceSecret(AccountIdentity.get().current()); }
+  public static String playerSecret() { return AccountIdentity.serviceSecret(AccountIdentity.get().current()); }
 
   static java.util.Set<String> accountGames() {
     VASSAL.preferences.Prefs prefs = GameModule.getGameModule().getPrefs();
-    if (prefs.getOption(PREF_ACCOUNT_GAMES) == null) prefs.addOption(null, new StringConfigurer(PREF_ACCOUNT_GAMES, null, ""));
-    java.util.Set<String> out = new java.util.LinkedHashSet<>(); Object v = prefs.getValue(PREF_ACCOUNT_GAMES);
+    String key = prefAccountGames();
+    if (prefs.getOption(key) == null) prefs.addOption(null, new StringConfigurer(key, null, ""));
+    java.util.Set<String> out = new java.util.LinkedHashSet<>(); Object v = prefs.getValue(key);
     if (v != null) for (String x : v.toString().split("\\s+")) if (x.matches("[0-9a-f]{32}")) out.add(x);
     return out;
   }
@@ -123,7 +232,7 @@ final class ServerPlay {
     java.util.Set<String> g = accountGames();
     if (on ? !g.add(game) : !g.remove(game)) return;
     VASSAL.preferences.Prefs prefs = GameModule.getGameModule().getPrefs();
-    prefs.setValue(PREF_ACCOUNT_GAMES, String.join(" ", g)); try { prefs.save(); } catch (Exception e) { /* written again on exit */ }
+    prefs.setValue(prefAccountGames(), String.join(" ", g)); try { prefs.save(); } catch (Exception e) { /* written again on exit */ }
   }
 
   /**
@@ -132,7 +241,7 @@ final class ServerPlay {
    * player to every computer (service /players/take; the room checks the seat is the account's). The game open now is
    * left until it is closed (its connection would be cut). Off the event thread; never throws.
    */
-  static void identityCheck(String openGame) {
+  public static void identityCheck(String openGame) {
     try {
       AccountIdentity ai = AccountIdentity.get();
       ai.refresh(DiceService.url);
@@ -151,11 +260,11 @@ final class ServerPlay {
   }
 
   /** This player's games on the server: game id → "scenario\tside\tarmy". */
-  static Map<String, String> games() {
-    VASSAL.preferences.Prefs prefs = GameModule.getGameModule().getPrefs();
-    if (prefs.getOption(PREF_GAMES) == null) prefs.addOption(null, new StringConfigurer(PREF_GAMES, null, ""));
+  public static Map<String, String> games() {
+    VASSAL.preferences.Prefs prefs = GameModule.getGameModule().getPrefs(); String key = prefGames();
+    if (prefs.getOption(key) == null) prefs.addOption(null, new StringConfigurer(key, null, ""));
     Map<String, String> g = new LinkedHashMap<>();
-    Object v = prefs.getValue(PREF_GAMES);
+    Object v = prefs.getValue(key);
     if (v != null) for (String line : v.toString().split("\n")) { String[] p = line.split("\t", 2); if (p.length == 2 && p[0].matches("[0-9a-f]{32}")) g.put(p[0], p[1]); }
     return g;
   }
@@ -177,7 +286,7 @@ final class ServerPlay {
     try { new RoomLink(game).actions(0, seat, tokenFor(game)); return true; } catch (Exception e) { return false; }
   }
   /** The seats this computer holds in a game, from its list entry ("scenario\tTOP+BOTTOM\t..."). */
-  static List<String> sides(String entry) {
+  public static List<String> sides(String entry) {
     String[] p = entry == null ? new String[0] : entry.split("\t");
     List<String> out = new ArrayList<>(); if (p.length > 1) for (String x : p[1].split("\\+")) if (!x.trim().isEmpty()) out.add(x.trim());
     return out;
@@ -185,7 +294,7 @@ final class ServerPlay {
   static void store(Map<String, String> g) {
     StringBuilder b = new StringBuilder(); for (Map.Entry<String, String> e : g.entrySet()) b.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
     VASSAL.preferences.Prefs prefs = GameModule.getGameModule().getPrefs();
-    prefs.setValue(PREF_GAMES, b.toString()); try { prefs.save(); } catch (Exception e) { }
+    prefs.setValue(prefGames(), b.toString()); try { prefs.save(); } catch (Exception e) { }
   }
   /** How far this player has seen the game (actions), for playing back the opponent's moves on opening (Mark, 7 Dec 2026). */
   static void seen(String game, int n) {
@@ -199,45 +308,43 @@ final class ServerPlay {
     String[] p = v.split("\t"); try { return p.length > 3 ? Integer.parseInt(p[3].trim()) : -1; } catch (NumberFormatException e) { return -1; }
   }
   /** A game the server removed (service 0.5.1: unjoined after 7 days, others 90 days after their last move) leaves the list. */
-  static void forget(String game) { Map<String, String> g = games(); if (g.remove(game) != null) store(g); }
+  public static void forget(String game) { Map<String, String> g = games(); if (g.remove(game) != null) store(g); }
 
   // ------------------------------------------------------------ a new game by email: open its room
 
   /** Called once the game has started (its START applied and sent). */
-  void afterStart() {
+  public void afterStart() {
     if (!wanted) return;
     wanted = false;
-    final Game g = m.game; final Side me = m.mySide();
-    if (g == null) return;
-    if (me == null || m.computerGame()) { m.saveForEmail(); return; }   // never with Varrobot (a "here" game), nor with no seat: a saved game by email, as before
-    final String scen = m.serviceLabel(); final List<String> history = g.encodedHistory();
+    if (!m.gameOpen()) return;
+    final String me = m.mySeat();
+    if (me == null || m.botGame()) { m.noRoom(); return; }   // never with a bot
+    final String scen = m.serviceLabel(); final List<String> history = m.history(); final String dice = m.diceGame();
+    final Map<String, String> seats = new LinkedHashMap<>(m.seatArmies()); final String text = m.scenarioText(scen);
     final double days = askMoveTimer();
     new Thread(() -> {
       try {
-        String id = g.diceGame() != null ? g.diceGame() : DiceService.newGame(scen);
+        String id = dice != null ? dice : DiceService.newGame(scen);
         RoomLink l = new RoomLink(id);
-        Map<String, String> seats = new LinkedHashMap<>();
-        for (Side s : Side.values()) seats.put(s.name(), g.scenario.sideName.get(s));
-        Decision d0 = Game.replay(Scenario.parse(m.scenarioText(scen)), history.subList(0, 0)).decision();
-        RoomLink.State st = l.open(CCNepUEModule.VERSION, scen, seats, d0 == null || d0.side == null ? null : d0.side.name(), days);
+        RoomLink.State st = l.open(m.version(), scen, seats, m.firstSeat(text), days);
         RoomLink.SeatToken t = tokenFor(id);
-        l.claim(me.name(), t, CCNepUEModule.localName(), RoomLink.Notes.hash(playerSecret()));
-        RoomText.put(id, me.name(), t, m.scenarioText(scen));   // for a Guest opponent (service 0.6.6)
-        link = l; seat = me.name(); token = t; game = id;
-        remember(id, scen, me.name(), m.rosterName(me)); checkedAt = 0;
+        l.claim(me, t, m.localName(), RoomLink.Notes.hash(playerSecret()));
+        RoomText.put(id, me, t, text);   // for a Guest opponent (service 0.6.6)
+        link = l; seat = me; token = t; game = id;
+        remember(id, scen, me, m.rosterName(me)); checkedAt = 0;
         // the actions made so far (the START and anything since), each with whose decision followed it
         for (int i = 0; i < history.size(); i++) sendAt(history, i);
         listen();
-        String theirs = null; for (Side x : Side.values()) if (x != me) theirs = x.name();
+        String theirs = null; for (String x : seats.keySet()) if (!x.equals(me)) theirs = x;
         final String other = theirs;
         // signed in with Discord: invite the opponent by name (Mark, 7 Dec 2026); else, or "Anyone with the code", the code
-        SwingUtilities.invokeLater(() -> { timers(st, false); ServerNames.whoAreYouPlaying(this, id, other, m.holder); });
+        SwingUtilities.invokeLater(() -> { timers(st, false); NAMES.whoAreYouPlaying(id, other, m.holder()); });
       } catch (Exception e) {
         LOG.log(Level.INFO, "room not opened", e);
         // sign-in needed for Fair Play (offered once a session) or banned (core v0.95.0, docs/fair-play.md rule 14)
-        SwingUtilities.invokeLater(() -> { GameModule.getGameModule().warn(I18n.t("ui.server.notOpened", reason(e))); m.saveForEmail(); ccue.vassal.FairPlaySignIn.refused(e, m.holder, I18n::t, null); });
+        SwingUtilities.invokeLater(() -> { m.warn(t("ui.server.notOpened", reason(e))); m.notOpened(e); });
       }
-    }, "ccnepue-room-open").start();
+    }, HOST.prefix() + "-room-open").start();
   }
 
   /**
@@ -245,12 +352,12 @@ final class ServerPlay {
    * move. Half way the player to move gets a Discord reminder; when it runs out the opponent may claim the game.
    */
   double askMoveTimer() {
-    String fixed = System.getProperty("ccnepue.moveDays");   // tests (harness/ServerPbemHarness): no question
+    String fixed = System.getProperty(HOST.prefix() + ".moveDays");   // tests (harness/ServerPbemHarness): no question
     if (fixed != null) return Double.parseDouble(fixed);
-    String[] o = { I18n.t("ui.server.timer1"), I18n.t("ui.server.timer3"), I18n.t("ui.server.timer7"), I18n.t("ui.server.timer30") };
+    String[] o = { t("ui.server.timer1"), t("ui.server.timer3"), t("ui.server.timer7"), t("ui.server.timer30") };
     double[] d = { 1, 3, 7, 30 };   // no "no timer" (Mark, 8 Dec 2026: "allow a 30 day per move option. Don't allow forever.")
-    Object pick = JOptionPane.showInputDialog(m.holder, "<html><body style='width:380px'>" + I18n.t("ui.server.timerAsk") + "</body></html>",
-        I18n.t("ui.server.timerTitle"), JOptionPane.QUESTION_MESSAGE, null, o, o[1]);
+    Object pick = JOptionPane.showInputDialog(m.holder(), "<html><body style='width:380px'>" + t("ui.server.timerAsk") + "</body></html>",
+        t("ui.server.timerTitle"), JOptionPane.QUESTION_MESSAGE, null, o, o[1]);
     for (int i = 0; i < o.length; i++) if (o[i].equals(pick)) return d[i];
     return 3;   // closed: the default
   }
@@ -261,7 +368,7 @@ final class ServerPlay {
     for (RoomLink.Seat x : st.seats) if (x.seat.equals(seat)) return x.name != null ? x.name : x.army;
     return seat;
   }
-  static String when(String iso) {
+  public static String when(String iso) {
     try {
       return java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
           .withLocale(java.util.Locale.getDefault()).withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.parse(iso));
@@ -271,23 +378,23 @@ final class ServerPlay {
   void timers(RoomLink.State st, boolean change) {
     RoomLink.State before = last; last = st;
     if (st == null || !st.open) return;
-    GameModule gm = GameModule.getGameModule();
+    Host gm = m;
     if (st.ended != null) {
-      if (before == null || before.ended == null) gm.warn(I18n.t("ui.server.ended", names(st, st.ended.loser), names(st, st.ended.winner)));
+      if (before == null || before.ended == null) gm.warn(t("ui.server.ended", names(st, st.ended.loser), names(st, st.ended.winner)));
       return;
     }
     String out = st.timedOutSeat, was = before == null ? null : before.timedOutSeat;
     if (out != null && !out.equals(was)) {
-      if (out.equals(seat)) gm.warn(I18n.t("ui.server.outOfTimeMe"));
-      else gm.warn(I18n.t("ui.server.outOfTimeThem", names(st, out)));
+      if (out.equals(seat)) gm.warn(t("ui.server.outOfTimeMe"));
+      else gm.warn(t("ui.server.outOfTimeThem", names(st, out)));
     } else if (!change && st.moveDays > 0 && st.moveDue != null)
-      gm.warn(I18n.t("ui.server.timerChat", st.moveDays == Math.rint(st.moveDays) ? String.valueOf((int) st.moveDays) : String.valueOf(st.moveDays), when(st.moveDue)));
+      gm.warn(t("ui.server.timerChat", st.moveDays == Math.rint(st.moveDays) ? String.valueOf((int) st.moveDays) : String.valueOf(st.moveDays), when(st.moveDue)));
   }
   /** The opponent ran out of time and the game is not over: this player may claim it. */
-  boolean mayClaim() { RoomLink.State st = last; return active() && st != null && st.ended == null && st.timedOutSeat != null && !st.timedOutSeat.equals(seat); }
-  void claim(Component near) {
+  public boolean mayClaim() { RoomLink.State st = last; return active() && st != null && st.ended == null && st.timedOutSeat != null && !st.timedOutSeat.equals(seat); }
+  public void claim(Component near) {
     if (!mayClaim()) return;
-    if (JOptionPane.showConfirmDialog(near, I18n.t("ui.server.claimAsk", names(last, last.timedOutSeat)), I18n.t("ui.server.claim"), JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+    if (JOptionPane.showConfirmDialog(near, t("ui.server.claimAsk", names(last, last.timedOutSeat)), t("ui.server.claim"), JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
     final RoomLink l = link; final String s = seat; final RoomLink.SeatToken t = token;
     out.execute(() -> {
       try { RoomLink.State st = l.end(s, t); SwingUtilities.invokeLater(() -> timers(st, true)); }
@@ -295,9 +402,9 @@ final class ServerPlay {
     });
   }
 
-  void showCode(String id) {
+  public void showCode(String id) {
     javax.swing.JTextField code = new javax.swing.JTextField(id); code.setEditable(false); code.selectAll();
-    JOptionPane.showMessageDialog(m.holder, new Object[] { I18n.t("ui.server.opened"), code }, I18n.t("ui.browser.where.EMAIL"), JOptionPane.INFORMATION_MESSAGE);
+    JOptionPane.showMessageDialog(m.holder(), new Object[] { t("ui.server.opened"), code }, m.emailTitle(), JOptionPane.INFORMATION_MESSAGE);
   }
 
   // ------------------------------------------------------------ sending
@@ -306,13 +413,13 @@ final class ServerPlay {
    * A local action was just applied and sent to the table (sd: the side of the decision it answered, with "*" when it
    * was an answer assumed for the absent opponent). Sends it to the room, in order.
    */
-  void sent(String sd) {
+  public void sent(String sd) {
     if (!active()) return;
-    final Game g = m.game; final List<String> history = held(g.encodedHistory()); final int n = history.size();
-    if (n < g.historySize()) return;   // the finished game's cards: each computer records them itself, the room is closed
+    final List<String> history = held(m.history()); final int n = history.size();
+    if (n < m.historySize()) return;   // the finished game's cards: each computer records them itself, the room is closed
     if (game != null) seen(game, n);
-    final boolean fixed = g.lastStepRevealed(), assumed = sd != null && sd.endsWith("*");
-    final RoomLink.Awaiting next = awaiting(g, seat);
+    final boolean fixed = m.lastStepRevealed(), assumed = sd != null && sd.endsWith("*");
+    final RoomLink.Awaiting next = m.awaiting(seat);
     final RoomLink l = link; final String s = seat; final RoomLink.SeatToken t = token;
     out.execute(() -> {
       try {
@@ -324,29 +431,29 @@ final class ServerPlay {
       catch (Exception e) { failed(e); }
     });
   }
+  /**
+   * The moves the room holds: a hidden-hands game's last record, every card once it is over, stays on this computer (the
+   * room takes no move after the end, and each player's computer asks for the cards and records them itself; the bot test
+   * by email of 31 Dec 2026 found the refusal, which took the cards away again).
+   */
+  List<String> held(List<String> h) {
+    int n = h.size(); while (n > 0 && m.keptHere(h.get(n - 1))) n--;
+    return n == h.size() ? h : new ArrayList<>(h.subList(0, n));
+  }
   /** A move that did not get through: tried again every half minute (and before the next move) until it does. */
   volatile boolean unsent;
   void failed(Exception e) {
     LOG.log(Level.INFO, "room send", e);
     boolean first = !unsent; unsent = true;
-    if (first) SwingUtilities.invokeLater(() -> GameModule.getGameModule().warn(I18n.t("ui.server.sendFailed", reason(e))));
+    if (first) SwingUtilities.invokeLater(() -> m.warn(t("ui.server.sendFailed", reason(e))));
     final RoomLink l = link;
     javax.swing.Timer retry = new javax.swing.Timer(30000, ev -> {
       ((javax.swing.Timer) ev.getSource()).stop();
-      if (link != l || !unsent || m.game == null) return;
-      final List<String> h = held(m.game.encodedHistory());
+      if (link != l || !unsent || !m.gameOpen()) return;
+      final List<String> h = held(m.history());
       out.execute(() -> { try { flush(l, h, h.size()); unsent = false; } catch (DiceService.Refused x) { refused(x); } catch (Exception x) { failed(x); } });
     });
     retry.start();
-  }
-  /**
-   * The moves the room holds: a hidden-hands game's last record, every card once it is over, stays on this computer (the
-   * room takes no move after the end, and each player's computer asks for the cards and records them itself; Napoleonics'
-   * bot test by email, 31 Dec 2026, found the refusal, which took the cards away again).
-   */
-  static List<String> held(List<String> h) {
-    int n = h.size(); while (n > 0 && h.get(n - 1).startsWith("NOTE|" + ccnepue.engine.HiddenHands.PUBLISH + "|")) n--;
-    return n == h.size() ? h : new ArrayList<>(h.subList(0, n));
   }
   /** Sends the first upto actions of history the room does not have yet (whose decision followed each, by replay). */
   void flush(RoomLink l, List<String> history, int upto) throws Exception {
@@ -355,20 +462,12 @@ final class ServerPlay {
 
   /** Sends history[i] (opening a room), working out whose decision followed it by replaying up to it. */
   void sendAt(List<String> history, int i) throws Exception {
-    Game at = Game.replay(Scenario.parse(m.scenarioText(m.scenarioName)), history.subList(0, i + 1));
-    link.send(seat, token, i + 1, history.get(i), at.lastStepRevealed(), false, awaiting(at, seat));
-  }
-
-  /** Whose decision comes next in g: the seat, the kind and the turn; null when the game is over. */
-  static RoomLink.Awaiting awaiting(Game g, String mover) {
-    if (g.winner() != null) return null;
-    Decision d = g.decision();
-    if (d == null || d.side == null) return new RoomLink.Awaiting(mover, "continue", String.valueOf(g.turn()));
-    return new RoomLink.Awaiting(d.side.name(), d.kind.name().toLowerCase(), String.valueOf(g.turn()));
+    Step at = m.replayed(m.scenarioText(m.scenarioName()), history.subList(0, i + 1), seat);
+    link.send(seat, token, i + 1, history.get(i), at.revealed, false, at.next);
   }
 
   /** Undo here (Back/Reset): the room takes back the same actions, or refuses (past dice, a draw, an answer). */
-  void undone(int size) {
+  public void undone(int size) {
     if (!active()) return;
     final RoomLink l = link; final String s = seat; final RoomLink.SeatToken t = token;
     out.execute(() -> {
@@ -380,7 +479,7 @@ final class ServerPlay {
 
   void refused(DiceService.Refused e) {
     LOG.info("room refused: " + e.status + " " + e.getMessage());
-    SwingUtilities.invokeLater(() -> { GameModule.getGameModule().warn(I18n.t("ui.server.refused", reason(e))); resync(); });
+    SwingUtilities.invokeLater(() -> { m.warn(t("ui.server.refused", reason(e))); resync(); });
   }
 
   // ------------------------------------------------------------ receiving
@@ -398,15 +497,15 @@ final class ServerPlay {
   }
 
   void onMessage(RoomLink l, Map<?, ?> msg) {
-    if (link != l || m.game == null) return;
+    if (link != l || !m.gameOpen()) return;
     Object type = msg.get("type");
     if ("action".equals(type)) {
       RoomLink.Action a = RoomLink.actionOf(msg);
-      int have = m.game.historySize();
+      int have = m.historySize();
       if (a.n <= have) return;   // ours, or already here
       if (playingBack()) { backlog.add(a); return; }
       // live moves too wait for the board and the sounds of the move before (the bell after the hits)
-      if (a.n == have + 1 && (m.panel != null && m.panel.board().busy() || ccnepue.ui.Sounds.pending())) { backlog.add(a); startPlayer(0); return; }
+      if (a.n == have + 1 && m.busy()) { backlog.add(a); startPlayer(0); return; }
       if (a.n == have + 1) { apply(a); seenNow(); } else resync();
     } else if ("takeback".equals(type)) resync();
     else if ("state".equals(type)) timers(RoomLink.stateOf(msg), true);
@@ -415,10 +514,9 @@ final class ServerPlay {
   /** One action from the room, applied as if it came from the table. */
   void apply(RoomLink.Action a) {
     String sd = a.assumedFor != null ? a.assumedFor + "*" : a.seat;
-    m.receive(new CCNepUEModule.ActionCmd(sd, a.action));
-    String why = m.refusedWhy;
+    String why = m.receive(sd, a.action);
     if (why != null) flag(link, game, seat, token, a, why);
-    if (a.assumedFor != null && a.assumedFor.equals(seat)) m.panelFlash(I18n.t("ui.server.assumedForYou"));   // never in CCA (no anticipated answers); kept for a room made elsewhere
+    if (a.assumedFor != null && a.assumedFor.equals(seat)) m.flash(t("ui.server.assumedForYou"));
   }
 
   // ------------------------------------------------------------ rules flags (Mark, 8 Dec 2026: "middle ground")
@@ -429,9 +527,9 @@ final class ServerPlay {
    */
   void flag(RoomLink l, String id, String mySeat, RoomLink.SeatToken t, RoomLink.Action a, String why) {
     if (l == null || id == null || mySeat == null || a == null || mySeat.equals(a.seat) || !flagged.add(id + "#" + a.n)) return;
-    GameModule.getGameModule().warn(I18n.t("ui.server.flagged", a.n, seatName(a.seat), why));
-    String kind; try { kind = Action.decode(a.action).type.name(); } catch (RuntimeException e) { kind = "?"; }
-    final String v = CCNepUEModule.VERSION, rec = kind + ": " + why;   // the audit page: what kind of move, and why it was refused
+    m.warn(t("ui.server.flagged", a.n, seatName(a.seat), why));
+    String kind; try { kind = m.actionKind(a.action); } catch (RuntimeException e) { kind = "?"; }
+    final String v = m.version(), rec = kind + ": " + why;   // the audit page: what kind of move, and why it was refused
     out.execute(() -> RoomFlag.report(id, mySeat, t, a.n, rec, v));
   }
   private final java.util.Set<String> flagged = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
@@ -439,7 +537,7 @@ final class ServerPlay {
   private final Map<String, String> armies = new java.util.concurrent.ConcurrentHashMap<>();
   private String seatName(String s) {
     String a = s == null ? null : armies.get(s); if (a == null) a = s;
-    return a == null || a.isEmpty() ? "?" : a.charAt(0) + a.substring(1).toLowerCase();
+    return a == null || a.isEmpty() ? "?" : m.armyName(a);
   }
 
   /**
@@ -450,18 +548,12 @@ final class ServerPlay {
     final String text = m.scenarioText(scen);
     if (text == null || acts == null || acts.isEmpty()) return;
     out.execute(() -> {
-      Game g;
-      try { g = new Game(Scenario.parse(text)); } catch (RuntimeException e) { return; }
-      for (RoomLink.Action a : acts) {
-        Action x;
-        try { x = Action.decode(a.action); } catch (RuntimeException e) { return; }
-        try { g.applyRecorded(x); }
-        catch (RuntimeException e) {
-          final String why = I18n.err(g, e);
-          SwingUtilities.invokeLater(() -> flag(l, id, mySeat, t, a, why));
-          return;
-        }
-      }
+      List<String> h = new ArrayList<>(); for (RoomLink.Action a : acts) h.add(a.action);
+      String[] r;
+      try { r = m.firstRefused(text, h); } catch (RuntimeException e) { return; }
+      if (r == null) return;
+      final RoomLink.Action a = acts.get(Integer.parseInt(r[0])); final String why = r[1];
+      SwingUtilities.invokeLater(() -> flag(l, id, mySeat, t, a, why));
     });
   }
 
@@ -474,12 +566,10 @@ final class ServerPlay {
         List<RoomLink.Action> acts = l.actions(0, s, t);
         List<String> h = new ArrayList<>(); for (RoomLink.Action a : acts) h.add(a.action);
         SwingUtilities.invokeLater(() -> {
-          if (link != l || m.game == null || h.equals(held(m.game.encodedHistory()))) return;
-          String scen = m.scenarioName;
-          m.serverOpening = true;
-          try { m.loadState(scen, h); } finally { m.serverOpening = false; }
-          if (m.rebuildWhy != null) flagRebuild(l, game, s, t, acts, scen);
-          if (m.panel != null) m.panel.refresh();
+          if (link != l || !m.gameOpen() || h.equals(held(m.history()))) return;
+          String scen = m.scenarioName();
+          if (m.load(scen, h, false) != null) flagRebuild(l, game, s, t, acts, scen);
+          m.refresh();
         });
       } catch (Exception e) { LOG.log(Level.INFO, "room resync", e); }
     });
@@ -488,8 +578,8 @@ final class ServerPlay {
   // ------------------------------------------------------------ games waiting for this player (Mark, 7 Dec 2026)
 
   /** The player's games on the server whose next decision is theirs (game ids), from the last check; null before it. */
-  static volatile List<String> waiting;
-  static volatile long checkedAt;
+  public static volatile List<String> waiting;
+  public static volatile long checkedAt;
 
   /**
    * Opening the module (Mark, 7 Dec 2026: "an indication of offline games awaiting attention when you open the
@@ -498,18 +588,18 @@ final class ServerPlay {
    * too. A game that is over or gone is left out; one made with another version counts (opening it says to update).
    * Off the event thread; done on it.
    */
-  static void checkWaiting(Runnable done) {
+  public static void checkWaiting(Runnable done) {
     Map<String, String> g = games();
-    CCNepUEModule cm = CCNepUEModule.getInstance(); final String openNow = cm != null && cm.server != null && cm.server.active() ? cm.server.game : null;
+    ServerPlay cur = CURRENT; final String openNow = cur != null && cur.active() ? cur.game : null;
     new Thread(() -> {
       identityCheck(openNow);   // signed in with Discord: the account identity, and this computer's seats moved onto it
       List<String> w = new ArrayList<>(), gone = new ArrayList<>();
       // signed in with Discord (service 0.6.0): the account's games on every computer, and invitations, from one call
-      RoomLink.Players.Games acc = ServerNames.fetch();
+      RoomLink.Players.Games acc = NAMES.fetch();
       java.util.Set<String> known = new java.util.HashSet<>();
       // a check that could not reach the service is no answer: the games it could not ask about keep their last count
       // (Mark, 8 Dec 2026: the Dock's "1" went while the Start Screen still said "Your move: 1", with no move made)
-      boolean unsure = acc == null && ServerNames.last != null;
+      boolean unsure = acc == null && NAMES.last != null;
       if (acc != null) {
         for (RoomLink.Players.Game x : acc.games) {
           if (!ccue.engine.Fair.SERVICE_MODULE.equals(x.module)) continue;
@@ -528,7 +618,7 @@ final class ServerPlay {
           if (st.open && st.ended == null && st.awaiting != null && !mine.contains(st.awaiting.seat) && holds(e.getKey(), st.awaiting.seat)) {
             // this computer holds the seat to move too (both seats played here; an older module kept only the last
             // seat it opened, Mark's ShinyMac 7 Dec 2026): the room accepts its token, so the list is repaired
-            String army = st.awaiting.seat; for (RoomLink.Seat x : st.seats) if (x.seat.equals(army)) army = x.army.charAt(0) + x.army.substring(1).toLowerCase();
+            String army = st.awaiting.seat; for (RoomLink.Seat x : st.seats) if (x.seat.equals(army)) army = armyOf(x.army);
             remember(e.getKey(), p[0], st.awaiting.seat, army); mine.add(st.awaiting.seat);
           }
           if (st.open && st.ended == null && st.awaiting != null && mine.contains(st.awaiting.seat)) w.add(e.getKey());
@@ -538,9 +628,9 @@ final class ServerPlay {
       List<String> before = waiting;
       if (unsure && before != null) for (String id : before) if (!known.contains(id) && !w.contains(id)) w.add(id);
       waiting = w; checkedAt = System.currentTimeMillis();
-      if (!gone.isEmpty()) SwingUtilities.invokeLater(() -> GameModule.getGameModule().warn(I18n.t("ui.server.removedChat", String.join(", ", gone))));
+      if (!gone.isEmpty()) SwingUtilities.invokeLater(() -> HOST.warn(t("ui.server.removedChat", String.join(", ", gone))));
       if (done != null) SwingUtilities.invokeLater(done);
-    }, "ccnepue-room-waiting").start();
+    }, HOST.prefix() + "-room-waiting").start();
   }
 
   /**
@@ -548,7 +638,7 @@ final class ServerPlay {
    * waiting for this player, on the Dock icon on a Mac (and the taskbar button where Windows supports a badge); none
    * at 0. Only while Vassal runs: a closed module asks nobody.
    */
-  static void badge(java.awt.Window w) {
+  public static void badge(java.awt.Window w) {
     List<String> l = waiting; int n = l == null ? 0 : l.size();
     try {
       if (!java.awt.Taskbar.isTaskbarSupported()) return;
@@ -569,8 +659,8 @@ final class ServerPlay {
   }
 
   /** Games on the server… limited to the games waiting for this player (the Start Screen's button). */
-  void chooseWaiting(Component near) {
-    if (ServerNames.last != null) { choose(near); return; }   // signed in: the list, invitations first
+  public void chooseWaiting(Component near) {
+    if (NAMES.last != null) { choose(near); return; }   // signed in: the list, invitations first
     List<String> w = waiting;
     if (w == null || w.isEmpty()) { choose(near); return; }
     if (w.size() == 1) { open(w.get(0), near); return; }
@@ -579,22 +669,22 @@ final class ServerPlay {
     for (String id : w) {
       String v = g.get(id); if (v == null) continue;
       String[] p = v.split("\t");
-      labels.add(I18n.t("ui.server.listLine", p[0], p.length > 2 ? p[2].replace("+", " & ") : p.length > 1 ? p[1] : "", id.substring(0, 6))); ids.add(id);
+      labels.add(t("ui.server.listLine", p[0], p.length > 2 ? p[2].replace("+", " & ") : p.length > 1 ? p[1] : "", id.substring(0, 6))); ids.add(id);
     }
     if (labels.isEmpty()) { choose(near); return; }
-    Object pick = JOptionPane.showInputDialog(near, I18n.t("ui.server.pick"), I18n.t("ui.server.waitingTitle"), JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
+    Object pick = JOptionPane.showInputDialog(near, t("ui.server.pick"), t("ui.server.waitingTitle"), JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
     if (pick != null) open(ids.get(labels.indexOf(pick.toString())), near);
   }
 
   /** The waiting games' scenario names, one per line (the button's tip). */
-  static String waitingList() {
+  public static String waitingList() {
     Map<String, String> g = games(); StringBuilder b = new StringBuilder();
-    RoomLink.Players.Games acc = ServerNames.last;
+    RoomLink.Players.Games acc = NAMES.last;
     List<String> w = waiting; if (w != null) for (String id : w) {
       String v = g.get(id), name = v != null ? v.split("\t")[0] : null;
       if (acc != null) {
         for (RoomLink.Players.Game x : acc.games) if (x.game.equals(id)) name = x.scenario;
-        for (RoomLink.Players.Invite i : acc.invites) if (i.game.equals(id)) name = I18n.t("ui.names.inviteTip", i.who, i.scenario);
+        for (RoomLink.Players.Invite i : acc.invites) if (i.game.equals(id)) name = t("ui.names.inviteTip", i.who, i.scenario);
       }
       if (name != null) b.append(b.length() > 0 ? "<br>" : "").append(name);
     }
@@ -611,119 +701,119 @@ final class ServerPlay {
    * this game's choice; with the /ue game command to type in the game's channel. The server talks to Discord; this
    * window only shows and sets the choices. Everything over the network runs off the event thread.
    */
-  void discordNotes(Component near) {
+  public void discordNotes(Component near) {
     final String url = DiceService.url, secret = playerSecret();
     javax.swing.JPanel p = new javax.swing.JPanel(new java.awt.GridBagLayout());
     java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
     c.gridx = 0; c.gridy = 0; c.anchor = java.awt.GridBagConstraints.WEST; c.insets = new java.awt.Insets(4, 4, 4, 4); c.fill = java.awt.GridBagConstraints.HORIZONTAL;
-    javax.swing.JLabel status = new javax.swing.JLabel(I18n.t("ui.discord.checking"));
-    ccue.ui.ReadableButton link = new ccue.ui.ReadableButton(I18n.t("ui.discord.link")), unlink = new ccue.ui.ReadableButton(I18n.t("ui.discord.unlink")),
-        refresh = new ccue.ui.ReadableButton(I18n.t("ui.discord.refresh")), rename = new ccue.ui.ReadableButton(I18n.t("ui.names.rename"));
+    javax.swing.JLabel status = new javax.swing.JLabel(t("ui.discord.checking"));
+    ccue.ui.ReadableButton link = new ccue.ui.ReadableButton(t("ui.discord.link")), unlink = new ccue.ui.ReadableButton(t("ui.discord.unlink")),
+        refresh = new ccue.ui.ReadableButton(t("ui.discord.refresh")), rename = new ccue.ui.ReadableButton(t("ui.names.rename"));
     rename.setEnabled(false);
     final String[] myName = { null };
     javax.swing.JPanel row = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0)); row.add(link); row.add(rename); row.add(unlink); row.add(refresh);
     c.gridwidth = 2; p.add(status, c); c.gridy++; p.add(row, c); c.gridy++; c.gridwidth = 1;
     // A player's notes come by DM or not at all (Mark, 8 Dec 2026: "public channels for games, private can be in DMs");
     // a game's public channel is the service's, not a player's choice. A stored "channel" shows, and is saved, as DM.
-    String[] modeNames = { I18n.t("ui.discord.modeDm"), I18n.t("ui.discord.modeNone") };
+    String[] modeNames = { t("ui.discord.modeDm"), t("ui.discord.modeNone") };
     javax.swing.JComboBox<String> def = new javax.swing.JComboBox<>(modeNames);
-    p.add(new javax.swing.JLabel(I18n.t("ui.discord.newGames")), c); c.gridx = 1; p.add(def, c); c.gridx = 0; c.gridy++;
+    p.add(new javax.swing.JLabel(t("ui.discord.newGames")), c); c.gridx = 1; p.add(def, c); c.gridx = 0; c.gridy++;
     javax.swing.JComboBox<String> here = null;
     final RoomLink l = link(); final String st = seat; final RoomLink.SeatToken tk = token;
     if (active() && l != null) {
-      here = new javax.swing.JComboBox<>(new String[] { I18n.t("ui.discord.modeDefault"), modeNames[0], modeNames[1] });
-      p.add(new javax.swing.JLabel(I18n.t("ui.discord.thisGame")), c); c.gridx = 1; p.add(here, c); c.gridx = 0; c.gridy++;
+      here = new javax.swing.JComboBox<>(new String[] { t("ui.discord.modeDefault"), modeNames[0], modeNames[1] });
+      p.add(new javax.swing.JLabel(t("ui.discord.thisGame")), c); c.gridx = 1; p.add(here, c); c.gridx = 0; c.gridy++;
     }
     c.gridwidth = 2;
-    p.add(new javax.swing.JLabel("<html><body style='width:420px;color:#555'>" + I18n.t("ui.discord.shareServer") + "</body></html>"), c);
+    p.add(new javax.swing.JLabel("<html><body style='width:420px;color:#555'>" + t("ui.discord.shareServer") + "</body></html>"), c);
     final javax.swing.JComboBox<String> hereBox = here;
     final boolean[] loading = { true };
     final java.util.function.Consumer<String> saveMode = mode -> new Thread(() -> {
       try { RoomLink.Notes.defaultMode(url, secret, mode); }
-      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(I18n.t("ui.discord.failed", reason(ex)))); } }, "ccnepue-discord").start();
+      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("ui.discord.failed", reason(ex)))); } }, HOST.prefix() + "-discord").start();
     Runnable load = () -> new Thread(() -> {
       try {
         RoomLink.Notes n = RoomLink.Notes.me(url, secret);
         SwingUtilities.invokeLater(() -> {
           loading[0] = true;
           myName[0] = n.name;
-          status.setText(!n.enabled ? I18n.t("ui.discord.notSetUp") : n.linked ? (n.name != null ? I18n.t("ui.names.signedInAs", n.name) : I18n.t("ui.discord.linkedAs", n.discordName)) : I18n.t("ui.discord.notLinked"));
+          status.setText(!n.enabled ? t("ui.discord.notSetUp") : n.linked ? (n.name != null ? t("ui.names.signedInAs", n.name) : t("ui.discord.linkedAs", n.discordName)) : t("ui.discord.notLinked"));
           link.setEnabled(n.enabled && !n.linked); unlink.setEnabled(n.linked); rename.setEnabled(n.linked && n.name != null);
           boolean none = "none".equals(n.defaultMode);
           def.setSelectedIndex(none ? 1 : 0);
           loading[0] = false;
           if (n.linked && !none && !"dm".equals(n.defaultMode)) saveMode.accept("dm");   // an old "channel" becomes DM
         });
-      } catch (Exception e) { SwingUtilities.invokeLater(() -> { status.setText(I18n.t("ui.discord.failed", reason(e))); link.setEnabled(false); unlink.setEnabled(false); }); }
-    }, "ccnepue-discord").start();
+      } catch (Exception e) { SwingUtilities.invokeLater(() -> { status.setText(t("ui.discord.failed", reason(e))); link.setEnabled(false); unlink.setEnabled(false); }); }
+    }, HOST.prefix() + "-discord").start();
     link.addActionListener(e -> new Thread(() -> {
-      try { String u = RoomLink.Notes.linkUrl(url, secret, ccue.engine.Fair.SERVICE_MODULE); SwingUtilities.invokeLater(() -> { VASSAL.tools.BrowserSupport.openURL(u); status.setText(I18n.t("ui.discord.linkOpened")); }); }
-      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(I18n.t("ui.discord.failed", reason(ex)))); }
-    }, "ccnepue-discord").start());
-    unlink.addActionListener(e -> new Thread(() -> { try { RoomLink.Notes.unlink(url, secret); } catch (Exception ex) { LOG.log(Level.INFO, "unlink", ex); } load.run(); }, "ccnepue-discord").start());
+      try { String u = RoomLink.Notes.linkUrl(url, secret, ccue.engine.Fair.SERVICE_MODULE); SwingUtilities.invokeLater(() -> { VASSAL.tools.BrowserSupport.openURL(u); status.setText(t("ui.discord.linkOpened")); }); }
+      catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("ui.discord.failed", reason(ex)))); }
+    }, HOST.prefix() + "-discord").start());
+    unlink.addActionListener(e -> new Thread(() -> { try { RoomLink.Notes.unlink(url, secret); } catch (Exception ex) { LOG.log(Level.INFO, "unlink", ex); } load.run(); }, HOST.prefix() + "-discord").start());
     refresh.addActionListener(e -> load.run());
-    rename.addActionListener(e -> ServerNames.rename(p, myName[0], n -> { myName[0] = n; status.setText(I18n.t("ui.names.signedInAs", n)); }));
+    rename.addActionListener(e -> NAMES.rename(p, myName[0], n -> { myName[0] = n; status.setText(t("ui.names.signedInAs", n)); }));
     def.addActionListener(e -> { if (!loading[0]) saveMode.accept(def.getSelectedIndex() == 1 ? "none" : "dm"); });
     if (hereBox != null) hereBox.addActionListener(e -> { int i = hereBox.getSelectedIndex(); String mode = i == 0 ? null : i == 1 ? "dm" : "none";
-      new Thread(() -> { try { l.notify(st, tk, mode); } catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(I18n.t("ui.discord.failed", reason(ex)))); } }, "ccnepue-discord").start(); });
+      new Thread(() -> { try { l.notify(st, tk, mode); } catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("ui.discord.failed", reason(ex)))); } }, HOST.prefix() + "-discord").start(); });
     load.run();
-    JOptionPane.showMessageDialog(near, p, I18n.t("ui.discord.title"), JOptionPane.PLAIN_MESSAGE);
+    JOptionPane.showMessageDialog(near, p, t("ui.discord.title"), JOptionPane.PLAIN_MESSAGE);
     final String openNow = active() ? game : null;   // signed in (or out) just now: the identity follows at once
-    new Thread(() -> identityCheck(openNow), "ccnepue-identity").start();
+    new Thread(() -> identityCheck(openNow), HOST.prefix() + "-identity").start();
   }
-  RoomLink link() { return link; }
+  public RoomLink link() { return link; }
 
   // ------------------------------------------------------------ opening a game from the server
 
   /** Turn-based games…: signed in with Discord, the account's games and invitations from the server; else this computer's list. */
-  void choose(Component near) { ServerNames.list(this, near); }
+  public void choose(Component near) { NAMES.list(near); }
 
   /** This computer's games (not signed in with Discord), or a code from the opponent. */
-  void chooseLocal(Component near) {
+  public void chooseLocal(Component near) {
     Map<String, String> g = games();
     List<String> labels = new ArrayList<>(), ids = new ArrayList<>();
     for (Map.Entry<String, String> e : g.entrySet()) {
       String[] p = e.getValue().split("\t");
-      labels.add(I18n.t("ui.server.listLine", p[0], p.length > 2 ? p[2].replace("+", " & ") : p.length > 1 ? p[1] : "", e.getKey().substring(0, 6))); ids.add(e.getKey());
+      labels.add(t("ui.server.listLine", p[0], p.length > 2 ? p[2].replace("+", " & ") : p.length > 1 ? p[1] : "", e.getKey().substring(0, 6))); ids.add(e.getKey());
     }
     java.util.Collections.reverse(labels); java.util.Collections.reverse(ids);
-    String other = I18n.t("ui.server.enterCode");
+    String other = t("ui.server.enterCode");
     labels.add(other);
-    Object pick = JOptionPane.showInputDialog(near, I18n.t("ui.server.pick"), I18n.t("ui.server.menu"), JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
+    Object pick = JOptionPane.showInputDialog(near, t("ui.server.pick"), t("ui.server.menu"), JOptionPane.PLAIN_MESSAGE, null, labels.toArray(), labels.get(0));
     if (pick == null) return;
     if (other.equals(pick)) enterCode(near);
     else open(ids.get(labels.indexOf(pick.toString())), near);
   }
 
   /** A game code from the opponent (no Discord needed: the bare code always works; Mark, 7 Dec 2026). */
-  void enterCode(Component near) {
-    Object c = JOptionPane.showInputDialog(near, I18n.t("ui.server.codePrompt"), I18n.t("ui.server.menu"), JOptionPane.PLAIN_MESSAGE);
+  public void enterCode(Component near) {
+    Object c = JOptionPane.showInputDialog(near, t("ui.server.codePrompt"), t("ui.server.menu"), JOptionPane.PLAIN_MESSAGE);
     if (c == null) return;
     String id = c.toString().trim().toLowerCase();
-    if (!id.matches("[0-9a-f]{32}")) { JOptionPane.showMessageDialog(near, I18n.t("ui.server.badCode")); return; }
+    if (!id.matches("[0-9a-f]{32}")) { JOptionPane.showMessageDialog(near, t("ui.server.badCode")); return; }
     open(id, near);
   }
 
-  void open(String id, Component near) { open(id, near, null, false); }
+  public void open(String id, Component near) { open(id, near, null, false); }
 
   /**
    * Opens a game from the server. wantSeat: the seat when this computer does not know the game yet (an accepted
    * invitation, or the account's game on another computer); takeHere: the account's seat is held by another computer
    * signed in as this player, and moves here (service 0.6.0: the other computer stops following it).
    */
-  void open(String id, Component near, String wantSeat, boolean takeHere) {
+  public void open(String id, Component near, String wantSeat, boolean takeHere) {
     List<String> w = waiting; if (w != null && w.contains(id)) { List<String> c = new ArrayList<>(w); c.remove(id); waiting = c; badge(GameModule.getGameModule().getPlayerWindow()); }   // opened: no longer waiting
     new Thread(() -> {
       try {
         RoomLink l = new RoomLink(id);
         RoomLink.State st = l.state();
-        if (st.removed) { forget(id); fail(near, I18n.t("ui.server.removed")); return; }
-        if (!st.open) { fail(near, I18n.t("ui.server.noRoom")); return; }
+        if (st.removed) { forget(id); fail(near, t("ui.server.removed")); return; }
+        if (!st.open) { fail(near, t("ui.server.noRoom")); return; }
         // Backward compatible (Mark, 8 Dec 2026: "Can we start maintaining backward compatibility ??"): a newer module
         // opens and plays on a game begun with an older one (the moves are replayed as saves are); only a game begun
         // with a NEWER module than this one is refused, naming the version it needs.
-        if (st.engine != null && st.engine.matches("\\d+(\\.\\d+)*") && CCNepUEModule.compareVersions(st.engine, CCNepUEModule.VERSION) > 0) {
-          fail(near, "<html>" + I18n.t("ui.module.needsNewer", CCNepUEModule.MODULE_NAME, st.engine, CCNepUEModule.VERSION) + "</html>"); return; }
+        if (st.engine != null && st.engine.matches("\\d+(\\.\\d+)*") && ccue.ui.FrontDoor.compareVersions(st.engine, m.version()) > 0) {
+          fail(near, "<html>" + t("ui.module.needsNewer", m.moduleName(), st.engine, m.version()) + "</html>"); return; }
         RoomLink.SeatToken t = tokenFor(id);
         // the seat this computer holds; holding both (one computer, two windows), the one whose decision it is
         List<String> held = sides(games().get(id));
@@ -732,12 +822,12 @@ final class ServerPlay {
         if (mine == null) {
           // a new game for this player: the seat nobody has claimed (two players; the code came from the other)
           for (RoomLink.Seat s : st.seats) if (!s.claimed) { mine = s.seat; break; }
-          if (mine == null) { fail(near, I18n.t("ui.server.full")); return; }
+          if (mine == null) { fail(near, t("ui.server.full")); return; }
         }
-        l.claim(mine, t, CCNepUEModule.localName(), RoomLink.Notes.hash(playerSecret()));
+        l.claim(mine, t, m.localName(), RoomLink.Notes.hash(playerSecret()));
         // The scenario's text: a Guest (no library) takes the room's; a full module gives the room its own once, for Guests
         String text = m.scenarioText(st.scenario);
-        if (text == null) { text = RoomText.get(id); if (text != null) m.carried.put(code(st.scenario), text); }
+        if (text == null) { text = RoomText.get(id); if (text != null) m.carry(st.scenario, text); }
         else RoomText.put(id, mine, t, text);
         List<String> h = new ArrayList<>(); RoomLink.Action lastAssumed = null; List<RoomLink.Action> all = l.actions(0, mine, t); int lastMine = 0;
         for (RoomLink.Action a : all) { h.add(a.action); if (a.pending && mine.equals(a.assumedFor)) lastAssumed = a; if (mine.equals(a.seat)) lastMine = a.n; }
@@ -748,35 +838,48 @@ final class ServerPlay {
         final List<RoomLink.Action> later = new ArrayList<>(all.subList(Math.min(from, all.size()), all.size()));
         final List<String> upto = new ArrayList<>(h.subList(0, Math.min(from, h.size())));
         final String side = mine, scen = st.scenario; final RoomLink.Action assumed = lastAssumed;
-        String army = side; for (RoomLink.Seat x : st.seats) { if (x.army != null) armies.put(x.seat, x.army); if (x.seat.equals(side)) army = x.army.charAt(0) + x.army.substring(1).toLowerCase(); }
+        String army = side; for (RoomLink.Seat x : st.seats) { if (x.army != null) armies.put(x.seat, x.army); if (x.seat.equals(side)) army = m.armyName(x.army); }
         remember(id, scen, side, army);
         SwingUtilities.invokeLater(() -> {
           close();
           GameModule gm = GameModule.getGameModule();
           if (!gm.getGameState().isGameStarted()) gm.getGameState().setup(true);
-          m.serverOpening = true;   // no seat question: the seat is the room's
-          try { m.loadState(code(scen), upto); } finally { m.serverOpening = false; }
-          if (m.rebuildWhy != null) flagRebuild(l, id, side, t, all.subList(0, upto.size()), scen);
-          if (m.game == null) return;
-          Side s = Side.valueOf(side);
-          m.claimSide(CCNepUEModule.toChoice(m.rosterName(s)), false);
+          // no side question: the seat is the room's
+          if (m.load(scen, upto, true) != null) flagRebuild(l, id, side, t, all.subList(0, upto.size()), scen);
+          if (!m.gameOpen()) return;
+          m.claimSide(side);
           link = l; seat = side; token = t; closing = false; game = id;
           playBack(later);
           out.execute(this::listen);
-          if (assumed != null) gm.warn(I18n.t("ui.server.assumedForYou"));
+          if (assumed != null) m.warn(t("ui.server.assumedForYou"));
           last = null; timers(st, false);
-          if (m.panel != null) m.panel.refresh();
+          m.refresh();
         });
       } catch (Exception e) { 
         LOG.log(Level.INFO, "room open", e);
-        if (ccue.vassal.FairPlaySignIn.signIn(e)) SwingUtilities.invokeLater(() -> ccue.vassal.FairPlaySignIn.offer(near, I18n::t, () -> open(id, near, wantSeat, takeHere), null));   // both players sign in (Mark, 31 Dec 2026)
+        if (FairPlaySignIn.signIn(e)) SwingUtilities.invokeLater(() -> FairPlaySignIn.offer(near, w(), () -> open(id, near, wantSeat, takeHere), null));   // both players sign in (Mark, 31 Dec 2026)
         else fail(near, reason(e));
       }
-    }, "ccnepue-room-join").start();
+    }, HOST.prefix() + "-room-join").start();
+  }
+
+  /** Answer differently: drop the answer assumed for this player (the latest pending one) and what followed it. */
+  public void answerDifferently(Component near) {
+    if (!active()) return;
+    final RoomLink l = link; final String s = seat; final RoomLink.SeatToken t = token;
+    out.execute(() -> {
+      try {
+        RoomLink.Action at = null;
+        for (RoomLink.Action a : l.actions(0, s, t)) if (a.pending && s.equals(a.assumedFor)) { at = a; break; }
+        if (at == null) { fail(near, t("ui.server.nothingAssumed")); return; }
+        l.answerDifferently(s, t, at.n);
+        resync();
+      } catch (Exception e) { fail(near, reason(e)); }
+    });
   }
 
   /** The game closed or another opened: stop listening. */
-  void close() {
+  public void close() {
     if (playing != null) { playing.stop(); playing = null; } backlog.clear();
     seenNow(); game = null;
     checkedAt = 0;   // the Start Screen that follows asks the server afresh, so the game just left shows if it waits on this player
@@ -785,14 +888,13 @@ final class ServerPlay {
     if (w != null) try { w.sendClose(WebSocket.NORMAL_CLOSURE, "closed"); } catch (RuntimeException e) { }
   }
 
-  static void fail(Component near, String msg) {
-    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(near, msg, I18n.t("ui.server.menu"), JOptionPane.WARNING_MESSAGE));
+  public static void fail(Component near, String msg) {
+    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(near, msg, t("ui.server.menu"), JOptionPane.WARNING_MESSAGE));
   }
-  /** The scenario's code from a room's label ("001 Akragas": the code, then the battle's name for the game lists). */
-  static String code(String label) { return label == null ? null : label.trim().split("\\s+", 2)[0]; }
-  static String reason(Exception e) {
-    if (ccue.vassal.FairPlaySignIn.signIn(e) || ccue.vassal.FairPlaySignIn.banned(e)) return ccue.vassal.FairPlaySignIn.why(I18n::t, e);
+  public static String reason(Exception e) {
+    String own = HOST.refusalWhy(e); if (own != null) return own;
+    if (FairPlaySignIn.signIn(e) || FairPlaySignIn.banned(e)) return FairPlaySignIn.why(w(), e);
     if (e instanceof DiceService.Refused) return e.getMessage();
-    return e instanceof java.net.ConnectException || e instanceof java.net.http.HttpTimeoutException ? I18n.t("ui.server.unreachable") : String.valueOf(e.getMessage());
+    return e instanceof java.net.ConnectException || e instanceof java.net.http.HttpTimeoutException ? t("ui.server.unreachable") : String.valueOf(e.getMessage());
   }
 }

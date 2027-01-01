@@ -35,6 +35,39 @@ public final class PieceLook {
 
   public static void labelCounter(Graphics2D g, BufferedImage im, Color frame, double x, double y, double w, double h, double side, double band, ArtDrawer art) {
     g.setColor(new Color(0, 0, 0, 90)); g.fill(new Rectangle2D.Double(x + 3, y + 3, w, h));   // lying on the table: a little shadow
+    labelFace(g, im, frame, x, y, w, h, side, band, art);
+  }
+  /**
+   * The Labels view's counter as the approved labels sheet draws it (standards "Labels layout"; Mark, 1 Jan 2027, 21:48,
+   * for all five games; 19:42: the bevel must show): {@link #labelCounter}'s frame and picture, face-on, with core
+   * {@link Bevel}'s bevel in place of the drop shadow. Drawn at the screen's resolution and kept (the last 256 faces).
+   */
+  public static void labelCounterBevelled(Graphics2D g, BufferedImage im, Color frame, double x, double y, double w, double h, double side, double band, ArtDrawer art) {
+    double s = Math.sqrt(Math.abs(g.getTransform().getDeterminant())); if (!(s > 0)) s = 1;
+    int pw = (int) Math.max(1, Math.round(w * s)), ph = (int) Math.max(1, Math.round(h * s));
+    FaceKey k = new FaceKey(im, frame.getRGB(), pw, ph, Math.round(side * s * 100), Math.round(band * s * 100));
+    BufferedImage face;
+    synchronized (FACES) { face = FACES.get(k); }
+    if (face == null) {
+      BufferedImage f = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_ARGB); Graphics2D fg = f.createGraphics();
+      fg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      fg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+      fg.scale(pw / w, ph / h); labelFace(fg, im, frame, 0, 0, w, h, side, band, art); fg.dispose();
+      face = Bevel.make(f);
+      synchronized (FACES) { FACES.put(k, face); }
+    }
+    g.drawImage(face, new java.awt.geom.AffineTransform(w / pw, 0, 0, h / ph, x, y), null);
+  }
+  private static final class FaceKey {
+    final BufferedImage im; final int rgb, pw, ph; final long side, band;
+    FaceKey(BufferedImage im, int rgb, int pw, int ph, long side, long band) { this.im = im; this.rgb = rgb; this.pw = pw; this.ph = ph; this.side = side; this.band = band; }
+    @Override public boolean equals(Object o) { if (!(o instanceof FaceKey)) return false; FaceKey k = (FaceKey) o; return k.im == im && k.rgb == rgb && k.pw == pw && k.ph == ph && k.side == side && k.band == band; }
+    @Override public int hashCode() { return ((System.identityHashCode(im) * 31 + rgb) * 31 + pw) * 31 + ph + (int) (side * 7 + band * 13); }
+  }
+  private static final java.util.Map<FaceKey, BufferedImage> FACES = new java.util.LinkedHashMap<FaceKey, BufferedImage>(64, 0.75f, true) {
+    @Override protected boolean removeEldestEntry(java.util.Map.Entry<FaceKey, BufferedImage> e) { return size() > 256; }
+  };
+  private static void labelFace(Graphics2D g, BufferedImage im, Color frame, double x, double y, double w, double h, double side, double band, ArtDrawer art) {
     g.setColor(frame); g.fill(new Rectangle2D.Double(x, y, w, h));
     if (im == null) return;
     double picW = w - 2 * side, picH = h - band - side;
