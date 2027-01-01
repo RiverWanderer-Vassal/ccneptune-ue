@@ -118,17 +118,13 @@ public final class ViewOptions {
   public static final ccue.ui.PieceLook.Style[] PIECE_CHOICES = { ccue.ui.PieceLook.Style.BLOCKS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.COUNTERS, ccue.ui.PieceLook.Style.LABELS };
   public static final String[] PIECE_KEYS = { "BLOCKS", "COUNTERS", "COUNTERS_ICONS", "LABELS" };
   private static ccue.ui.PieceLook.Style pieces = ccue.ui.PieceLook.Style.BLOCKS;
-  private static ccue.ui.PieceLook.Hover hover = ccue.ui.PieceLook.Hover.SUMMARY;   // Unit details: With Shift key (core v0.208.0)
   private static java.util.function.Consumer<Object> lookSaver;
   public static ccue.ui.PieceLook.Style pieces() { return pieces; }
-  /** Hover over pieces: none while the hover tick (Quick setup's clean board) is off. */
-  public static ccue.ui.PieceLook.Hover hover() { return raw(Opt.TOOLTIPS) ? hover : ccue.ui.PieceLook.Hover.NONE; }
+  /** Unit summary on hover (core UnitDetails v0.224.0): the small label at rest, or none; the full details only with Shift. */
+  public static ccue.ui.PieceLook.Hover hover() { return raw(Opt.TOOLTIPS) ? ccue.ui.PieceLook.Hover.SUMMARY : ccue.ui.PieceLook.Hover.NONE; }
+  /** The Display menu's Unit summary on hover tick. */
+  public static void setSummary(boolean on) { set(Opt.TOOLTIPS, on); ccue.ui.UnitDetails.setSummary(on); if (lookSaver != null) lookSaver.accept(on); }
   public static void setPieces(ccue.ui.PieceLook.Style s, boolean save) { pieces = s; for (Runnable r : new ArrayList<>(listeners)) r.run(); if (save && lookSaver != null) lookSaver.accept(s); }
-  public static void setHover(ccue.ui.PieceLook.Hover h, boolean save) {
-    if (h != ccue.ui.PieceLook.Hover.NONE) hover = h;
-    if (raw(Opt.TOOLTIPS) != (h != ccue.ui.PieceLook.Hover.NONE)) { if (save) set(Opt.TOOLTIPS, h != ccue.ui.PieceLook.Hover.NONE); else setQuiet(Opt.TOOLTIPS, h != ccue.ui.PieceLook.Hover.NONE); }
-    if (save && lookSaver != null) lookSaver.accept(h);
-  }
   public static void setLookSaver(java.util.function.Consumer<Object> s) { lookSaver = s; }
   /** Shown as one of the choices above, not as a tick of its own (no figure art; hover is Hover over pieces). */
   public static boolean asChoice(Opt o) { return o == Opt.FIGURES || o == Opt.TOOLTIPS || o == Opt.STRENGTH_ICONS; }   // strength icons: a Pieces entry (core v0.210.0)

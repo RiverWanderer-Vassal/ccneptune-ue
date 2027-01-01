@@ -318,36 +318,25 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
             pc.setValue(pn[ViewOptions.raw(ViewOptions.Opt.STRENGTH_ICONS) ? 2 : 1]);
           moved.setValue("1"); savePrefsQuietly();
         } }
-      // Unit details (core UnitDetails, v0.208.0; Mark, 31 Dec 2026 "Build as shown"): With Shift key (the small label at
-      // rest, the full details while Shift is held) / On hover (the full details) / Off, in place of Hover over pieces
-      // (Full / Summary / None). Once: Full and Summary move to With Shift key, None stays Off.
-      final ccue.ui.PieceLook.Hover[] hs = { ccue.ui.PieceLook.Hover.SUMMARY, ccue.ui.PieceLook.Hover.FULL, ccue.ui.PieceLook.Hover.NONE }; final String[] hn = new String[hs.length];
-      for (int i = 0; i < hs.length; i++) hn[i] = I18n.t("ui.unitDetails." + ccue.ui.UnitDetails.MODES[i]);
-      VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccnepue." + ccue.ui.UnitDetails.PREF, I18n.t("ui.unitDetails.label"), hn);
-      hc.setValue(hn[0]);
-      option(gm, UI_TAB, hc, hn[0]);
-      { VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccnepue." + ccue.ui.UnitDetails.MOVED, null, "");
-        gm.getPrefs().addOption(null, moved);
-        if (moved.getValueString() == null || moved.getValueString().isEmpty()) {
-          Object old = gm.getPrefs().getStoredValue("ccnepue.HOVER");
-          boolean none = old != null ? I18n.t("ui.hover.NONE").equals(String.valueOf(old)) || "NONE".equals(String.valueOf(old)) : "false".equals(String.valueOf(gm.getPrefs().getStoredValue("ccnepue.TOOLTIPS")));
-          hc.setValue(hn[none ? 2 : 0]); moved.setValue("1"); savePrefsQuietly();
-        } }
+      // Unit summary on hover (core UnitDetails v0.224.0; Mark, 1 Jan 2027: "leave on/off for the simple summary (on by
+      // default), Shift for the full popup is always on"): one tick under a new name, so no older choice is read.
+      final VASSAL.configure.BooleanConfigurer hc = new VASSAL.configure.BooleanConfigurer("ccnepue." + ccue.ui.UnitDetails.SUMMARY_PREF, I18n.t("ui.unitDetails.summary"), Boolean.TRUE);
+      option(gm, UI_TAB, hc, Boolean.TRUE);
       Runnable ap = () -> {
         int i = Math.max(0, java.util.Arrays.asList(pn).indexOf(pc.getValueString()));
         ViewOptions.setQuiet(ViewOptions.Opt.STRENGTH_ICONS, i == 2); ViewOptions.setPieces(ps[i], false);
-        int j = Math.max(0, java.util.Arrays.asList(hn).indexOf(hc.getValueString())); ViewOptions.setHover(hs[j], false);
+        boolean sum = hc.booleanValue(); ViewOptions.setQuiet(ViewOptions.Opt.TOOLTIPS, sum); ccue.ui.UnitDetails.setSummary(sum);
       };
       ap.run(); pc.addPropertyChangeListener(e -> ap.run()); hc.addPropertyChangeListener(e -> ap.run());
       ViewOptions.setLookSaver(v -> {
         if (v instanceof ccue.ui.PieceLook.Style) { int k = java.util.Arrays.asList(ps).indexOf(v); if (v == ccue.ui.PieceLook.Style.COUNTERS && ViewOptions.raw(ViewOptions.Opt.STRENGTH_ICONS)) k = 2; pc.setValue(pn[Math.max(0, k)]); }
-        else if (v instanceof ccue.ui.PieceLook.Hover) hc.setValue(hn[Math.max(0, java.util.Arrays.asList(hs).indexOf(v))]);
+        else if (v instanceof Boolean) hc.setValue(v);
         try { gm.getPrefs().save(); } catch (IOException ignored) { }
       });
-      ViewOptions.addListener(() -> {   // Quick setup's clean board turns the hover tick off: Hover over pieces follows
-        boolean none = hn[2].equals(hc.getValueString());
-        if (!ViewOptions.raw(ViewOptions.Opt.TOOLTIPS) && !none) hc.setValue(hn[2]);
-        else if (ViewOptions.raw(ViewOptions.Opt.TOOLTIPS) && none) hc.setValue(hn[0]);
+      ViewOptions.addListener(() -> {   // Quick setup's clean board turns the hover tick off: Unit summary on hover follows
+        boolean t = ViewOptions.raw(ViewOptions.Opt.TOOLTIPS);
+        if (t != hc.booleanValue()) hc.setValue(t);
+        ccue.ui.UnitDetails.setSummary(t);
       });
     }
     // ---- Graphics (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers", as CCA): Automatic (light on
@@ -492,6 +481,21 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  menu for modules, so the item goes straight into the menu once the window has it. */
   void addFileMenuVideo() {
     addToolsMenu();
+    ccue.vassal.RetireHidden.keep();   // Vassal's Retire button stays hidden (core v0.225.0)
+    hookOnline();
+  }
+  /** The toolbar's Online button in place of Vassal's server panel (core OnlineButton v0.225.0): connect or disconnect,
+   *  Join a game…, leave this game's room, Rooms and players… in a window of its own. Tried again until Vassal's button exists. */
+  void hookOnline() {
+    if (GraphicsEnvironment.isHeadless()) return;
+    ccue.vassal.OnlineButton.Host h = new ccue.vassal.OnlineButton.Host() {
+      @Override public String t(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : java.text.MessageFormat.format(ccue.vassal.OnlineButton.EN.getOrDefault(key, key).replace("'", "''"), args); }
+      @Override public String joinLabel() { return I18n.t("ui.front.join"); }
+      @Override public void joinGame() { CCNepUEModule.this.joinGame(); }
+    };
+    if (ccue.vassal.OnlineButton.hook(h)) return;
+    javax.swing.Timer tm = new javax.swing.Timer(1000, null); int[] n = { 0 };
+    tm.addActionListener(e -> { if (ccue.vassal.OnlineButton.hook(h) || ++n[0] > 60) tm.stop(); }); tm.start();
   }
   /** Tools: Start Screen, Sign in with Discord…, Discord notes…, Turn-based games… and Claim the game, below the line
    *  (core standards "Module utilities in Tools"; as CCA 0.1.318). */
@@ -503,6 +507,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       // standards "Module utilities in Tools")
       ccue.vassal.ModuleMenus.Tools t = new ccue.vassal.ModuleMenus.Tools();
       t.item(st("start.title"), null, this::showFront);
+      t.startHereAsNew(I18n::t, this::previewAsNew);   // Tools › Start here as a new player (core v0.225.0): this session only, nothing saved
       t.item(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu"), ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"),
           () -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null));
       t.item(I18n.t("ui.discord.notesMenu"), ccue.ui.Tip.wrap(I18n.t("ui.discord.menuTip")), () -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
@@ -689,6 +694,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       SwingUtilities.invokeLater(() -> { if (game == null) showFront(); });   // the game closed: back to the Start Screen
       return;
     }
+    ccue.vassal.RetireHidden.keep();   // Vassal shows Retire again as a game starts (core v0.225.0)
     if (game == null) SwingUtilities.invokeLater(() -> { if (game == null) {
       TestReports.startUp();   // a game Vassal closed under last time: its report offered (once a session)
       Runnable go = () -> { if (game == null) { if (newGameNow || startAtBrowser()) { newGameNow = false; showStart(); } else showFrontCard(); } };
@@ -1443,9 +1449,13 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   static boolean on(VASSAL.configure.BooleanConfigurer c, boolean dflt) { return c == null ? dflt : Boolean.TRUE.equals(c.getValue()); }
   /** The Start Screen offers Start here while a computer opponent is here and there is a battle for it, until a battle
    *  against the computer is finished or the player says not to show it again. */
+  /** Tools › Start here as a new player (core ModuleMenus.Tools.startHereAsNew, v0.225.0): the Start Screen as a new
+   *  player sees it, with Start here open, until the module closes; nothing is saved. */
+  boolean previewNew;
+  void previewAsNew() { previewNew = true; showFront(); SwingUtilities.invokeLater(() -> { if (frontShown() && offerFirstBattle()) showFirstBattle(); }); }
   boolean offerFirstBattle() {
     if (ccue.seat.SeatPlayers.levels().isEmpty() || ccnepue.ui.FirstBattle.starters(Scenarios.all().values().stream().map(t -> { try { return Scenario.parse(t); } catch (RuntimeException e) { return null; } }).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList())).isEmpty()) return false;
-    return !on(firstDonePref, false) && !on(firstNeverPref, false);
+    return previewNew || (!on(firstDonePref, false) && !on(firstNeverPref, false));
   }
   JDialog showFirstBattle() {
     ccnepue.ui.FirstBattle.Host h = new ccnepue.ui.FirstBattle.Host();
@@ -1454,9 +1464,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // Start here ends in the battle (core StartHere.Host.start, v0.167.0): the chooser set to this starter, a side at
     // random against the computer, and started at once
     h.start = code -> { ScenarioBrowser.presetFirstBattle(code, true); if (startCard != null) { holder.remove(startCard); startCard = null; } newGame(); };
-    h.hintsOn = () -> on(firstHintsPref, true);
-    h.setHints = x -> { if (firstHintsPref != null) firstHintsPref.setValue(x); if (!x) ccnepue.ui.FirstBattle.closeHints(); savePrefsQuietly(); };
-    h.never = () -> { if (firstNeverPref != null) firstNeverPref.setValue(Boolean.TRUE); savePrefsQuietly(); showFrontCard(); };
+    h.hintsOn = () -> previewNew || on(firstHintsPref, true);
+    h.setHints = x -> { if (!previewNew && firstHintsPref != null) { firstHintsPref.setValue(x); savePrefsQuietly(); } if (!x) ccnepue.ui.FirstBattle.closeHints(); };   // a preview saves nothing
+    h.never = () -> { if (previewNew) { previewNew = false; showFrontCard(); return; } if (firstNeverPref != null) firstNeverPref.setValue(Boolean.TRUE); savePrefsQuietly(); showFrontCard(); };
     return ccnepue.ui.FirstBattle.show(GameModule.getGameModule().getPlayerWindow(), h);
   }
   void savePrefsQuietly() { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } }
@@ -1472,11 +1482,11 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (on(firstDonePref, false)) return;
     Side ai = computerSide(); Side me = mySide();
     boolean vsComputer = ai != null && me == ai.other() && !replayingLog();
-    if (game != null && game.phase() == Game.Phase.OVER && vsComputer) { if (firstDonePref != null) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } return; }
+    if (game != null && game.phase() == Game.Phase.OVER && vsComputer) { if (firstDonePref != null && !previewNew) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } return; }
     if (!on(firstHintsPref, true) || on(firstNeverPref, false)) return;
     if (ccnepue.ui.FirstBattle.currentGame == null) { ccnepue.ui.FirstBattle.currentGame = () -> game; ccnepue.ui.FirstBattle.mySide = this::mySide; }
     ccnepue.ui.FirstBattle.watch(GameModule.getGameModule().getPlayerWindow(), panel != null && holder.isShowing() && panel.isShowing() ? game : null, me, vsComputer,
-        () -> { if (firstDonePref != null) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } },
+        () -> { if (firstDonePref != null && !previewNew) { firstDonePref.setValue(Boolean.TRUE); savePrefsQuietly(); } },
         () -> { if (firstHintsPref != null) { firstHintsPref.setValue(Boolean.FALSE); savePrefsQuietly(); } });
   }
   /** Whether the Start Screen is what the window shows now. */
@@ -2237,6 +2247,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     panelFlash(I18n.t("ui.module.overrideProposed"));
   }
 
+  @Override public String overrideAsked(String op) {
+    for (Action a : pendingOverrides.values()) if (op.equals(a.arg(0))) { Side me = mySide(); String n = me == null ? null : playerName(me.other()); return n == null || n.isEmpty() ? I18n.t("ui.rulesOff.otherPlayer") : n; }
+    return null;
+  }
+  @Override public void withdrawOverride(String op) { pendingOverrides.values().removeIf(a -> op.equals(a.arg(0))); panelFlash(I18n.t("ui.rulesOff.withdrawn")); }
+
   void onRequest(RequestCmd r) {
     if (game == null || mySide() == null || mySide().name().equals(r.from)) return;
     if (r.kind.equals("COMMITQ")) { if (amResponder()) sendCommit(); return; }
@@ -2273,7 +2289,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (!pendingOverrides.containsKey(r.id)) return;
     Action a = pendingOverrides.remove(r.id);
     SwingUtilities.invokeLater(() -> {
-      if (!r.accepted) { panelFlash(I18n.t("ui.module.declined")); return; }
+      if (!r.accepted) { panelFlash(I18n.t("ui.module.declined")); if (panel != null) panel.refresh(); return; }
       try { act(Action.decode(a.encode())); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); }
       if (panel != null) panel.refresh();
     });

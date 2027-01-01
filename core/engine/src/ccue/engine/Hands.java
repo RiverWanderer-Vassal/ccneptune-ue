@@ -108,6 +108,49 @@ public final class Hands {
     return Fair.serviceSigned(claimMessage(module, gameId, seat, pub), sig);
   }
 
+  // ---------------------------------------------------------------- card rules fixed at registration (service 0.6.73)
+
+  /** A scenario's card rules, fixed when the game is registered and never named again (docs/fair-play.md rule 13; core v0.222.0): cards a
+   *  seat starts with face up, cards out of the deck, and cards a seat may not hold in its opening hand. fp is
+   *  {@link #sha256} of the scenario's card-rule text, which both players have: each computer works the lists out again
+   *  from its own scenario and refuses the game when they differ. Lists of {seat, card} pairs keep their order. */
+  public static final class Rules {
+    public final String fp; public final List<String[]> faceUp, notOpening; public final List<String> out;
+    public Rules(String fp, List<String[]> faceUp, List<String> out, List<String[]> notOpening) {
+      this.fp = fp; this.faceUp = new ArrayList<>(faceUp); this.out = new ArrayList<>(out); this.notOpening = new ArrayList<>(notOpening);
+    }
+    public boolean isEmpty() { return faceUp.isEmpty() && out.isEmpty() && notOpening.isEmpty(); }
+    /** The same rules (fingerprint and every list, in order). */
+    public boolean same(Rules o) { return o != null && fp.equals(o.fp) && pairs(faceUp).equals(pairs(o.faceUp)) && out.equals(o.out) && pairs(notOpening).equals(pairs(o.notOpening)); }
+    private static List<String> pairs(List<String[]> l) { List<String> r = new ArrayList<>(); for (String[] p : l) r.add(p[0] + ":" + p[1]); return r; }
+  }
+  /** A card dealt face up by the rules: card k (deal 0) to a seat. */
+  public static final class FaceUp {
+    public final int k; public final String seat, card, salt, fp;
+    public FaceUp(int k, String seat, String card, String salt, String fp) { this.k = k; this.seat = seat; this.card = card; this.salt = salt; this.fp = fp; }
+    public Card card() { return new Card(k, card, salt); }
+  }
+  /** The message the service signs for a game's card rules:
+   *  "cchandr|module|gameId|fp|k:seat:card:salt:fp,...|out,...|seat:card,...". */
+  public static String rulesMessage(String module, String gameId, Rules r, List<FaceUp> up) {
+    StringBuilder b = new StringBuilder("cchandr|").append(module).append('|').append(gameId).append('|').append(r.fp).append('|');
+    for (int i = 0; i < up.size(); i++) { FaceUp c = up.get(i); if (i > 0) b.append(','); b.append(c.k).append(':').append(c.seat).append(':').append(c.card).append(':').append(c.salt).append(':').append(c.fp); }
+    b.append('|').append(String.join(",", r.out)).append('|');
+    for (int i = 0; i < r.notOpening.size(); i++) { if (i > 0) b.append(','); b.append(r.notOpening.get(i)[0]).append(':').append(r.notOpening.get(i)[1]); }
+    return b.toString();
+  }
+  /** Whether the service dealt exactly these rules' face-up cards, numbered 1, 2 ... in order, each matching its
+   *  fingerprint for its seat, and signed the rules with them. Every computer checks, replays included. */
+  public static boolean rulesSigned(String module, String gameId, Rules r, List<FaceUp> up, String sig) {
+    if (r == null || up == null || sig == null || up.size() != r.faceUp.size()) return false;
+    for (int i = 0; i < up.size(); i++) {
+      FaceUp c = up.get(i);
+      if (c.k != i + 1 || !c.seat.equals(r.faceUp.get(i)[0]) || !c.card.equals(r.faceUp.get(i)[1])) return false;
+      if (!c.fp.equals(fingerprint(context(module, gameId, c.k, c.seat), c.card, c.salt))) return false;
+    }
+    return Fair.serviceSigned(rulesMessage(module, gameId, r, up), sig);
+  }
+
   // ---------------------------------------------------------------- deals with proof of who asks and where in the game (service 0.6.65)
 
   /** The version tag of a deal signed with its place in the game. */

@@ -2168,10 +2168,11 @@ public final class BoardCanvas extends JComponent {
 
   String hoverHtml(Hex at) {
     Game gm = g();
-    if (ViewOptions.hover() == ccue.ui.PieceLook.Hover.SUMMARY && !ccue.ui.UnitDetails.shiftHeld()) {   // Unit details, With Shift key, at rest: the small label (side, ship type, strength)
+    if (!ccue.ui.UnitDetails.full()) {   // Unit summary on hover (core v0.224.0): the small label (side, ship type, strength); Shift for the full details
       Piece su = gm.unitAt(at), sl = gm.leaderAt(at);
-      if (su != null) return "<html><b>" + I18n.cap(I18n.piece(gm, su)) + "</b><br>" + I18n.t("ui.hover.blocks", su.blocks) + (sl != null ? "<br>" + I18n.piece(gm, sl) : "") + "</html>";
-      if (sl != null) return "<html><b>" + I18n.cap(I18n.piece(gm, sl)) + "</b></html>";
+      String hint = ccue.ui.UnitDetails.hint() ? "<br><font size=2 color='#8a8a8a'>" + I18n.t("ui.unitDetails.hint") + "</font>" : "";   // until Shift has been used three times
+      if (su != null) return "<html><b>" + I18n.cap(I18n.piece(gm, su)) + "</b><br>" + I18n.t("ui.hover.blocks", su.blocks) + (sl != null ? "<br>" + I18n.piece(gm, sl) : "") + hint + "</html>";
+      if (sl != null) return "<html><b>" + I18n.cap(I18n.piece(gm, sl)) + "</b>" + hint + "</html>";
       boolean plain = gm.board.terrain(at) == Board.Terrain.CLEAR && (gm.board.label(at) == null || gm.board.label(at).isEmpty()) && !gm.board.hasRamparts(at);
       return plain ? null : "<html><b>" + I18n.cap(I18n.place(gm, at)) + "</b></html>";
     }
@@ -2197,20 +2198,21 @@ public final class BoardCanvas extends JComponent {
   }
 
   void showHover() {
-    if (hover == null || g() == null || ViewOptions.hover() == ccue.ui.PieceLook.Hover.NONE || !isShowing()) return;
+    if (hover == null || g() == null || !isShowing() || (!ccue.ui.UnitDetails.summary() && !ccue.ui.UnitDetails.full())) return;   // Shift always works (core v0.224.0)
     Game gm = g();
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
     Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);
     String html = hoverHtml(hover);
     if (html == null) { Magnifier.hide(); return; }   // plain open sea: nothing to say
-    boolean full = ViewOptions.hover() == ccue.ui.PieceLook.Hover.FULL || ccue.ui.UnitDetails.shiftHeld();
+    boolean full = ccue.ui.UnitDetails.full();
     JComponent card = Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html);
     Window w = SwingUtilities.getWindowAncestor(this);
     if (full && (u != null || l != null) && w != null && w.isShowing()) {   // a ship's full details: beside its hex and its neighbours, never over them (core UnitDetails)
       Point2D cc = centre(hover), ts = toScreen(cc.getX(), cc.getY()); Point us = new Point((int) Math.round(ts.getX()), (int) Math.round(ts.getY()));
       SwingUtilities.convertPointToScreen(us, this);
       Point place = ccue.ui.UnitDetails.place(card.getPreferredSize(), us, R * scaleAt(cc), new Rectangle(w.getLocationOnScreen(), w.getSize()));
-      Magnifier.show(this, (ccue.ui.UnitDetails.shiftHeld() ? "shift" : "") + hover, card, place);
+      Magnifier.show(this, "shift" + hover, card, place);
+      ccue.ui.UnitDetails.shownFull();   // counts towards the Shift hint going (core v0.224.0)
       return;
     }
     Magnifier.show(this, hover, card, new Point(sp.x + 22, sp.y + 22));

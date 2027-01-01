@@ -62,7 +62,7 @@ public final class HiddenOnlineCheck {
           Thread.sleep(300);
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
-            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;
+            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep")) || Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccue.keep"))) continue;
             if ("Table".equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             JButton pick = null; StringBuilder sb = new StringBuilder();

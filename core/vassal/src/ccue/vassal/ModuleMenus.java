@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -161,6 +162,14 @@ public final class ModuleMenus {
 
   /** The module's utilities in Vassal's Tools menu, below its dividing line, with the Vassal entries the modules do
    *  not use hidden (standards "Module utilities in Tools"). */
+  /** The words of {@link Tools#startHereAsNew} in English; games copy them into every language. */
+  public static final Map<String, String> PREVIEW_EN;
+  static {
+    Map<String, String> m = new LinkedHashMap<>();
+    m.put("ui.first.preview", "Start here as a new player");
+    m.put("ui.first.previewTip", "The Start Screen as a new player sees it, with Start here open, for this session only. Nothing is saved.");
+    PREVIEW_EN = Collections.unmodifiableMap(m);
+  }
   public static final class Tools {
     private final List<JMenuItem> items = new ArrayList<>();
 
@@ -175,6 +184,11 @@ public final class ModuleMenus {
     /** Make a Game Report… with core's words ({@code t}: the game's strings, which copy core's
      *  {@link ccue.ui.StartStrings} keys {@code tools.gameReport}, {@code tools.gameReportTip}; Mark, 30 Dec 2026). */
     public JMenuItem gameReport(java.util.function.Function<String, String> t, Runnable run) { return item(t.apply("tools.gameReport"), t.apply("tools.gameReportTip"), run); }
+    /** Start here as a new player (from CCN UE; core v0.225.0, every full build): the Start Screen as a new player sees
+     *  it, with Start here open, for this session only; nothing is saved. Words {@code ui.first.preview}, {@code
+     *  ui.first.previewTip} ({@link #PREVIEW_EN}); the game shows its Start Screen with {@link ccue.ui.StartHere} open and
+     *  treats the player as new until the module closes. */
+    public JMenuItem startHereAsNew(java.util.function.Function<String, String> t, Runnable run) { return item(t.apply("ui.first.preview"), ccue.ui.Tip.wrap(t.apply("ui.first.previewTip")), run); }
     /** A ready-made entry (a submenu, say). */
     public Tools add(JMenuItem it) { items.add(it); return this; }
     /** The entries (tests). */

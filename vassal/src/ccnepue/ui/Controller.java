@@ -47,6 +47,10 @@ public interface Controller {
   default void requestRedo() { }
   /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
   void requestOverride(Action overrideAction);
+  /** While an override of this kind ("MANUAL") waits for the other player's answer: that player's name; else null. */
+  default String overrideAsked(String op) { return null; }
+  /** Takes back a request still waiting for the other player's answer (their answer is then ignored). */
+  default void withdrawOverride(String op) { }
   /** Display name of the player on a side, if known. */
   default String playerName(Side s) { return null; }
   /** Offer a change of side (VASSAL: player roster). */

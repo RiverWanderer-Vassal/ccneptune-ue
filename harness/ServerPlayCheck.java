@@ -155,7 +155,7 @@ final class NepHarnessDialogs {
           Thread.sleep(300);
           for (java.awt.Window w : java.awt.Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
-            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep"))) continue;
+            if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep")) || Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccue.keep"))) continue;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
             log.println("DIALOG: '" + d.getTitle() + "' " + sb + texts(d.getContentPane()));
