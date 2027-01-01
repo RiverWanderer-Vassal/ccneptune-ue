@@ -218,6 +218,8 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
     Scenarios.setLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
     Scenarios.setUserTexts(UserScenarios::texts);   // My scenarios (Save scenario, New scenario)
+    ScenarioBrowser.onJoin = this::joinGame;   // the browser's foot, beside Start (as the other games)
+    ScenarioBrowser.onOpen = () -> Lobby.showOpen(holder, AutoLog.folder("x").getParentFile());
     ScenarioBrowser.onNewScenario = text -> ccnepue.ui.ScenarioEditor.open(holder, text, localName(),   // New scenario: the editor
         (code, t) -> { java.io.File f = UserScenarios.save(code, t); Scenarios.reload(); SwingUtilities.invokeLater(() -> { if (browser != null && browser.isShowing()) showStart(); }); return f.getPath(); });
     Text.setOverrides(lang -> {   // reviewers' corrections: <VASSAL conf dir>/ccnepue/ccnepue_<lang>.properties
@@ -567,6 +569,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
         { I18n.t("ui.module.menuNeptuneForum"), "https://www.commandsandcolors.net/ancients/forum-main.html?view=topic&catid=13&id=1609" },
         { I18n.t("ui.module.menuBggAncients"), "https://boardgamegeek.com/boardgame/14105/commands-colors-ancients" },
         { I18n.t("ui.module.menuVassalForum"), "https://forum.vassalengine.org/c/module-support/11" } });
+    // Help › Submit ›: a scenario, a variation or a feature request, sent from the module as a request (as the other games)
+    List<String> subLabels = new ArrayList<>(); List<Runnable> subRuns = new ArrayList<>();
+    for (String kind : BugReports.SUBMIT_FORMS) { subLabels.add(I18n.t("ui.submit." + kind)); subRuns.add(() -> BugReports.submit(kind)); }
+    h.submenu(ccue.vassal.ModuleMenus.Place.SUBMIT, I18n.t("ui.submit.menu"), subLabels, subRuns);
     h.item(ccue.vassal.ModuleMenus.Place.REPORT, I18n.t("ui.module.menuReportIssue"), BugReports::reportManually);
     h.item(ccue.vassal.ModuleMenus.Place.PRIVACY, I18n.t("ui.privacy.menu"), () -> ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t));
     // Update this module… (core ModuleUpdate), once Neptune is released to the public
@@ -1642,6 +1648,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   }
   private Process filming;
   @Override public boolean canMakeVideo() { return GameFilm.available(); }
+  @Override public File photoFile() { return flow.photoFile(); }
+  @Override public void takePhoto() { flow.takePhoto(); }
+  @Override public void gameReport() { showReportDialog(null); }
   /** Record video's Make the video: the recorded stretches of the game in hand. */
   @Override public void makeVideo() {
     FilmRecorder fr = recorder(); if (fr == null || game == null) return;
@@ -2311,7 +2320,24 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   /** Joined a game online with Join (not Watch): a seat is offered once its game arrives. */
   boolean seatOffer;
   /** Join: this module's games open online; Join takes a seat once the game arrives, Watch looks on. */
-  void joinGame() { openChat(CHAT_ONLINE); Lobby.showJoin(holder, watch -> { if (!watch) seatOffer = true; }); }
+  // ---------------------------------------------------------------- Get the game from… (as Ancients): a pull, not a push
+  @Override public boolean online() { return !Lobby.others().isEmpty(); }
+  /** This player's copy replaced by another's through Vassal's synchronise: the host's (the room's owner) by default; at a
+   *  table of three or more the player picks. Nothing is sent to the table as a game action or logged as one. */
+  @Override public void getGame() {
+    List<VASSAL.chat.Player> others = Lobby.others();
+    if (others.isEmpty()) { JOptionPane.showMessageDialog(holder, I18n.t("ui.module.getGameNone"), I18n.t("ui.module.getGame"), JOptionPane.INFORMATION_MESSAGE); return; }
+    VASSAL.chat.Player host = Lobby.hostOf(others), from = host;
+    if (others.size() > 1) {
+      List<String> names = new ArrayList<>(); for (VASSAL.chat.Player p : others) names.add(p == host ? I18n.t("ui.module.getGameHost", p.getName()) : p.getName());
+      Object pick = JOptionPane.showInputDialog(holder, I18n.t("ui.module.getGameAsk"), I18n.t("ui.module.getGame"), JOptionPane.QUESTION_MESSAGE, null, names.toArray(), names.get(others.indexOf(host)));
+      if (pick == null) return;
+      from = others.get(names.indexOf(pick.toString()));
+    }
+    GameModule.getGameModule().warn(I18n.t("ui.module.gotGame", from.getName())); Lobby.pullFrom(from);
+  }
+  @Override public void reportIssue() { BugReports.reportManually(); }
+  @Override public void joinGame() { openChat(CHAT_ONLINE); Lobby.showJoin(holder, watch -> { if (!watch) seatOffer = true; }); }
   /** The players at the table and their sides, for the waiting room. */
   String seatsText() {
     StringBuilder sb = new StringBuilder();

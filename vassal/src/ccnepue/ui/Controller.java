@@ -75,6 +75,20 @@ public interface Controller {
   default FilmRecorder recorder() { return null; }
   /** Make the video of what has been recorded (GameFilm, in the background). */
   default void makeVideo() { }
+  /** The map's photo button: the picture's file for this moment in the game's folder, or null before the first action. */
+  default java.io.File photoFile() { return null; }
+  /** Takes the photo of the battlefield now into the game's folder. */
+  default void takePhoto() { }
+  /** The map's report button once the game is over: Make a Game Report (a short report, the story, or a video). */
+  default void gameReport() { }
+  /** Another player is at this online table (Get the game from… can be used). */
+  default boolean online() { return false; }
+  /** More… › Get the game from…: this copy replaced by another player's. */
+  default void getGame() { }
+  /** More… › Join an open game…: the open games online. */
+  default void joinGame() { }
+  /** More… › Report an issue… (as Help's). */
+  default void reportIssue() { }
   /** Videos can be made here (ffmpeg is installed). */
   default boolean canMakeVideo() { return false; }
   /** Save scenario (core standards): offered while a game is in hand; Game.beforeFirstCard says when it may be used. */

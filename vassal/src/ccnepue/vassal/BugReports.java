@@ -137,6 +137,14 @@ final class BugReports implements BugHandler {
 
   /** Help › Report an issue…: the same report, with no error attached (sent through the relay only: core v0.93.0). */
   static void reportManually() { ccue.vassal.IssueReporter.open(HOST, null, null); }
+  /** Help › Submit ›: a scenario, a variation or a feature request, sent as a request through the same relay (core
+   *  IssueReporter.openRequest; as the other games, standards "Help menu"). */
+  static final String[] SUBMIT_FORMS = { "scenario", "variation", "feature" };
+  static void submit(String kind) {
+    ccue.ui.Coach.signal("report.submit");
+    String title = kind.equals("scenario") ? "[Scenario] " : kind.equals("variation") ? "[Variation] " : "[Feature] ";
+    ccue.vassal.IssueReporter.openRequest(HOST, title);
+  }
 
   /** Feedback from the tutorial and the scenario browser (cc-ue-core v0.41.0 Feedback): through the report relay. */
   static void installFeedback() {

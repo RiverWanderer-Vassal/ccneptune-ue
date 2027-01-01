@@ -857,8 +857,21 @@ public final class BoardCanvas extends JComponent {
       Rectangle d = zoomButton(DICE_BUTTON);
       ccue.ui.BoardButtons.lit(g, d, panel.diceTray.isOpen()); ccue.ui.BoardButtons.diceIcon(g, d);   // core v0.138.0
     }
+    // then, as Ancients, Medieval and Samurai Battles have them: a comment on the last action for the test report, a photo
+    // of the battlefield now (faded once this moment's is taken; "END" on the last), the game's report once it is over
+    if (commentButton()) { Rectangle r = zoomButton(COMMENT_BUTTON); ccue.ui.BoardButtons.lit(g, r, false); ccue.ui.BoardButtons.commentIcon(g, r); }
+    java.io.File pf = photoFile();
+    if (pf != null) {
+      Rectangle r = zoomButton(PHOTO_BUTTON); boolean taken = pf.exists();
+      ccue.ui.BoardButtons.lit(g, r, false); ccue.ui.BoardButtons.cameraIcon(g, r, taken, pf.getName().endsWith(" end.jpg"));
+      if (taken) { g.setColor(new Color(255, 250, 235, 120)); g.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8); }
+    }
+    if (reportButton()) { Rectangle r = zoomButton(REPORT_BUTTON); ccue.ui.BoardButtons.lit(g, r, false); ccue.ui.BoardButtons.filmIcon(g, r); }
   }
-  static final int DICE_BUTTON = 5;
+  static final int DICE_BUTTON = 5, COMMENT_BUTTON = 6, PHOTO_BUTTON = 7, REPORT_BUTTON = 8;
+  boolean commentButton() { return panel != null && !film && GamePanel.comment != null && g() != null && g().historySize() > 0; }
+  java.io.File photoFile() { return panel == null || film || c == null ? null : c.photoFile(); }
+  boolean reportButton() { Game gm = g(); return panel != null && !film && gm != null && gm.phase() == Game.Phase.OVER; }
 
 
   // ---------------------------------------------------------------- the line of sight thread (core LosThread, as CCA UE)
@@ -927,6 +940,10 @@ public final class BoardCanvas extends JComponent {
     if (zoomButton(3).contains(pt)) return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.mapTip.windowBack" : "ui.mapTip.window");
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) return I18n.t(losMode ? "ui.mapTip.losOff" : "ui.mapTip.los");
     if (panel != null && zoomButton(DICE_BUTTON).contains(pt)) return I18n.t("ui.mapTip.diceTray");
+    if (commentButton() && zoomButton(COMMENT_BUTTON).contains(pt)) return I18n.t("ui.mapTip.comment");
+    java.io.File pf = photoFile();
+    if (pf != null && zoomButton(PHOTO_BUTTON).contains(pt)) return I18n.t(pf.exists() ? "ui.mapTip.photoTaken" : "ui.mapTip.photo");
+    if (reportButton() && zoomButton(REPORT_BUTTON).contains(pt)) return I18n.t("ui.mapTip.video");
     String eb = edgeBannerTip(pt); if (eb != null) return eb;
     return null;
   }
@@ -934,6 +951,9 @@ public final class BoardCanvas extends JComponent {
     if (panel != null && ccue.ui.BoardButtons.hit(getWidth(), pt, false) == ccue.ui.BoardButtons.WINDOW) { Magnifier.hide(); panel.toggleBattleWindow(); return true; }
     if (panel != null && zoomButton(LOS_BUTTON).contains(pt)) { Magnifier.hide(); setLosMode(!losMode); return true; }
     if (panel != null && zoomButton(DICE_BUTTON).contains(pt)) { Magnifier.hide(); panel.toggleDiceTray(); return true; }
+    if (commentButton() && zoomButton(COMMENT_BUTTON).contains(pt)) { Magnifier.hide(); SwingUtilities.invokeLater(GamePanel.comment); return true; }
+    if (photoFile() != null && zoomButton(PHOTO_BUTTON).contains(pt)) { Magnifier.hide(); java.io.File f = photoFile(); if (f.exists()) panel.note(I18n.t("ui.photo.taken", f.getName())); else c.takePhoto(); return true; }
+    if (reportButton() && zoomButton(REPORT_BUTTON).contains(pt)) { Magnifier.hide(); SwingUtilities.invokeLater(c::gameReport); return true; }
     for (int i = 0; i < 3; i++) if (zoomButton(i).contains(pt)) {
       closeUpCancel();
       if (i == 2) { userZoom = 1; panX = panY = 0; }
