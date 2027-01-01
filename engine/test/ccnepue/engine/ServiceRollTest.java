@@ -92,5 +92,6 @@ public final class ServiceRollTest {
     check(wrongKey, "rolls signed by another key are refused");
     System.out.println("game " + gid + " (" + URL + "/games/" + gid + "/audit): secured " + secured + ", other steps " + plain + ", over " + (g.phase() == Game.Phase.OVER) + "; passed " + pass + ", failed " + fail);
     if (fail > 0) System.exit(1);
+    System.out.println("ALL OK");   // core v0.226.0 tools/test-all.sh
   }
 }

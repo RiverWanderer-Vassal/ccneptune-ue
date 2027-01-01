@@ -126,3 +126,7 @@ online.button	Toolbar Online button: connect, Join a game…, leave the room, Ro
 tools.startHereAsNew	Tools › Start here as a new player, this session only, nothing saved (core ModuleMenus.Tools.startHereAsNew)	code	startHereAsNew\(	v0.225.0
 log.window	The battle log's ⧉ button takes it into a window of its own and back, place and size kept (core LogWindow)	code	LogWindow\(	v0.225.0
 retire.hidden	Vassal's Retire button stays hidden, also after a game starts (core RetireHidden)	code	RetireHidden\.keep\(	v0.225.0
+vassal.oneDoor	S12. One door to Vassal's internals: no reflection into Vassal outside core VassalHooks (VassalHooks.get/set/call, KNOWN row first)	no-code	\.setAccessible\(	v0.226.0
+words.quitModule	Player text says "Quit the module", never "quit Vassal" (Mark, 22 Dec 2026; core ModuleReplaced.WORDS)	no-text	(?i)\bquit Vassal\b	v0.226.0
+settings.order	Settings tabs in the standard order: Game Display, Game Manual, Game Setup, Game System (core SettingsOrder.open before any setting)	code	SettingsOrder\.open\(	v0.226.0
+settings.sharedTabs	A setting several games share sits on the same tab in every game (core SettingsTabs.SHARED)	screen	Open Settings: Only ask when I hold a reaction card on Game Setup; Start at the scenario browser on Game System; Click-o-Matic on Game Manual	v0.226.0

@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "Copiar detalles",
  "ui.bug.debugOnClipboard": "(Los detalles de depuración están en el portapapeles: pégalos aquí.)",
  "ui.bug.message": "El módulo ha encontrado un error. Por favor, infórmalo para que se pueda corregir.\nTu registro de partida está guardado aquí y reproduce la partida exactamente:\n{0}",
- "ui.bug.moduleReplaced": "El archivo del módulo se sustituyó mientras Vassal lo tenía abierto (se instaló una versión nueva), así que partes del juego ya no se pueden cargar y podrían saltarse reglas. Guarda, cierra Vassal y vuelve a abrirlo; el registro de la partida la reabre.",
+ "ui.bug.moduleReplaced": "El archivo del módulo se sustituyó mientras Vassal lo tenía abierto (se instaló una versión nueva), así que partes del juego ya no se pueden cargar y podrían saltarse reglas. Guarda, cierra el módulo y vuelve a abrirlo; el registro de la partida la reabre.",
  "ui.bug.report": "Informar en GitHub…",
  "ui.bug.title": "Algo ha ido mal",
  "ui.cardHint.ALWAYS": "Siempre",

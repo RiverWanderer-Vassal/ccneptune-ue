@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "复制详情",
  "ui.bug.debugOnClipboard": "（调试信息在剪贴板中：请粘贴到这里。）",
  "ui.bug.message": "模块遇到错误。请报告以便修复。\n你的游戏日志保存在这里，可准确重放整局游戏：\n{0}",
- "ui.bug.moduleReplaced": "Vassal 打开模块时，模块文件被替换了（安装了新版本），游戏的部分内容已无法加载，规则可能被跳过。请保存、退出 Vassal 并重新启动；游戏日志可以重新打开这局游戏。",
+ "ui.bug.moduleReplaced": "Vassal 打开模块时，模块文件被替换了（安装了新版本），游戏的部分内容已无法加载，规则可能被跳过。请保存、退出模块并重新打开；游戏日志可以重新打开这局游戏。",
  "ui.bug.report": "在 GitHub 上报告…",
  "ui.bug.title": "出现问题",
  "ui.cardHint.ALWAYS": "始终",

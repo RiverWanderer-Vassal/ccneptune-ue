@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "Copia i dettagli",
  "ui.bug.debugOnClipboard": "(I dettagli di debug sono negli appunti: incollali qui.)",
  "ui.bug.message": "Il modulo ha riscontrato un errore. Segnalalo, per favore, così che possa essere corretto.\nIl registro della partita è salvato qui e la riproduce esattamente:\n{0}",
- "ui.bug.moduleReplaced": "Il file del modulo è stato sostituito mentre Vassal lo aveva aperto (è stata installata una nuova versione), quindi parti del gioco non si caricano più e alcune regole potrebbero essere saltate. Salva, chiudi Vassal e riavvialo; il registro della partita la riapre.",
+ "ui.bug.moduleReplaced": "Il file del modulo è stato sostituito mentre Vassal lo aveva aperto (è stata installata una nuova versione), quindi parti del gioco non si caricano più e alcune regole potrebbero essere saltate. Salva, chiudi il modulo e riaprilo; il registro della partita la riapre.",
  "ui.bug.report": "Segnala su GitHub…",
  "ui.bug.title": "Qualcosa è andato storto",
  "ui.cardHint.ALWAYS": "Sempre",

@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "Kopiér detaljer",
  "ui.bug.debugOnClipboard": "(Fejlsøgningsdetaljerne ligger på udklipsholderen: indsæt dem her.)",
  "ui.bug.message": "Modulet stødte på en fejl. Rapportér den venligst, så den kan rettes.\nDin spillog er gemt her og genafspiller spillet nøjagtigt:\n{0}",
- "ui.bug.moduleReplaced": "Modulfilen blev erstattet, mens Vassal havde den åben (en ny version blev installeret), så dele af spillet kan ikke længere indlæses, og regler kan blive sprunget over. Gem, afslut Vassal og start det igen; din spillog genåbner spillet.",
+ "ui.bug.moduleReplaced": "Modulfilen blev erstattet, mens Vassal havde den åben (en ny version blev installeret), så dele af spillet kan ikke længere indlæses, og regler kan blive sprunget over. Gem, afslut modulet og åbn det igen; din spillog genåbner spillet.",
  "ui.bug.report": "Rapportér på GitHub…",
  "ui.bug.title": "Noget gik galt",
  "ui.cardHint.ALWAYS": "Altid",
