@@ -362,7 +362,10 @@ public final class ScenarioBrowser extends JPanel {
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
-    JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
+    // Feedback… on the scenario, its map or the browser (core Feedback, as the other games' browsers)
+    JButton feedback = ccue.vassal.Feedback.button(ccue.vassal.Feedback.CATALOGUE, () -> selected == null ? null : selected.name + " (" + selected.code + ")");
+    ccue.ui.LessonCoach.feedbackKey(feedback);   // Ctrl/Cmd+J (core v0.206.0)
+    JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online); ob.add(feedback);
     right.add(ob, ccue.ui.BrowserColumn.ENDS);
     add(right, BorderLayout.CENTER);
 
@@ -453,7 +456,18 @@ public final class ScenarioBrowser extends JPanel {
       if (seat.isEnabled() && seat.getSelectedIndex() >= 0) side = seatChoice(side, Seats.positions(playerCount()).charAt(seat.getSelectedIndex()));
       onStart.accept(selected.code, side);
     });
-    bottom.add(start, BorderLayout.EAST);
+    // beside Start, stacked: Join an open game… and Open a file… (as the other games' browsers)
+    JPanel startBox = new JPanel(new BorderLayout(8, 0)); startBox.setOpaque(false);
+    List<JButton> alts = new ArrayList<>();
+    if (onJoin != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.joinTip"))); jg.addActionListener(e -> onJoin.run()); alts.add(jg); }
+    if (onOpen != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.openTip"))); of.addActionListener(e -> onOpen.run()); alts.add(of); }
+    if (!alts.isEmpty()) {
+      JPanel alt = new JPanel(new GridLayout(alts.size(), 1, 0, 4)); alt.setOpaque(false);
+      for (JButton x : alts) { x.setFont(x.getFont().deriveFont(12f)); x.setMargin(new Insets(3, 10, 3, 10)); alt.add(x); }
+      startBox.add(alt, BorderLayout.WEST);
+    }
+    startBox.add(start, BorderLayout.EAST);
+    bottom.add(startBox, BorderLayout.EAST);
     add(bottom, BorderLayout.SOUTH);
     rebuild();
     applyFirstBattle();
@@ -578,6 +592,8 @@ public final class ScenarioBrowser extends JPanel {
   }
   /** New scenario (the module sets it; null: no button): opens the editor on a scenario's text (null: blank). */
   public static java.util.function.Consumer<String> onNewScenario;
+  /** The browser's foot beside Start: Join an open game… and Open a file… (set by the module; null in tests). */
+  public static Runnable onJoin, onOpen;
   void newScenario() {
     if (onNewScenario == null) return;
     if (selected == null) { onNewScenario.accept(null); return; }

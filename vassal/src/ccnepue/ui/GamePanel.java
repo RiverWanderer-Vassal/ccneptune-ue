@@ -276,6 +276,11 @@ public final class GamePanel extends JPanel {
     more.setMargin(new Insets(2, 3, 2, 3));
     more.addActionListener(e -> {
       JPopupMenu m = new JPopupMenu();
+      { JMenuItem pa = new JMenuItem(I18n.t("ui.panel.playerAids")); pa.addActionListener(ev -> PlayerAids.show(this)); m.add(pa); }   // also a button (as the other games)
+      if (c.game() != null) {   // the battlefield in its own window (F6), as a menu item too
+        JCheckBoxMenuItem bw = new JCheckBoxMenuItem(I18n.t("ui.battleWin.menu"), ccue.ui.BattlefieldWindow.isOpen());
+        bw.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0)); bw.addActionListener(ev -> toggleBattleWindow()); m.add(bw);
+      }
       if (comment != null && c.game() != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.comment.menuTip"))); ci.addActionListener(ev -> comment.run()); m.add(ci); }
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       if (c.game() != null && c.game().historySize() > 0 && c.game().phase() != Game.Phase.OVER && !c.isObserver() && !c.game().hiddenHands() && c.game().solo == null && c.game().epic == null) { JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.correct.tip"))); hc.addActionListener(ev -> handCorrection()); m.add(hc); }   // core standard "Hand corrections"
@@ -325,18 +330,28 @@ public final class GamePanel extends JPanel {
         fl.setEnabled(can); fl.addActionListener(ev -> c.videoFromLog()); m.add(fl);
       }
       if (gm != null && gm.diceGame() != null) { JMenuItem au = new JMenuItem(I18n.t("ui.panel.diceAudit")); au.addActionListener(ev -> c.openDiceAudit(gm.diceGame())); m.add(au); }
+      {   // online: join an open game; take another player's copy of this one when yours no longer matches (as the other games)
+        JMenuItem jg = new JMenuItem(I18n.t("ui.browser.joinGame")); jg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.joinTip"))); jg.addActionListener(ev -> c.joinGame()); m.add(jg);
+        JMenuItem gg = new JMenuItem(I18n.t("ui.module.getGame")); gg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.module.getGameTip"))); gg.setEnabled(c.game() != null && c.online()); gg.addActionListener(ev -> c.getGame()); m.add(gg);
+      }
       if (gm != null) {   // for bug reports (as CCN UE 0.1.69): the decision in hand, the last log lines and the whole record
         JMenuItem dbg = new JMenuItem(I18n.t("ui.panel.copyDebug")); dbg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.copyDebugTip")));
         dbg.addActionListener(ev -> { copyDebug(gm); flash(I18n.t("ui.panel.copiedDebug")); });
         m.add(dbg);
       }
+      { JMenuItem ri = new JMenuItem(I18n.t("ui.module.menuReportIssue")); ri.addActionListener(ev -> c.reportIssue()); m.add(ri); }   // as Help's
       m.show(more, 0, -m.getPreferredSize().height);
     });
     JPanel ur = new JPanel(new GridLayout(1, 4, 4, 0)); ur.setOpaque(false);   // Back, Redo, Reset and More share a full row, so every word fits
     for (JButton b : new JButton[] { undo, redo, reset, more }) { b.setMargin(new Insets(2, 2, 2, 2)); ur.add(b); }
     JPanel rest = new JPanel(new GridLayout(1, 2, 4, 0)); rest.setOpaque(false);
     rest.add(aids); rest.add(notes);
-    p.add(ur); p.add(rest); p.add(rulesOff.button);
+    // Display…: its own button beside Turn rules off… (as Napoleonics and Samurai Battles); the same choices as More… › Display
+    JButton display = new ccue.ui.ReadableButton(I18n.t("ui.panel.display")); display.setMargin(new Insets(2, 3, 2, 3));
+    display.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.panel.displayOptions")));
+    display.addActionListener(e -> { JPopupMenu dm = new JPopupMenu(); for (Component x : displayMenu().getMenuComponents()) dm.add(x); dm.show(display, 0, -dm.getPreferredSize().height); });
+    JPanel third = new JPanel(new GridLayout(1, 2, 4, 0)); third.setOpaque(false); third.add(rulesOff.button); third.add(display);
+    p.add(ur); p.add(rest); p.add(third);
     return p;
   }
 
@@ -614,7 +629,7 @@ public final class GamePanel extends JPanel {
   }
 
   /** A message in the prompt bar for a few seconds, without the error beep. */
-  void note(String s) { flashText = s; flashUntil = System.currentTimeMillis() + 5000; if (c.game() != null) refreshPrompt(); }
+  public void note(String s) { flashText = s; flashUntil = System.currentTimeMillis() + 5000; if (c.game() != null) refreshPrompt(); }
   /** The host's header for the debug details (VASSAL: module, VASSAL, Java and OS versions). */
   public static java.util.function.Supplier<String> debugHeader = () -> "CCNep UE (stand-alone)";
   static final int DEBUG_LINES = 25;

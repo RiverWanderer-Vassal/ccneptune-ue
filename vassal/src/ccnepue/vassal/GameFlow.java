@@ -289,6 +289,20 @@ final class GameFlow implements GameOver.Host {
     return new File[] { f.getParentFile(), new File(f.getParentFile(), f.getName().replaceFirst("\\.vlog$", "")) };
   }
 
+  /** The map's photo button (core BoardButtons' camera; from Ancients, Mark 21 Nov 2026): the picture's file, in the
+   *  game's folder, named by the game and the action it shows ("… action 123.jpg"), or "… end.jpg" once it is over. */
+  File photoFile() {
+    Game g = m.game; if (g == null || g.historySize() == 0) return null;
+    return new File(exportBase()[1].getPath() + (g.phase() == Game.Phase.OVER ? " end" : " action " + g.historySize()) + ".jpg");
+  }
+  /** Takes the photo (the battlefield as it stands, with a band naming the battle and the score); its name on the prompt. */
+  void takePhoto() {
+    Game g = m.game; File f = photoFile(); if (g == null || f == null || f.exists() || m.panel == null) return;
+    AutoLog.flush();
+    try { javax.imageio.ImageIO.write(picture(g), "jpg", f); m.panel.note(I18n.t("ui.photo.saved", f.getName())); }
+    catch (Exception e) { GameModule.getGameModule().warn(I18n.t("ui.flow.saveFailed", f.getName(), String.valueOf(e.getMessage()))); }
+    m.panel.board().repaint();
+  }
   @Override public void saveAndExit() {
     Game g = m.game; if (g == null) return;
     JCheckBox vsav = new JCheckBox(I18n.t("ui.flow.exit.vsav"), true), jpg = new JCheckBox(I18n.t("ui.flow.exit.jpg"), true), blog = new JCheckBox(I18n.t("ui.flow.exit.battleLog"), true);
