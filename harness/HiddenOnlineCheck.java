@@ -215,17 +215,17 @@ public final class HiddenOnlineCheck {
   static void mail(GameModule gm, CCNepUEModule m, String code, Set<String> opts, boolean host) throws Exception {
     boolean first = !on("room"), take = Boolean.getBoolean("take");
     if (System.getProperty("discord") != null) {   // signed in (the service's stand-in Discord): with -Dtake=true, the same player on another computer
-      String url = ccue.vassal.DiceService.url, state = ccue.vassal.RoomLink.Notes.linkUrl(url, ServerPlay.playerSecret()).replaceAll(".*[?&]state=([0-9a-f]+).*", "$1");
+      String url = ccue.vassal.DiceService.url, state = ccue.vassal.RoomLink.Notes.linkUrl(url, ccue.vassal.ServerPlay.playerSecret()).replaceAll(".*[?&]state=([0-9a-f]+).*", "$1");
       int sc = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "/discord/callback?code=" + System.getProperty("discord") + "&state=" + state)).build(), java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode();
-      check(sc == 200 && ccue.vassal.RoomLink.Notes.me(url, ServerPlay.playerSecret()).linked, "signed in with Discord");
+      check(sc == 200 && ccue.vassal.RoomLink.Notes.me(url, ccue.vassal.ServerPlay.playerSecret()).linked, "signed in with Discord");
     }
     if (first) {
       SwingUtilities.invokeAndWait(() -> { try { m.claimSide("Bottom"); call(m, "startNew", new Class<?>[] { String.class, Set.class }, code, opts); m.server.wanted = true; } catch (Exception e) { e.printStackTrace(log); } });
       idle(); SwingUtilities.invokeLater(() -> m.startGame());
     } else { String id = read("room"); SwingUtilities.invokeLater(() -> m.server.open(id, gm.getPlayerWindow(), host ? "BOTTOM" : "TOP", take)); }
-    for (int i = 0; i < 300 && (m.game == null || m.game.historySize() == 0 || m.server.link == null); i++) Thread.sleep(200);
-    check(m.game != null && m.server.link != null && m.game.hiddenHands(), "the by-email game is open, with hidden hands"); if (m.game == null || m.server.link == null) return;
-    if (first) write("room", new StringBuilder(m.server.link.game)); Thread.sleep(2500);
+    for (int i = 0; i < 300 && (m.game == null || m.game.historySize() == 0 || m.server.link() == null); i++) Thread.sleep(200);
+    check(m.game != null && m.server.link() != null && m.game.hiddenHands(), "the by-email game is open, with hidden hands"); if (m.game == null || m.server.link() == null) return;
+    if (first) write("room", new StringBuilder(m.server.link().game)); Thread.sleep(2500);
     Side me = m.mySide();
     if (take || Boolean.getBoolean("look")) { for (int i = 0; i < 40 && m.game.hand(me).stream().anyMatch(Card::isHidden); i++) Thread.sleep(250);
       log.println("HAND " + m.game.hand(me) + ", refused " + m.hidden.claimRefused); }

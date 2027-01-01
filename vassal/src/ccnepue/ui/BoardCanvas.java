@@ -1027,7 +1027,7 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final TiltView tilt = new TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && !gmtSizes() && (tiltPreview || panel != null && !film && ViewOptions.on(Opt.TILT)); }   // never tilted in Labels or One block (core v0.215.0)
+  boolean tilting() { return g() != null && ccue.ui.PieceSizes.tiltFor(ViewOptions.pieces().name()) && (tiltPreview || panel != null && !film && ViewOptions.on(Opt.TILT)); }   // Blocks, Figures and One block; Labels always flat (core PieceSizes.tiltFor, v0.237.0)
   /** A scenario browser preview drawn tilted (its own choice, whatever the battlefield's setting; as CCA UE). */
   boolean tiltPreview;
   double viewW() { if (!tilting()) return boardW(); tiltSetup(); return tilt.width(); }
@@ -1452,58 +1452,115 @@ public final class BoardCanvas extends JComponent {
     double w = im.getWidth() * (across + (deep - 1) * FILE_DX), max = R * 1.70;
     return Math.min(BLOCK, max / w);
   }
-  /** Block centres (board units, from the hex centre), back block first. */
-  static double[][] formation(Piece u, double bw, double bh) {
-    int n = Math.max(1, Math.min(u.blocks, 6));
-    double dx = bw * FILE_DX, dy = bh * FILE_DY;
-    if (twoUp(u)) {
-      int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
-      double cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
-      List<double[]> l = new ArrayList<>();
-      for (int k = deep - 1; k >= 0; k--) for (int col = 0; col < 2; col++) { int idx = k * 2 + col; if (idx >= n) continue; l.add(new double[] { col * gap + k * dx - cx, -k * dy - cy }); }
-      return l.toArray(new double[0][]);
-    }
-    double[][] f = new double[n][];
-    for (int i = 0; i < n; i++) { int j = n - 1 - i; f[i] = new double[] { (j - (n - 1) / 2.0) * dx, -(j - (n - 1) / 2.0) * dy }; }
+  /** The Blocks view (core FlatBlocks, standards "Flat Blocks layout", core v0.241.0; the nearest match to Mark's
+   *  approved sheets, 1 Jan 2027): each block at its true size, the ship's face SHIP_MM wide (as on the tilted board), its
+   *  top and right side drawn DEPTH_MM/2 back at 30 degrees; a ship as Ancients' wide blocks (elephant, chariot, cavalry):
+   *  one file, each block behind stepped up and to the right, spread as far as the hex allows (a little over its edge at
+   *  most), the admiral behind on the left, the group centred in the hex. */
+  static final double BLOCK_DX_MM = BoardCanvas.DEPTH_MM / 2.0 * Math.cos(Math.toRadians(30)), BLOCK_DY_MM = BoardCanvas.DEPTH_MM / 2.0 * Math.sin(Math.toRadians(30));
+  static final ccue.ui.FlatBlocks FLAT = new ccue.ui.FlatBlocks(flatSpec());
+  static ccue.ui.FlatBlocks.Spec flatSpec() {
+    ccue.ui.FlatBlocks.Spec s = new ccue.ui.FlatBlocks.Spec();
+    s.hexMm = HEX_MM;
+    s.stepXmm = 0; s.stepYmm = 0; s.stepXshare = FILE_DX; s.stepYshare = FILE_DY;
+    s.kMax = 2.1; s.kMaxMounted = 2.1; s.fit = true; s.fitMarginMm = -2.5;   // up to about 3 mm over the hex's edge (Mark, One block rules)
+    s.centreGroup = true;
+    s.leaderFollowsSpread = false; s.leaderFileX = 0.60; s.leaderFileY = 0.30;   // left of the front block, up: most of his face shows (as the tilted Blocks view)
+    return s;
+  }
+  /** A block's face in the Blocks view (mm): a ship SHIP_MM wide, an admiral LEADER_MM wide, the art's own proportions. */
+  static double[] faceMm(BufferedImage im, boolean leader) {
+    double w = leader ? LEADER_MM : SHIP_MM;
+    return new double[] { w, im == null ? w * (leader ? 1.28 : 0.5) : w * im.getHeight() / im.getWidth() };
+  }
+  /** The Blocks view's layout of u's hex (mm from the hex centre, picture centres: face plus drawn side), or null. */
+  ccue.ui.FlatBlocks.Layout flatLayout(Piece u) {
+    if (u == null) return null;
+    double[] f = faceMm(art(u), false);
+    ccue.ui.FlatBlocks.Ask a = new ccue.ui.FlatBlocks.Ask();
+    a.n = Math.max(1, Math.min(u.blocks, 6)); a.faceW = f[0]; a.sideX = BLOCK_DX_MM; a.picW = f[0] + BLOCK_DX_MM; a.picH = f[1] + BLOCK_DY_MM; a.clear = 0.2;
+    a.twoUp = false; a.mounted = true;   // one file, as Ancients' wide blocks
+    Piece l = u.hex == null || g() == null ? null : g().leaderAt(u.hex);
+    if (l != null) { double[] lf = faceMm(art(l), true); a.leaderW = lf[0] + BLOCK_DX_MM; a.leaderH = lf[1] + BLOCK_DY_MM; }
+    ccue.ui.FlatBlocks.Layout out = FLAT.solve(a);
+    if (out.leader == null) return out;
+    double lx = out.leader[0], ly = out.leader[1];   // the admiral no more than about 3 mm over the hex's edge: down and right, behind the blocks
+    for (int i = 0; i < 80 && !FLAT.inside(lx, ly, a.leaderW / 2, a.leaderH / 2, -LEADER_OVER_MM); i++) { lx += 0.15; ly += 0.25; }
+    if (lx == out.leader[0] && ly == out.leader[1]) return out;
+    ccue.ui.FlatBlocks.Layout c = new ccue.ui.FlatBlocks.Layout();   // (the solver's layout is cached: change a copy)
+    c.blocks = out.blocks; c.marker = out.marker; c.base = out.base; c.k = out.k; c.leader = new double[] { lx, ly };
+    return c;
+  }
+  /** How far the admiral's block may stand over the hex's edge in the Blocks view (mm). */
+  static final double LEADER_OVER_MM = 3;
+  /** Block centres (board units, from the hex centre), back block first: core FlatBlocks. */
+  double[][] formation(Piece u) {
+    ccue.ui.FlatBlocks.Layout fl = flatLayout(u);
+    if (fl == null) return new double[][] { { 0, 0 } };
+    double[][] f = new double[fl.blocks.length][];
+    for (int i = 0; i < f.length; i++) f[i] = new double[] { fl.blocks[i][0] * UPM, fl.blocks[i][1] * UPM };
     return f;
   }
-  /** Where an attached leader stands (offset from the hex centre): tucked in behind the unit, its top showing. */
+  /** Where an attached leader stands (offset from the hex centre): tucked in behind the unit, its top showing (core FlatBlocks). */
   Point2D leaderOffset(Piece u) {
-    BufferedImage im = art(u);
-    if (im == null) return new Point2D.Double(-R * 0.45, -R * 0.42);
-    double sc = blockScale(u, im), iw = im.getWidth() * sc, ih = im.getHeight() * sc;
-    int n = Math.max(1, Math.min(u.blocks, 6));
-    double dx = iw * FILE_DX, dy = ih * FILE_DY;
-    if (twoUp(u)) {
-      int deep = (n + 1) / 2; double gap = iw * TWO_UP_GAP, cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
-      return new Point2D.Double(deep * dx - cx - iw * 0.35, -deep * dy - cy - ih * 0.30);
-    }
-    return new Point2D.Double(-(n - 1) / 2.0 * dx - iw * 0.30, -(n - 1) / 2.0 * dy - ih * 0.46);
+    ccue.ui.FlatBlocks.Layout fl = flatLayout(u);
+    if (fl == null || fl.leader == null) return new Point2D.Double(-R * 0.45, -R * 0.42);
+    return new Point2D.Double(fl.leader[0] * UPM, fl.leader[1] * UPM);
   }
   /** Labels and One block at GMT's sizes (core PieceSizes v0.195.0; Mark 30 Dec 2026 chose "GMT sizes, admiral behind"):
    *  a ship as GMT's wide block, 26 x 21 mm, the admiral 21 x 26 mm behind his ship at its upper right. */
   static boolean gmtSizes() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS || ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS; }
   static final ccue.ui.PieceSizes.Kind SHIP_KIND = ccue.ui.PieceSizes.Kind.WIDE, ADMIRAL_KIND = ccue.ui.PieceSizes.Kind.LEADER;
-  static ccue.ui.PieceSizes.Places gmtPlaces() {
-    if (labelSizes()) return ccue.ui.PieceSizes.labelPlaces(SHIP_KIND, ADMIRAL_KIND);   // Labels: the Leader closer in, all inside the hex (core v0.215.0)
-    return ccue.ui.PieceSizes.places(SHIP_KIND, ADMIRAL_KIND, ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS);
+  /** One block and Labels: where a hex's ship and admiral stand, as drawn (board units; face centres): core
+   *  OneBlockLayout (standards "One block layout", flat and tilted, core v0.243.0) or LabelLayout (standards "Labels
+   *  layout", core v0.244.0) for the hex's mix: the ship as the wide block, the admiral as a Leader (Neptune has no
+   *  markers, counters or base blocks on the battlefield). On the tilted board the core places are each block's x and the
+   *  ground under its front face's foot; oneGround stands the block there. [0] the ship, [1] the admiral; a piece the mix
+   *  lacks (or a mix core has no answer for) stands at p. */
+  Point2D[] spots(Piece u, boolean admiral, Point2D p) {
+    boolean tl = tilting() && !labelSizes();
+    ccue.ui.OneBlockLayout.Mix m = new ccue.ui.OneBlockLayout.Mix(u == null ? null : SHIP_KIND, admiral, ccue.ui.OneBlockLayout.Marker.NONE, false, false, tl);
+    ccue.ui.OneBlockLayout.Places pl = labelSizes() ? ccue.ui.LabelLayout.get(m) : ccue.ui.OneBlockLayout.get(m);
+    if (pl == null && labelSizes() && u != null) {   // no answer in core's table: the older Labels places (core PieceSizes.labelPlaces, v0.215.0)
+      ccue.ui.PieceSizes.Places o = ccue.ui.PieceSizes.labelPlaces(SHIP_KIND, ADMIRAL_KIND);
+      Point2D ou = admiral ? o.unit(UPM) : new Point2D.Double(), ol = o.leader(UPM);
+      return new Point2D[] { new Point2D.Double(p.getX() + ou.getX(), p.getY() + ou.getY()), new Point2D.Double(p.getX() + ol.getX(), p.getY() + ol.getY()) };
+    }
+    Point2D su = pl == null || pl.unit == null ? p : spot(pl.unit, tl ? shipH() : 0, p);
+    Point2D sl = pl == null || pl.leader == null ? p : spot(pl.leader, tl ? admH() : 0, p);
+    return new Point2D[] { su, sl };
+  }
+  private Point2D spot(double[] mm, double hMm, Point2D p) {
+    Point2D c = new Point2D.Double(p.getX() + mm[0] * UPM, p.getY() + (mm[1] - hMm / 2) * UPM);
+    return hMm > 0 ? oneGround(c, hMm * UPM, p) : c;
+  }
+  /** The face centre c (h high) of a One block piece as drawn on the tilted board: its bottom edge standing on the ground
+   *  under it, in the upright picture drawn at anchor (core v0.237.0: "keeps its thickness and stands with its bottom
+   *  edge on the board"); flat, c itself. As Medieval's. */
+  Point2D oneGround(Point2D c, double h, Point2D anchor) {
+    if (anchor == null || !tilting()) return c;
+    tiltSetup();
+    Point2D ta = tilt.toTilt(anchor.getX(), anchor.getY()), tb = tilt.toTilt(c.getX(), c.getY() + h / 2);
+    double k = tilt.scaleAt(anchor.getX(), anchor.getY());
+    return new Point2D.Double(anchor.getX() + (tb.getX() - ta.getX()) / k, anchor.getY() + (tb.getY() - ta.getY()) / k - h / 2);
   }
   /** The Labels view's own sizes (core v0.215.0, standard labels.sizes; Mark, 31 Dec 2026: "Cav is standard for cav ...
    *  others are in proportion"): a ship as the wide block scaled with the mounted label, the admiral with it. One block
-   *  keeps GMT's block sizes. */
+   *  at 85% of them, its thickness Kind.oneD (core v0.238.0, standard one.sizes). */
   static boolean labelSizes() { return ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS; }
-  static double shipW() { return labelSizes() ? SHIP_KIND.labelW() : SHIP_KIND.wMm; }
-  static double shipH() { return labelSizes() ? SHIP_KIND.labelH() : SHIP_KIND.hMm; }
-  static double admW() { return labelSizes() ? ADMIRAL_KIND.labelW() : ADMIRAL_KIND.wMm; }
-  static double admH() { return labelSizes() ? ADMIRAL_KIND.labelH() : ADMIRAL_KIND.hMm; }
+  static double shipW() { return labelSizes() ? SHIP_KIND.labelW() : SHIP_KIND.oneW(); }
+  static double shipH() { return labelSizes() ? SHIP_KIND.labelH() : SHIP_KIND.oneH(); }
+  static double admW() { return labelSizes() ? ADMIRAL_KIND.labelW() : ADMIRAL_KIND.oneW(); }
+  static double admH() { return labelSizes() ? ADMIRAL_KIND.labelH() : ADMIRAL_KIND.oneH(); }
   /** An attached admiral's half width (board units) for clicks: his drawn size. */
   double leaderHalf(Piece l) {
     if (gmtSizes()) return admW() * UPM / 2;
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures()) return LEADER_MM * UPM / 2;
     BufferedImage im = art(l); return (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2;
   }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
-    if (gmtSizes()) { Point2D o = gmtPlaces().leader(UPM); return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
+    if (gmtSizes()) return spots(u, true, p)[1];
     if (figures()) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // figures: the leader stands above the unit, to the left
     Point2D o = leaderOffset(u);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
@@ -1536,8 +1593,8 @@ public final class BoardCanvas extends JComponent {
 
   /** GMT sizes: the board point (x, y) is on the ship's own face, which stands in front of its admiral. */
   boolean onShip(Hex h, Piece u, double x, double y) {
-    Point2D o = gmtPlaces().unit(UPM), c = centre(h);
-    return Math.abs(x - (c.getX() + o.getX())) < shipW() * UPM / 2 && Math.abs(y - (c.getY() + o.getY())) < shipH() * UPM / 2;
+    Point2D c = spots(u, true, centre(h))[0];
+    return Math.abs(x - c.getX()) < shipW() * UPM / 2 && Math.abs(y - c.getY()) < shipH() * UPM / 2;
   }
 
   /** Power of Three First Strike: the enemy units next to the chosen unit. */
@@ -1566,11 +1623,11 @@ public final class BoardCanvas extends JComponent {
       if (u != null && l != null && !figures()) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
-        if (l != null && gmtSizes()) { Point2D o = gmtPlaces().unit(UPM); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
-        for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
+        if (gmtSizes()) pu = spots(u, l != null, p)[0];   // core OneBlockLayout / LabelLayout, the ship alone too
+        for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(pu.getX() + o.getX(), pu.getY() + o.getY()); }
         paintUnit(g, u, pu, d);
         if (l != null && figures()) paintLeader(g, l, leaderSpot(p, u), true, d);   // figures: the leader stands above the unit
-      } else paintLeader(g, l, p, false, d);
+      } else paintLeader(g, l, gmtSizes() ? spots(null, true, p)[1] : p, false, d);
       } finally { if (g != g0) g.dispose(); }
     }
   }
@@ -1706,7 +1763,7 @@ public final class BoardCanvas extends JComponent {
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) { paintSingle(g, u, p, d, im, iw, ih); return; }
-    double[][] f = formation(u, iw, ih);
+    double[][] f = formation(u);
     double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
     BufferedImage fig = figArt(u);
     if (fig != null) {   // figures: spread the formation out; each block is one group of figures
@@ -1715,13 +1772,18 @@ public final class BoardCanvas extends JComponent {
       paintFigures(g, u, p, d, im, fig, sc, iw, ih, f, maxY);
       return;
     }
-    base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
+    double[] fm = faceMm(im, false);
+    iw = fm[0] * UPM; ih = fm[1] * UPM;
+    double ddx = BLOCK_DX_MM * UPM, ddy = BLOCK_DY_MM * UPM;
+    base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * 1.6), R * 0.5, d);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     double frontX = Double.NaN, frontY = 0;   // no shadow in flat views (Mark 30 Dec 2026: "No shadows for flat (ie not 3d) views")
-    for (double[] o : f) {
-      double bx = p.getX() + o[0], by = p.getY() + o[1];
-      onBlockFace(g, im, sideColor(u.side), bx - iw / 2, by - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
+    Color sc0 = sideColor(u.side);
+    for (double[] o : f) {   // each block's picture centre; its face at the lower left, its top and side up and to the right
+      double bx = p.getX() + o[0] - ddx / 2, by = p.getY() + o[1] + ddy / 2;
+      blockSides(g, sc0, bx - iw / 2, by - ih / 2, iw, ih, ddx, ddy);
+      onBlockFace(g, im, sc0, bx - iw / 2, by - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
@@ -1735,18 +1797,13 @@ public final class BoardCanvas extends JComponent {
    * (PieceLook.strengthIcons).
    */
   void paintSingle(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im, double iw0, double ih0) {
-    double iw = SHIP_KIND.wMm * UPM, ih = SHIP_KIND.hMm * UPM, dep = 1.75 * UPM;   // GMT's wide block, 26 x 21 mm (core v0.195.0)
-    double bx = p.getX() - dep / 2, by = p.getY();
-    base(g, u, new Point2D.Double(p.getX(), by + ih * 0.42), Math.min(R * 1.65, iw * 1.6), R * 0.5, d);
+    double iw = shipW() * UPM, ih = shipH() * UPM, dep = SHIP_KIND.oneD() * UPM;   // the wide block at 85% of its Labels size, Kind.oneD thick (core v0.238.0)
+    double x = p.getX() - iw / 2, y = p.getY() - ih / 2;   // p is the face's centre (core OneBlockLayout)
+    base(g, u, new Point2D.Double(p.getX() + dep / 2, y + ih), Math.min(R * 1.65, iw * 1.6), R * 0.5, d);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
-    double x = bx - iw / 2, y = by - ih / 2;
-    java.awt.geom.Path2D sideFace = new java.awt.geom.Path2D.Double();   // the block's right-hand side, slanted back
-    sideFace.moveTo(x + iw, y); sideFace.lineTo(x + iw + dep, y - dep); sideFace.lineTo(x + iw + dep, y + ih - dep); sideFace.lineTo(x + iw, y + ih); sideFace.closePath();
-    java.awt.geom.Path2D topFace = new java.awt.geom.Path2D.Double();
-    topFace.moveTo(x, y); topFace.lineTo(x + dep, y - dep); topFace.lineTo(x + iw + dep, y - dep); topFace.lineTo(x + iw, y); topFace.closePath();
     Color sc = sideColor(u.side);
-    g.setColor(sc.darker()); g.fill(sideFace); g.setColor(sc); g.fill(topFace);
+    blockSides(g, sc, x, y, iw, ih, dep);
     double[] lab = onBlockFace(g, im, sc, x, y, iw, ih);
     g.setComposite(old);
     paintMarkers(g, u, x + 2, y + 2);   // One block: always its number or icons (core v0.210.0: the strength tick is for Blocks and Figures)
@@ -1758,6 +1815,15 @@ public final class BoardCanvas extends JComponent {
     if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
   }
 
+  /** One block: a block's top and right side, dep deep, drawn up and to the right of its face (x, y, w, h). */
+  static void blockSides(Graphics2D g, Color sc, double x, double y, double iw, double ih, double dep) { blockSides(g, sc, x, y, iw, ih, dep, dep); }
+  static void blockSides(Graphics2D g, Color sc, double x, double y, double iw, double ih, double dx, double dy) {
+    java.awt.geom.Path2D sideFace = new java.awt.geom.Path2D.Double();   // the block's right-hand side, slanted back
+    sideFace.moveTo(x + iw, y); sideFace.lineTo(x + iw + dx, y - dy); sideFace.lineTo(x + iw + dx, y + ih - dy); sideFace.lineTo(x + iw, y + ih); sideFace.closePath();
+    java.awt.geom.Path2D topFace = new java.awt.geom.Path2D.Double();
+    topFace.moveTo(x, y); topFace.lineTo(x + dx, y - dy); topFace.lineTo(x + iw + dx, y - dy); topFace.lineTo(x + iw, y); topFace.closePath();
+    g.setColor(sc.darker()); g.fill(sideFace); g.setColor(sc); g.fill(topFace);
+  }
   /** One block: the block's face (x, y, w, h) in its army colour and the label on it, the face less 1 mm all round with
    *  no outline, so the block's colour is the margin (core v0.198.0; Mark 30 Dec 2026 18:30: "labels should fill the
    *  block with a standard margin - there is no required for the label outline in this case, the margin should be
@@ -1800,11 +1866,11 @@ public final class BoardCanvas extends JComponent {
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
     double w = shipW() * UPM, side = w * 2 / 57.0, band = w * 10 / 57.0, h = shipH() * UPM;   // the wide block at the Labels size (core v0.215.0)
-    double x = p.getX() - w / 2, y = p.getY() - h / 2 + R * 0.04;
+    double x = p.getX() - w / 2, y = p.getY() - h / 2;   // p is the label's centre (core LabelLayout)
     base(g, u, new Point2D.Double(p.getX(), y + h + R * 0.04), R * 1.55, R * 0.5, d);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
-    ccue.ui.PieceLook.labelCounter(g, im, sideColor(u.side), x, y, w, h, side, band, ccue.ui.PieceLook.PLAIN);
+    ccue.ui.PieceLook.labelCounterBevelled(g, im, sideColor(u.side), x, y, w, h, side, band, ccue.ui.PieceLook.PLAIN);   // face-on, bevelled, no drop shadow (core v0.244.0, standard labels.bevel)
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (u.kind != null) ccue.ui.PieceSizes.codeMm(g, u.kind.name(), p.getX(), y + band / 2, UPM);   // the ship's code in the numeral's form, centred on the top band (core v0.215.0, labels.code)
@@ -1893,11 +1959,21 @@ public final class BoardCanvas extends JComponent {
     double sc = attached ? LEADER_ATTACHED : LEADER_ALONE;
     double iw = (im == null ? 57 : im.getWidth()) * sc, ih = (im == null ? 57 : im.getHeight()) * sc;
     if (gmtSizes()) { iw = admW() * UPM; ih = admH() * UPM; }
+    boolean flatBlock = ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures();
+    if (flatBlock) { double[] lf = faceMm(im, true); iw = lf[0] * UPM; ih = lf[1] * UPM; p = new Point2D.Double(p.getX() - BLOCK_DX_MM * UPM / 2, p.getY() + BLOCK_DY_MM * UPM / 2); }   // true size; p was his picture's centre
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canActPiece(d, l) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
-    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS || (ViewOptions.pieces() == ccue.ui.PieceLook.Style.BLOCKS && !figures()))
-      onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // his block, label less 1 mm, no outline (core v0.198.0)
+    if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS) {   // his label, bevelled as the ship's (core v0.244.0), a thin frame of his side's colour
+      double side = iw * 2 / 57.0;
+      ccue.ui.PieceLook.labelCounterBevelled(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, side, side, ccue.ui.PieceLook.PLAIN);
+    } else if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) {   // his block at the One block size, Kind.oneD thick (core v0.238.0)
+      blockSides(g, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, ADMIRAL_KIND.oneD() * UPM);
+      onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);
+    } else if (flatBlock) {   // his block at true size, its top and side as the ships' (core FlatBlocks sheets)
+      blockSides(g, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, BLOCK_DX_MM * UPM, BLOCK_DY_MM * UPM);
+      onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
+    }
     else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
     if (!ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;

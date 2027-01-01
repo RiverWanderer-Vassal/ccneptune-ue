@@ -1,0 +1,43 @@
+# Quick tests on every pull request and merge to main (cc-ue-core docs/workflow.md, "Quick tests"): the tests marked
+# "| quick" in tools/tests.txt, a few minutes. Public repositories use no Actions minutes on GitHub's standard runners.
+# A game's quick set needs the private scenarios and texts (tools/get-scenarios.sh): the repository secret
+# ART_GMT_TOKEN (a fine-grained token with read access to RiverWanderer-Vassal/art-gmt only) lets the job fetch them.
+# Without it the job only builds. Logs show only each failing test's name and its first FAIL lines, never GMT text in
+# full. Synced from cc-ue-core templates/repo: edit it there.
+name: Quick tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: quick-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'   # as the tests were measured (Vassal 3.8 bundles Java 21); builds still --release 11
+      - name: Fonts and a screen for the window tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb fonts-dejavu-core fonts-liberation fonts-liberation2 fonts-freefont-ttf fonts-crosextra-carlito fonts-crosextra-caladea fonts-ipafont-gothic fonts-wqy-zenhei fonts-noto-color-emoji fonts-inter > /dev/null
+      - name: Vassal
+        run: echo "VASSAL_LIB=$(bash tools/vassal-lib.sh)" >> "$GITHUB_ENV"
+      - name: Private scenarios and texts
+        env:
+          ART_GMT_TOKEN: ${{ secrets.ART_GMT_TOKEN }}
+        run: |
+          if [ -z "$ART_GMT_TOKEN" ] || [ ! -f tools/get-scenarios.sh ]; then echo "HAVE_ART=0" >> "$GITHUB_ENV"; echo "No ART_GMT_TOKEN: the job only builds."; exit 0; fi
+          git config --global url."https://x-access-token:${ART_GMT_TOKEN}@github.com/".insteadOf "https://github.com/"
+          bash tools/get-scenarios.sh > /dev/null 2>&1 && echo "HAVE_ART=1" >> "$GITHUB_ENV" || { echo "HAVE_ART=0" >> "$GITHUB_ENV"; echo "Fetching the scenarios failed: the job only builds."; }
+          git config --global --unset url."https://x-access-token:${ART_GMT_TOKEN}@github.com/".insteadOf
+      - name: Quick tests
+        run: |
+          if [ "${HAVE_ART:-0}" = 1 ] || [ ! -f tools/get-scenarios.sh ]; then xvfb-run -a bash tools/test-all.sh --quick
+          else bash tools/test-all.sh --quick --build-only; fi

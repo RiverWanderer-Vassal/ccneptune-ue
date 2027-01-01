@@ -1,6 +1,10 @@
-Next build
+0.0.102 (1 Jan 2027) - Catch-up, pieces laid out as in every game, Escape for the hand
 - More… › Catch-up: after your turn has ended, and until the other side plays its Command card, you can finish what your last card still allowed: order, move and battle with ships you could still use. A ship that moved doesn't move again, one that battled doesn't battle again, no card is drawn, and online the other player must agree first. In new games. (These details are provisional and still to be confirmed by Mark.)
 - Messages in the chat now start "Neptune:" instead of an internal tag, and About shows the module's full name.
+- Pieces in their hexes (Mark, 1 Jan 2027, all modules): Labels and One block place the ship and its admiral as every game now does, the admiral showing up and to his ship's right, behind it, everything using the hex well. Labels are face-on with a bevelled edge, the admiral's too. One block is a little smaller (85% of the labels) with a thicker block, and now tilts with the battlefield.
+- Blocks view: a ship's blocks stand in one file, each behind stepped up and to the right, at their true size and with their top and side showing, the admiral behind on the left; the group is centred in its hex.
+- Escape opens and closes your hand's window (it no longer opens the Player Aids). Closing the hand's window only closes it: the card count by your army's name opens it again, and it opens by itself when you need to play a card.
+- Turn-based games on the server now use the code every game shares. Nothing changes in how they play.
 0.0.101 (1 Jan 2027) - Unit summary and Shift, shared hand strip, Turn rules off…, battlefield buttons, Online
 - Battlefield buttons, as the other games have them: a speech bubble to comment on the last action in your test report, a camera that saves a photo of the battlefield into the game's folder (faded once this moment's photo is taken), and, once the game is over, a button for the game's report or video.
 - Display…: its own button beside Turn rules off… in the commands panel.

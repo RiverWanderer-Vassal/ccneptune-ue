@@ -127,7 +127,7 @@ public final class IssueReporter {
       { "ui.report.openIssue", "Open the issue" },
       { "ui.report.sendKept", "The report could not be sent ({0}). Its files are kept in {1}. Press Try again when you are back online." },
       { "ui.report.retry", "Try again" },
-      { "ui.report.tooBigRelay", "{0} is larger than the report service takes ({1} MB), so it was left out." },
+      { "ui.report.tooBigRelay", "{0} is larger than a report can carry ({1} MB), so it was left out." },
       { "ui.report.prepareFailed", "The files could not all be prepared: {0}" },
       { "ui.report.noRelay", "This module cannot send reports yet." },
       { "ui.bug.close", "Close" },

@@ -10,6 +10,7 @@ import java.security.spec.XECPublicKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import javax.crypto.Cipher;
 import javax.crypto.KeyAgreement;
@@ -116,12 +117,17 @@ public final class Hands {
    *  from its own scenario and refuses the game when they differ. Lists of {seat, card} pairs keep their order. */
   public static final class Rules {
     public final String fp; public final List<String[]> faceUp, notOpening; public final List<String> out;
-    public Rules(String fp, List<String[]> faceUp, List<String> out, List<String[]> notOpening) {
+    /** Rule steps (service 0.6.74): cards a seat takes face up when its rule says (a choice, {@link #choiceMessage}), and how
+     *  many later new hands leave out the seat's notOpening cards (0-4, {@link #FRESH}). Empty and 0 in older games. */
+    public final List<String[]> choice; public final int newHands;
+    public Rules(String fp, List<String[]> faceUp, List<String> out, List<String[]> notOpening) { this(fp, faceUp, out, notOpening, Collections.<String[]>emptyList(), 0); }
+    public Rules(String fp, List<String[]> faceUp, List<String> out, List<String[]> notOpening, List<String[]> choice, int newHands) {
       this.fp = fp; this.faceUp = new ArrayList<>(faceUp); this.out = new ArrayList<>(out); this.notOpening = new ArrayList<>(notOpening);
+      this.choice = new ArrayList<>(choice); this.newHands = newHands;
     }
-    public boolean isEmpty() { return faceUp.isEmpty() && out.isEmpty() && notOpening.isEmpty(); }
+    public boolean isEmpty() { return faceUp.isEmpty() && out.isEmpty() && notOpening.isEmpty() && choice.isEmpty() && newHands == 0; }
     /** The same rules (fingerprint and every list, in order). */
-    public boolean same(Rules o) { return o != null && fp.equals(o.fp) && pairs(faceUp).equals(pairs(o.faceUp)) && out.equals(o.out) && pairs(notOpening).equals(pairs(o.notOpening)); }
+    public boolean same(Rules o) { return o != null && fp.equals(o.fp) && pairs(faceUp).equals(pairs(o.faceUp)) && out.equals(o.out) && pairs(notOpening).equals(pairs(o.notOpening)) && pairs(choice).equals(pairs(o.choice)) && newHands == o.newHands; }
     private static List<String> pairs(List<String[]> l) { List<String> r = new ArrayList<>(); for (String[] p : l) r.add(p[0] + ":" + p[1]); return r; }
   }
   /** A card dealt face up by the rules: card k (deal 0) to a seat. */
@@ -137,6 +143,11 @@ public final class Hands {
     for (int i = 0; i < up.size(); i++) { FaceUp c = up.get(i); if (i > 0) b.append(','); b.append(c.k).append(':').append(c.seat).append(':').append(c.card).append(':').append(c.salt).append(':').append(c.fp); }
     b.append('|').append(String.join(",", r.out)).append('|');
     for (int i = 0; i < r.notOpening.size(); i++) { if (i > 0) b.append(','); b.append(r.notOpening.get(i)[0]).append(':').append(r.notOpening.get(i)[1]); }
+    if (!r.choice.isEmpty() || r.newHands > 0) {   // rule steps (service 0.6.74): "|choice:seat:card,...|newHands:n", only when there are any
+      b.append("|choice:");
+      for (int i = 0; i < r.choice.size(); i++) { if (i > 0) b.append(','); b.append(r.choice.get(i)[0]).append(':').append(r.choice.get(i)[1]); }
+      b.append("|newHands:").append(r.newHands);
+    }
     return b.toString();
   }
   /** Whether the service dealt exactly these rules' face-up cards, numbered 1, 2 ... in order, each matching its
@@ -201,6 +212,29 @@ public final class Hands {
   }
   public static boolean dealSigned(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, int rolls, String sig) {
     return Fair.serviceSigned(dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back, rolls), sig);
+  }
+  /** Rule steps (service 0.6.74): the ending a deal's message carries for its kind. A later new hand that leaves out the
+   *  seat's notOpening cards ends "|fresh"; the card a rule names, taken face up at the rule's moment, "|choice:i" (i: its
+   *  place in the rules' choice list). An ordinary deal has none. */
+  public static final String FRESH = "|fresh";
+  public static String choiceEnding(int i) { return "|choice:" + i; }
+  /** The message of a deal of that kind (ending: "", {@link #FRESH} or {@link #choiceEnding}). */
+  public static String dealMessage(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, int rolls, String ending) {
+    return dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back, rolls) + (ending == null ? "" : ending);
+  }
+  /** Whether the service made this deal, of that kind. A deal signed as a new hand or a choice never checks out as an
+   *  ordinary one, nor the other way round. */
+  public static boolean dealSigned(String module, String gameId, int d, String place, String actionHash, String seat, List<Slot> slots, String used, String back, int rolls, String ending, String sig) {
+    if (ending != null && !ending.isEmpty() && !ending.equals(FRESH) && !ending.matches("\\|choice:\\d{1,3}")) return false;
+    return Fair.serviceSigned(dealMessage(module, gameId, d, place, actionHash, seat, slots, used, back, rolls, ending), sig);
+  }
+  /** The message the service signs when a seat's held card k goes back into the deck unseen (a rule that returns a card
+   *  at random, service 0.6.74 /putback): "cchand1b|module|gameId|actionHash|seat|k". */
+  public static String putBackMessage(String module, String gameId, String actionHash, String seat, int k) {
+    return VERSION + "b|" + module + "|" + gameId + "|" + actionHash.toLowerCase() + "|" + seat + "|" + k;
+  }
+  public static boolean putBackSigned(String module, String gameId, String actionHash, String seat, int k, String sig) {
+    return Fair.serviceSigned(putBackMessage(module, gameId, actionHash, seat, k), sig);
   }
   /** The message the service signs when card k is handed from one seat to another: "cchand1p|module|gameId|actionHash|from|to|k:fp", fp the card's fingerprint for its new seat. */
   public static String passMessage(String module, String gameId, String actionHash, String from, String to, int k, String fp) {

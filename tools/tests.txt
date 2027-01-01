@@ -1,17 +1,17 @@
-# Neptune UE tests for tools/test-all.sh (core v0.226.0): one command, bash tools/test-all.sh. Run it before each release.
+# Neptune UE tests for tools/test-all.sh (core v0.244.0; "| quick" marks the merge check's set): one command, bash tools/test-all.sh. Run it before each release.
 # Also before a release: the full harness (README "Tests": CCNepHarness on the packaged .vmod, 46 RESULT lines), which
 # needs the built module and is not run here.
 build: javac -encoding UTF-8 -Xlint:-options --release 11 -nowarn -cp "$V/*" -d "$OUT" $(find engine/src core vassal/src engine/test harness -name "*.java") && cp -r engine/src/ccnepue/i18n "$OUT/ccnepue/"
 
 # rules and engine
-ccnepue.engine.ScriptedRules
+ccnepue.engine.ScriptedRules | quick
 ccnepue.engine.Soak 30 engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
 ccnepue.engine.HiddenHandsTest 6 300 engine/src/ccnepue/scenarios/N01.txt engine/src/ccnepue/scenarios/N02.txt engine/src/ccnepue/scenarios/N05.txt | timeout: 600
 ccnepue.engine.ManualTest 3 engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
 # not run: ccnepue.engine.MultiplayerTest (Epic team play; no Neptune scenario is Epic, so every game refuses 4+ players)
 ccnepue.engine.ComputerSeatTest 2 engine/src/ccnepue/scenarios | timeout: 900
 ccnepue.engine.RulesNoteTest engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
-ccnepue.engine.TextBundlesTest
+ccnepue.engine.TextBundlesTest | quick
 ccnepue.ui.MyScenariosTest engine/src/ccnepue/scenarios/N0*.txt
 ccnepue.engine.HiddenCardsCheck 4 200 engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
 
@@ -24,7 +24,7 @@ ccnepue.ui.PassPlayManifestCheck engine/src/ccnepue/scenarios/N0*.txt | timeout:
 # not run: ccnepue.engine.ServiceRollTest (needs the dice service, live or a local copy)
 # not run: ccnepue.vassal.HiddenServiceCheck (needs a local copy of the dice service)
 # not run: ccnepue.vassal.HiddenOnlineCheck (two Vassal processes, a local game server and the service: /tmp/ho1/run.sh)
-# not run:  ServerPlayCheck (default package; a local game server)
+# not run: ServerPlayCheck (default package; a local game server)
 # not run: ccnepue.ui.TrailRouteCheck (random trail checks; run as: java ccnepue.ui.TrailRouteCheck 3 engine/src/ccnepue/scenarios/N0*.txt)
 # not run: ccnepue.ui.TournamentCheck (needs build/mod, run by the harness)
 # not run: ccnepue.ui.ReactionTickCheck (needs art and an out folder, run by the harness)

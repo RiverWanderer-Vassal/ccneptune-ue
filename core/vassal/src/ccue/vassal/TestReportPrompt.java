@@ -126,7 +126,7 @@ public final class TestReportPrompt {
       { "ui.testPrompt.joined", "Test report sent: it joins the game''s issue on the tracker." },
       { "ui.testPrompt.failed", "The test report could not be sent ({0}). It is kept as {1}." },
       { "ui.testPrompt.close", "Close" },
-      { "ui.testPrompt.queued", "No connection to the report service just now ({0}): your test report is kept on this computer and goes by itself the next time the module is online." },
+      { "ui.testPrompt.queued", "No connection just now ({0}): your test report is kept on this computer and goes by itself the next time the module is online." },
       { "ui.testPrompt.sentLater", "Your test report of {0}, kept while the module was offline, has been sent: issue {1} on the tracker ({2})." },
     };
     for (String[] e : s) EN.put(e[0], e[1]);

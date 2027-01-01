@@ -16,7 +16,10 @@ import javax.swing.*;
  * <li><b>The window</b>: opened from the detach button on the hand's strip ({@link HandDock#place},
  * {@link HandDock#paintButton}, {@link #click}) or a menu; normal title bar and buttons, minimisable ({@link HandDock#window});
  * its title names whose hand it is and a band of that army's colour runs inside its edge ({@link HandWindow}), changing
- * as the hand shown switches between two hands ({@link #refresh}); closing it puts the hand back.</li>
+ * as the hand shown switches between two hands ({@link #refresh}). Closing it only closes it: the hand stays out of the
+ * strip ({@link #away}), and the hand icon with the card count brings it back, closed or minimised ({@link #open}; Mark,
+ * 1 Jan 2027: "do not re-dock the hand when closing it"); it comes back by itself when a prompt needs one of its cards
+ * ({@link #cardNeeded}). Shift-drag docks it.</li>
  * <li><b>Its place and size</b>, kept on this computer: the place always, the size only when the player set it (the size
  * the module chose to fit the cards is never saved over his; Napoleonics, #ccnue, 28 Dec 2026), so a window the player
  * never sized fits its cards as it opens ({@link Host#need}; Mark, 1 Dec 2026: "why all the waster space when the default
@@ -76,6 +79,10 @@ public class HandWin {
 
   final Preferences prefs; final String key; final Host host;
   Window win; HandDock.Docker docker; long openedAt;
+  /** Closed by the player, the hand still out of the strip (this game only: the next game opens it again). */
+  boolean closedOut;
+  /** Whether a prompt needed one of its cards at the last {@link #cardNeeded} (it reopens once when a need starts). */
+  boolean needNow;
   /** The size this class last gave the window (opening, fitting): not saved as the player's. */
   Dimension setSize;
   /** Where a dragged window would dock, in the game panel's coordinates, and the layout; null when none. */
@@ -89,10 +96,23 @@ public class HandWin {
   public Window window() { return isOpen() ? win : null; }
   /** Whether the player left the hand out in its window (kept on this computer). */
   public boolean detached(boolean byDefault) { return prefs.getBoolean(key + ".detached", byDefault); }
+  /** Whether the hand is out of the strip: its window open, or closed by the player (the game then shows no docked hand;
+   *  the hand icon with the card count opens it again). Games lay the screen out by this, not by {@link #isOpen}. */
+  public boolean away() { return isOpen() || closedOut; }
+  /** Whether the player closed the window (the hand still out). */
+  public boolean closedByPlayer() { return closedOut && !isOpen(); }
+  /** Call on each refresh with whether a prompt now needs a card from this hand: a window the player closed opens again
+   *  when such a need starts, so a closed hand never leaves him stuck. */
+  public void cardNeeded(boolean need) {
+    boolean starts = need && !needNow; needNow = need;
+    if (starts && closedByPlayer()) SwingUtilities.invokeLater(() -> { if (closedByPlayer()) open(); });
+  }
 
-  /** The detach button pressed (or the menu item): opens the window, or brings it back, minimised or not. */
+  /** The detach button pressed, the hand icon with the card count clicked, or the menu item: opens the window, or brings
+   *  it back, closed or minimised. */
   public void open() {
     if (isOpen()) { front(); return; }
+    closedOut = false;
     Window owner = host.owner();
     win = HandDock.window(owner, titleNow());
     ((RootPaneContainer) win).setContentPane(host.content());
@@ -115,7 +135,7 @@ public class HandWin {
       @Override public void componentResized(ComponentEvent e) { save(); }
     });
     win.addWindowListener(new WindowAdapter() {
-      @Override public void windowClosing(WindowEvent e) { prefs.putBoolean(key + ".detached", false); }
+      @Override public void windowClosing(WindowEvent e) { if (win == me) closedOut = true; }   // the hand stays out (not docked again)
       @Override public void windowClosed(WindowEvent e) { if (win == e.getWindow()) { win = null; gone(); } }   // closed by the player (close() cleans up itself)
     });
     prefs.putBoolean(key + ".detached", true);
@@ -140,18 +160,32 @@ public class HandWin {
   }
   /** Closes it without changing whether the player wants it out (the game closed, or the layout has no use for it). */
   public void close() { if (win != null) { Window w = win; clear(); w.dispose(); } }
+  /** Closes the window as the player's close box does: the hand stays out, not docked again (Escape, {@link #escape}). */
+  public void closeByPlayer() { if (isOpen()) { closedOut = true; close(); host.placed(); } }
+  /** <b>Escape</b> (Mark, 1 Jan 2027, 11:17: "It should be toggling the player's hand window. In solo mode, it should close a
+   *  non-active hand window - if open - and toggle the active hand window"; 11:18: "make that a core feature too"): closes
+   *  every other hand's window that is open, and opens or closes {@code active}'s (opening it from the strip too). Never
+   *  docks, and never touches the player aids. Bind it at the game's lowest Escape priority, so a dialogue, a tour, a picked
+   *  card or line of sight keeps the key first. {@code active} may be null (no hand of this player's to show): the others
+   *  still close. Returns true when it did anything. */
+  public static boolean escape(HandWin active, HandWin... others) {
+    boolean did = false;
+    for (HandWin o : others) if (o != null && o != active && o.isOpen()) { o.closeByPlayer(); did = true; }
+    if (active != null) { if (active.isOpen()) active.closeByPlayer(); else active.open(); did = true; }
+    return did;
+  }
   /** Docks the hand in a layout: closes the window and tells the game. */
   public void dock(String layout) {
-    prefs.putBoolean(key + ".detached", false);
+    prefs.putBoolean(key + ".detached", false); closedOut = false;
     close();
     host.docked(layout);
     host.placed();
   }
   /** On each refresh of the game: open it if the player left it out (or byDefault), close it when not wanted. */
   public void sync(boolean wanted, boolean byDefault) {
-    if (!wanted) { close(); return; }
+    if (!wanted) { close(); closedOut = false; return; }   // (the next game opens it again)
     JComponent g = host.game();
-    if (!isOpen() && g != null && g.isShowing() && detached(byDefault)) SwingUtilities.invokeLater(() -> { if (!isOpen() && g.isShowing()) open(); });
+    if (!isOpen() && !closedOut && g != null && g.isShowing() && detached(byDefault)) SwingUtilities.invokeLater(() -> { if (!isOpen() && !closedOut && g.isShowing()) open(); });
   }
   String titleNow() {
     String t = host.title();

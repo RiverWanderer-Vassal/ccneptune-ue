@@ -29,6 +29,7 @@ public final class HandService {
     public Seat(String seat, String army, boolean bot) { this.seat = seat; this.army = army; this.bot = bot; } }
   /** A deal as the service answered it. */
   public static final class Deal { public int d, left; public String seat, sig; public List<Hands.Slot> cards = new ArrayList<>(); public boolean repeat;
+    /** A deal shown at once (a rule's choice card, service 0.6.74): each card with its salt, else empty. */ public List<Hands.Card> shown = new ArrayList<>();
     /** What is new in the record, when it was asked for ({@link HandWatch#hear}), or null. */ public String news; }
   /** A seat's claim (or new key): its signed public key and the cards it holds, locked to it. */
   public static final class Claim { public String seat, pub, sig; public List<Hands.Slot> held = new ArrayList<>(); }
@@ -89,11 +90,12 @@ public final class HandService {
   static String rulesJson(Hands.Rules r) {
     StringBuilder b = new StringBuilder("{\"fp\":").append(q(r.fp)).append(",\"faceUp\":[");
     for (int i = 0; i < r.faceUp.size(); i++) { if (i > 0) b.append(','); b.append("{\"seat\":").append(q(r.faceUp.get(i)[0])).append(",\"card\":").append(q(r.faceUp.get(i)[1])).append(",\"when\":\"start\"}"); }
+    for (int i = 0; i < r.choice.size(); i++) { if (i > 0 || !r.faceUp.isEmpty()) b.append(','); b.append("{\"seat\":").append(q(r.choice.get(i)[0])).append(",\"card\":").append(q(r.choice.get(i)[1])).append(",\"when\":\"choice\"}"); }   // rule steps (service 0.6.74): taken at the rule's moment
     b.append("],\"out\":[");
     for (int i = 0; i < r.out.size(); i++) { if (i > 0) b.append(','); b.append(q(r.out.get(i))); }
     b.append("],\"notOpening\":[");
     for (int i = 0; i < r.notOpening.size(); i++) { if (i > 0) b.append(','); b.append("{\"seat\":").append(q(r.notOpening.get(i)[0])).append(",\"card\":").append(q(r.notOpening.get(i)[1])).append('}'); }
-    return b.append("]}").toString();
+    return b.append("]").append(r.newHands > 0 ? ",\"newHands\":" + r.newHands : "").append("}").toString();
   }
   private static String unq(String s) { return s.replace("\\\"", "\"").replace("\\\\", "\\"); }
   /** Registers a game without proof (modules the service still allows it for). */
@@ -127,17 +129,40 @@ public final class HandService {
    *  none; negative: a game not tied to the dice). since: the last event {@link HandWatch} has heard of, so the reply
    *  brings what is new ({@link Deal#news}); negative: not asked for. */
   public static Deal deal(String game, String place, String actionHash, String seat, int count, String used, String back, int rolls, int since, Caller by) throws Exception {
+    return deal(game, place, actionHash, seat, count, used, back, rolls, since, false, by);
+  }
+  /** The same; fresh: a later new hand of the seat, dealt without its notOpening cards (service 0.6.74, rules' newHands;
+   *  signed with {@link Hands#FRESH} after it). */
+  public static Deal deal(String game, String place, String actionHash, String seat, int count, String used, String back, int rolls, int since, boolean fresh, Caller by) throws Exception {
+    return dealTo("/deal", "{\"place\":" + q(place) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"seat\":" + q(seat) + ",\"count\":" + count
+        + ",\"used\":" + q(used) + ",\"back\":" + q(back) + (rolls < 0 ? "" : ",\"rolls\":" + rolls) + (since < 0 ? "" : ",\"since\":" + since) + (fresh ? ",\"fresh\":true" : "") + by.json() + "}", game);
+  }
+  /** A rule's choice card (service 0.6.74, the rules' choice list, entry i), asked for once by the seat it names at the
+   *  rule's moment: the next deal of the game's line, one card, that card from the deck as it is then, shown at once
+   *  ({@link Deal#shown}) and signed with {@link Hands#choiceEnding} after it. */
+  public static Deal choice(String game, int i, String place, String actionHash, String used, String back, int rolls, int since, Caller by) throws Exception {
+    return dealTo("/choice", "{\"i\":" + i + ",\"place\":" + q(place) + ",\"actionHash\":" + q(actionHash.toLowerCase())
+        + ",\"used\":" + q(used) + ",\"back\":" + q(back) + (rolls < 0 ? "" : ",\"rolls\":" + rolls) + (since < 0 ? "" : ",\"since\":" + since) + by.json() + "}", game);
+  }
+  private static Deal dealTo(String path, String json, String game) throws Exception {
     for (int tries = 0; ; ) {
-      try {
-        return dealOf(post("/games/" + game + "/hands/deal", "{\"place\":" + q(place) + ",\"actionHash\":" + q(actionHash.toLowerCase()) + ",\"seat\":" + q(seat) + ",\"count\":" + count
-            + ",\"used\":" + q(used) + ",\"back\":" + q(back) + (rolls < 0 ? "" : ",\"rolls\":" + rolls) + (since < 0 ? "" : ",\"since\":" + since) + by.json() + "}"));
-      } catch (DiceService.Refused e) { if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; } throw e; }
+      try { return dealOf(post("/games/" + game + "/hands" + path, json)); }
+      catch (DiceService.Refused e) { if (e.status == 429 && tries++ < 4) { Thread.sleep(3000L * tries); continue; } throw e; }
     }
   }
-  private static Deal dealOf(String body) {
+  /** A card the seat holds given back to the deck unseen (service 0.6.74; which card, the game's dice decide): the
+   *  service's signature ({@link Hands#putBackMessage}). */
+  public static String putBack(String game, int k, String actionHash, Caller by) throws Exception {
+    return field(post("/games/" + game + "/hands/putback", "{\"k\":" + k + ",\"actionHash\":" + q(actionHash.toLowerCase()) + by.json() + "}"), "sig");
+  }
+  static Deal dealOf(String body) {
     Deal r = new Deal(); int n = body.indexOf(",\"news\":{"); if (n >= 0) { r.news = body.substring(n + 1); body = body.substring(0, n) + "}"; }
     r.d = Integer.parseInt(field(body, "d")); r.seat = field(body, "seat"); r.sig = field(body, "sig"); r.left = Integer.parseInt(field(body, "left"));
     r.cards = slots(body, "cards"); r.repeat = body.contains("\"repeat\":true");
+    int c = body.indexOf("\"cards\":["); if (c >= 0) {   // a deal shown at once: each card's name and salt too
+      Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"[0-9a-f]{64}\",\"locked\":null,\"card\":\"((?:[^\"\\\\]|\\\\.)*)\",\"salt\":\"([A-Za-z0-9+/=]+)\"\\}").matcher(body.substring(c, body.indexOf(']', c) + 1));
+      while (m.find()) r.shown.add(new Hands.Card(Integer.parseInt(m.group(1)), m.group(2), m.group(3)));
+    }
     return r;
   }
   /** Deals in a game registered without proof: count cards to a seat for an action, numbered d (moved on to the service's next number after an undo). */
@@ -250,7 +275,7 @@ public final class HandService {
     int at = json.indexOf("\"" + name + "\":[");
     if (at < 0) return out;
     int end = json.indexOf(']', at);
-    Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"([0-9a-f]{64})\",\"locked\":(null|\"([A-Za-z0-9+/=]+)\")\\}").matcher(json.substring(at, end + 1));
+    Matcher m = Pattern.compile("\\{\"k\":(\\d+),\"fp\":\"([0-9a-f]{64})\",\"locked\":(null|\"([A-Za-z0-9+/=]+)\")[,}]").matcher(json.substring(at, end + 1));
     while (m.find()) out.add(new Hands.Slot(Integer.parseInt(m.group(1)), m.group(2), m.group(4)));
     return out;
   }
