@@ -9,7 +9,7 @@ python3 "$ROOT/tools/standards_check.py" || exit 1   # core standards register (
 [ -d "$ROOT/art" ] || { echo "art/ missing: run python3 -I tools/build_art.py <v4 module dir> art"; exit 1; }
 sed -i "s/public static final String VERSION = \"[^\"]*\"/public static final String VERSION = \"$VER\"/" $ROOT/vassal/src/ccnepue/vassal/CCNepUEModule.java
 rm -rf $ROOT/build/mod $ROOT/build/vmod && mkdir -p $ROOT/build/mod $ROOT/build/vmod/images $ROOT/build/vmod/art $ROOT/build/vmod/sounds
-javac -Xlint:-options --release 11 -cp "$V/*" -d $ROOT/build/mod $(find $ROOT/engine/src $ROOT/core $ROOT/vassal/src -name '*.java') 2>&1 | grep -v "Picked up\|^Note" || true
+javac -Xlint:-options --release 11 -cp "$V/*" -d $ROOT/build/mod $(find $ROOT/engine/src $ROOT/core $ROOT/vassal/src -name '*.java') 2>"$ROOT/build/javac.log" || { grep -v "Picked up\|^Note" "$ROOT/build/javac.log"; echo "compile failed: build stopped"; exit 1; }; grep -v "Picked up\|^Note" "$ROOT/build/javac.log" || true   # a failed compile stops the build
 [ -f $ROOT/engine/src/ccnepue/scenarios/catalogue.tsv ] || bash $ROOT/tools/get-scenarios.sh
 mkdir -p $ROOT/build/mod/ccnepue/i18n $ROOT/build/mod/ccnepue/scenarios
 cp $ROOT/engine/src/ccnepue/i18n/*.properties $ROOT/build/mod/ccnepue/i18n/

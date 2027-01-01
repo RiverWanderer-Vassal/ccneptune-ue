@@ -40,6 +40,7 @@ public final class ScriptedRules {
     bannerStrength();
     battleBackAsk();
     combatEndsItself();
+    catchUp();
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
@@ -79,6 +80,40 @@ public final class ScriptedRules {
   }
   /** Core v0.210.3 "Combat ends by itself when it is over": no ship left that can battle, the Finish combat press is
    *  skipped and the End turn question comes (it still waits); older games keep the press. */
+  /** Catch-up (core InGameRules; provisional Neptune picks in CatchUp, coordinator 1 Jan 2027): the side whose turn just
+   *  ended completes what its card still allowed, until the other side plays; no draw, the moved ship stays moved. */
+  static void catchUp() {
+    Game g = gameWith("KNOWN_CARDS|CATCH_UP", "unit: BOTTOM MS 6,8", "unit: BOTTOM MS 7,8", "unit: BOTTOM MS 5,8", "unit: TOP MS 6,1");
+    noReplyCards(g);
+    Piece a = at(g, "6,8"), b = at(g, "7,8");
+    eq("Catch-up: nothing to catch up before any turn ended", null, g.catchUpSide());
+    play(g, Card.PROBE_CENTER); order(g, a); if (g.phase() == Game.Phase.ORDER) g.apply(new Action(Action.Type.ORDERS_DONE)); move(g, a, "6,7"); movesDone(g);
+    eq("Catch-up: the other side's turn has begun", Side.TOP, g.active());
+    eq("Catch-up: offered to the side whose turn ended", Side.BOTTOM, g.catchUpSide());
+    yes("Catch-up: something left to do (a Probe order unused)", g.catchUpUseful());
+    int hand = g.hands.get(Side.BOTTOM).size(), disc = g.discard.size(), deck = g.deck.size();
+    act(g, "OVERRIDE|CATCHUP|forgot a ship");
+    yes("Catch-up: under way", g.catchingUp());
+    eq("Catch-up: the side catching up is on", Side.BOTTOM, g.active());
+    eq("Catch-up: the unused order can be given", Game.Phase.ORDER, g.phase());
+    eq("Catch-up: the ship already ordered stays ordered", false, g.canUnorder(pc(g, a)));
+    yes("Catch-up: the ship that moved doesn't move again", g.destinations(pc(g, a)).isEmpty());
+    order(g, pc(g, b)); if (g.phase() == Game.Phase.ORDER) g.apply(new Action(Action.Type.ORDERS_DONE));
+    move(g, pc(g, b), "7,7"); movesDone(g);
+    eq("Catch-up ended: the other side's turn again", Side.TOP, g.active());
+    eq("Catch-up ended: no longer catching up", false, g.catchingUp());
+    eq("Catch-up ended: no card drawn (pick 4)", hand, g.hands.get(Side.BOTTOM).size());
+    eq("Catch-up ended: discards as they were", disc, g.discard.size());
+    eq("Catch-up ended: deck as it was", deck, g.deck.size());
+    eq("Catch-up ended: the caught-up ship moved", "7,7", pc(g, b).hex.toString());
+    Game old = gameWith("KNOWN_CARDS", "unit: BOTTOM MS 6,8", "unit: TOP MS 6,1");
+    noReplyCards(old); play(old, Card.PROBE_CENTER); order(old, at(old, "6,8")); if (old.phase() == Game.Phase.ORDER) old.apply(new Action(Action.Type.ORDERS_DONE)); movesDone(old);
+    eq("Catch-up: not in games started without it", null, old.catchUpSide());
+    Game r = gameWith("KNOWN_CARDS|CATCH_UP", "unit: BOTTOM MS 6,8", "unit: BOTTOM MS 7,8", "unit: TOP MS 6,1");
+    noReplyCards(r); play(r, Card.RALLY);
+    for (int i = 0; i < 5 && r.active() == Side.BOTTOM && r.decision() != null; i++) { Decision d = r.decision(); if (d.canDecline) act(r, "DECLINE"); else if (d.kind == Decision.Kind.ORDER) r.apply(new Action(Action.Type.ORDERS_DONE)); else if (d.kind == Decision.Kind.MOVE) movesDone(r); else break; }
+    if (r.active() == Side.TOP) eq("Catch-up after Rally: no further orders, nothing to do (pick 2)", false, r.catchUpUseful());
+  }
   static void combatEndsItself() {
     for (int k = 0; k < 3; k++) {
       Game g = gameWith(k == 0 ? "KNOWN_CARDS|END_DRAW|COMBAT_ENDS" : k == 1 ? "KNOWN_CARDS|END_DRAW" : "KNOWN_CARDS", "unit: BOTTOM MS 6,6", "unit: TOP MS 6,5");

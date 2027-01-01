@@ -1,3 +1,6 @@
+Next build
+- More… › Catch-up: after your turn has ended, and until the other side plays its Command card, you can finish what your last card still allowed: order, move and battle with ships you could still use. A ship that moved doesn't move again, one that battled doesn't battle again, no card is drawn, and online the other player must agree first. In new games. (These details are provisional and still to be confirmed by Mark.)
+- Messages in the chat now start "Neptune:" instead of an internal tag, and About shows the module's full name.
 0.0.101 (1 Jan 2027) - Unit summary and Shift, shared hand strip, Turn rules off…, battlefield buttons, Online
 - Battlefield buttons, as the other games have them: a speech bubble to comment on the last action in your test report, a camera that saves a photo of the battlefield into the game's folder (faded once this moment's photo is taken), and, once the game is over, a button for the game's report or video.
 - Display…: its own button beside Turn rules off… in the commands panel.
