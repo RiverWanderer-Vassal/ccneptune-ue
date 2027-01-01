@@ -229,6 +229,9 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     I18n.setLanguage(VASSAL.i18n.Resources.getLocale().getLanguage());
     PREFS_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SETUP, I18n::t); UI_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.DISPLAY, I18n::t);
     SYSTEM_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SYSTEM, I18n::t);
+    // core v0.226.0 settings.order: the tabs in the standard order before any setting. No Manual tab: Neptune plays Manual,
+    // but has none of its settings (Click-o-Matic, Manual hints, Manual hover), and an empty tab would only puzzle.
+    ccue.vassal.SettingsOrder.open(gm.getPrefs(), I18n::t, ccue.ui.SettingsTabs.Tab.DISPLAY, ccue.ui.SettingsTabs.Tab.SETUP, ccue.ui.SettingsTabs.Tab.SYSTEM);
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
     Art.setLoader(name -> {   // sounds in sounds/, pictures in art/ (core standards, "Art outside images/"); images/ last, the older layout
@@ -371,7 +374,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     ScenarioBrowser.hiddenHandsOffered = HiddenPlay.SERVICE_SHOWS_WEATHER;   // hidden hands: once the service deals Swell and Squall face up
     quickSetup = ccue.vassal.QuickSetupLink.install("ccnepue", SYSTEM_TAB, I18n::t);   // core Quick setup: the answers kept with the module's settings
     startAtBrowserPref = new VASSAL.configure.BooleanConfigurer("ccnepue.START_AT_BROWSER", st("start.startAtBrowser"), Boolean.FALSE);
-    option(gm, PREFS_TAB, startAtBrowserPref, Boolean.FALSE);
+    option(gm, SYSTEM_TAB, startAtBrowserPref, Boolean.FALSE);   // core v0.226.0: System, not Setup
     // Start here (core StartHere, the First battle path): kept on this computer, not shown in Settings (as CCN UE)
     firstDonePref = hiddenPref(gm, "ccnepue.FIRST_DONE", false); firstHintsPref = hiddenPref(gm, "ccnepue.FIRST_HINTS", true); firstNeverPref = hiddenPref(gm, "ccnepue.FIRST_NEVER", false);
     if (!GraphicsEnvironment.isHeadless()) { javax.swing.Timer ft = new javax.swing.Timer(200, e -> watchFirstBattle()); ft.start(); }

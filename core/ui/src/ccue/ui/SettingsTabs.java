@@ -44,6 +44,29 @@ public final class SettingsTabs {
     EN = Collections.unmodifiableMap(m);
   }
 
+  /**
+   * Where each shared setting goes (core v0.226.0; overnight review, 1 Jan 2027: the same setting sat on different tabs in
+   * different games). The ids are core's names for settings that several games have, whatever each game's preference key;
+   * a game puts its own setting of that kind on this tab ({@link #tabFor}). Game-only settings follow the tab rules above.
+   */
+  public static final Map<String, Tab> SHARED;
+  static {
+    Map<String, Tab> m = new LinkedHashMap<>();
+    for (String id : new String[] { "chatPlace", "pieces", "blockCounts", "actRings", "choicesBeside", "diceCounts", "clickToRoll",
+        "combatWindow", "diceAnimation", "diceRing", "moveArrows", "moveSigns", "animateMoves", "clicksMoveOn", "leaderNames",
+        "leadersAsStandards", "placeNames", "edgeBanners", "hexCoordinates", "tilted3d", "battleCloseUp", "unitSummary",
+        "cardZoom", "playedCardHint", "sound", "logPointers", "dragZoom", "accessibility", "changedSettings" }) m.put(id, Tab.DISPLAY);
+    for (String id : new String[] { "clickOMatic", "manualHints", "manualHover" }) m.put(id, Tab.MANUAL);
+    for (String id : new String[] { "startChooser", "scenarioTour", "soloBothHands", "passAndPlayHide", "soloReactions", "reactOnlyHeld",
+        "botPace", "botSaysWhy", "matchTieBreaks", "testReportOffer", "confirmWastedDone", "phaseEndsItself", "communityScenarios",
+        "competitive" }) m.put(id, Tab.SETUP);
+    for (String id : new String[] { "logFolder", "autoLog", "diceAddress", "displayName", "ccNetName", "bggName", "forumName",
+        "startAtBrowser", "startPage", "classicModules" }) m.put(id, Tab.SYSTEM);
+    SHARED = Collections.unmodifiableMap(m);
+  }
+  /** The tab for a shared setting, or null when core does not place it. */
+  public static Tab tabFor(String sharedId) { return SHARED.get(sharedId); }
+
   /** The tab's name in the game's words ({@code t}: the game's strings; English when it lacks the key). */
   public static String name(Tab tab, Function<String, String> t) {
     String s = t == null ? null : t.apply(tab.key);

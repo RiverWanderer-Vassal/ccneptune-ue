@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "Details kopieren",
  "ui.bug.debugOnClipboard": "(Die Debug-Details sind in der Zwischenablage: hier einfügen.)",
  "ui.bug.message": "Im Modul ist ein Fehler aufgetreten. Bitte melde ihn, damit er behoben werden kann.\nDein Spielprotokoll ist hier gespeichert und spielt die Partie exakt nach:\n{0}",
- "ui.bug.moduleReplaced": "Die Moduldatei wurde ersetzt, während Vassal sie geöffnet hatte (eine neue Version wurde installiert). Teile des Spiels lassen sich nicht mehr laden, und Regeln könnten übersprungen werden. Bitte speichern, Vassal beenden und neu starten; dein Spielprotokoll öffnet das Spiel wieder.",
+ "ui.bug.moduleReplaced": "Die Moduldatei wurde ersetzt, während Vassal sie geöffnet hatte (eine neue Version wurde installiert). Teile des Spiels lassen sich nicht mehr laden, und Regeln könnten übersprungen werden. Bitte speichern, das Modul beenden und wieder öffnen; dein Spielprotokoll öffnet das Spiel wieder.",
  "ui.bug.report": "Auf GitHub melden…",
  "ui.bug.title": "Etwas ist schiefgegangen",
  "ui.cardHint.ALWAYS": "Immer",

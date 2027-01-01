@@ -644,7 +644,6 @@ public final class Game {
         if (Modifier.isStatic(m)) continue;
         String n = f.getName();
         if (n.equals("scenario") || n.equals("board") || n.equals("rng") || n.equals("current") || n.equals("logListener")) continue;
-        f.setAccessible(true);
         Object v = f.get(g);
         if (!Modifier.isFinal(m)) { f.set(this, v); continue; }
         Object mine = f.get(this);

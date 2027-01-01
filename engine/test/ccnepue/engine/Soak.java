@@ -51,6 +51,7 @@ public final class Soak {
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
     System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
+    System.out.println("ALL OK");   // core v0.226.0 tools/test-all.sh
   }
   static void check(Game g) {
     Set<Board.Hex> units = new HashSet<>(), leaders = new HashSet<>();

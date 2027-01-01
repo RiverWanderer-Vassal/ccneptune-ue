@@ -43,6 +43,7 @@ public final class ScriptedRules {
     scenarios();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
+    System.out.println("ALL OK");   // core v0.226.0 tools/test-all.sh
   }
 
   /** Core v0.202.2 (Mark, 31 Dec 2026: "just follow the memoir 44 pattern"): the defender's pause for Archers counts out

@@ -67,6 +67,7 @@ public final class MultiplayerTest {
     System.out.println("notes " + notes + ", allotments " + allots);
     System.out.println(fails == 0 ? "ALL " + total + " TEAM GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
+    System.out.println("ALL OK");   // core v0.226.0 tools/test-all.sh
   }
 
   /** Would the interface let a holder of these seats take this step? */

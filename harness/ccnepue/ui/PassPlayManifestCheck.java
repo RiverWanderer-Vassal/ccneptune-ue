@@ -72,6 +72,7 @@ public final class PassPlayManifestCheck {
         if (preMini) { edt(() -> ((Frame) mw).setExtendedState(Frame.ICONIFIED)); Thread.sleep(150); }
         edt(() -> { try { g.apply(pl.choose(g)); ok[0] = true; } catch (ccue.engine.GameError e) { } gp[0].refresh(); gp[0].handOver().refresh(); });
         if (!ok[0]) { if (++rejects > 200) break; i--; continue; } rejects = 0;
+        if (s.game.phase() == Game.Phase.OVER) break;   // the game is over: every hand may show (hidden until the game is completed)
         Thread.sleep(30);
         String tag = sc.code + " step " + i;
         final boolean mini = i % 23 == 11;

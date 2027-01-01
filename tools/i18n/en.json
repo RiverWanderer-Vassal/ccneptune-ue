@@ -1139,7 +1139,7 @@
  "ui.bug.copy": "Copy details",
  "ui.bug.debugOnClipboard": "(The debug details are on your clipboard: paste them here.)",
  "ui.bug.message": "The module hit an error. Please report it so that it can be fixed.\nYour game log is saved here, and it replays the game exactly:\n{0}",
- "ui.bug.moduleReplaced": "The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit Vassal and start it again; your game log reopens the game.",
+ "ui.bug.moduleReplaced": "The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit the module and open it again; your game log reopens the game.",
  "ui.bug.report": "Report on GitHub…",
  "ui.bug.title": "Something went wrong",
  "ui.cardHint.ALWAYS": "Always",

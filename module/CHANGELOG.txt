@@ -1,4 +1,4 @@
-Next build
+0.0.101 (1 Jan 2027) - Unit summary and Shift, shared hand strip, Turn rules off…, battlefield buttons, Online
 - Battlefield buttons, as the other games have them: a speech bubble to comment on the last action in your test report, a camera that saves a photo of the battlefield into the game's folder (faded once this moment's photo is taken), and, once the game is over, a button for the game's report or video.
 - Display…: its own button beside Turn rules off… in the commands panel.
 - More… now also has Player Aids, Battlefield in its own window (F6), Join an open game…, Get the game from… (take another player's copy when yours no longer matches the table) and Report an issue….
@@ -12,6 +12,8 @@ Next build
 - Online: one button on the toolbar to connect, join a game, leave the game's room, or see the rooms and players, in place of Vassal's own server panel. Vassal's Retire button stays hidden.
 - Hidden hands protect every card (Mark, 31 Dec 2026, all modules): Neptune's only hidden deck is the Command cards, and every one is already dealt locked. A new test plays games for each player and an observer, live and by email, and finds no card you haven't been shown in a save, a log, anything sent to the other computer or on the screen.
 - Labels view (Mark, 31 Dec 2026, all modules): ships and admirals are drawn larger (a ship's label 36 mm wide on the 54 mm hex), in proportion to the other games' labels, with the admiral tucked in behind his ship and everything inside its hex. The ship's type (LS, MS, HS...) is written like the strength number, the same size on every label. Labels and One block are always flat: the tilted battlefield is for Blocks and Figures.
+- Settings: "Start at the scenario browser next time" is now on the Game System tab, and the tabs come in the same order as in every other module (Game Display, Game Setup, Game System). Neptune has no Manual settings, so it has no Game Manual tab.
+- The message shown when the module file is replaced while open now says "save, quit the module and open it again", in every language.
 
 0.0.100 (31 Dec 2026) - A button for the card manifest
 - Card manifest: a small list button at the bottom right of the card table opens it (Mark, 31 Dec 2026), as More… › Card manifest still does. Its window minimises like the chat and keeps its size and place, and its list starts afresh, every twisty shut, whenever who is looking changes (a hand-over in pass and play, a change of side).

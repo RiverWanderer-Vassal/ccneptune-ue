@@ -73,5 +73,6 @@ public class ManualTest {
     }
     System.out.println(fail == 0 ? "ALL " + pass + " MANUAL CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
+    System.out.println("ALL OK");   // core v0.226.0 tools/test-all.sh
   }
 }

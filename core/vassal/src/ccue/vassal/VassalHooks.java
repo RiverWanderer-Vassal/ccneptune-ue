@@ -48,6 +48,8 @@ public final class VassalHooks {
     { "VASSAL.build.module.PlayerRoster", "field", "retireButton", "core TableLink, all games: hide Retire" },
     { "VASSAL.build.module.PlayerRoster", "method", "fireSideChange", "CCN V4Play: v4 seat names" },
     { "VASSAL.build.module.GameState", "method", "saveString", "IssueReporter: save attached to a report" },
+    { "VASSAL.build.GameModule", "field", "logger", "CCA OwnLogger: the module's own logger in Vassal's place" },
+    { "VASSAL.counters.Obscurable", "field", "obscuredBy", "CCN: hidden pieces' owner" },
     { "VASSAL.build.GameModule", "field", "wizardSupport", "all games: Vassal's first-run wizard skipped" },
     { "VASSAL.build.GameModule", "field", "RNG", "CCN V4Play: v4 dice (a final field: see docs/vassal-compat.md)" },
     { "VASSAL.preferences.Prefs", "field", "storedValues", "CCA, CCN, CCSB: preference clean-up" },
