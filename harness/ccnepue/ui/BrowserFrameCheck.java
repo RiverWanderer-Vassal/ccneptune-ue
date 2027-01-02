@@ -53,7 +53,7 @@ public final class BrowserFrameCheck {
         frame[0].dispose();
       });
     }
-    System.out.println("RESULT browser frame: " + ok + " modes OK, " + bad + " faults");
+    System.out.println("RESULT browser frame: " + ok + " modes OK, " + bad + " faults" + (bad == 0 ? ": ALL OK" : ""));
     System.exit(bad == 0 ? 0 : 1);
   }
   static void lay(Component c) { c.doLayout(); if (c instanceof Container) for (Component k : ((Container) c).getComponents()) lay(k); c.validate(); }
