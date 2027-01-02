@@ -108,7 +108,14 @@ public final class ProjectingGraphics extends Graphics2D {
       try { AffineTransform t = new AffineTransform(base); t.concatenate(tv.upright(stand(c))); t.concatenate(m); gg.setTransform(t); gg.drawImage(im, 0, 0, null); } finally { gg.dispose(); }
       return true;
     }
-    // lying flat: tiles small enough that an affine transform is true to the projection within a fraction of a pixel
+    // lying flat: a clear border of PAD pixels round the picture, so its slanted edges fall inside the smoothing and
+    // come out soft (Java draws a picture's own edge under a shear with hard steps; Mark's bevelled markers, 2 Jan 2027)
+    im = padded(im); m.translate(-PAD, -PAD); w = im.getWidth(); h = im.getHeight();
+    Graphics2D g = (Graphics2D) this.g.create();
+    if (g.getRenderingHint(RenderingHints.KEY_INTERPOLATION) == null || g.getRenderingHint(RenderingHints.KEY_INTERPOLATION) == RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR)
+      g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    try {
+    // tiles small enough that an affine transform is true to the projection within a fraction of a pixel
     Point2D a = m.transform(new Point2D.Double(0, 0), null), b = m.transform(new Point2D.Double(w, h), null);
     double size = Math.max(Math.abs(b.getX() - a.getX()), Math.abs(b.getY() - a.getY()));
     int n = (int) Math.max(1, Math.min(16, Math.ceil(size / (tv.piece() * 0.75))));
@@ -124,7 +131,15 @@ public final class ProjectingGraphics extends Graphics2D {
       t.scale(1 + 0.6 / sw, 1 + 0.6 / sh);
       g.drawImage(n == 1 ? im : im.getSubimage(x0, y0, x1 - x0, y1 - y0), t, null);
     }
+    } finally { g.dispose(); }
     return true;
+  }
+  /** The clear border a picture lying flat gets (pixels). */
+  static final int PAD = 2;
+  private static final Map<BufferedImage, BufferedImage> PADDED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+  static BufferedImage padded(BufferedImage im) {
+    return PADDED.computeIfAbsent(im, a -> { BufferedImage b = new BufferedImage(a.getWidth() + 2 * PAD, a.getHeight() + 2 * PAD, BufferedImage.TYPE_INT_ARGB_PRE);
+      Graphics2D bg = b.createGraphics(); bg.drawImage(a, PAD, PAD, null); bg.dispose(); return b; });
   }
   private static final Map<Image, BufferedImage> CONVERTED = new java.util.WeakHashMap<>();
   private static BufferedImage buffered(Image img) {

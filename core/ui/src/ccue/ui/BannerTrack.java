@@ -3,6 +3,7 @@ package ccue.ui;
 import ccue.engine.Side;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
@@ -204,6 +205,40 @@ public final class BannerTrack extends JComponent {
     double sc = Math.min(r.width / (double) im.getWidth(), r.height / (double) im.getHeight());
     int w = (int) (im.getWidth() * sc), h = (int) (im.getHeight() * sc);
     gr.drawImage(im, r.x + (r.width - w) / 2, r.y + (r.height - h) / 2, w, h, null);
+  }
+  /**
+   * A block lying on the track, as a block laid flat is drawn everywhere (core OneBlockLayout's base block): its face up,
+   * its thickness hanging below the near edge and down the right side, so the track shows the block's bottom edge, not
+   * its top (Mark, 2 Jan 2027, Medieval issue 231: "The flat-lying blocks (on the banner track) should be displaying their
+   * bottom rather than top edges"). {@code art} is the game's standing block picture with its depth drawn up and to the
+   * right, {@code depthShare} of its width and height (0: a plain face); the face is its left and lower part. The
+   * thickness is {@code thick} of the face's height, in the top face's colour, darker.
+   */
+  public static void drawLaidFlat(Graphics2D gr, BufferedImage art, Rectangle r, double depthShare, double thick) {
+    if (art == null) return;
+    int W = art.getWidth(), H = art.getHeight(), fw = Math.max(1, (int) Math.round(W * (1 - depthShare))), fh = Math.max(1, (int) Math.round(H * (1 - depthShare)));
+    BufferedImage face = art.getSubimage(0, H - fh, fw, fh);
+    Color top = depthShare > 0 ? new Color(art.getRGB(Math.min(W - 1, fw / 2 + (W - fw) / 2), Math.max(0, (H - fh) / 2)), true) : new Color(art.getRGB(fw / 2, H - 2), true);
+    if (top.getAlpha() < 128) top = new Color(art.getRGB(fw / 2, H - fh + 2));
+    drawLaidFlat(gr, face, top, r, thick);
+  }
+  /** The same from the block's face alone and its edge colour (a game whose pictures keep the face elsewhere). */
+  public static void drawLaidFlat(Graphics2D gr, BufferedImage face, Color top, Rectangle2D r, double thick) {
+    if (face == null) return;
+    int fw = face.getWidth(), fh = face.getHeight();
+    double k = thick, sc = Math.min(r.getWidth() / (fw + fh * k * 0.6), r.getHeight() / (fh * (1 + k)));
+    double w = fw * sc, h = fh * sc, t = h * k, x = r.getX() + (r.getWidth() - w - t * 0.6) / 2, y = r.getY() + (r.getHeight() - h - t) / 2;
+    Graphics2D g = (Graphics2D) gr.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    java.awt.geom.Path2D.Double near = new java.awt.geom.Path2D.Double(), side = new java.awt.geom.Path2D.Double();
+    near.moveTo(x, y + h); near.lineTo(x + w, y + h); near.lineTo(x + w + t * 0.6, y + h + t); near.lineTo(x + t * 0.6, y + h + t); near.closePath();
+    side.moveTo(x + w, y); side.lineTo(x + w + t * 0.6, y + t); side.lineTo(x + w + t * 0.6, y + h + t); side.lineTo(x + w, y + h); side.closePath();
+    g.setColor(PieceLook.shade(top, 0.62)); g.fill(side);
+    g.setColor(PieceLook.shade(top, 0.78)); g.fill(near);
+    g.setColor(new Color(0, 0, 0, 90)); g.setStroke(new BasicStroke(0.8f)); g.draw(side); g.draw(near);
+    g.drawImage(face, (int) Math.round(x), (int) Math.round(y), (int) Math.round(w), (int) Math.round(h), null);
+    g.dispose();
   }
   public static void slotBack(Graphics2D gr, Rectangle r, Color c) { gr.setColor(c != null ? c : SHADE); gr.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8); }
   /** A unit's strength at r's lower right as the board shows it in the multi-block and Figures views: the small black

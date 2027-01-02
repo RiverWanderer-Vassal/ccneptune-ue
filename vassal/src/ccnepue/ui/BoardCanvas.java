@@ -700,18 +700,20 @@ public final class BoardCanvas extends JComponent {
   }
   Hex hexAt(Point pt) {
     if (g() == null) return null;
-    if (!hit.isEmpty()) { Piece hp = pieceHit(pt); if (hp != null && hp.hex != null) return hp.hex; }   // the piece drawn there (core PieceHit): a ship or admiral reaching over the next hex still means its own
-    else { Hex lh = leaderHexAt(pt); if (lh != null) return lh; }   // before the first paint: an attached leader's block may reach over the next hex
-    Point2D b0 = toBoard(pt.x, pt.y); double x = b0.getX(), y = b0.getY();
-    Hex best = null; double bd = R * R * 0.85;
+    // the one press answer (core PressCheck, v0.252.0): the topmost ship or admiral drawn there (core PieceHit), which
+    // means its own hex even where it stands over the hex behind; else the hex of the ground (hover, tooltips, the tour)
+    // the pointer's pixel is the square from (x, y) to (x + 1, y + 1): what is drawn there is what covers its middle
+    return ccue.ui.PressCheck.hexAt(hit, this::pieceHex, (x, y) -> groundHex(x, y), pt.x + 0.5, pt.y + 0.5);
+  }
+  /** The hex of the live piece with this id, or null. */
+  Hex pieceHex(int id) { Piece p = pieceHit(id); return p == null ? null : p.hex; }
+  /** The hex of the ground at a screen point, the pieces ignored (tilted: the tilt undone onto the board's plane), or null
+   *  off the board. */
+  Hex groundHex(double sx, double sy) {
+    if (g() == null) return null;
+    Point2D b0 = toBoard(sx, sy); double x = b0.getX(), y = b0.getY();
+    Hex best = null; double bd = R * R;
     for (Hex h : g().board.allHexes()) { Point2D p = centre(h); double d = p.distanceSq(x, y); if (d < bd) { bd = d; best = h; } }
-    if (best == null && tilting()) {   // tilted: a ship standing up reaches above its hex, so a click on it counts for its hex
-      for (Hex h : g().board.allHexes()) {
-        if (g().unitAt(h) == null && g().leaderAt(h) == null) continue;
-        Point2D c0 = centre(h), u = toBoardUpright(pt.x, pt.y, c0);
-        double d = c0.distanceSq(u); if (d < R * R * 0.85 && d < bd) { bd = d; best = h; }
-      }
-    }
     return best;
   }
 
@@ -1583,19 +1585,6 @@ public final class BoardCanvas extends JComponent {
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
   static final double LEADER_ATTACHED = 0.85, LEADER_ALONE = 1.05;
-  /** The hex of an attached leader whose block is under the point, or null. */
-  Hex leaderHexAt(Point pt) {
-    for (Piece l : g().pieces()) {
-      if (!l.isLeader() || l.gone || l.hex == null) continue;
-      Piece u = g().unitAt(l.hex); if (u == null) continue;
-      Point2D up = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = up.getX(), y = up.getY();
-      Point2D c0 = leaderSpot(centre(l.hex), u);
-      double half = leaderHalf(l);
-      if (gmtSizes()) { if (Math.abs(x - c0.getX()) < half && Math.abs(y - c0.getY()) < admH() * UPM / 2 && !onShip(l.hex, u, x, y)) return l.hex; continue; }
-      if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() + (figures() ? half : -half * 0.1)) return l.hex;   // the leader's visible top only: the rest is the unit
-    }
-    return null;
-  }
   /** True when a click lands on the attached leader's block rather than the unit. */
   boolean onLeader(Hex h, MouseEvent e) {
     Piece u = g().unitAt(h), l = g().leaderAt(h);
@@ -1629,12 +1618,18 @@ public final class BoardCanvas extends JComponent {
    * painted, in paint order, in click coordinates, flat or tilted; a click means the topmost drawn there. Only the pieces
    * themselves: bases, order outlines, numbers and markers are not recorded.
    */
-  final ccue.ui.PieceHit hit = new ccue.ui.PieceHit(3);
+  final ccue.ui.PieceHit hit = new ccue.ui.PieceHit(1);   // a pixel round an admiral: core's 3 sent presses on the open sea behind a standing admiral to his hex (core PressCheck)
   private AffineTransform hitBase; private boolean hitLive;
   private AffineTransform toClick(Graphics2D g) { AffineTransform t = new AffineTransform(hitBase); t.concatenate(g.getTransform()); return t; }
   private static ccue.ui.PieceHit.Role hitRole(Piece p) { return p.isLeader() ? ccue.ui.PieceHit.Role.LEADER : ccue.ui.PieceHit.Role.UNIT; }
   /** A piece drawn as a plain shape (in g's own units). */
-  void hitShape(Graphics2D g, Piece p, Shape s) { if (hitLive && p != null && s != null) hit.add(p.id, hitRole(p), toClick(g).createTransformedShape(s)); }
+  void hitShape(Graphics2D g, Piece p, Shape s) {
+    if (!hitLive || p == null || s == null) return;
+    Shape c = toClick(g).createTransformedShape(s);
+    hit.add(p.id, hitRole(p), c);
+    hit.add(p.id, hitRole(p), HIT_EDGE.createStrokedShape(c));   // its smoothed edge, half a pixel either side, is drawn too (core PressCheck)
+  }
+  private static final BasicStroke HIT_EDGE = new BasicStroke(1f);
   /** A piece drawn as a picture at (x, y), w by h (the numbers given to drawImage): only its drawn pixels count. */
   void hitImage(Graphics2D g, Piece p, BufferedImage im, double x, double y, double w, double h) {
     if (!hitLive || p == null) return;
@@ -1647,9 +1642,13 @@ public final class BoardCanvas extends JComponent {
     Path2D b = new Path2D.Double(); b.moveTo(x, y + h); b.lineTo(x, y); b.lineTo(x + dx, y - dy); b.lineTo(x + w + dx, y - dy); b.lineTo(x + w + dx, y + h - dy); b.lineTo(x + w, y + h); b.closePath();
     return b;
   }
+  /** Hexes whose pieces the press check (core PressCheck.measure) has taken away for its next paint; empty in play. */
+  final Set<Hex> pressHidden = new HashSet<>();
   /** The piece drawn at a point at the last live paint (core PieceHit), or null for none or before the first paint. */
-  Piece pieceHit(Point pt) {
-    int id = hit.at(pt.x, pt.y); if (id < 0 || g() == null) return null;
+  Piece pieceHit(Point pt) { return pieceHit(hit.at(pt.x + 0.5, pt.y + 0.5)); }   // the middle of the pointer's pixel
+  /** The live piece with this id, or null. */
+  Piece pieceHit(int id) {
+    if (id < 0 || g() == null) return null;
     try { Piece p = g().piece(id); return p == null || p.gone ? null : p; } catch (RuntimeException ex) { return null; }
   }
 
@@ -1661,7 +1660,7 @@ public final class BoardCanvas extends JComponent {
     boolean tilted = tilting();
     for (Hex h : hexes) {
       Piece u = gm.unitAt(h), l = gm.leaderAt(h);
-      if (u == null && l == null) continue;
+      if (u == null && l == null || pressHidden.contains(h)) continue;
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
@@ -1828,9 +1827,12 @@ public final class BoardCanvas extends JComponent {
   /** A standing block's picture at {centre x, y, scale} (StandingBlocks.standOn), its shadow first. */
   static void drawStanding(Graphics2D g, BufferedImage im, double[] at) {
     double w = im.getWidth() * at[2], h = im.getHeight() * at[2], x = at[0] - w / 2, y = at[1] - h / 2;
-    STANDING.shadow(g, im, x, y, at[2]);
+    if (!pressNoShadows) STANDING.shadow(g, im, x, y, at[2]);
     ccue.ui.StandingBlocks.drawArt(g, im, x, y, w, h);
   }
+  /** The press check (core PressCheck.measure) paints without shadows, which no press reads, so that every pixel a hex's
+   *  pieces change is theirs (core v0.255.0, Board.shadows). Always false in play. */
+  static boolean pressNoShadows;
   /** A standing Leader's name on core's cream plate above his block (core v0.199.0 LeaderName; off by default). */
   void leaderName(Graphics2D g, Piece l, double[] at, BufferedImage im, boolean attached) {
     if (at == null || !ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;
