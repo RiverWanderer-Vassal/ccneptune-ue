@@ -72,9 +72,24 @@ public final class ScenarioBrowser extends JPanel {
   /** Length band: 1 under 6 banners (about 45 min), 2 six to eight (90), 3 nine to twelve (2 hours), 4 thirteen or more (3 hours). */
   static int length(Scenario s) { return s.banners < 6 ? 1 : s.banners <= 8 ? 2 : s.banners <= 12 ? 3 : 4; }
   final JCheckBox notReadyToo = new JCheckBox(I18n.t("ui.browser.notReadyToo"), false);
-  final JButton online = new ccue.ui.ReadableButton(I18n.t("ui.notes.online"));
+  final JButton online = new ccue.ui.BrowserLook.Flat(I18n.t("ui.notes.online"));
   final FitImage preview = new FitImage();
   final JLabel details = new JLabel();
+  JScrollPane detailsPane;
+  /** The details' wrapping width: the column's, less room for the scroll bar (430 before the column is laid out). */
+  int detailsWidth() { int w = detailsPane == null ? 0 : detailsPane.getViewport().getWidth(); return w <= 0 ? 430 : Math.max(200, w - 24); }
+  /** Wraps the details to {@link #detailsWidth}: CSS pixels and font metrics differ between platforms, so measure and
+   *  narrow until they fit (as the prompt's question). */
+  void fitDetails() {
+    String t = details.getText(); if (t == null || !t.startsWith("<html><div style='width:")) return;
+    int room = detailsWidth(), w = room;
+    for (int i = 0; i < 6; i++) {
+      details.setText(t.replaceFirst("^<html><div style='width:\\d+px'>", "<html><div style='width:" + w + "px'>"));
+      int over = details.getPreferredSize().width - room;
+      if (over <= 0 || w <= 120) break;
+      w = Math.max(120, w - over - 4);
+    }
+  }
   final JLabel count = new JLabel();
 
   /** The battlefield preview: the whole map fitted to the pane; the mouse wheel zooms, dragging pans, ⤢ fits it again. */
@@ -155,7 +170,7 @@ public final class ScenarioBrowser extends JPanel {
 
   final ButtonGroup sideGroup = new ButtonGroup();
   final Map<String, JRadioButton> sideButtons = new LinkedHashMap<>();
-  final JButton start = new ccue.ui.ReadableButton(I18n.t("ui.browser.start"));
+  final JButton start = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.start"), ccue.ui.BrowserLook.INK, ccue.ui.BrowserLook.CREAM);   // as Ancients
   /** Secure dice from the UE dice service (email and offline play; needs internet). */
   final JCheckBox secureDice = new JCheckBox(I18n.t("ui.browser.secureDice"), false);
   /** Offered since core v0.2.0: the module uses core's Fair Play client (ccue.vassal.DiceService), which matches the
@@ -326,14 +341,10 @@ public final class ScenarioBrowser extends JPanel {
     tree.addMouseListener(new java.awt.event.MouseAdapter() {
       @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && selected != null && start.isEnabled()) start.doClick(); }
     });
-    tree.setCellRenderer(new DefaultTreeCellRenderer() {   // not yet rules-complete: grey, marked
-      @Override public Component getTreeCellRendererComponent(JTree t, Object v, boolean sel, boolean exp, boolean leaf, int row, boolean foc) {
-        Component cmp = super.getTreeCellRendererComponent(t, v, sel, exp, leaf, row, foc);
-        Object u = v instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) v).getUserObject() : null;
-        if (u instanceof Item && !((Item) u).s.ready() && !sel) cmp.setForeground(new Color(0x8a8070));
-        return cmp;
-      }
-    });
+    // the list's rows as every UE module shows them (core BrowserLook.RowRenderer): code, name, year; not yet
+    // rules-complete: grey, marked
+    tree.setBackground(ccue.ui.BrowserLook.PAPER);
+    tree.setCellRenderer(new ccue.ui.BrowserLook.RowRenderer(u -> u instanceof Item ? ((Item) u).row() : null));
     JScrollPane ts = new JScrollPane(tree); ts.setPreferredSize(new Dimension(345, 420));
     left.add(ts);
     count.setFont(count.getFont().deriveFont(11f));
@@ -345,7 +356,13 @@ public final class ScenarioBrowser extends JPanel {
     // buttons at their right end
     JPanel right = new JPanel(new ccue.ui.BrowserColumn()); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
-    JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    JScrollPane ds = new JScrollPane(details, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    detailsPane = ds;
+    // the details wrap to the column's width, never a sideways scroll bar (a 1280 x 700 window: core BrowserFrame.CHECK_SIZES)
+    ds.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+      int w = -1;
+      @Override public void componentResized(java.awt.event.ComponentEvent e) { int nw = ds.getViewport().getWidth(); if (nw != w) { w = nw; fitDetails(); } }
+    });
     // the map as large as the column allows (core BrowserMapFit, v0.178.0, Napoleonics' layout): the map above the split,
     // the battle's details below it
     JComponent pv = previewPane(); tourBar();
@@ -357,7 +374,7 @@ public final class ScenarioBrowser extends JPanel {
     right.add(tourSteps, ccue.ui.BrowserColumn.BAR);
     right.add(tourButtons, ccue.ui.BrowserColumn.TOURS);
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
-    JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
+    JButton notes = new ccue.ui.BrowserLook.Flat(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
     // Feedback… on the scenario, its map or the browser (core Feedback, as the other games' browsers)
     JButton feedback = ccue.vassal.Feedback.button(ccue.vassal.Feedback.CATALOGUE, () -> selected == null ? null : selected.name + " (" + selected.code + ")");
@@ -370,8 +387,8 @@ public final class ScenarioBrowser extends JPanel {
     JPanel sides = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); sides.setOpaque(false);
     sides.add(new JLabel(I18n.t("ui.browser.playAs")));
     taken = takenSides;
-    for (String sd : new String[] { TOP, BOTTOM, RANDOM, SOLO, OBSERVER }) {
-      JRadioButton rb = new JRadioButton(sideText(sd, null)); rb.setOpaque(false);
+    for (String sd : new String[] { TOP, BOTTOM, RANDOM, SOLO, OBSERVER }) {   // pills as Ancients' (core BrowserLook.Segment)
+      JRadioButton rb = new ccue.ui.BrowserLook.Segment(sideText(sd, null), true, true, ccue.ui.BrowserLook.INK);
       sideGroup.add(rb); sideButtons.put(sd, rb); if (!SOLO.equals(sd) && !OBSERVER.equals(sd)) sides.add(rb);   // Solo and Watch are tiles (core PlayModes)
     }
     freeSides();
@@ -419,7 +436,7 @@ public final class ScenarioBrowser extends JPanel {
     JPanel whereRow = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); whereRow.setOpaque(false);
     whereRow.add(new JLabel(I18n.t("ui.browser.where")));
     for (String w : new String[] { HERE, ONLINE, EMAIL }) {
-      JRadioButton rb = new JRadioButton(I18n.t("ui.browser.where." + w)); rb.setOpaque(false);
+      JRadioButton rb = new ccue.ui.BrowserLook.Segment(I18n.t("ui.browser.where." + w), HERE.equals(w), EMAIL.equals(w), ccue.ui.BrowserLook.INK);
       rb.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.where." + w + ".tip") + "</body></html>");
       whereGroup.add(rb); whereButtons.put(w, rb); whereRow.add(rb);
       rb.addActionListener(e -> opponentEnable());
@@ -452,10 +469,10 @@ public final class ScenarioBrowser extends JPanel {
     });
     // beside Start, stacked: Join an open game…, Open a file…, New scenario… (core BrowserFrame.setUpColumn's order)
     List<JButton> alts = new ArrayList<>();
-    if (onJoin != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.joinTip"))); jg.addActionListener(e -> onJoin.run()); alts.add(jg); }
-    if (onOpen != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.openTip"))); of.addActionListener(e -> onOpen.run()); alts.add(of); }
+    if (onJoin != null) { JButton jg = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.joinGame")); jg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.joinTip"))); jg.addActionListener(e -> onJoin.run()); alts.add(jg); }
+    if (onOpen != null) { JButton of = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.openFile")); of.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.openTip"))); of.addActionListener(e -> onOpen.run()); alts.add(of); }
     if (onNewScenario != null) {   // New scenario… (core standards, as CCA and CCN UE): an empty battlefield or a copy of the one chosen
-      JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.newScenarioTip")));
+      JButton ns = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.newScenario")); ns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.newScenarioTip")));
       ns.addActionListener(e -> newScenario()); alts.add(ns);
     }
     JPanel setUp = ccue.ui.BrowserFrame.setUpColumn(ccue.ui.BrowserFrame.groups(Arrays.asList(playGroup, playersGroup, optsGroup)), start, alts, null, null);
@@ -574,7 +591,7 @@ public final class ScenarioBrowser extends JPanel {
   // ---------------------------------------------------------------- the special-rules filter and New scenario
   /** The special-rules filter: "" any, "cat:CATEGORY" any rule of a category, else a rule type ({@link RuleTypes}). */
   String ruleFilter = "";
-  final JButton ruleButton = new ccue.ui.ReadableButton();
+  final JButton ruleButton = new ccue.ui.BrowserLook.Flat("");
   void setRuleFilter(String f) { ruleFilter = f == null ? "" : f; setRuleFilterText(); rebuild(); }
   void setRuleFilterText() {
     String t = RuleTypes.filterText(ruleFilter);
@@ -747,10 +764,10 @@ public final class ScenarioBrowser extends JPanel {
     LIST = ccue.ui.MapButtons.Kind.LIST, SAVE_LIST = ccue.ui.MapButtons.Kind.SAVE_LIST, WINDOW = ccue.ui.MapButtons.Kind.WINDOW; }
 
   // ---------------------------------------------------------------- the tours (as CCA UE: Tutorial, Objectives, Ships, Leaders, Terrain)
-  final JButton tutorialTour = new ccue.ui.ReadableButton(I18n.t("ui.tour.modeTutorial")), objectivesTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.objectives")),
-      unitsTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.units")), leadersTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.leaders")),
-      terrainTour = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.terrain")),
-      tourBack = new ccue.ui.ReadableButton("\u2190"), tourNext = new ccue.ui.ReadableButton("\u2192"), tourEnd = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.end"));
+  final JButton tutorialTour = new ccue.ui.BrowserLook.Flat(I18n.t("ui.tour.modeTutorial")), objectivesTour = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.tours.objectives")),
+      unitsTour = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.tours.units")), leadersTour = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.tours.leaders")),
+      terrainTour = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.tours.terrain")),
+      tourBack = new ccue.ui.BrowserLook.Flat("\u2190"), tourNext = new ccue.ui.BrowserLook.Flat("\u2192"), tourEnd = new ccue.ui.BrowserLook.Flat(I18n.t("ui.browser.tours.end"));
   final JLabel tourText = new JLabel();
   final JPanel tourButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)), tourSteps = new JPanel(new BorderLayout(8, 0));
   int tourMode = Tour.OBJECTIVES, tourStep = -1; Game tourGame;
@@ -842,6 +859,16 @@ public final class ScenarioBrowser extends JPanel {
     Item(Scenario s, String round, Schedule t, Schedule.Round r) { this.s = s; this.round = round; this.t = t; this.r = r; }
     String shown() { return round == null ? name(s) : round + " · " + name(s); }
     @Override public String toString() { return (s.code.isEmpty() ? "" : s.code + " – ") + shown() + (s.date.isEmpty() ? "" : " (" + date(s) + ")") + (s.ready() ? "" : "  ⚠"); }
+    /** The list's row (core BrowserLook.RowRenderer, as every UE module): code, name, year. */
+    ccue.ui.BrowserLook.Row row() {
+      return new ccue.ui.BrowserLook.Row() {
+        public String code() { return s.code.length() > 6 ? "" : s.code; }
+        public String name() { return shown(); }
+        public String year() { int y = Scenarios.year(s); return y == 0 ? "" : y < 0 ? Scenarios.yearText(y) : String.valueOf(y); }
+        public boolean community() { return false; }   // Neptune has no community battles
+        public boolean ready() { return s.ready(); }
+      };
+    }
   }
   // ---------------------------------------------------------------- tournaments (core ccue.tournament, TournamentBar; as Medieval)
   /** Who this player is in the selected tournament, the step they need, and which of a match's games. */
@@ -1003,7 +1030,7 @@ public final class ScenarioBrowser extends JPanel {
     showImage(previewImage(s), true);
     if (listOn) pieces.show(new Game(Scenario.parse(s.source)));
     if (BattlefieldWindow.isOpen() && bigPane != null && BattlefieldWindow.holds(bigPane)) BattlefieldWindow.frame().setTitle(I18n.t("ui.battleWin.title", name(s)));
-    StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");
+    StringBuilder sb = new StringBuilder("<html><div style='width:" + detailsWidth() + "px'>");
     if (tourItem != null && tourItem.s == s) sb.append(tournBar.panelHtml());   // This round (core TournamentBar)
     sb.append("<span style='font-size:14pt'><b>").append(BattleNotes.esc(name(s))).append("</b></span>");
     if (!s.date.isEmpty()) sb.append(" — ").append(BattleNotes.esc(date(s)));
@@ -1029,7 +1056,7 @@ public final class ScenarioBrowser extends JPanel {
       sb.append("</ul>");
     }
     sb.append("</div></html>");
-    details.setText(sb.toString());
+    details.setText(sb.toString()); fitDetails();
     if (split != null) SwingUtilities.invokeLater(() -> ccue.ui.BrowserMapFit.fit(split));
   }
 }

@@ -2696,6 +2696,8 @@
  "ui.version.title": "A newer module is needed",
  "ui.window.menu": "Window",
  "ui.window.none": "No windows open",
+ "ui.window.notLogging": "not logging",
+ "ui.window.replaying": "replaying",
  "unit.named": "{0} {1} unit",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} is saved as {1}. Close this module, then in Vassal's library choose File › Add Module… and pick that file.",

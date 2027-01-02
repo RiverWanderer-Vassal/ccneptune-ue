@@ -2696,6 +2696,8 @@
  "ui.version.title": "Een nieuwere module is nodig",
  "ui.window.menu": "Venster",
  "ui.window.none": "Geen vensters open",
+ "ui.window.notLogging": "wordt niet vastgelegd",
+ "ui.window.replaying": "afspelen",
  "unit.named": "eenheid {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} is opgeslagen als {1}. Sluit deze module, kies dan in de bibliotheek van Vassal Bestand › Module toevoegen… en selecteer dat bestand.",

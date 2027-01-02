@@ -2696,6 +2696,8 @@
  "ui.version.title": "新しいモジュールが必要です",
  "ui.window.menu": "ウインドウ",
  "ui.window.none": "開いているウインドウはありません",
+ "ui.window.notLogging": "記録なし",
+ "ui.window.replaying": "再生中",
  "unit.named": "{0}の{1}ユニット",
  "unit.special": "{0}（{1}）",
  "update.beside": "v{0} を {1} として保存しました。このモジュールを閉じ、Vassal のライブラリで ファイル › モジュールを追加… を選んでそのファイルを指定してください。",

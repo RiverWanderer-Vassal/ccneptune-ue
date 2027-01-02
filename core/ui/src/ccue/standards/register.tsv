@@ -153,3 +153,10 @@ pressCheck.core	A press means what is drawn there, on every board (core PressChe
 openingCounts.core	Opening counts by icon before the start, the Command size always shown (core OpeningCounts)	code	OpeningCounts	v0.254.0
 centredPair.core	A unit with no Leader and its counters stand centred in the hex together (core CentredPair)	code	CentredPair\.shift\(	v0.254.0
 browserFrame.core	Scenario browser: one frame for every game, the set-up column on the right (core BrowserFrame)	code	BrowserFrame\.lay\(	v0.256.0
+windowNames.core	Window names end with the game id (core WindowNames, MainTitle)	code	MainTitle\.install\(|WindowNames\.setGame\(	v0.257.0
+findCopy.core	Find a copy opens core's window with the three shops under every box (core Boxes)	code	Boxes\.show\(	v0.257.0	ccnue,ccaue,ccmue,ccsbue
+browserFrame.check	Scenario browser: nothing cut off in any play mode at 1440x875 and 1280x700, Mac fonts too (core BrowserFrame.walkModes in the game's browser check)	test-code	BrowserFrame\.walkModes\(	v0.258.0
+about.frontDoor	The Start Screen and About built with core FrontDoor (card, about), not the game's own layout	code	FrontDoor\.(card|about)\(	v0.258.0
+settings.coreTabs	Settings in four tabs, named and ordered by core SettingsTabs	code	SettingsTabs\.	v0.258.0
+promptWrap.core	The prompt's question never lies under its answers (core PromptWrap.fit)	code	PromptWrap\.fit\(	v0.259.0
+promptWrap.check	The prompt's question never lies under its answers: checked at both sizes, Mac fonts, longest languages (core PromptWrap.overlaps in the game's prompt check)	test-code	PromptWrap\.overlaps\(	v0.259.0

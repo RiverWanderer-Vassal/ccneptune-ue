@@ -72,7 +72,9 @@ public final class WindowMenu {
     List<Window> ws = open();
     if (ws.isEmpty()) { JMenuItem none = new JMenuItem(noneText); none.setEnabled(false); menu.add(none); return; }
     for (Window w : ws) {
-      JMenuItem it = new JMenuItem(title(w));
+      String full = title(w);
+      JMenuItem it = new JMenuItem(ccue.ui.WindowNames.menuName(full));   // cut at the end, never the middle (core v0.257.0)
+      if (!full.equals(it.getText())) it.setToolTipText(full);
       it.addActionListener(e -> bringToFront(w));
       menu.add(it);
     }

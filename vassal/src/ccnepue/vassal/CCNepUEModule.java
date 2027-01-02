@@ -213,6 +213,10 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
     ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
     ccue.ui.GraphicsCards.start();   // the graphics card, read in the background for reports (core v0.141.0)
+    // window names end with the game's id, "Chat · CCNep N01 3fa9c2"; the main window names the battle (core MainTitle,
+    // WindowNames, v0.257.0; Mark, 2 Jan 2027)
+    SwingUtilities.invokeLater(() -> ccue.vassal.VassalHooks.guard("Window names", () -> ccue.vassal.MainTitle.install(GameModule.getGameModule(), "CCNep",
+        "Commands & Colors: Neptune - Ultimate Edition for Vassal", this::battleId, () -> game == null ? null : ccnepue.ui.I18n.text().scenarioPart(game.scenario, "name"), ccnepue.ui.I18n::t)));
     GameModule gm = GameModule.getGameModule();
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
@@ -700,6 +704,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       if (panel != null) panel.closeWindows();   // the game closed: its windows close with it (the log's place is remembered)
       server.close();   // a turn-based game: stop listening to its room
       game = null; scenarioName = null; carried.clear();
+      ccue.ui.WindowNames.refresh();   // no battle open: Vassal's own title back
       SwingUtilities.invokeLater(() -> { if (game == null) showFront(); });   // the game closed: back to the Start Screen
       return;
     }
@@ -1037,6 +1042,12 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (n == null || n.trim().isEmpty()) for (String o : game.options()) if (o.startsWith("BY:" + s.name() + ":")) { String[] f = o.split(":", 4); if (f.length == 4) n = f[3]; }
     return n == null || n.trim().isEmpty() ? "Open" : n;
   }
+  /** The open battle's code and key for window names ("N01 3fa9c2"; the code alone before its first action), or null. */
+  String battleId() {
+    if (game == null) return null;
+    String k = gameKey(game);
+    return (game.scenario.code + (k.isEmpty() ? "" : " " + k)).trim();
+  }
   /** The game's key: six hex digits of the SHA-256 of its first action, so every player's report of the game carries the same one. */
   static String gameKey(Game g) {
     java.util.List<String> h = g == null ? null : g.encodedHistory();
@@ -1066,6 +1077,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       game = Game.replay(Scenario.parse(text), history).liveDice();   // the live game: real chance from here on, not replay's fixed Random(0)
       if (game.historySize() > 0) ccue.results.GameTimes.game(firstAction(game));   // its times (the record read with it merges in)
       scenarioName = scen;
+      ccue.ui.WindowNames.refresh();
       if (computer != null) computer.cancel();   // a choice being made for the old state is dropped
     } catch (RuntimeException ex) {
       rebuildWhy = I18n.err(game, ex);
@@ -1124,6 +1136,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     String text = textFor(code);
     if (text == null) return;
     scenarioName = code; game = new Game(Scenario.parse(text));
+    ccue.ui.WindowNames.refresh();
     // set out on the battlefield, with its tour if wanted; nothing is dealt or rolled until "Start game"
     pendingOptions = new TreeSet<>(options);
     startManual = pendingOptions.remove(ccnepue.ui.ScenarioBrowser.PLAY_MANUAL);   // set out by the rules, then the whole table in Manual (as CCA UE #32)
@@ -1204,6 +1217,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   boolean startedHere;
   /** A log file has begun: the timeline starts (a new game here) or resumes (a game loaded or received), with the seats. */
   void timelineBegan() {
+    ccue.ui.WindowNames.refresh();   // the battle's key is known from its first action
     ccnepue.results.TimelineRecorder r = AutoLog.recorder; if (r == null || game == null) return;
     if (startedHere && game.historySize() == 1) r.action(0, true); else r.resume(game.historySize());
     startedHere = false;

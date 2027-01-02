@@ -2696,6 +2696,8 @@
  "ui.version.title": "需要更新的模块",
  "ui.window.menu": "窗口",
  "ui.window.none": "没有打开的窗口",
+ "ui.window.notLogging": "未记录",
+ "ui.window.replaying": "回放中",
  "unit.named": "{0}{1}部队",
  "unit.special": "{0}（{1}）",
  "update.beside": "v{0} 已保存为 {1}。关闭此模块，然后在 Vassal 的模块库中选择 文件 › 添加模块…，选中该文件。",
