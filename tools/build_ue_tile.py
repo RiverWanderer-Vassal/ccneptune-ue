@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 """The module's square About image (art/ue_tile.png), named on the Module element of the buildFile (aboutImage, VASSAL
 3.8.3+) and by the legacy About Screen: VASSAL's macOS Dock icon, its own About and the setup wizard's sidebar show it
 (Mark, 22 Nov 2026: "the larger single box image makes more sense"). The base game box's title and art, framed on the

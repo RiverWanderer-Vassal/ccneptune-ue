@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 # Neptune's scenarios are Mark McGilchrist's, not part of the public code: they live in the private art repo
 # (art-gmt, cc-neptune/art/scenarios). This fetches them (tools/get-art.sh) and copies them to
 # engine/src/ccnepue/scenarios/, which is git-ignored, so the build and the tests find them where they always did.

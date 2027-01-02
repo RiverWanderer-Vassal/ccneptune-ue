@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Neptune game code, not LGPL.
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 package ccnepue.vassal;
 
 import ccnepue.ui.ViewOptions;

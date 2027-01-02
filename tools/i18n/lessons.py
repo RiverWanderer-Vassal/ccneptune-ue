@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LGPL-2.1-or-later
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 """Lesson translations (Mark, 22 Dec 2026: "given that we are headlining multi-language support, lessons in the selected
 language are pretty important").
 

@@ -26,10 +26,14 @@ tools/package.sh 0.0.x
 ```
 
 ## Rights
-See `module/LICENSE.txt`: Neptune is (c) Mark McGilchrist; the CCA system and any GMT material (c) GMT Games, used under GMT's terms; the code is under the GNU LGPL 2.1 (see Licence below). Art is never stored in this repository.
+See `module/LICENSE.txt`: Neptune is (c) Mark McGilchrist; the CCA system and any GMT material (c) GMT Games, used under GMT's terms; the code is under two licences (see Licence below). Art is never stored in this repository.
 
 ## Licence
-The code is licensed under the GNU Lesser General Public License, version 2.1 ([LICENSE](LICENSE)), as Vassal itself. The licence does not cover the art, the game's rules, cards and scenarios, or any GMT Games material: they belong to their owners (see `module/LICENSE.txt`), and the art is not in this repository.
+The code is under two licences ([LICENSE](LICENSE) says which files each covers):
+- **The game's own code and data** (rules engine, computer opponent, Vassal interface, tests, build and tools; package `ccnepue`): the [Fan Module Source Licence 1.0](LICENSE-FAN-MODULE.md). Source-available, not open source: use, study and modify it only to play Neptune in Vassal or CyberBoard, free of charge; no ports to other platforms (by AI or otherwise), no reuse for other games, no commercial use. These files carry `SPDX-License-Identifier: LicenseRef-Fan-Module-1.0`. Versions published before 2 January 2027 were under the GNU LGPL 2.1 alone, and copies taken then keep that licence.
+- **The shared UE core** (`core/`, packages `ccue.*`, and the other files in [core-files.txt](core-files.txt)): the GNU Lesser General Public License 2.1 ([LICENSE-LGPL-2.1.txt](LICENSE-LGPL-2.1.txt)), as Vassal itself.
+
+Neither licence covers the art, Neptune's rules, cards and scenarios (Mark McGilchrist's), or any GMT Games material: they belong to their owners (see `module/LICENSE.txt`), and the art is not in this repository.
 
 <!-- >>> cc-ue-core workflow (synced by cc-ue-core tools/align-repo.sh) -->
 ## Workflow
