@@ -72,7 +72,28 @@ public class HandWin {
     default Dimension firstSize() { return new Dimension(720, 170); }
     /** Called with the window each time one is made (a game's extra listeners, key bindings). */
     default void made(Window w) { }
+    /** The hand size the player is entitled to now (the Command cards the hand holds between turns; not the count of the
+     *  moment, so the window does not jump at each play and draw), or 0: the older fit ({@link #need}). Given, the window
+     *  is sized "just right" for it ({@link HandStrip#windowSize}) until the player sizes it (core v0.248.0). */
+    default int handSize() { return 0; }
+    /** Rows of other cards under the Command cards ({@link HandStrip#otherRows}: Napoleonics' Tactician cards), 0 for none. */
+    default int otherRows() { return 0; }
+    /** The card art's shape, {width, height}. */
+    default Dimension cardShape() { return new Dimension(400, 560); }
+    /** The player's own pieces on the screen, for where a window never placed first opens (the place that hides the
+     *  fewest of them; {@link #bestPlace}). Empty: {@link #firstPlace}. */
+    default java.util.List<Rectangle> ownPieces() { return java.util.Collections.emptyList(); }
+    /** The battlefield's component, where a window never placed may open (the prompt, side bars and log stay clear); default
+     *  the whole game panel. */
+    default JComponent board() { return game(); }
   }
+
+  /** <b>The hand in its own window is the default</b> (Mark, 2 Jan 2027, all UE modules: "a separate hand window should be
+   *  the default (rather than "docked"). the board should use the available space freed up by that decision. but the hand
+   *  window should only be activated and appear once the game starts and cards are dealt, or when some special rule
+   *  requires it"). Pass it as {@code byDefault} to {@link #sync} and {@link #out}. A player who docked the hand keeps it
+   *  docked (their choice is kept). */
+  public static final boolean DEFAULT_OUT = true;
 
   /** Auto's choice: the band above the battlefield on a wide map, the column beside the standard one. */
   public static String layout(String choice, boolean wideMap) { return "AUTO".equals(choice) ? (wideMap ? "BAND" : "COLUMN") : choice; }
@@ -99,6 +120,11 @@ public class HandWin {
   /** Whether the hand is out of the strip: its window open, or closed by the player (the game then shows no docked hand;
    *  the hand icon with the card count opens it again). Games lay the screen out by this, not by {@link #isOpen}. */
   public boolean away() { return isOpen() || closedOut; }
+  /** Whether the hand belongs in its window rather than a strip: open, closed by the player, or the player's choice (or
+   *  the default) before the cards are dealt. Lay the board out by this from the start, so it takes the strip's room at
+   *  once and does not change size when the window appears (Mark, 2 Jan 2027: "the board should use the available space
+   *  freed up by that decision"). */
+  public boolean out(boolean byDefault) { return away() || detached(byDefault); }
   /** Whether the player closed the window (the hand still out). */
   public boolean closedByPlayer() { return closedOut && !isOpen(); }
   /** Call on each refresh with whether a prompt now needs a card from this hand: a window the player closed opens again
@@ -117,18 +143,24 @@ public class HandWin {
     win = HandDock.window(owner, titleNow());
     ((RootPaneContainer) win).setContentPane(host.content());
     win.setMinimumSize(new Dimension(HandStrip.WIN_MIN_W, HandStrip.WIN_MIN_H));   // the cards always fit on it (HandStrip)
-    int w = prefs.getInt(key + ".w", host.firstSize().width), h = prefs.getInt(key + ".h", host.firstSize().height);
-    Point first = host.firstPlace();
-    win.setBounds(prefs.getInt(key + ".x", first.x), prefs.getInt(key + ".y", first.y), w, h);
-    setSize = new Dimension(w, h);
+    boolean sized = prefs.getBoolean(key + ".sized", false);   // a size the player set wins (Mark, 2 Jan 2027: "the user's previously adjusted window position and size overrides this default")
+    Dimension fit = sized ? null : handFit();
+    int w = sized ? prefs.getInt(key + ".w", host.firstSize().width) : fit != null ? fit.width : host.firstSize().width;
+    int h = sized ? prefs.getInt(key + ".h", host.firstSize().height) : fit != null ? fit.height : host.firstSize().height;
+    Point at = prefs.getInt(key + ".x", Integer.MIN_VALUE) == Integer.MIN_VALUE ? null : new Point(prefs.getInt(key + ".x", 0), prefs.getInt(key + ".y", 0));
+    if (at != null && !onScreen(new Rectangle(at.x, at.y, w, h))) at = null;   // kept for a screen no longer connected: placed afresh
+    if (at == null) at = firstAt(new Dimension(w, h));
+    win.setBounds(at.x, at.y, w, h);
+    setSize = new Dimension(w, h); setAt = at; setWhen = System.currentTimeMillis(); fitFor = fitKey();
     Window me = win;
     win.addComponentListener(new ComponentAdapter() {
       void save() {
         if (win != me || OwnWindow.minimised(me)) return;
         Rectangle b = me.getBounds();
         if (b.x <= -30000 || b.y <= -30000) return;   // where Windows puts a minimised window
-        prefs.putInt(key + ".x", b.x); prefs.putInt(key + ".y", b.y);
-        if (b.getSize().equals(setSize)) return;   // the fit's size, not the player's
+        boolean ours = System.currentTimeMillis() - setWhen < 400;   // the module's own placing, and the window manager settling it
+        if (!ours && !b.getLocation().equals(setAt)) { prefs.putInt(key + ".x", b.x); prefs.putInt(key + ".y", b.y); }   // only where the player put it
+        if (ours || b.getSize().equals(setSize)) return;   // the fit's size, not the player's
         prefs.putInt(key + ".w", b.width); prefs.putInt(key + ".h", b.height); prefs.putBoolean(key + ".sized", true);
       }
       @Override public void componentMoved(ComponentEvent e) { save(); }
@@ -143,7 +175,7 @@ public class HandWin {
     host.made(win);
     refresh();
     win.setVisible(true);
-    if (!prefs.getBoolean(key + ".sized", false)) fitSoon();   // a size the player chose stays as he left it
+    if (!prefs.getBoolean(key + ".sized", false)) { if (fit != null) fitHandSoon(); else fitSoon(); }   // a size the player chose stays as they left it
     if (host.shiftDock()) follow();
     host.placed();
   }
@@ -196,6 +228,7 @@ public class HandWin {
   /** Title and band for the hand shown now (call on every repaint of the hand: one player may hold both hands). */
   public void refresh() {
     if (!isOpen()) return;
+    if (host.handSize() > 0 && !prefs.getBoolean(key + ".sized", false) && !fitKey().equals(fitFor)) { fitFor = fitKey(); fitHandSoon(); }   // the hand size changed (not a play or a draw): fitted again
     String t = titleNow();
     if (win instanceof Dialog && !t.equals(((Dialog) win).getTitle())) ((Dialog) win).setTitle(t);
     if (win instanceof Frame && !t.equals(((Frame) win).getTitle())) ((Frame) win).setTitle(t);
@@ -203,7 +236,7 @@ public class HandWin {
     Color c = host.colour();
     if (host.band() && c != null && cp instanceof JComponent) {
       JComponent k = (JComponent) cp;
-      if (!c.equals(k.getClientProperty("ccue.handWindow.colour"))) { k.setBorder(HandWindow.band(c)); k.putClientProperty("ccue.handWindow.colour", c); k.revalidate(); k.repaint(); }
+      if (!c.equals(k.getClientProperty("ccue.handWindow.colour"))) { k.setBorder(HandWindow.band(c)); k.putClientProperty("ccue.handWindow.colour", c); k.revalidate(); k.repaint(); if (host.handSize() > 0 && !prefs.getBoolean(key + ".sized", false)) fitHandSoon(); }   // the band takes room: fitted again
     }
   }
   /** Fits the window to its cards as it pops up, twice (fewer rows may suit the new shape); never narrower than minWidth. */
@@ -220,6 +253,86 @@ public class HandWin {
       if (w != win.getWidth() || h != win.getHeight()) { setSize = new Dimension(w, h); win.setSize(w, h); } else t.stop();
     });
     t.start();
+  }
+  /** The size and place the module set last, when, and the hand size it was fitted for. */
+  Point setAt; long setWhen; String fitFor = "";
+  String fitKey() { return host.handSize() + "/" + host.otherRows(); }
+  /** The usable screen the game is on (or the default screen). */
+  public Rectangle screen() {
+    JComponent g = host.game();
+    GraphicsConfiguration gc = g != null && g.isShowing() ? g.getGraphicsConfiguration() : null;
+    try {
+      if (gc == null) gc = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+      Rectangle b = gc.getBounds(); Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+      return new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
+    } catch (Throwable e) { return new Rectangle(0, 0, 1440, 875); }
+  }
+  /** Whether enough of r (its title bar's middle) is on a connected screen. */
+  static boolean onScreen(Rectangle r) {
+    try {
+      Point p = new Point(r.x + Math.min(r.width / 2, 200), r.y + 10);
+      for (GraphicsDevice d : GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices()) if (d.getDefaultConfiguration().getBounds().contains(p)) return true;
+      return false;
+    } catch (Throwable e) { return true; }
+  }
+  /** The window's size "just right" for the hand, as the window (frame and band round the cards' room), or null when the
+   *  game gives no hand size. Before the window exists the frame is estimated; {@link #fitHandSoon} makes it exact. */
+  Dimension handFit() {
+    int hs = host.handSize(); if (hs <= 0) return null;
+    Dimension shape = host.cardShape(), room = HandStrip.windowSize(hs, host.otherRows(), shape.width, shape.height, screen());
+    return new Dimension(Math.max(host.minWidth(), room.width + frame.width), Math.max(HandStrip.WIN_MIN_H, room.height + frame.height));
+  }
+  /** The window's frame round the cards' room (title bar, border, band), measured once the window shows. */
+  Dimension frame = new Dimension(16, 44);
+  /** Sizes the open window "just right" for the hand (exact, once it shows), kept on the screen; twice, as a frame settles. */
+  void fitHandSoon() {
+    javax.swing.Timer t = new javax.swing.Timer(120, null);
+    int[] n = { 0 };
+    t.addActionListener(e -> {
+      if (win == null || !win.isShowing() || ++n[0] > 8 || prefs.getBoolean(key + ".sized", false)) { t.stop(); return; }
+      win.validate();   // the cards' room laid out at the window's present size before it is measured
+      Object[] nd = host.need();
+      Component cards = nd != null && nd[0] instanceof Component ? (Component) nd[0] : ((RootPaneContainer) win).getContentPane();
+      if (cards.getWidth() > 0 && cards.getHeight() > 0) frame = new Dimension(win.getWidth() - cards.getWidth(), win.getHeight() - cards.getHeight());
+      Dimension want = handFit(); if (want == null) { t.stop(); return; }
+      if (want.width == win.getWidth() && want.height == win.getHeight()) { if (n[0] >= 3) t.stop(); return; }   // settled (a frame can still change as the window first shows)
+      Rectangle sc = screen(), b = new Rectangle(win.getLocation(), want);
+      if (b.x + b.width > sc.x + sc.width) b.x = Math.max(sc.x, sc.x + sc.width - b.width);   // grown past the screen's edge: moved back onto it
+      if (b.y + b.height > sc.y + sc.height) b.y = Math.max(sc.y, sc.y + sc.height - b.height);
+      setSize = want; setAt = b.getLocation(); setWhen = System.currentTimeMillis();
+      win.setBounds(b);
+    });
+    t.start();
+  }
+  /** Where a window never placed (or kept for a screen no longer there) opens: the place over the game that hides the
+   *  fewest of the player's own pieces ({@link Host#ownPieces}), else the game's {@link Host#firstPlace}. */
+  Point firstAt(Dimension size) {
+    java.util.List<Rectangle> mine = host.ownPieces();
+    JComponent g = host.board() != null && host.board().isShowing() ? host.board() : host.game();
+    if (mine == null || mine.isEmpty() || g == null || !g.isShowing()) return host.firstPlace();
+    Point p = bestPlace(size, new Rectangle(g.getLocationOnScreen(), g.getSize()), mine);
+    Rectangle sc = screen();
+    return new Point(Math.max(sc.x, Math.min(p.x, sc.x + sc.width - size.width)), Math.max(sc.y, Math.min(p.y, sc.y + sc.height - size.height)));
+  }
+  /**
+   * The place for a window of this size over {@code board} that covers the least of {@code pieces} (all on the screen):
+   * tried along the board's top and bottom edges and its middle, left to right in eighths; the least covered area wins,
+   * then the place nearer the top, then nearer the middle (Mark, 2 Jan 2027; coordinator: "first open where it hides as
+   * little as possible of the player's own units, then remember where the player puts it").
+   */
+  public static Point bestPlace(Dimension size, Rectangle board, java.util.List<Rectangle> pieces) {
+    int m = 8, x0 = board.x + m, x1 = Math.max(x0, board.x + board.width - size.width - m);
+    int[] ys = { board.y + m, Math.max(board.y + m, board.y + board.height - size.height - m), board.y + Math.max(m, (board.height - size.height) / 2) };
+    Point best = new Point(x0, ys[0]); long bestCost = Long.MAX_VALUE; int bestRank = Integer.MAX_VALUE;
+    for (int yi = 0; yi < ys.length; yi++) for (int k = 0; k <= 8; k++) {
+      int x = x0 + (x1 - x0) * k / 8;
+      Rectangle w = new Rectangle(x, ys[yi], size.width, size.height);
+      long cost = 0;
+      for (Rectangle r : pieces) { Rectangle i = w.intersection(r); if (!i.isEmpty()) cost += (long) i.width * i.height; }
+      int rank = yi * 100 + Math.abs(k - 4);
+      if (cost < bestCost || (cost == bestCost && rank < bestRank)) { bestCost = cost; bestRank = rank; best = new Point(x, ys[yi]); }
+    }
+    return best;
   }
   void follow() {
     if (docker != null) docker.stop();

@@ -44,7 +44,7 @@ public final class HandStripCheck {
         GamePanel p = gp[0];
         for (Dimension size : new Dimension[] { new Dimension(1440, 875), new Dimension(1024, 700), new Dimension(2560, 1400) })
           for (String layout : new String[] { "BAND", "COLUMN" }) {
-            edt(() -> { fr[0].setSize(size); ViewOptions.setHandLayout(layout); p.placed = null; p.placeHands(); p.revalidate(); p.refresh(); });
+            edt(() -> { fr[0].setSize(size); p.handCore().dock(layout); p.placed = null; p.placeHands(); p.revalidate(); p.refresh(); });   // docked by the player (the window is the default, core v0.248.0)
             Thread.sleep(500);
             edt(() -> {
               BufferedImage im = new BufferedImage(Math.max(1, p.getWidth()), Math.max(1, p.getHeight()), BufferedImage.TYPE_INT_RGB);
