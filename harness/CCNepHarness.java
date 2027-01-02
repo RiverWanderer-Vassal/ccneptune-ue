@@ -360,12 +360,14 @@ public class CCNepHarness {
     int[] statesSeen = new int[3];   // grey (spent) ships seen, while others were still lit; the turn's state when snapped
     boolean vsComputer = Boolean.getBoolean("computer");
     Side me = Side.valueOf(System.getProperty("side", "Bottom").toUpperCase());
+    int botRolls = 0; Set<String> botSeeds = new HashSet<>();
     int computerSteps = 0, waited = 0; final int[] bubbleShot = new int[3]; final int[] endTurnSeen = new int[2]; final String[] backSeen = { null };
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
       if (vsComputer && m.game().decision() != null && m.game().decision().side != me) {   // the computer's decision: wait for it
         int h0 = m.game().historySize(); long tw = System.currentTimeMillis();
         while (m.game().historySize() == h0 && m.game().phase() != Game.Phase.OVER && System.currentTimeMillis() - tw < 30000) Thread.sleep(50);
         if (m.game().historySize() == h0) { log.println("COMPUTER DID NOT ACT within 30 s: " + m.game().decision()); break; }
+        { List<String> hh = m.game().encodedHistory(); for (int k = h0; k < hh.size(); k++) { java.util.regex.Matcher sm = java.util.regex.Pattern.compile("\\|~SL:([0-9a-f]+)").matcher(hh.get(k)); if (sm.find()) { botRolls++; botSeeds.add(sm.group(1)); } } }   // the computer's own rolls: each its own seed (fixed dice fault, 2 Jan 2027)
         computerSteps += m.game().historySize() - h0; waited++; i--; continue;
       }
       if (bubbleShot[0] == 0) SwingUtilities.invokeAndWait(() -> {   // choices beside the ship (core ChoiceBubble): seen once
@@ -463,6 +465,8 @@ public class CCNepHarness {
     logTest(m, gm, out);
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     if (vsComputer) log.println("COMPUTER played " + computerSteps + " actions in " + waited + " turns of play");
+    if (vsComputer) log.println("RESULT computer dice: " + (botRolls > 0 && botSeeds.size() == botRolls ? "OK" : "FAIL") + " (" + botRolls + " rolling steps by the computer, " + botSeeds.size() + " different seeds)");
+    try { java.nio.file.Files.write(java.nio.file.Paths.get(out, "history.txt"), m.game().encodedHistory()); } catch (Exception e) { e.printStackTrace(log); }   // the record, for checks made afterwards (seeds, dice)
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
         + m.game().banners(Side.TOP) + "-" + m.game().banners(Side.BOTTOM) + "; phase " + m.game().phase());
     File save = new File(out + "/" + code + "_test.vsav");

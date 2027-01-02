@@ -109,7 +109,7 @@ public final class Game {
   /** Rolls made when the orders were given: an order can be taken back until anything more is rolled. */
   int rollsAtOrders;
 
-  private final Random rng;
+  private Random rng;   // not final: liveDice() gives a game rebuilt from its record real chance again
   private Action current;
   private Consumer<String> logListener;
 
@@ -465,6 +465,18 @@ public final class Game {
     if (hh == null) return replay(scenario, encodedHistory());
     HiddenHands v = new HiddenHands("", "", true); v.keep(hh);
     return replay(scenario, encodedHistory(), v);
+  }
+  /** A live game rebuilt from its record (a save or log opened, Back, Reset, a state received) rolls from here on with
+   *  real chance, never from replay's fixed Random(0): with it, every roll made here after a rebuild followed the same
+   *  sequence (2 Jan 2027, as Medieval's Game.liveDice). Returns this game. */
+  public Game liveDice() { rng = new SecureRandom(); return this; }
+  /** Would applying a here end the turn (or hand play to the other side)? Tried on a copy with a fresh copy of a, so a
+   *  itself carries nothing from the trial: applying a to the copy wrote the copy's fixed dice onto it, and the computer's
+   *  real step then rolled them (every bot step made while its card showed, 0.0.91 to 0.0.103; 2 Jan 2027). */
+  public boolean endsTurnIfApplied(Action a) {
+    Game c = replay(scenario, encodedHistory()); int t = c.turn(); Side act = c.active();
+    c.apply(a.fresh());
+    return c.turn() != t || c.active() != act;
   }
   /** Hidden hands: the game's cards have been published into it (the game is over). */
   public boolean hiddenPublished() { return hh != null && hh.published; }
