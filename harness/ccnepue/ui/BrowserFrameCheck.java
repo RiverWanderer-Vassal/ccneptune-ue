@@ -55,7 +55,34 @@ public final class BrowserFrameCheck {
         frame[0].dispose();
       });
     }
-    System.out.println("RESULT browser frame: " + ok + " sizes OK, " + bad + " faults" + (bad == 0 ? ": ALL OK" : ""));
+    // Recently played (core RecentlyPlayed, v0.262.0): with each length filter set too, the list shows exactly what core says
+    if (!mac) {
+      java.io.File store = java.io.File.createTempFile("nep-recent", ".txt"); store.delete(); store.deleteOnExit();
+      ccue.ui.RecentlyPlayed r = new ccue.ui.RecentlyPlayed(store);
+      long t0 = System.currentTimeMillis();
+      r.played("N02", t0 - 9 * 86400000L); r.played("X99", t0 - 5 * 86400000L); r.played("N05", t0 - 86400000L); r.played("N01", t0);
+      ScenarioBrowser.recent = r;
+      SwingUtilities.invokeAndWait(() -> {
+        ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), null, Collections.emptySet(), "check", (x, y) -> { });
+        b.groupBy.setSelectedItem(I18n.t("ui.recent.group"));
+        if (b.by() != ccue.ui.ScenarioGroups.BY_RECENT) { System.out.println("FAULT Recently played could not be chosen"); bad++; }
+        for (int len = 0; len < b.lengthFilter.getItemCount(); len++) {
+          b.lengthFilter.setSelectedIndex(len);
+          List<String> shown = b.shownCodes();
+          List<String> f = ccue.ui.RecentlyPlayed.check(shown, r, c -> { Scenario x = b.scenario(c); return x != null && b.passes(x, ""); });
+          for (String x : f) { System.out.println("FAULT Recently played, length " + len + ": " + x); bad++; }
+          if (f.isEmpty()) { ok++; System.out.println("ok Recently played, length " + len + ": " + shown); }
+        }
+        { b.lengthFilter.setSelectedIndex(0); if (!b.shownCodes().equals(Arrays.asList("N01", "N05", "N02"))) { System.out.println("FAULT Recently played lists " + b.shownCodes() + ", not N01, N05, N02"); bad++; } }
+      });
+      ScenarioBrowser.recent = new ccue.ui.RecentlyPlayed(java.io.File.createTempFile("nep-none", ".txt"));
+      SwingUtilities.invokeAndWait(() -> {   // nothing played: the choice stays greyed and cannot be chosen
+        ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), null, Collections.emptySet(), "check", (x, y) -> { });
+        b.groupBy.setSelectedItem(I18n.t("ui.recent.group"));
+        if (b.by() == ccue.ui.ScenarioGroups.BY_RECENT) { System.out.println("FAULT Recently played chosen with nothing played"); bad++; } else ok++;
+      });
+    }
+    System.out.println("RESULT browser frame: " + ok + " checks OK, " + bad + " faults" + (bad == 0 ? ": ALL OK" : ""));
     System.exit(bad == 0 ? 0 : 1);
   }
 }

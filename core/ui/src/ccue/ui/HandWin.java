@@ -95,6 +95,46 @@ public class HandWin {
    *  docked (their choice is kept). */
   public static final boolean DEFAULT_OUT = true;
 
+  /** The hand layout choice that puts the hand in its own window: first in every game's hand layout list, in the menu and
+   *  in the settings (Mark, 2 Jan 2027: "can't find hand window as a card option"), ticked while {@link #out} holds. */
+  public static final String WINDOW = "WINDOW";
+  /** The words the game supplies (core keys, English here). */
+  public static final java.util.Map<String, String> EN = new java.util.LinkedHashMap<>();
+  static { EN.put("ui.handLayout.WINDOW", "In its own window"); }
+  /** The game's hand layout choices with {@link #WINDOW} first. */
+  public static String[] choices(String... docked) {
+    String[] out = new String[docked.length + 1]; out[0] = WINDOW; System.arraycopy(docked, 0, out, 1, docked.length); return out;
+  }
+  /** Whether a hand layout choice is the one in force: {@link #WINDOW} while the hand is out, else the docked layout. */
+  public boolean ticked(String choice, String dockedLayout, boolean byDefault) {
+    boolean out = out(byDefault);
+    return WINDOW.equals(choice) ? out : !out && choice.equals(dockedLayout);
+  }
+  /** A hand layout choice made: {@link #WINDOW} puts the hand out (its window opens now when {@code openNow}, as when the
+   *  cards are in hand); a docked layout docks it there ({@link #dock}). */
+  public void choose(String choice, boolean openNow) {
+    if (WINDOW.equals(choice)) { prefs.putBoolean(key + ".detached", true); closedOut = false; if (openNow) open(); else host.placed(); }
+    else dock(choice);
+  }
+
+  /** The marker that the window default has been applied on this computer (core v0.261.2). */
+  static final String ADOPTED = ".outDefault";
+  /**
+   * <b>The window default reaches players who docked before it</b> (Mark, 2 Jan 2027, Napoleonics 0.1.548: "not setting up
+   * with a detached hand window"): a "docked" choice saved before the window became the default ({@link #DEFAULT_OUT},
+   * core v0.248.0) is set aside once, so the hand opens in its window; a dock after that is kept as the player's choice.
+   * The window's place and size are kept. Called by the constructor; a game that reads {@code <key>.detached} itself calls
+   * it first.
+   * @return true when it set an old "docked" aside now
+   */
+  public static boolean adoptDefault(Preferences prefs, String key) {
+    if (!DEFAULT_OUT || prefs.getBoolean(key + ADOPTED, false)) return false;
+    boolean wasDocked = !prefs.getBoolean(key + ".detached", true);
+    prefs.putBoolean(key + ".detached", true);
+    prefs.putBoolean(key + ADOPTED, true);
+    return wasDocked;
+  }
+
   /** Auto's choice: the band above the battlefield on a wide map, the column beside the standard one. */
   public static String layout(String choice, boolean wideMap) { return "AUTO".equals(choice) ? (wideMap ? "BAND" : "COLUMN") : choice; }
 
@@ -110,7 +150,7 @@ public class HandWin {
   Rectangle hint; String hintMode;
 
   /** prefs: the node (e.g. "ccnue/cardWindows"); key: this window's name in it ("hand"): key.x, .y, .w, .h, .sized, .detached. */
-  public HandWin(Preferences prefs, String key, Host host) { this.prefs = prefs; this.key = key; this.host = host; }
+  public HandWin(Preferences prefs, String key, Host host) { this.prefs = prefs; this.key = key; this.host = host; adoptDefault(prefs, key); }
 
   public boolean isOpen() { return win != null && win.isDisplayable(); }
   /** The window, or null. */

@@ -67,6 +67,7 @@ public final class KeyRouter implements KeyEventDispatcher {
     if (e.getID() != KeyEvent.KEY_PRESSED) return false;
     Binding b = keys.get(e.getKeyCode());
     if (b == null) return false;
+    if (CardPick.isOpen()) return false;   // an open card list or menu has the keys first (Escape closes it, before anything of the game's)
     if ((e.getModifiersEx() & (InputEvent.CTRL_DOWN_MASK | InputEvent.META_DOWN_MASK | InputEvent.ALT_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)) != 0) return false;
     if (anchor == null || !anchor.isShowing() || !live.getAsBoolean()) return false;
     if (b.when != null && !b.when.getAsBoolean()) return false;

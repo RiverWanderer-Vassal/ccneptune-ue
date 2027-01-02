@@ -203,6 +203,13 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     // tournament schedules (core ccue.tournament, v0.162.0, as Medieval): the approved ones fetched at most once a day, off
     // the event thread; who the player is in one comes from their Discord sign-in (core TournamentSignIn)
     ccnepue.ui.Tournaments.init(VERSION, new File(VASSAL.Info.getConfDir(), "ccnepue/tournaments").toPath());
+    // Recently played in the scenario browser (core RecentlyPlayed, v0.262.0): kept in the module's own folder; the first
+    // time, filled from the games already in the player's game folder (their logs' names carry the scenario's code)
+    ccue.vassal.VassalHooks.guard("Recently played", () -> {
+      ccue.ui.RecentlyPlayed r = new ccue.ui.RecentlyPlayed(new File(VASSAL.Info.getConfDir(), "ccnepue/recently-played.txt"));
+      if (r.isNew()) r.seedFrom(AutoLog.base(), "CCNep", code -> ccnepue.ui.Scenarios.all().containsKey(code));
+      ccnepue.ui.ScenarioBrowser.recent = r;
+    });
     { Thread tf = new Thread(ccnepue.ui.Tournaments::refresh, "Neptune tournaments"); tf.setDaemon(true); tf.start(); }
     BugReports.install(); BugReports.installFeedback();   // errors come to the report relay; Feedback… in the tutorial and browser (core v0.41.0)
     // hover text stays up while the pointer is on the control, long enough to read (core standards "Hover text stays
@@ -1078,6 +1085,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       if (game.historySize() > 0) ccue.results.GameTimes.game(firstAction(game));   // its times (the record read with it merges in)
       scenarioName = scen;
       ccue.ui.WindowNames.refresh();
+      if (another && scen != null && ccnepue.ui.ScenarioBrowser.recent != null) ccnepue.ui.ScenarioBrowser.recent.played(scen);   // a saved game or log opened to play on: Recently played
       if (computer != null) computer.cancel();   // a choice being made for the old state is dropped
     } catch (RuntimeException ex) {
       rebuildWhy = I18n.err(game, ex);
@@ -1137,6 +1145,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     if (text == null) return;
     scenarioName = code; game = new Game(Scenario.parse(text));
     ccue.ui.WindowNames.refresh();
+    if (ccnepue.ui.ScenarioBrowser.recent != null) ccnepue.ui.ScenarioBrowser.recent.played(code);   // Recently played (core v0.262.0)
     // set out on the battlefield, with its tour if wanted; nothing is dealt or rolled until "Start game"
     pendingOptions = new TreeSet<>(options);
     startManual = pendingOptions.remove(ccnepue.ui.ScenarioBrowser.PLAY_MANUAL);   // set out by the rules, then the whole table in Manual (as CCA UE #32)
