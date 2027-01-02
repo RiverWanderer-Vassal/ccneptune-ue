@@ -59,7 +59,7 @@ public class CCNepHarness {
         SwingUtilities.invokeAndWait(() -> verb[0] = hasText(gm.getPlayerWindow(), "Start here"));
         SwingUtilities.invokeAndWait(() -> { try { java.lang.reflect.Method q = CCNepUEModule.class.getDeclaredMethod("showFirstBattle"); q.setAccessible(true); q.invoke(m); } catch (Exception e) { e.printStackTrace(log); } });
         idle(); Thread.sleep(600); boolean win = false, n01 = false;
-        for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing() && "Your first sea battle".equals(((JDialog) x).getTitle())) {
+        for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof JDialog && x.isShowing() && "Your first sea battle".equals(ccue.ui.WindowNames.base(((JDialog) x).getTitle()))) {
           win = true; List<JButton> bs = new ArrayList<>(); buttons(((JDialog) x).getContentPane(), bs);
           for (JButton b : bs) if (b.getText() != null && b.getText().contains("first to")) n01 = true;
           snapWindow(x, out + "/0e_start_here.png");
@@ -254,6 +254,30 @@ public class CCNepHarness {
       log.println("RESULT my scenarios: " + r[0]);
     }
     String code = System.getProperty("scen", "001");
+    if (Boolean.getBoolean("viaBrowser")) {   // as a player does it: in the browser, the battle, Against the computer, a side, Start
+      for (int i = 0; i < 20 && !browserShown(gm); i++) Thread.sleep(300);
+      final String[] how = { "no browser" };
+      SwingUtilities.invokeAndWait(() -> { try {
+        ccnepue.ui.ScenarioBrowser b = (ccnepue.ui.ScenarioBrowser) findComp(gm.getPlayerWindow(), "ScenarioBrowser");
+        if (b == null) return;
+        java.lang.reflect.Field af = ccnepue.ui.ScenarioBrowser.class.getDeclaredField("all"); af.setAccessible(true);
+        Scenario pick = null; for (Object o : (List<?>) af.get(b)) if (((Scenario) o).code.equals(code)) pick = (Scenario) o;
+        java.lang.reflect.Method sel = ccnepue.ui.ScenarioBrowser.class.getDeclaredMethod("select", Scenario.class); sel.setAccessible(true); sel.invoke(b, pick);
+        java.lang.reflect.Method sm = ccnepue.ui.ScenarioBrowser.class.getDeclaredMethod("setMode", ccue.ui.PlayModes.Mode.class); sm.setAccessible(true); sm.invoke(b, ccue.ui.PlayModes.Mode.COMPUTER);
+        java.lang.reflect.Field sf = ccnepue.ui.ScenarioBrowser.class.getDeclaredField("sideButtons"); sf.setAccessible(true);
+        JRadioButton rb = (JRadioButton) ((Map<?, ?>) sf.get(b)).get(System.getProperty("side", "Bottom")); if (rb != null) rb.doClick();
+        java.lang.reflect.Field st = ccnepue.ui.ScenarioBrowser.class.getDeclaredField("start"); st.setAccessible(true);
+        JButton go = (JButton) st.get(b);
+        how[0] = "battle " + (pick == null ? null : pick.code) + ", side " + (rb == null ? null : rb.getText()) + ", Start enabled " + go.isEnabled() + ", Start reads " + go.getText();
+      } catch (Exception e) { e.printStackTrace(log); how[0] = "failed: " + e; } });
+      idle(); Thread.sleep(500); snapWindow(gm.getPlayerWindow(), out + "/1z_browser_vs_computer.png");
+      SwingUtilities.invokeAndWait(() -> { try {
+        ccnepue.ui.ScenarioBrowser b = (ccnepue.ui.ScenarioBrowser) findComp(gm.getPlayerWindow(), "ScenarioBrowser");
+        java.lang.reflect.Field st = ccnepue.ui.ScenarioBrowser.class.getDeclaredField("start"); st.setAccessible(true);
+        if (b != null) ((JButton) st.get(b)).doClick();
+      } catch (Exception e) { e.printStackTrace(log); how[0] = "failed: " + e; } });
+      log.println("BROWSER START: " + how[0]);
+    } else
     SwingUtilities.invokeAndWait(() -> { try {
         java.lang.reflect.Method s = CCNepUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
         String side = System.getProperty("side");
@@ -321,7 +345,7 @@ public class CCNepHarness {
       idle(); Thread.sleep(1500); idle();
       final String[] pa = { "FAIL (no window)" }; final java.awt.Window[] pw = { null };
       SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows())
-        if (x.isShowing() && x instanceof javax.swing.JFrame && ccnepue.ui.I18n.t("ui.aids.title").equals(((javax.swing.JFrame) x).getTitle())) {
+        if (x.isShowing() && x instanceof javax.swing.JFrame && ccnepue.ui.I18n.t("ui.aids.title").equals(ccue.ui.WindowNames.base(((javax.swing.JFrame) x).getTitle()))) {
           java.util.List<ccue.ui.AidViewer> vs = new java.util.ArrayList<>(); collect((Container) ((javax.swing.JFrame) x).getContentPane(), ccue.ui.AidViewer.class, vs);
           int sharp = 0; for (ccue.ui.AidViewer v : vs) if (v.sheet.getPreferredSize().width > 0 && v.sheet.scale() > 0 && ccnepue.ui.PlayerAids.sizeOf("Naval Chart.png").width >= 3000) sharp++;
           pa[0] = (vs.size() == 2 && sharp == 2 ? "OK" : "FAIL") + " (" + vs.size() + " sheets, naval " + ccnepue.ui.PlayerAids.sizeOf("Naval Chart.png") + ", crew " + ccnepue.ui.PlayerAids.sizeOf("Crew chart.png") + ")";
@@ -344,7 +368,7 @@ public class CCNepHarness {
           ccnepue.ui.FirstBattle.watch(gm.getPlayerWindow(), m.game(), Side.BOTTOM, true, () -> { }, () -> { }); });
         idle(); Thread.sleep(800); idle(); boolean hs = ccnepue.ui.FirstBattle.hintsShowing();
         if (hs) snap(gm, out + "/3b_first_hints.png");
-        for (java.awt.Window x : java.awt.Window.getWindows()) if (x.isShowing() && x instanceof javax.swing.JDialog && "Hints".equals(((javax.swing.JDialog) x).getTitle())) snapWindow(x, out + "/3c_hints_window.png");
+        for (java.awt.Window x : java.awt.Window.getWindows()) if (x.isShowing() && x instanceof javax.swing.JDialog && "Hints".equals(ccue.ui.WindowNames.base(((javax.swing.JDialog) x).getTitle()))) snapWindow(x, out + "/3c_hints_window.png");
         SwingUtilities.invokeAndWait(ccnepue.ui.FirstBattle::closeHints);
         log.println("RESULT first battle hints: " + (hs ? "OK" : "FAIL"));
       }
@@ -595,7 +619,7 @@ public class CCNepHarness {
     java.lang.reflect.Method rm = br.getDeclaredMethod("reportManually"); rm.setAccessible(true);
     new Thread(() -> SwingUtilities.invokeLater(() -> { try { rm.invoke(null); } catch (Exception e) { e.printStackTrace(log); } })).start();
     Thread.sleep(2500);
-    Window dlg = null; for (Window w : Window.getWindows()) if (w instanceof javax.swing.JDialog && w.isShowing() && "Report an issue".equals(((javax.swing.JDialog) w).getTitle())) dlg = w;
+    Window dlg = null; for (Window w : Window.getWindows()) if (w instanceof javax.swing.JDialog && w.isShowing() && "Report an issue".equals(ccue.ui.WindowNames.base(((javax.swing.JDialog) w).getTitle()))) dlg = w;
     log.println("REPORT DIALOG " + (dlg == null ? "not shown" : ((javax.swing.JDialog) dlg).getTitle() + " " + dlg.getWidth() + "x" + dlg.getHeight()));
     if (dlg != null) {
       BufferedImage im = new BufferedImage(dlg.getWidth(), dlg.getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -806,7 +830,7 @@ public class CCNepHarness {
     javax.swing.JDialog[] over = { null };
     for (int w = 0; w < 80 && over[0] == null; w++) {
       Thread.sleep(250);
-      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof javax.swing.JDialog && x.isShowing() && ccnepue.ui.I18n.t("ui.flow.over.title").equals(((javax.swing.JDialog) x).getTitle())) over[0] = (javax.swing.JDialog) x; });
+      SwingUtilities.invokeAndWait(() -> { for (java.awt.Window x : java.awt.Window.getWindows()) if (x instanceof javax.swing.JDialog && x.isShowing() && ccnepue.ui.I18n.t("ui.flow.over.title").equals(ccue.ui.WindowNames.base(((javax.swing.JDialog) x).getTitle()))) over[0] = (javax.swing.JDialog) x; });
     }
     if (over[0] != null) snapWindow(over[0], out + "/9_game_over.png");
     else try { java.awt.image.BufferedImage scr = new java.awt.Robot().createScreenCapture(new Rectangle(java.awt.Toolkit.getDefaultToolkit().getScreenSize())); javax.imageio.ImageIO.write(scr, "png", new File(out + "/9_screen.png")); } catch (Exception e) { }
@@ -897,12 +921,18 @@ public class CCNepHarness {
       java.lang.reflect.Method ce = b.getClass().getDeclaredMethod("centre", Board.Hex.class); ce.setAccessible(true);
       java.lang.reflect.Method ha = b.getClass().getDeclaredMethod("hexAt", java.awt.Point.class); ha.setAccessible(true);
       java.lang.reflect.Method ti = b.getClass().getDeclaredMethod("tilting"); ti.setAccessible(true);
+      java.lang.reflect.Method ph = b.getClass().getDeclaredMethod("pieceHit", java.awt.Point.class); ph.setAccessible(true);
       java.lang.reflect.Method sa = b.getClass().getDeclaredMethod("scaleAt", java.awt.geom.Point2D.class); sa.setAccessible(true);
       tiltOn[0] = String.valueOf(ti.invoke(b));
       for (Board.Hex h : g.board.allHexes()) {
         java.awt.geom.Point2D c = (java.awt.geom.Point2D) ce.invoke(b, h), s0 = (java.awt.geom.Point2D) ts.invoke(b, c.getX(), c.getY());
-        Object got = ha.invoke(b, new java.awt.Point((int) Math.round(s0.getX()), (int) Math.round(s0.getY())));
-        if (!h.equals(got)) miss[0]++;
+        java.awt.Point pt = new java.awt.Point((int) Math.round(s0.getX()), (int) Math.round(s0.getY()));
+        Object got = ha.invoke(b, pt);
+        // a press means what is drawn there (core PressCheck, v0.255.0): a ship standing over this hex's middle from the
+        // next hex means that ship's hex, so only open sea must give the hex itself
+        Piece over = (Piece) ph.invoke(b, pt);
+        Object want = over != null && over.hex != null ? over.hex : h;
+        if (!want.equals(got)) miss[0]++;
         if (!upOk[0] && g.unitAt(h) != null && g.leaderAt(h) == null) {   // a point on the ship's upright picture, above its hex's top
           double k = (double) sa.invoke(b, c);
           Object up = ha.invoke(b, new java.awt.Point((int) Math.round(s0.getX()), (int) Math.round(s0.getY() - 0.6 * 75 * k)));
@@ -1155,11 +1185,11 @@ public class CCNepHarness {
           for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible()) {
             JDialog d = (JDialog) w;
             if (Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccnepue.keep")) || Boolean.TRUE.equals(d.getRootPane().getClientProperty("ccue.keep"))) continue;   // the module's own windows (log, hand, video)
-            if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(d.getTitle())) continue;   // the dice tray: its own test shuts it
+            if (ccnepue.ui.I18n.t("ui.diceTray.title").equals(ccue.ui.WindowNames.base(d.getTitle()))) continue;   // the dice tray: its own test shuts it
             if (d instanceof ccnepue.ui.ScenarioEditor) continue;   // the scenario editor: its own test shuts it
-            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(d.getTitle())) continue;
-            if (ccnepue.ui.I18n.t("ui.rulesOff.offBoard").equals(d.getTitle())) continue;   // Off the battlefield: the Manual test shuts it   // the first battle hints: their own test shuts them
-            if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(d.getTitle()) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(d.getTitle())) continue;   // the game-over window: the game-over test answers it
+            if (ccnepue.ui.I18n.t("ui.first.hintsTitle").equals(ccue.ui.WindowNames.base(d.getTitle()))) continue;
+            if (ccnepue.ui.I18n.t("ui.rulesOff.offBoard").equals(ccue.ui.WindowNames.base(d.getTitle()))) continue;   // Off the battlefield: the Manual test shuts it   // the first battle hints: their own test shuts them
+            if (ccnepue.ui.I18n.t("ui.flow.over.title").equals(ccue.ui.WindowNames.base(d.getTitle())) || ccnepue.ui.I18n.t("ui.flow.match.title").equals(ccue.ui.WindowNames.base(d.getTitle()))) continue;   // the game-over window: the game-over test answers it
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
             log.println("DIALOG: '" + d.getTitle() + "' " + sb + texts(d.getContentPane()));
@@ -1198,7 +1228,7 @@ public class CCNepHarness {
         if (nv.isPresent()) { seen = "video file " + nv.get().getFileName(); break; }
       }
       for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && w instanceof javax.swing.JDialog) {
-        String title = ((javax.swing.JDialog) w).getTitle();
+        String title = ccue.ui.WindowNames.base(((javax.swing.JDialog) w).getTitle());
         java.util.List<String> texts = new java.util.ArrayList<>(); collectTexts(w, texts);
         String all = String.join(" | ", texts);
         if (title != null && title.startsWith("Making Video for Vassal")) { progressSeen.add(all); if (progressSeen.size() == 1) snapWindow(w, out + "/9e_film_progress.png"); }
@@ -1235,7 +1265,7 @@ public class CCNepHarness {
     idle(); Thread.sleep(800); idle(); snap(gm, out + "/8_hand_window.png");
     int open = 0; for (java.awt.Window w : java.awt.Window.getWindows()) if (w.isShowing() && (w instanceof javax.swing.JDialog || w instanceof javax.swing.JFrame)) open++;
     {   // core HandWindow (Mark 30 Dec 2026, "French hand (not French: cards)"): "<army> hand" and the army's band
-      String title = p.handWin instanceof java.awt.Frame ? ((java.awt.Frame) p.handWin).getTitle() : p.handWin instanceof java.awt.Dialog ? ((java.awt.Dialog) p.handWin).getTitle() : null;
+      String title = p.handWin instanceof java.awt.Frame ? ccue.ui.WindowNames.base(((java.awt.Frame) p.handWin).getTitle()) : p.handWin instanceof java.awt.Dialog ? ccue.ui.WindowNames.base(((java.awt.Dialog) p.handWin).getTitle()) : null;
       javax.swing.border.Border b = p.handWin == null ? null : ((javax.swing.JComponent) ((javax.swing.RootPaneContainer) p.handWin).getContentPane()).getBorder();
       if (p.handWin != null) snapWindow(p.handWin, out + "/8b_hand_window_alone.png");
       log.println("RESULT hand window title: " + (title != null && title.endsWith(" hand") && b instanceof javax.swing.border.MatteBorder ? "OK" : "FAIL") + " (" + title + ")");
