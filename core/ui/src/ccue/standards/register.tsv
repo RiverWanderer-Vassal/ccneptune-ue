@@ -149,3 +149,6 @@ markers.bevel	Counters and markers lying on hexes (Napoleonics, Ancients, Mediev
 hands.claimRetry	Hidden hands: a busy dice site (429, 5xx) or lost connection is asked again with growing gaps, never taken as another computer holding the hand (core ClaimRetry)	code	ClaimRetry\.of\(	v0.247.0
 hand.windowDefault	The hand in its own window by default, sized for the entitled hand size, the board laid out for it from the start (core HandWin.DEFAULT_OUT, HandWin.out, HandStrip handSize)	code	DEFAULT_OUT	v0.248.0
 versions.core	Module versions: a game's needs from core RuleVersions, every new game's option listed (a test fails on an unlisted one), needs capped at the module's own version	code	RuleVersions	v0.249.0
+pressCheck.core	A press means what is drawn there, on every board (core PressCheck)	code	PressCheck\.(measure|hexAt)\(	v0.252.0
+openingCounts.core	Opening counts by icon before the start, the Command size always shown (core OpeningCounts)	code	OpeningCounts	v0.254.0
+centredPair.core	A unit with no Leader and its counters stand centred in the hex together (core CentredPair)	code	CentredPair\.shift\(	v0.254.0

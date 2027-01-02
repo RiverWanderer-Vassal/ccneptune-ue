@@ -143,7 +143,26 @@ public final class OneBlockLayout {
    *  front edge than the rest (Mark, 1 Jan 2027, 21:15, on the tilted sheet's Leader alone: "bottom edge slightly back"). */
   public static final double LONE_FOOT_MAX = 14.45;
   /** Works out the places for one mix (seconds to minutes); null when the search has no answer for it. */
+  /** Tilted, a square marker at the upper left of a unit and its Leader: the unit and Leader move left towards it, and the
+   *  marker left over the hex edge where there was no room, as far as keeps 1.5 mm clear between the drawn marker and
+   *  the unit (mm; measured on the drawn board, Ancients 0.1.428 at 45 degrees; Mark, 2 Jan 2027, 10:58: "the leader and,
+   *  to some extent, the unit block, can be shifted left, as long as not overlapping the marker piece"). */
+  static final Map<String, double[]> MARKER_ROOM = new HashMap<>();
+  static {
+    MARKER_ROOM.put("FOOT|1|S|0|0|1", new double[] { -2.5, -2.5, -4 });     // the marker 1.5 mm over the hex edge (3 mm allowed)
+    MARKER_ROOM.put("MOUNTED|1|S|0|0|1", new double[] { -3, -3, 0 });
+  }
   static Places solve(Mix m) {
+    Places p = solve1(m);
+    double[] r = p == null ? null : MARKER_ROOM.get(m.key());
+    if (r != null) {
+      if (p.unit != null) p.unit = new double[] { p.unit[0] + r[0], p.unit[1] };
+      if (p.leader != null) p.leader = new double[] { p.leader[0] + r[1], p.leader[1] };
+      if (p.marker != null) p.marker = new double[] { p.marker[0] + r[2], p.marker[1] };
+    }
+    return p;
+  }
+  static Places solve1(Mix m) {
     Places p = solve0(m);
     if (p != null && m.tilted && !m.base && !m.flat && m.marker == Marker.NONE && (m.unit == null) == m.leader) {   // a piece alone
       if (p.unit != null && p.unit[1] > LONE_FOOT_MAX) p.unit = new double[] { p.unit[0], LONE_FOOT_MAX };
