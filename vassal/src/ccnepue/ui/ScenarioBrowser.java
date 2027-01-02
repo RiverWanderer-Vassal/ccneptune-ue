@@ -63,8 +63,15 @@ public final class ScenarioBrowser extends JPanel {
   static String[] groupChoices() {
     List<String> l = new ArrayList<>(Arrays.asList(I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year")));
     if (!Tournaments.schedules().isEmpty()) l.add(ccue.ui.TournamentBar.groupChoice(I18n.t("ui.browser.by.tournament")));
+    l.add(I18n.t("ui.recent.group"));   // Recently played, always the last choice (core RecentlyPlayed, v0.262.0)
     return l.toArray(new String[0]);
   }
+  /** The scenarios last started on this computer (core RecentlyPlayed; set by the module), or null. */
+  public static ccue.ui.RecentlyPlayed recent;
+  /** The grouping chosen, as core ScenarioGroups numbers it (Recently played is BY_RECENT wherever it stands in the list). */
+  int by() { return I18n.t("ui.recent.group").equals(groupBy.getSelectedItem()) ? BY_RECENT : groupBy.getSelectedIndex(); }
+  static final int BY_RECENT = ccue.ui.ScenarioGroups.BY_RECENT;
+  static boolean anyRecent() { return recent != null && recent.any(); }
   /** Filters (as CCN UE 0.1.58): battlefield format and game length by the banners needed to win. */
   final JComboBox<String> formatFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.fmt.all"), I18n.t("ui.browser.fmt.standard"), I18n.t("ui.browser.fmt.epic") });
   final JComboBox<String> lengthFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.len.all"), I18n.t("ui.browser.len.45"), I18n.t("ui.browser.len.90"), I18n.t("ui.browser.len.120"), I18n.t("ui.browser.len.180") });
@@ -318,7 +325,18 @@ public final class ScenarioBrowser extends JPanel {
     JPanel sp = new JPanel(new BorderLayout(4, 0)); sp.setOpaque(false); sp.add(new JLabel(I18n.t("ui.browser.search")), BorderLayout.WEST); sp.add(search);
     JPanel gp = new JPanel(new BorderLayout(4, 0)); gp.setOpaque(false); gp.add(new JLabel(I18n.t("ui.browser.groupBy")), BorderLayout.WEST); gp.add(groupBy);
     notReadyToo.setOpaque(false); notReadyToo.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.notReadyTip")));
-    groupBy.addActionListener(e -> rebuild()); notReadyToo.addActionListener(e -> rebuild());
+    groupBy.addActionListener(e -> {
+      if (by() == BY_RECENT && !anyRecent()) { groupBy.setSelectedIndex(0); return; }   // greyed: nothing played yet
+      rebuild();
+    });
+    notReadyToo.addActionListener(e -> rebuild());
+    groupBy.setRenderer(new DefaultListCellRenderer() {   // Recently played greyed, with the reason, while nothing has been played
+      @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean foc) {
+        Component c = super.getListCellRendererComponent(l, v, i, sel, foc);
+        if (I18n.t("ui.recent.group").equals(v) && !anyRecent()) { c.setForeground(new Color(0x9a9080)); if (c instanceof JComponent) ((JComponent) c).setToolTipText(I18n.t("ui.recent.none")); }
+        return c;
+      }
+    });
     JPanel fp = new JPanel(new BorderLayout(4, 0)); fp.setOpaque(false); fp.add(new JLabel(I18n.t("ui.browser.fmt")), BorderLayout.WEST); fp.add(formatFilter);
     JPanel lp = new JPanel(new BorderLayout(4, 0)); lp.setOpaque(false); lp.add(new JLabel(I18n.t("ui.browser.len")), BorderLayout.WEST); lp.add(lengthFilter);
     formatFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.fmtTip"))); lengthFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.lenTip")));
@@ -854,6 +872,8 @@ public final class ScenarioBrowser extends JPanel {
 
   static final class Item {
     final Scenario s; final String round; final Schedule t; final Schedule.Round r;
+    /** Under Recently played: when it was last started ("today"…), shown at the row's end in place of the year. */
+    String when;
     Item(Scenario s) { this(s, null, null, null); }
     /** A scenario listed under a tournament, with its round ("Round 1", "Final"…). */
     Item(Scenario s, String round, Schedule t, Schedule.Round r) { this.s = s; this.round = round; this.t = t; this.r = r; }
@@ -864,7 +884,7 @@ public final class ScenarioBrowser extends JPanel {
       return new ccue.ui.BrowserLook.Row() {
         public String code() { return s.code.length() > 6 ? "" : s.code; }
         public String name() { return shown(); }
-        public String year() { int y = Scenarios.year(s); return y == 0 ? "" : y < 0 ? Scenarios.yearText(y) : String.valueOf(y); }
+        public String year() { if (when != null) return when; int y = Scenarios.year(s); return y == 0 ? "" : y < 0 ? Scenarios.yearText(y) : String.valueOf(y); }
         public boolean community() { return false; }   // Neptune has no community battles
         public boolean ready() { return s.ready(); }
       };
@@ -947,7 +967,7 @@ public final class ScenarioBrowser extends JPanel {
     Map<String, DefaultMutableTreeNode> groups = new LinkedHashMap<>();
     DefaultMutableTreeNode first = null, keep = null;
     List<Scenario> sorted = new ArrayList<>(all);
-    int by = groupBy.getSelectedIndex();
+    int by = by();
     sorted.sort(Comparator.comparing((Scenario s) -> groupKey(s, by)).thenComparing(s -> by == 2 ? String.format("%06d", Scenarios.year(s) + 10000) : s.code));
     int shown = 0, ready = 0;
     for (Scenario s : all) if (s.ready()) ready++;
@@ -971,14 +991,23 @@ public final class ScenarioBrowser extends JPanel {
         if (tourItem == null && opening == null && r.id.equals(cur)) opening = leaf;
       }
     }
+    // Recently played (core RecentlyPlayed, v0.262.0): the last scenarios started, newest first, under one heading, the
+    // other filters narrowing them; each row says when
+    if (by == BY_RECENT && recent != null) {
+      DefaultMutableTreeNode rn = null; long now = System.currentTimeMillis();
+      for (String code : recent.shown(c -> { Scenario x = scenario(c); return x != null && passes(x, q); })) {
+        Scenario x = scenario(code);
+        if (rn == null) { rn = new DefaultMutableTreeNode(I18n.t("ui.recent.group")); root.add(rn); }
+        Item it = new Item(x); it.when = ccue.ui.RecentlyPlayed.when(recent.lastPlayed(code), now, new Locale(I18n.language()), java.time.ZoneId.systemDefault(), I18n::t);
+        DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(it);
+        rn.add(leaf); shown++;
+        if (first == null) first = leaf;
+        if (selected != null && tourItem == null && x.source.equals(selected.source)) keep = leaf;
+      }
+    }
     for (Scenario s : sorted) {
-      if (by == BY_TOURNAMENT) break;
-      if (!s.ready() && !notReadyToo.isSelected()) continue;
-      if (formatFilter.getSelectedIndex() > 0 && format(s) != formatFilter.getSelectedIndex()) continue;
-      if (lengthFilter.getSelectedIndex() > 0 && length(s) != lengthFilter.getSelectedIndex()) continue;
-      if (!RuleTypes.matches(s, ruleFilter)) continue;
-      String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
-      if (!q.isEmpty() && !hay.contains(q)) continue;
+      if (by == BY_TOURNAMENT || by == BY_RECENT) break;
+      if (!passes(s, q)) continue;
       DefaultMutableTreeNode g = groups.computeIfAbsent(groupKey(s, by), k -> { DefaultMutableTreeNode n = new DefaultMutableTreeNode(groupLabel(k, by)); root.add(n); return n; });
       DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(new Item(s));
       g.add(leaf); shown++;
@@ -995,6 +1024,25 @@ public final class ScenarioBrowser extends JPanel {
     else { selected = null; showImage(null, true); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); start.setEnabled(false); }
   }
 
+  /** Whether a scenario passes the browser's filters other than the grouping (search, rules-complete, format, length,
+   *  special rules). */
+  boolean passes(Scenario s, String q) {
+    if (!s.ready() && !notReadyToo.isSelected()) return false;
+    if (formatFilter.getSelectedIndex() > 0 && format(s) != formatFilter.getSelectedIndex()) return false;
+    if (lengthFilter.getSelectedIndex() > 0 && length(s) != lengthFilter.getSelectedIndex()) return false;
+    if (!RuleTypes.matches(s, ruleFilter)) return false;
+    String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
+    return q.isEmpty() || hay.contains(q);
+  }
+  /** The scenario with this code, or null. */
+  Scenario scenario(String code) { for (Scenario x : all) if (x.code.equals(code)) return x; return null; }
+  /** The codes the list shows, top to bottom (for checks). */
+  List<String> shownCodes() {
+    List<String> out = new ArrayList<>();
+    javax.swing.tree.TreeModel m = tree.getModel(); Object r = m.getRoot();
+    for (int i = 0; i < m.getChildCount(r); i++) { Object g = m.getChild(r, i); for (int j = 0; j < m.getChildCount(g); j++) { Object u = ((DefaultMutableTreeNode) m.getChild(g, j)).getUserObject(); if (u instanceof Item) out.add(((Item) u).s.code); } }
+    return out;
+  }
   /** Sort/group key for a scenario under the chosen grouping. */
   static String groupKey(Scenario s, int by) {
     switch (by) {

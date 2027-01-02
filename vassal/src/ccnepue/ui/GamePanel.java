@@ -323,12 +323,18 @@ public final class GamePanel extends JPanel {
       }
       m.add(dbl);
       JMenu hm = new JMenu(I18n.t("ui.hand.layout")); ButtonGroup hg = new ButtonGroup();
-      for (String mode : ViewOptions.HAND_LAYOUTS) {
-        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.hand.layout." + mode), mode.equals(ViewOptions.handLayout()));
-        it.addActionListener(ev -> { ViewOptions.setHandLayout(mode); if (handBelongsOut()) handCore().dock(mode); placed = null; placeHands(); }); hg.add(it); hm.add(it);
+      // In its own window first, ticked while the hand is out (core HandWin.choices, v0.261.2; Mark, 2 Jan 2027: "can't find
+      // hand window as a card option"), then the docked layouts
+      for (String mode : ccue.ui.HandWin.choices(ViewOptions.HAND_LAYOUTS)) {
+        boolean win = ccue.ui.HandWin.WINDOW.equals(mode);
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t(win ? "ui.handLayout.WINDOW" : "ui.hand.layout." + mode), handCore().ticked(mode, ViewOptions.handLayout(), ccue.ui.HandWin.DEFAULT_OUT));
+        it.addActionListener(ev -> {
+          if (!win) ViewOptions.setHandLayout(mode);
+          handCore().choose(mode, c.game() != null && hand.handSide() != null);
+          placed = null; placeHands();
+        });
+        hg.add(it); hm.add(it);
       }
-      hm.addSeparator();
-      JMenuItem hw = new JMenuItem(I18n.t("ui.hand.window")); hw.addActionListener(ev -> detachHand()); hm.add(hw);
       m.add(hm);
       Game gm = c.game();
       FilmRecorder fr = c.recorder();

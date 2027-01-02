@@ -30,6 +30,12 @@ public final class ScenarioGroups {
    * tournaments and rounds; its own place under the other groupings is unchanged. Games add it as their 4th choice.
    */
   public static final int BY_TOURNAMENT = 3;
+  /**
+   * Recently played (Mark, 2 Jan 2027, core): the last {@link RecentlyPlayed#LIMIT} different scenarios started, newest
+   * first, under one heading ({@code ui.recent.group}), narrowed by the other filters; greyed with nothing played.
+   * Games add it as the last choice.
+   */
+  public static final int BY_RECENT = 4;
   static final char SEP = '\u0001';
   static final String COMMUNITY_MARK = "✎ ";
   private final List<String> boxes;

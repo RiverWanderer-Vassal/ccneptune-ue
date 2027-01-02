@@ -75,6 +75,23 @@ public final class HandWindowShot {
       check("six cards: one card and a gap wider than five (" + (w6.width - w5.width) + " px, expected " + step + ")", Math.abs((w6.width - w5.width) - step) <= 2);
       check("same height for five and six", w5.height == w6.height);
     }
+    // a player who docked before the window became the default (a saved hand.detached=false, no hand.outDefault): the hand
+    // opens in its window once (core HandWin.adoptDefault, v0.261.2), and More… › Hand offers "In its own window" first, ticked
+    prefs.clear(); prefs.putBoolean("hand.detached", false);
+    {
+      Game g = new Game(Scenario.parse(text), new Random(7));
+      Standalone s = new Standalone(g); JFrame[] fr = new JFrame[1]; GamePanel[] gp = new GamePanel[1];
+      edt(() -> { gp[0] = new GamePanel(s); s.panel = gp[0]; gp[0].tourStep = -1; gp[0].tourShown = true;
+        fr[0] = new JFrame("Neptune"); fr[0].setContentPane(gp[0]); fr[0].setBounds(scr); fr[0].setVisible(true); gp[0].refresh(); });
+      GamePanel p = gp[0]; Thread.sleep(800);
+      check("docked before the default: the hand goes to its window", "WINDOW".equals(p.handMode()));
+      String[] ch = ccue.ui.HandWin.choices(ViewOptions.HAND_LAYOUTS);
+      check("the hand layout choices start with In its own window", ccue.ui.HandWin.WINDOW.equals(ch[0]));
+      check("In its own window is the ticked choice", p.handCore().ticked(ch[0], ViewOptions.handLayout(), ccue.ui.HandWin.DEFAULT_OUT));
+      edt(() -> p.handCore().choose("COLUMN", false)); Thread.sleep(300);
+      check("a dock chosen now is kept", !"WINDOW".equals(p.handMode()));
+      edt(() -> { p.closeWindows(); fr[0].dispose(); });
+    }
     prefs.clear();
   }
 }

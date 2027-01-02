@@ -160,3 +160,12 @@ about.frontDoor	The Start Screen and About built with core FrontDoor (card, abou
 settings.coreTabs	Settings in four tabs, named and ordered by core SettingsTabs	code	SettingsTabs\.	v0.258.0
 promptWrap.core	The prompt's question never lies under its answers (core PromptWrap.fit)	code	PromptWrap\.fit\(	v0.259.0
 promptWrap.check	The prompt's question never lies under its answers: checked at both sizes, Mac fonts, longest languages (core PromptWrap.overlaps in the game's prompt check)	test-code	PromptWrap\.overlaps\(	v0.259.0
+blockArt.core	A block's picture from its sticker, the same in every game (core BlockArt)	code	BlockArt\.	v0.260.0	ccnue,ccaue,ccmue,ccsbue
+blockArt.check	Every sticker in every army colour keeps a lit top and shaded side; Leaders shaded as their units (core BlockArt.check in the game's art check)	test-code	BlockArt\.check\(	v0.260.0	ccnue,ccaue,ccmue,ccsbue
+recent.core	Scenario browser: Recently played, the last 20 different scenarios started, newest first (core RecentlyPlayed)	code	RecentlyPlayed\.	v0.262.0	
+recent.check	Recently played checked with another filter set: the browser shows exactly RecentlyPlayed.shown (core RecentlyPlayed.check in the game's browser check)	test-code	RecentlyPlayed\.check\(	v0.262.0	
+cardPick.button	No button per card: one button opening a list (core CardPick.button)	ui-code	CardPick\.button\(	v0.261.0	ccsbue
+cardPick.menu	No button per card: a click menu on the card in the hand (core CardPick.menu)	ui-code	CardPick\.menu\(	v0.261.0	ccsbue
+cardPick.single	The whole card is always seen before the choice: under its button when only one fits (core CardPick.single)	ui-code	CardPick\.single\(	v0.261.0	ccsbue
+cardPick.begin	No button per card: a list or menu closes when the choice changes (core CardPick.begin)	ui-code	CardPick\.begin\(	v0.261.0	ccsbue
+hand.ownWindowChoice	The hand layout choices start with In its own window (core HandWin.choices)	code	HandWin\.choices\(	v0.261.2	ccnue,ccaue,ccmue,ccsbue
