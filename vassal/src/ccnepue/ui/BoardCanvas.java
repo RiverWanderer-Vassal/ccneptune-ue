@@ -2454,7 +2454,7 @@ public final class BoardCanvas extends JComponent {
   /** A copy of the game to try a double-click's skip on (core DoubleClick.Trial). */
   static final class Trial implements ccue.ui.DoubleClick.Trial<Action> {
     final Game g; Trial(Game g) { this.g = g; }
-    public void apply(Action a) { g.apply(a); }
+    public void apply(Action a) { g.apply(a.fresh()); }   // a fresh copy: the skip's actions, applied for real afterwards, keep none of the trial's dice
     public boolean lastRevealed() { return g.lastStepRevealed(); }
   }
   boolean skipToNextPhase(Game gm, Decision d, Hex h, MouseEvent e) {

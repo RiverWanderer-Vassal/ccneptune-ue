@@ -51,7 +51,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCNEPUEI\t";
-  public static final String VERSION = "0.0.103";   // package.sh stamps each build; committed with each release
+  public static final String VERSION = "0.0.104";   // package.sh stamps each build; committed with each release
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -1063,7 +1063,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
     boolean another = game == null || !scen.equals(scenarioName) || !history.isEmpty() && !history.get(0).equals(game.firstAction());
     if (another) { seatNames.clear(); seatClash = null; }   // another game: its own record follows, if it has one
     try {
-      game = Game.replay(Scenario.parse(text), history);
+      game = Game.replay(Scenario.parse(text), history).liveDice();   // the live game: real chance from here on, not replay's fixed Random(0)
       if (game.historySize() > 0) ccue.results.GameTimes.game(firstAction(game));   // its times (the record read with it merges in)
       scenarioName = scen;
       if (computer != null) computer.cancel();   // a choice being made for the old state is dropped
@@ -2505,7 +2505,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
       public boolean cardShown(Game g) { Side ai = computerSide(); return ai != null && panel != null && panel.board().cardShowing(ai); }
       public boolean endsTurn(Game g, Action a) {   // tried on a copy, and only while its card still shows
         if (!cardShown(g)) return false;
-        try { Game c = Game.replay(g.scenario, g.encodedHistory()); int turn = c.turn(); Side act = c.active(); c.apply(a); return c.turn() != turn || c.active() != act; }
+        try { return g.endsTurnIfApplied(a); }   // a fresh copy of a on the copy: a keeps none of its dice (2 Jan 2027)
         catch (RuntimeException e) { return false; }
       }
       public void said(String reason) { GameModule.getGameModule().warn(I18n.t("ui.ai.why", I18n.t("ui.ai.level." + computerSeatLevel), reason)); }

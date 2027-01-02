@@ -41,7 +41,7 @@ public final class Standalone implements Controller {
   @Override public void act(Action a) { game.apply(a); }
   @Override public void requestUndo() {
     List<String> h = game.encodedHistory(); if (h.size() <= 1 || game.lastStepRevealed()) return;
-    game = Game.replay(game.scenario, h.subList(0, h.size() - 1)); panel.logShown = Integer.MAX_VALUE; panel.refresh();
+    game = Game.replay(game.scenario, h.subList(0, h.size() - 1)).liveDice(); panel.logShown = Integer.MAX_VALUE; panel.refresh();
   }
   @Override public void requestOverride(Action a) { game.apply(a); }
   /** Start options (tests and the stand-alone window): -Dccnepue.opts=SOLO:CDG,FS_FOG */
