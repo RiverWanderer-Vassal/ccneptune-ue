@@ -51,7 +51,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCNEPUEI\t";
-  public static final String VERSION = "0.0.102";   // package.sh stamps each build; committed with each release
+  public static final String VERSION = "0.0.103";   // package.sh stamps each build; committed with each release
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
@@ -984,24 +984,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
   VersionCmd versionAhead;
   /** The oldest module that can play a game: from the options in its start and the steps it uses, each with the version
    *  that brought it in. */
-  static String minVersion(List<String> history) {
-    String v = "0.0.1";
-    for (String a : history) {
-      if (a.startsWith("CONCEDE|START")) for (String o : a.split("\\|")) {
-        if (o.equals(ccnepue.engine.HiddenHands.OPTION)) v = max(v, "0.0.13");
-        if (o.equals(ccnepue.engine.HiddenHands.ROLLS)) v = max(v, "0.0.99");   // hidden hands: each card tied to the dice rolled so far
-        else if (o.equals("AUTO_IGNORE")) v = max(v, "0.0.43");
-        else if (o.equals(Game.END_DRAW) || o.equals(Game.TOUCH_MOVE)) v = max(v, "0.0.49");
-        else if (o.equals(Game.CONFIRM_ROLLS)) v = max(v, "0.0.66");   // Confirmed rolls
-        else if (o.equals("FEWEST_IGNORE")) v = max(v, "0.0.54");
-        else if (o.equals("NONE_ON_BOARD")) v = max(v, "0.0.82");
-        else if (o.equals("KNOWN_CARDS")) v = max(v, "0.0.90");
-        else if (o.equals(ccnepue.engine.CatchUp.OPTION)) v = max(v, "0.0.102");   // Catch-up
-      }
-      else if (a.startsWith("OVERRIDE|MANUAL") || a.startsWith("OVERRIDE|ORDER") || a.startsWith("OVERRIDE|DRAW") || a.startsWith("OVERRIDE|DISCARD")) v = max(v, "0.0.50");
-    }
-    return v;
-  }
+  static String minVersion(List<String> history) { return Versions.needs(history, VERSION); }   // core RuleVersions (v0.249.0): the list is engine Versions
   static String max(String a, String b) { return ccue.ui.FrontDoor.compareVersions(b, a) > 0 ? b : a; }
   /** This module refused the game in front of it as too new: said once, not again each time the table sends it. */
   boolean refusedGame;

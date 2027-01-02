@@ -46,9 +46,9 @@ public final class HandWindowShot {
       edt(() -> { boardBefore[0] = p.board().getSize(); });
       check(n + " cards: no hand window while the battlefield is set out", p.handWin == null);
       check(n + " cards: the battlefield laid out for the hand's window from the start", "WINDOW".equals(p.handMode()));
-      edt(() -> { p.board().setFlipped(true); g.start(Collections.emptySet()); p.refresh(); });   // the first side plays from the foot of the screen (as a player seated there)
+      edt(() -> { g.start(Collections.emptySet()); p.refresh(); });   // hot seat: the battlefield turns for the side to play just after the deal
       for (int i = 0; i < 40 && (p.handWin == null || !p.handWin.isShowing()); i++) Thread.sleep(100);
-      Thread.sleep(1500);   // fitted as it pops up
+      Thread.sleep(2500);   // fitted as it pops up, and the battlefield turned
       check(n + " cards: the hand's window opened by itself once the cards were dealt", p.handWin != null && p.handWin.isShowing());
       if (p.handWin == null) { edt(() -> fr[0].dispose()); continue; }
       Dimension[] after = new Dimension[1]; Rectangle[] wb = new Rectangle[1];
@@ -56,8 +56,8 @@ public final class HandWindowShot {
       check(n + " cards: the battlefield kept its size as the window opened (" + boardBefore[0].width + "x" + boardBefore[0].height + " -> " + after[0].width + "x" + after[0].height + ")", boardBefore[0].equals(after[0]));
       check(n + " cards: the hand shown is " + n + " cards", g.hand(p.hand.handSide()).size() == n);
       win.put(n, wb[0].getSize());
-      { java.util.List<Rectangle> own = new ArrayList<>(); edt(() -> own.addAll(p.board().ownPieces(p.hand.handSide()))); int hid = 0; for (Rectangle r : own) if (wb[0].contains(r.x + r.width / 2, r.y + r.height / 2)) hid++;
-        System.out.println(n + " cards: " + own.size() + " own pieces, " + hid + " under the window"); }
+      { java.util.List<Rectangle> own = new ArrayList<>(); edt(() -> own.addAll(p.board().ownPieces(p.hand.handSide(), p.board().flipped))); int hid = 0; for (Rectangle r : own) if (wb[0].contains(r.x + r.width / 2, r.y + r.height / 2)) hid++;
+        check(n + " cards: none of " + own.size() + " own ships under the window (" + hid + ")", hid == 0 && !own.isEmpty()); }
       BufferedImage im = new Robot().createScreenCapture(scr);
       javax.imageio.ImageIO.write(im, "png", new File(out, "neptune-hand-window-" + n + "-cards-" + tagScr + ".png"));
       System.out.println(n + " cards: window " + wb[0] + ", battlefield " + after[0]);

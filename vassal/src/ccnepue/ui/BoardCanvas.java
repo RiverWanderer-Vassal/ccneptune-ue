@@ -1040,16 +1040,17 @@ public final class BoardCanvas extends JComponent {
     tiltSetup(); return tilt.toBoard(x, y);
   }
   /** Side s's pieces on the battlefield as rectangles on the screen (a hex across each), for placing the hand's window
-   *  where it hides the fewest (core HandWin.Host.ownPieces, v0.248.0). */
-  List<Rectangle> ownPieces(Side s) {
+   *  where it hides the fewest (core HandWin.Host.ownPieces, v0.248.0), with the battlefield turned as it will be shown
+   *  (asFlipped: hot seat turns it for the side to play just after the deal; core v0.249.0). */
+  List<Rectangle> ownPieces(Side s, boolean asFlipped) {
     List<Rectangle> out = new ArrayList<>(); Game gm = g();
     if (gm == null || s == null || !isShowing() || scale <= 0) return out;
-    Point on = getLocationOnScreen();
-    for (Piece p : gm.pieces()) {
+    Point on = getLocationOnScreen(); boolean was = flipped; flipped = asFlipped;
+    try { for (Piece p : gm.pieces()) {
       if (p.side != s || p.hex == null || p.gone) continue;
       Point2D c = centre(p.hex), t = toScreen(c.getX(), c.getY()); double r = R * scaleAt(c);
       out.add(new Rectangle((int) Math.round(on.x + t.getX() - r), (int) Math.round(on.y + t.getY() - r), (int) Math.round(2 * r), (int) Math.round(2 * r)));
-    }
+    } } finally { flipped = was; }
     return out;
   }
   /** A point in board units, on this canvas. */
