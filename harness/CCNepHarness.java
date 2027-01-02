@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 import ccue.engine.Side;
 import VASSAL.build.GameModule;
 import ccnepue.engine.*;
@@ -742,11 +743,16 @@ public class CCNepHarness {
       text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
     }
     VASSAL.command.Command root = gm.decode(text);
-    List<String> hist = new ArrayList<>(); int[] roster = { 0, 0 };
+    List<String> hist = new ArrayList<>(); int[] roster = { 0, 0, 0, 0 };   // removes, adds, adds before the first remove, those all one seat (1) or not (2)
+    leadSeat = null;
     walk(m, root, hist, roster);
     List<String> game = m.game().encodedHistory();
-    boolean ok = hist.equals(game) && roster[0] == roster[1] && roster[1] >= 3;
-    log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1] + ")");
+    // every side taken in play is a Remove then an Add; a seat held from the start may be entered more than once (same seat)
+    boolean lead = roster[2] == 0 || roster[3] == 1;
+    int later = roster[1] - roster[2];
+    boolean ok = hist.equals(game) && lead && roster[0] == later && later >= 3;
+    log.println("RESULT game log: " + (ok ? "OK" : "FAIL") + " (log history " + hist.size() + ", game " + game.size() + "; roster removes " + roster[0] + ", adds " + roster[1]
+        + ", of them held from the start " + roster[2] + (roster[2] > 0 ? (roster[3] == 1 ? " (one seat)" : " (DIFFERENT seats)") : "") + ")");
     {   // the seat record (core standards "Seat record"): in the log, in the saved state, read back; a password clash watches
       boolean inLog = text.contains("CCNEPUE6\t");
       String enc = gm.encode(m.getRestoreCommand());
@@ -855,11 +861,19 @@ public class CCNepHarness {
     } catch (Exception e) { dbg = " " + e; }
     log.println("RESULT game over: " + (over[0] != null && battle && swapped ? "OK" : "FAIL") + " (window " + (over[0] != null) + ", battle.txt " + battle + ", .undo " + undoF + ", return game " + swapped + " " + matchOpt + (over[0] == null ? dbg : "") + ")");
   }
+  static String leadSeat;
   static void walk(CCNepUEModule m, VASSAL.command.Command c, List<String> hist, int[] roster) {
     if (c == null) return;
     if (c instanceof VASSAL.build.module.BasicLogger.LogCommand) walk(m, ((VASSAL.build.module.BasicLogger.LogCommand) c).getLoggedCommand(), hist, roster);
-    else if (c instanceof VASSAL.build.module.PlayerRoster.Remove) roster[0]++;
-    else if (c instanceof VASSAL.build.module.PlayerRoster.Add) roster[1]++;
+    else if (c instanceof VASSAL.build.module.PlayerRoster.Remove) { roster[0]++; if (Boolean.getBoolean("rosterDump")) log.println("ROSTER REMOVE " + GameModule.getGameModule().encode(c)); }
+    else if (c instanceof VASSAL.build.module.PlayerRoster.Add) {
+      roster[1]++;
+      String e = GameModule.getGameModule().encode(c);
+      // seats already held when the log began (a game started with a side taken, as against the computer): Vassal's
+      // roster keeps one entry per player, so the same seat entered again before any change replaces itself
+      if (roster[0] == 0) { roster[2]++; if (roster[3] == 0) { leadSeat = e; roster[3] = 1; } else if (!e.equals(leadSeat)) roster[3] = 2; }
+      if (Boolean.getBoolean("rosterDump")) log.println("ROSTER ADD " + e);
+    }
     else {
       String e = m.encode(c);
       if (e != null && e.startsWith("CCNEPUEA\t")) hist.add(e.split("\t", 3)[2]);

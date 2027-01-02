@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 """Convert the naval scenarios of the Neptune v5 VASSAL module (CC_Neptune_v5.vmod) into CCNep UE scenario text.
 
 python3 -I tools/scen/v5_to_ue.py <unpacked v5 module dir> <out dir (engine/src/ccnepue/scenarios)>

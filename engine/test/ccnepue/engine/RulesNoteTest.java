@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 package ccnepue.engine;
 import java.nio.file.*; import java.util.*;
 /** Rules notes (core RulesNote): never a reason for a legal move or battle, and a reason for every refused empty hex or enemy (random games).

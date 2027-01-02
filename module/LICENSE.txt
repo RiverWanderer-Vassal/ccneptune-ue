@@ -1,4 +1,4 @@
-Commands & Colors: Neptune - Ultimate Edition for Vassal: licence
+Commands & Colors: Neptune - Ultimate Edition
 
 This module combines three kinds of material, each under its own terms.
 
@@ -9,7 +9,7 @@ Neptune is a community variant of Commands & Colors: Ancients for galley
 battles, designed by Mark McGilchrist and published on commandsandcolors.net.
 Its rules, card designs and scenarios are (c) Mark McGilchrist. They are
 included under the community practice that a published variant may be used,
-adapted and included in VASSAL modules, with credit to its designer. The
+adapted and included in Vassal modules, with credit to its designer. The
 designer can ask for any of it to be changed or removed, and it will be.
 
 Neptune is played with the components of Commands & Colors: Ancients, designed
@@ -33,27 +33,37 @@ is not a GMT Games product and is not endorsed by GMT Games, Richard Borg or
 Mark McGilchrist.
 
 
-2. THE PROGRAM CODE AND MARK BENSON'S OWN MATERIAL: GNU LGPL 2.1
+2. THE PROGRAM CODE: TWO LICENCES
 
-The rules engine, the VASSAL integration and the build tools (the compiled
-ccnepue/ classes and the source code), together with Mark Benson's own
-interface text and its translations and documentation, are Copyright (C)
-2026 Mark Benson and are licensed under the GNU Lesser General Public
-License, version 2.1 (the LICENSE file of the source repository; the same
-licence as VASSAL itself, https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html).
+The game's own code and data (the compiled ccnepue/ classes: rules engine,
+computer opponent, Vassal integration and interface; their source code; and
+Mark Benson's own interface text, its translations, icons and documentation)
+are Copyright (C) 2026-2027 Mark Benson and are licensed under the Fan Module
+Source Licence 1.0 (LICENSE-FAN-MODULE.md, in this module and in the source):
+use only to play Neptune in Vassal or CyberBoard, free of charge; no ports to
+other platforms (by AI or otherwise), no reuse for other games, no commercial
+use. Versions published before 2 January 2027 were under the GNU LGPL 2.1
+alone, and copies taken then keep that licence.
 
-This licence covers the code only. It does not cover section 1 (Neptune's
-rules, cards and scenarios, and any GMT Games material) or section 3 (art
-and other material from other sources). That material is not in the public
-source repository and is not licensed by it.
+The shared Commands & Colors UE core (the compiled ccue/ classes and their
+source) is licensed under the GNU Lesser General Public License, version 2.1
+(LICENSE-LGPL-2.1.txt, in this module and in the source), the same licence as
+Vassal itself. The source is at
+https://github.com/RiverWanderer-Vassal/ccneptune-ue, whose LICENSE says
+which files each licence covers.
 
-The built module file is a different thing from the code. It contains GMT
-Games' material (section 1) and other material (section 3), which this
-licence does not cover, so it is published only on its page in the VASSAL
-Game Library at vassalengine.org. If you own a copy of the game, point other
-players to that page instead of passing the file on.
+Neither code licence covers section 1 (Neptune's rules, cards and scenarios,
+and any GMT Games material) or section 3 (art and other material from other
+sources). That material is not in the public source repository and is not
+licensed by it.
 
-VASSAL is separate software, licensed under the GNU LGPL 2.1 by its
+The built module file is a different thing from the code. It contains
+material from sections 1 and 3, which neither code licence covers, so it is
+published only on its page in the Vassal Game Library at vassalengine.org.
+If you own a copy of the game, point other players to that page instead of
+passing the file on.
+
+Vassal is separate software, licensed under the GNU LGPL 2.1 by its
 developers (https://vassalengine.org).
 
 

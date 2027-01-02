@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 import VASSAL.build.GameModule;
 import ccnepue.engine.*;
 import ccnepue.engine.Action;

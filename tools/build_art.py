@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 """Build the module's art folder from the Neptune v5 module (CC_Neptune_v5.vmod).
 
 python3 -I tools/build_art.py <v5 module unpacked dir> <out dir (art/)>
