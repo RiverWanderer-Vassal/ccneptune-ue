@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 package ccnepue.engine;
 
 import java.util.Random;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 package ccnepue.engine;
 import ccue.ai.*; import ccue.engine.Side; import java.nio.file.*; import java.util.*;
 /** New v old far-pull bot: per side, side-turns with units ordered and none moved or battling ("idle orders"), in the
