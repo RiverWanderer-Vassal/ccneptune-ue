@@ -482,7 +482,7 @@ public final class BoardCanvas extends JComponent {
         if (bt != null) { if (hover != null) { hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); } return; }
         if (shelfHover(e.getPoint())) return;
         Hex h = hexAt(e.getPoint());
-        if (panel != null && !film) setToolTipText(ruleNoteAt(h));   // a picked ship over a hex the rules refuse it: why not (core RulesNote)
+        if (panel != null && !film) { String rn = ruleNoteAt(h); if (rn == null) rn = takeBackHint(h, e); setToolTipText(rn); }   // a picked ship over a hex the rules refuse it: why not (core RulesNote); over an ordered ship: what a click does (core v0.251.1)
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
       }
       @Override public void mouseExited(MouseEvent e) { plays.pointer(null); if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
@@ -700,7 +700,8 @@ public final class BoardCanvas extends JComponent {
   }
   Hex hexAt(Point pt) {
     if (g() == null) return null;
-    Hex lh = leaderHexAt(pt); if (lh != null) return lh;   // an attached leader's block may reach over the next hex
+    if (!hit.isEmpty()) { Piece hp = pieceHit(pt); if (hp != null && hp.hex != null) return hp.hex; }   // the piece drawn there (core PieceHit): a ship or admiral reaching over the next hex still means its own
+    else { Hex lh = leaderHexAt(pt); if (lh != null) return lh; }   // before the first paint: an attached leader's block may reach over the next hex
     Point2D b0 = toBoard(pt.x, pt.y); double x = b0.getX(), y = b0.getY();
     Hex best = null; double bd = R * R * 0.85;
     for (Hex h : g().board.allHexes()) { Point2D p = centre(h); double d = p.distanceSq(x, y); if (d < bd) { bd = d; best = h; } }
@@ -980,6 +981,8 @@ public final class BoardCanvas extends JComponent {
     if (panel != null) panel.positionBubble();   // the choices beside the unit follow a zoom or a pan
     trackTurn();
     layoutView();
+    hitLive = panel != null && !film;   // the pieces as drawn, for clicks (core PieceHit): the live battlefield only
+    if (hitLive) { try { hitBase = g.getTransform().createInverse(); } catch (java.awt.geom.NoninvertibleTransformException ex) { hitLive = false; } }
     g.translate(ox, oy); g.scale(scale, scale);
     if (tilting()) { paintTilted(g); g.dispose(); paintScreenLayer(g0); return; }
     paintBoard(g);
@@ -1598,6 +1601,7 @@ public final class BoardCanvas extends JComponent {
     Piece u = g().unitAt(h), l = g().leaderAt(h);
     if (l == null) return false;
     if (u == null) return true;
+    if (!hit.isEmpty()) { Piece hp = pieceHit(e.getPoint()); return hp != null && hp.id == l.id; }   // the one drawn on top there (core PieceHit, v0.251.1); nothing drawn there: the ship
     Point2D c0 = leaderSpot(centre(h), u);
     double half = leaderHalf(l) + 3;
     Point2D up = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = up.getX(), y = up.getY();
@@ -1619,8 +1623,39 @@ public final class BoardCanvas extends JComponent {
     return l;
   }
 
+  /**
+   * What a click on the battlefield means (core PieceHit, v0.251.0/.1; Mark, 2 Jan 2027: "do this by which drawn layer
+   * occurs first (highest) at the click point"): every ship block, label, figure group and admiral is recorded as it is
+   * painted, in paint order, in click coordinates, flat or tilted; a click means the topmost drawn there. Only the pieces
+   * themselves: bases, order outlines, numbers and markers are not recorded.
+   */
+  final ccue.ui.PieceHit hit = new ccue.ui.PieceHit(3);
+  private AffineTransform hitBase; private boolean hitLive;
+  private AffineTransform toClick(Graphics2D g) { AffineTransform t = new AffineTransform(hitBase); t.concatenate(g.getTransform()); return t; }
+  private static ccue.ui.PieceHit.Role hitRole(Piece p) { return p.isLeader() ? ccue.ui.PieceHit.Role.LEADER : ccue.ui.PieceHit.Role.UNIT; }
+  /** A piece drawn as a plain shape (in g's own units). */
+  void hitShape(Graphics2D g, Piece p, Shape s) { if (hitLive && p != null && s != null) hit.add(p.id, hitRole(p), toClick(g).createTransformedShape(s)); }
+  /** A piece drawn as a picture at (x, y), w by h (the numbers given to drawImage): only its drawn pixels count. */
+  void hitImage(Graphics2D g, Piece p, BufferedImage im, double x, double y, double w, double h) {
+    if (!hitLive || p == null) return;
+    if (im == null) { hitShape(g, p, new Rectangle2D.Double(x, y, w, h)); return; }
+    AffineTransform t = toClick(g); t.translate(x, y); t.scale(w / im.getWidth(), h / im.getHeight());
+    hit.addImage(p.id, hitRole(p), im, t);
+  }
+  /** A block as drawn: its face (x, y, w, h) with its top and right side dx, dy up and to the right. */
+  static Shape blockShape(double x, double y, double w, double h, double dx, double dy) {
+    Path2D b = new Path2D.Double(); b.moveTo(x, y + h); b.lineTo(x, y); b.lineTo(x + dx, y - dy); b.lineTo(x + w + dx, y - dy); b.lineTo(x + w + dx, y + h - dy); b.lineTo(x + w, y + h); b.closePath();
+    return b;
+  }
+  /** The piece drawn at a point at the last live paint (core PieceHit), or null for none or before the first paint. */
+  Piece pieceHit(Point pt) {
+    int id = hit.at(pt.x, pt.y); if (id < 0 || g() == null) return null;
+    try { Piece p = g().piece(id); return p == null || p.gone ? null : p; } catch (RuntimeException ex) { return null; }
+  }
+
   void paintPieces(Graphics2D g0) {
     Game gm = g(); Decision d = gm.decision();
+    if (hitLive) hit.clear();
     List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
     hexes.sort(Comparator.comparingDouble(h -> centre(h).getY()));
     boolean tilted = tilting();
@@ -1677,8 +1712,14 @@ public final class BoardCanvas extends JComponent {
       if (!l.ordered || l.gone || l.hex == null || !l.isLeader() || at.containsKey(l.hex)) continue;
       at.put(l.hex, ccue.ui.UnitStates.State.DONE);
     }
-    for (Map.Entry<Hex, ccue.ui.UnitStates.State> e : at.entrySet())
+    Hex waiting = null;   // a take-back waiting (core OrderedClick.Pending): its outline dims at once, so the press shows
+    if (orderWait.waiting()) { try { waiting = gm.piece(orderWait.piece()).hex; } catch (RuntimeException ex) { waiting = null; } }
+    for (Map.Entry<Hex, ccue.ui.UnitStates.State> e : at.entrySet()) {
+      Composite oc = g.getComposite();
+      if (e.getKey().equals(waiting)) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
       ccue.ui.UnitStates.paint(g, hexPath(centre(e.getKey()), R - 1), e.getValue(), sel.contains(e.getKey()), false, R);
+      g.setComposite(oc);
+    }
   }
   // ---------------------------------------------------------------- blocks standing on the tilted sea (core StandingBlocks, v0.159.0)
   /**
@@ -1734,7 +1775,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage lp = standPic(art(l), sideColor(l.side), LEADER_MM);
       double[] at = STANDING.standOn(tilt, p, p, STANDING.ground(1, false, LEADER_MM, false, 0, 1)[0], lp, sc);
       base(g, l, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 0.9, R * 0.4, d);
-      drawStanding(g, lp, at); leaderName(g, l, at, lp, false);
+      drawStanding(g, lp, at); hitStanding(g, l, lp, at); leaderName(g, l, at, lp, false);
       return;
     }
     BufferedImage im = standPic(art(u), sideColor(u.side), SHIP_MM);
@@ -1745,9 +1786,9 @@ public final class BoardCanvas extends JComponent {
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     double[] leaderAt = null; BufferedImage lp = null;
     // the Leader's place is last in the list but furthest back: draw him first, then the ship's blocks back to front
-    if (l != null) { lp = standPic(art(l), sideColor(l.side), LEADER_MM); leaderAt = STANDING.standOn(tilt, p, p, ground[n], lp, sc); drawStanding(g, lp, leaderAt); }
+    if (l != null) { lp = standPic(art(l), sideColor(l.side), LEADER_MM); leaderAt = STANDING.standOn(tilt, p, p, admiralFoot(ground, n, im, lp, p, sc), lp, sc); drawStanding(g, lp, leaderAt); hitStanding(g, l, lp, leaderAt); }
     double[] front = null;
-    for (int i = 0; i < n; i++) { double[] at = STANDING.standOn(tilt, p, p, ground[i], im, sc); drawStanding(g, im, at); front = at; }
+    for (int i = 0; i < n; i++) { double[] at = STANDING.standOn(tilt, p, p, ground[i], im, sc); drawStanding(g, im, at); hitStanding(g, u, im, at); front = at; }
     g.setComposite(old);
     if (front != null) {
       double w = im.getWidth() * front[2], h = im.getHeight() * front[2], fx = front[0] - w / 2, fy = front[1] - h / 2;
@@ -1757,6 +1798,33 @@ public final class BoardCanvas extends JComponent {
     }
     if (l != null) leaderName(g, l, leaderAt, lp, true);
   }
+  /** The attached admiral's foot (mm from the hex's middle): his place in the file, moved left where the ships in front
+   *  would hide much of him (the overlap of the pictures' boxes over 30%, about half of the block itself). Far up the tilted battlefield the file's rows close up and the blocks in front,
+   *  which reach left across his front, covered up to 95% of him: hard to see and to click (core v0.251.0, a piece shows
+   *  at least 15% of itself; found by OrderedClickCheck). He moves no further than 3 mm over the hex's left edge (Mark,
+   *  1 Jan 2027: "up to 3 mm over the edge ok, not routine"). */
+  double[] admiralFoot(double[][] ground, int n, BufferedImage ship, BufferedImage adm, Point2D p, double sc) {
+    double[] foot = ground[n];
+    double leftMost = -(R * SQ3 / 2) / STANDING.spec.unitsPerMm + LEADER_MM / 2 - 3;   // his block's left edge 3 mm over the hex's left side
+    java.awt.geom.Area ships = new java.awt.geom.Area();
+    for (int i = 0; i < n; i++) ships.add(new java.awt.geom.Area(standRect(STANDING.standOn(tilt, p, p, ground[i], ship, sc), ship)));
+    for (double dx = 0; foot[0] - dx >= leftMost - 1e-9; dx += 0.5) {
+      double[] f = { foot[0] - dx, foot[1] };
+      java.awt.geom.Rectangle2D r = standRect(STANDING.standOn(tilt, p, p, f, adm, sc), adm);
+      java.awt.geom.Area hid = new java.awt.geom.Area(r); hid.intersect(ships);
+      java.awt.geom.Rectangle2D hb = hid.getBounds2D();
+      double covered = hid.isEmpty() ? 0 : hb.getWidth() * hb.getHeight();   // rectangles: the bounds of their overlap are near enough
+      if (covered <= r.getWidth() * r.getHeight() * 0.3) return dx == 0 ? foot : f;
+    }
+    return new double[] { Math.min(foot[0], leftMost), foot[1] };
+  }
+  /** A standing block's face and top as drawn at {centre x, y, scale} (its picture without the shadow padding). */
+  static java.awt.geom.Rectangle2D standRect(double[] at, BufferedImage im) {
+    double w = im.getWidth() * at[2], h = im.getHeight() * at[2];
+    return new java.awt.geom.Rectangle2D.Double(at[0] - w / 2, at[1] - h / 2, w, h);
+  }
+  /** A standing block as drawn (drawStanding's numbers), for clicks. */
+  void hitStanding(Graphics2D g, Piece p, BufferedImage im, double[] at) { double w = im.getWidth() * at[2], h = im.getHeight() * at[2]; hitImage(g, p, im, at[0] - w / 2, at[1] - h / 2, w, h); }
   /** A standing block's picture at {centre x, y, scale} (StandingBlocks.standOn), its shadow first. */
   static void drawStanding(Graphics2D g, BufferedImage im, double[] at) {
     double w = im.getWidth() * at[2], h = im.getHeight() * at[2], x = at[0] - w / 2, y = at[1] - h / 2;
@@ -1798,6 +1866,7 @@ public final class BoardCanvas extends JComponent {
       double bx = p.getX() + o[0] - ddx / 2, by = p.getY() + o[1] + ddy / 2;
       blockSides(g, sc0, bx - iw / 2, by - ih / 2, iw, ih, ddx, ddy);
       onBlockFace(g, im, sc0, bx - iw / 2, by - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
+      hitShape(g, u, blockShape(bx - iw / 2, by - ih / 2, iw, ih, ddx, ddy));
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
@@ -1819,6 +1888,7 @@ public final class BoardCanvas extends JComponent {
     Color sc = sideColor(u.side);
     blockSides(g, sc, x, y, iw, ih, dep);
     double[] lab = onBlockFace(g, im, sc, x, y, iw, ih);
+    hitShape(g, u, blockShape(x, y, iw, ih, dep, dep));
     g.setComposite(old);
     paintMarkers(g, u, x + 2, y + 2);   // One block: always its number or icons (core v0.210.0: the strength tick is for Blocks and Figures)
     Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
@@ -1885,6 +1955,7 @@ public final class BoardCanvas extends JComponent {
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     ccue.ui.PieceLook.labelCounterBevelled(g, im, sideColor(u.side), x, y, w, h, side, band, ccue.ui.PieceLook.PLAIN);   // face-on, bevelled, no drop shadow (core v0.244.0, standard labels.bevel)
+    hitShape(g, u, new Rectangle2D.Double(x, y, w, h));
     Object aa = g.getRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     if (u.kind != null) ccue.ui.PieceSizes.codeMm(g, u.kind.name(), p.getX(), y + band / 2, UPM);   // the ship's code in the numeral's form, centred on the top band (core v0.215.0, labels.code)
@@ -1932,6 +2003,7 @@ public final class BoardCanvas extends JComponent {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
       g.setColor(new Color(20, 20, 0, 70)); g.fill(new Ellipse2D.Double(bx - fw * 0.40, by + fh * 0.42, fw * 0.80, fh * 0.12));
       g.drawImage(fig, (int) (bx - fw / 2), (int) (by - fh / 2), (int) fw, (int) fh, null);
+      hitImage(g, u, fig, (int) (bx - fw / 2), (int) (by - fh / 2), (int) fw, (int) fh);   // the figures' drawn pixels only (core v0.251.1: never padded)
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     g.setComposite(old);
@@ -1981,15 +2053,18 @@ public final class BoardCanvas extends JComponent {
     if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.LABELS) {   // his label, bevelled as the ship's (core v0.244.0), a thin frame of his side's colour
       double side = iw * 2 / 57.0;
       ccue.ui.PieceLook.labelCounterBevelled(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, side, side, ccue.ui.PieceLook.PLAIN);
+      hitShape(g, l, new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih));
     } else if (ViewOptions.pieces() == ccue.ui.PieceLook.Style.COUNTERS) {   // his block at the One block size, Kind.oneD thick (core v0.238.0)
       blockSides(g, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, ADMIRAL_KIND.oneD() * UPM);
       onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);
+      hitShape(g, l, blockShape(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, ADMIRAL_KIND.oneD() * UPM, ADMIRAL_KIND.oneD() * UPM));
     } else if (flatBlock) {   // his block at true size, its top and side as the ships' (core FlatBlocks sheets)
       blockSides(g, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, BLOCK_DX_MM * UPM, BLOCK_DY_MM * UPM);
       onBlockFace(g, im, sideColor(l.side), p.getX() - iw / 2, p.getY() - ih / 2, iw, ih);   // label less 1 mm, no outline (core v0.198.0)
+      hitShape(g, l, blockShape(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih, BLOCK_DX_MM * UPM, BLOCK_DY_MM * UPM));
     }
-    else if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
-    else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
+    else if (im != null) { g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null); hitImage(g, l, im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih); }
+    else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); hitShape(g, l, new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
     if (!ViewOptions.on(Opt.LEADER_PLATES) || l.name == null || l.name.isEmpty()) return;
     Shape room = tilting() || l.hex == null ? null : hexPath(centre(l.hex), R);   // v0.199.2: small, and inside his own hex
     ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), p.getX(), p.getY() - ih / 2, UPM, null, room);   // core's cream plate above him (v0.199.0)
@@ -2335,6 +2410,7 @@ public final class BoardCanvas extends JComponent {
   // ---------------------------------------------------------------- input
 
   void click(Hex h, MouseEvent e) {
+    flushOrderWait(e == null || e.getClickCount() < 2);   // a take-back waiting: a double-click drops it, any other click makes it first
     Game gm = g(); Decision d = gm.decision();
     if (d == null) return;
     if (overrideMovePiece != null) { String id = overrideMovePiece; overrideMovePiece = null; panel.overrideWithReason("PLACE", id, h.toString()); return; }
@@ -2351,11 +2427,11 @@ public final class BoardCanvas extends JComponent {
         if (p == null) return;
         if (!p.ordered && !p.detached && !d.pieces.contains(p.id)) {
           if (p == u && l != null && d.pieces.contains(l.id)) p = l;   // only the leader can take an order
-          else return;
+          else { if (p.side == d.side && c.canAct(d.side)) panel.flash(I18n.t("ui.order.cannot", I18n.piece(gm, p))); return; }   // never a silent click (core v0.251.0)
         }
         if (!c.canActPiece(d, p)) { panel.flash(I18n.t("ui.panel.notYourSection")); return; }
         if (orderSwap != null && fullOrdersClick(gm, d, p)) return;   // a swap waiting for its ordered ship
-        if (p.ordered || p.detached) { orderedClick(gm, d, p); return; }   // core v0.250.0: a click never takes an order back
+        if (p.ordered || p.detached) { orderedClick(gm, d, p, e); return; }   // core OrderedClick (v0.251.0): take the order back, visibly
         if (ordersFull(gm, d) && fullOrdersClick(gm, d, p)) return;   // every order given: a swap
         toggleOrder(p); return;
       }
@@ -2592,25 +2668,65 @@ public final class BoardCanvas extends JComponent {
     }
   }
   /**
-   * A single click on a ship (or admiral) that has its order, while ordering (core OrderedClick, v0.250.0; Mark, 2 Jan 2027,
-   * all five games): it picks the ship up to move. Ordering ends, however many orders are left, and the ship is selected
-   * in the movement phase; Back gives the orders back. Only when ending the ordering rolls nothing and shows no card, and
-   * the ship can move next; otherwise the orders stay and the note says how to take one back (right-click or Back).
+   * A single click on a ship (or admiral) that has its order, while ordering (core OrderedClick, v0.251.0; Mark, 2 Jan
+   * 2027, all games: "Take the order back, visibly"). Every order given (and clicks move on): on to movement, this ship
+   * picked up, as before. Otherwise, where the rules let it go: its outline dims at once, and after the double-click time
+   * (a second click is the double-click instead) the order is taken back and the game says so; where the rules keep it,
+   * nothing changes and the game says why.
    */
-  void orderedClick(Game gm, Decision d, Piece p) {
-    List<Action> end = Collections.singletonList(new Action(Action.Type.ORDERS_DONE));
-    ccue.ui.OrderedClick.Verdict v = ccue.ui.OrderedClick.judge(end, () -> new Trial(gm.again()),
-        t -> { Decision nd = t.g.decision(); return nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id); });
-    if (v == ccue.ui.OrderedClick.Verdict.STAY) { panel.note(I18n.t("ui.board.orderedStay")); repaint(); return; }
-    int ordered = 0, open = 0;
-    for (int id : d.pieces) { if (gm.piece(id).ordered) ordered++; else open++; }
-    for (Piece q : gm.pieces()) if (q.ordered && q.side == d.side && !d.pieces.contains(q.id)) ordered++;
-    int unused = Math.min(ccue.ui.OrderedClick.unused(d.max, ordered), open);
-    act(new Action(Action.Type.ORDERS_DONE));
-    Game ng = g(); Decision nd = ng == null ? null : ng.decision();
-    if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id)) selected = p.id;
-    if (unused > 0) panel.note(I18n.t("ui.board.orderedPickUp", unused));
-    repaint(); panel.refresh();
+  void orderedClick(Game gm, Decision d, Piece p, MouseEvent e) {
+    boolean allGiven = ordersFull(gm, d) && ViewOptions.on(ViewOptions.Opt.CLICK_THROUGH);
+    switch (ccue.ui.OrderedClick.judge(allGiven, takeBackWorks(gm, p))) {
+      case MOVE_ON: fullOrdersClick(gm, d, p); return;
+      case REFUSE: panel.flash(keptWhy(gm, p)); return;
+      default:
+    }
+    final int id = p.id, step = gm.historySize(); final Hex at = p.hex;
+    Runnable back = () -> {   // checked again when the wait ends: the same step, the ship still there and still ordered
+      Game now = g(); if (now == null || now.historySize() != step) return;
+      Piece q; try { q = now.piece(id); } catch (RuntimeException ex) { return; }
+      if (q == null || !Objects.equals(q.hex, at) || !(q.ordered || q.detached)) return;
+      toggleOrder(q);
+      Game ng = g(); if (ng != null && !ng.piece(id).ordered && !ng.piece(id).detached) panel.note(I18n.t("ui.order.takenBack", I18n.piece(ng, ng.piece(id))));
+    };
+    if (e != null && e.getClickCount() == 1 && !"NONE".equals(ViewOptions.doubleClick()) && c.canFinish(d)) {   // a second click within the wait is the double-click
+      pendingRun = back;
+      orderWait.start(id, () -> { Runnable r = pendingRun; pendingRun = null; if (r != null) r.run(); repaint(); });
+      repaint(); return;
+    }
+    back.run(); repaint();
+  }
+  /** The take-back waiting for the double-click time (core OrderedClick.Pending). */
+  final ccue.ui.OrderedClick.Pending orderWait = new ccue.ui.OrderedClick.Pending(); private Runnable pendingRun;
+  /** Any other click first: the waiting take-back is made now; a double-click: it is dropped (the double-click goes on). */
+  void flushOrderWait(boolean run) { if (!orderWait.waiting()) return; orderWait.cancel(); Runnable r = pendingRun; pendingRun = null; if (run && r != null) r.run(); repaint(); }
+  /** The rules let this ship's order be taken back now (tried on a copy). */
+  boolean takeBackWorks(Game gm, Piece p) {
+    if (!gm.canUnorder(p)) return false;
+    try { Game t = gm.again(); t.apply(new Action(Action.Type.UNORDER, String.valueOf(p.id))); return true; } catch (RuntimeException ex) { return false; }
+  }
+  /** Why the rules keep a piece's order (never a silent click). */
+  String keptWhy(Game gm, Piece p) {
+    String n = I18n.piece(gm, p);
+    if (p.isLeader()) return I18n.t("ui.order.keptLeader", n);
+    Piece l = p.hex == null ? null : gm.leaderAt(p.hex);
+    if (l != null && l.ordered) return I18n.t("ui.order.keptLeaderUnit", n, I18n.piece(gm, l));
+    return I18n.t("ui.order.fixed", n);
+  }
+  private String hintKey; private boolean hintTakes;
+  /** Over an ordered ship while orders remain: "Take back this order", or why the rules keep it (core v0.251.1); null otherwise. */
+  String takeBackHint(Hex h, MouseEvent e) {
+    Game gm = g(); Decision d = gm == null ? null : gm.decision();
+    if (h == null || d == null || d.kind != Kind.ORDER || !c.canActOn(d)) return null;
+    Piece u = gm.unitAt(h), l = gm.leaderAt(h), p = l != null && onLeader(h, e) ? l : u != null ? u : l;
+    if (p == null || !(p.ordered || p.detached) || !c.canActPiece(d, p)) return null;
+    String key = System.identityHashCode(gm) + "|" + gm.historySize() + "|" + p.id;   // tried on a copy once per step and ship, not at every mouse move
+    if (!key.equals(hintKey)) { hintKey = key; hintTakes = takeBackWorks(gm, p); }
+    switch (ccue.ui.OrderedClick.judge(ordersFull(gm, d) && ViewOptions.on(ViewOptions.Opt.CLICK_THROUGH), hintTakes)) {
+      case TAKE_BACK: return I18n.t("ui.order.takeBackHint");
+      case REFUSE: return keptWhy(gm, p);
+      default: return null;
+    }
   }
   /** The swap waiting: the piece to take an order ringed. */
   void paintOrderSwap(Graphics2D g) {
