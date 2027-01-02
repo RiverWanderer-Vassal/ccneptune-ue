@@ -2696,6 +2696,8 @@
  "ui.version.title": "Serve un modulo più recente",
  "ui.window.menu": "Finestra",
  "ui.window.none": "Nessuna finestra aperta",
+ "ui.window.notLogging": "senza registro",
+ "ui.window.replaying": "riproduzione",
  "unit.named": "unità di {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "La v{0} è salvata come {1}. Chiudi questo modulo, poi nella libreria di Vassal scegli File › Aggiungi modulo… e seleziona quel file.",

@@ -139,8 +139,8 @@ public final class GamePanel extends JPanel {
     promptRow.removeAll(); promptWords.removeAll(); answers.removeAll();
     promptWords.setOpaque(false); answers.setOpaque(false);
     promptWords.add(promptTag); promptWords.add(promptText);
-    if (answersLeft) { answers.add(fixed); answers.add(promptButtons); promptRow.add(answers, BorderLayout.WEST); }
-    else { answers.add(promptButtons); answers.add(fixed); promptRow.add(answers, BorderLayout.EAST); }
+    if (answersLeft) { answers.add(fixed); answers.add(promptButtons); promptRow.add(answers, stacked ? BorderLayout.SOUTH : BorderLayout.WEST); }
+    else { answers.add(promptButtons); answers.add(fixed); promptRow.add(answers, stacked ? BorderLayout.SOUTH : BorderLayout.EAST); }
     promptRow.add(promptWords, BorderLayout.CENTER);
     promptRow.revalidate(); promptRow.repaint();
   }
@@ -897,18 +897,19 @@ public final class GamePanel extends JPanel {
 
   // ------------------------------------------------------------------ prompt bar
 
-  /** Wrap the prompt text to the space left of the buttons, so long text (tour, rules) never runs off the bar. */
+  /** The answers on a row of their own under the question (core PromptWrap.fit said so). */
+  boolean stacked;
+  /** Wrap the prompt text to the room beside the answers, never under them (core PromptWrap, v0.259.0; Mark, 2 Jan 2027):
+   *  beside them in two lines at most, else the answers go on a row of their own and the question takes the whole width. */
   void wrapPrompt() {
     String t = promptText.getText(); if (t == null) return;
     String inner = t.startsWith("<html>") ? t.replaceFirst("^<html>(<div[^>]*>)?", "").replaceFirst("(</div>)?</html>$", "") : t;
-    int avail = (prompt.getWidth() > 0 ? prompt.getWidth() : Math.max(600, getWidth() - 360)) - answers.getPreferredSize().width - (promptTag.isVisible() ? promptTag.getPreferredSize().width : 0) - 3 * ccue.ui.PromptKit.GAP - 40;
-    int w = Math.max(220, avail);
-    for (int i = 0; i < 4; i++) {   // CSS px and font metrics differ between platforms: measure and shrink until it fits
-      promptText.setText("<html><div style='width:" + w + "px'>" + inner + "</div></html>");
-      int over = promptText.getPreferredSize().width - Math.max(220, avail);
-      if (over <= 0 || w <= 220) break;
-      w = Math.max(220, w - over - 4);
-    }
+    int strip = prompt.getWidth() > 0 ? prompt.getWidth() - prompt.getInsets().left - prompt.getInsets().right : Math.max(600, getWidth() - 360);
+    int full = strip - (promptTag.isVisible() ? promptTag.getPreferredSize().width : 0) - 3 * ccue.ui.PromptKit.GAP - 16;
+    int aw = answers.getPreferredSize().width;
+    boolean any = false; for (Component x : promptButtons.getComponents()) any |= x.isVisible(); for (Component x : fixed.getComponents()) any |= x.isVisible();
+    ccue.ui.PromptWrap.Fit f = ccue.ui.PromptWrap.fit(promptText, inner, full - aw - ccue.ui.PromptKit.GAP, full, any, 2);
+    if (f.stack != stacked) { stacked = f.stack; placeAnswers(); }
   }
   void donePrompt() { stepTag(); manualBadge(); bubbleUpdate(); fixButtons(); wrapPrompt(); prompt.revalidate(); prompt.repaint(); }
   /** The step's answers into their fixed places at the strip's end (core FixedButtons): a tour names its places

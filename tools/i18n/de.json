@@ -2696,6 +2696,8 @@
  "ui.version.title": "Ein neueres Modul wird gebraucht",
  "ui.window.menu": "Fenster",
  "ui.window.none": "Keine Fenster offen",
+ "ui.window.notLogging": "kein Protokoll",
+ "ui.window.replaying": "Wiedergabe",
  "unit.named": "{1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} ist als {1} gespeichert. Dieses Modul schließen und in der Vassal-Bibliothek Datei › Modul hinzufügen… wählen und diese Datei auswählen.",

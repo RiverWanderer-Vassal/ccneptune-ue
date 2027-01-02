@@ -31,8 +31,13 @@ public final class Boxes {
     /** The box's name to search the shops for ("Commands & Colors: Napoleonics Expansion #2"), and its BoardGameGeek id
      *  (the number in boardgamegeek.com/boardgame/<id>/...); null and 0: no links under the box. */
     public final String search; public final int bgg;
-    public Box(String title, BufferedImage cover, String url) { this(title, cover, url, null, 0); }
-    public Box(String title, BufferedImage cover, String url, String search, int bgg) { this.title = title; this.cover = cover; this.url = url; this.search = search; this.bgg = bgg; }
+    /** Every box names its shop search and its BoardGameGeek id, so the three shops show under it (Mark, 2 Jan 2027: a
+     *  game's Find a copy had no shop links; standards register findCopy.core, core v0.257.0). The three-part Box is gone. */
+    public Box(String title, BufferedImage cover, String url, String search, int bgg) {
+      if (search == null || search.trim().isEmpty()) throw new IllegalArgumentException("Find a copy: box '" + title + "' has no shop search name");
+      if (bgg <= 0) throw new IllegalArgumentException("Find a copy: box '" + title + "' has no BoardGameGeek id");
+      this.title = title; this.cover = cover; this.url = url; this.search = search; this.bgg = bgg;
+    }
   }
 
   /** The shops' prices for {@code q} at BoardGamePrices. */

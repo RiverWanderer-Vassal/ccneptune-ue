@@ -70,6 +70,7 @@ final class AlphaDaysWindow {
     // that popup appears below 12days and the About window buttons not useable"): the menus stay usable while it shows,
     // and what they open (About, Settings, Help, a report) comes up in front of it
     dialog = new JDialog(owner, title(), Dialog.ModalityType.MODELESS);
+    ccue.ui.WindowNames.leaveAlone(dialog);   // 12 Days keeps its own name (Mark, 2 Jan 2027)
     dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
     open = this;
     dialog.addWindowListener(new java.awt.event.WindowAdapter() {

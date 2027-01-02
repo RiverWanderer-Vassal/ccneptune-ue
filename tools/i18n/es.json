@@ -2696,6 +2696,8 @@
  "ui.version.title": "Se necesita un módulo más reciente",
  "ui.window.menu": "Ventana",
  "ui.window.none": "No hay ventanas abiertas",
+ "ui.window.notLogging": "sin registro",
+ "ui.window.replaying": "reproduciendo",
  "unit.named": "unidad de {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "La v{0} se ha guardado como {1}. Cierra este módulo y, en la biblioteca de Vassal, elige Archivo › Añadir módulo… y selecciona ese archivo.",

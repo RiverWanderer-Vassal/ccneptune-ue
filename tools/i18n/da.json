@@ -2696,6 +2696,8 @@
  "ui.version.title": "Et nyere modul er nødvendigt",
  "ui.window.menu": "Vindue",
  "ui.window.none": "Ingen åbne vinduer",
+ "ui.window.notLogging": "logføres ikke",
+ "ui.window.replaying": "genafspilles",
  "unit.named": "enhed: {1} ({0})",
  "unit.special": "{0} ({1})",
  "update.beside": "v{0} er gemt som {1}. Luk dette modul, vælg så i Vassals bibliotek Fil › Tilføj modul…, og vælg den fil.",

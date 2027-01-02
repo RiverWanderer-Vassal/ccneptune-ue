@@ -110,6 +110,101 @@ public final class BrowserFrame {
 
   /** What is wrong with a laid-out browser's frame (empty: nothing). For checks: the set-up column on the right of the
    *  middle, the left column on its left, Start at the foot of the set-up column under its groups. */
+  /**
+   * Parts cut off inside {@code c}: a showing part lower than it needs (its preferred height), or running past its
+   * container's edge. A scroll pane's view may be taller than its window (it scrolls), but the scroll pane must then let
+   * it scroll. Mark, 2 Jan 2027: Samurai Battles' Players panel was cut off on a 1288×715 MacBook window, hiding the army
+   * and level row.
+   */
+  static void cut(Container c, String where, List<String> out) {
+    if (!c.isShowing() && c.getWidth() == 0) return;
+    for (Component k : c.getComponents()) {
+      if (!k.isVisible()) continue;
+      if (k instanceof JScrollPane) {
+        JScrollPane sp = (JScrollPane) k; Component v = sp.getViewport().getView();
+        if (v != null && v.getPreferredSize().height > sp.getViewport().getHeight() + 1 && sp.getVerticalScrollBarPolicy() == ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER)
+          out.add(where + ": " + label(k) + " is cut off and cannot scroll");
+        if (v instanceof Container) cutInView((Container) v, where, out);
+        continue;
+      }
+      if (k.getHeight() > 0 && k.getHeight() + 1 < k.getPreferredSize().height && !(k instanceof JViewport))
+        out.add(where + ": " + label(k) + " is " + k.getHeight() + " px high, needs " + k.getPreferredSize().height);
+      if (k.getY() + k.getHeight() > c.getHeight() + 1 || k.getX() + k.getWidth() > c.getWidth() + 1)
+        out.add(where + ": " + label(k) + " runs past its container's edge");
+      if (k instanceof Container) cut((Container) k, where, out);
+    }
+  }
+  /** Inside a scroll pane's view the view may be tall, but its parts still get their own height. */
+  private static void cutInView(Container c, String where, List<String> out) {
+    for (Component k : c.getComponents()) {
+      if (!k.isVisible()) continue;
+      if (k instanceof JScrollPane) continue;   // a scroll pane inside: its own view scrolls
+      if (k.getHeight() > 0 && k.getHeight() + 1 < k.getPreferredSize().height)
+        out.add(where + ": " + label(k) + " is " + k.getHeight() + " px high, needs " + k.getPreferredSize().height);
+      if (k instanceof Container) cutInView((Container) k, where, out);
+    }
+  }
+  private static String label(Component k) {
+    String n = k.getName();
+    if (n != null && !n.isEmpty()) return n;
+    String t = k instanceof AbstractButton ? ((AbstractButton) k).getText() : k instanceof JLabel ? ((JLabel) k).getText() : null;
+    if (t != null && !t.isEmpty()) return k.getClass().getSimpleName() + " \"" + t.replaceAll("<[^>]*>", " ").replaceAll("\\s+", " ").trim() + "\"";
+    return k.getClass().getSimpleName();
+  }
+
+  /** The window sizes every game's browser check runs at: the 13" laptop benchmark and a small Mac window (Mark's
+   *  MacBook, 2 Jan 2027, about 1288×715, with the Dock and menu bar). */
+  public static final int[][] CHECK_SIZES = { { 1440, 875 }, { 1280, 700 } };
+
+  /** Fonts as the Mac draws them: Lucida Grande 13 runs about 12% wider and taller than Linux's Dialog 12. Call before the
+   *  browser is built, in a check only. */
+  public static void macFonts() {
+    for (Object k : java.util.Collections.list(UIManager.getDefaults().keys())) {
+      Object v = UIManager.get(k);
+      if (v instanceof javax.swing.plaf.FontUIResource) { Font f = (Font) v; UIManager.put(k, new javax.swing.plaf.FontUIResource(f.deriveFont(f.getSize2D() * 1.12f))); }
+    }
+  }
+
+  /**
+   * Every play mode's faults in a browser already showing in its window: presses each choice of the set-up column's first
+   * group (How do you want to play?) in turn and lists {@link #faults} for each, as "mode name: fault". Call on the event
+   * thread, at each of {@link #CHECK_SIZES}, once with {@link #macFonts}. Games' browser checks must call it (register
+   * browserFrame.check).
+   */
+  public static List<String> walkModes(Container browser, JButton start) {
+    List<String> out = new ArrayList<>();
+    List<AbstractButton> modes = modes(browser);
+    if (modes.isEmpty()) { for (String f : faults(browser, start)) out.add("browser: " + f); return out; }
+    for (int i = 0; i < modes.size(); i++) {
+      AbstractButton m = modes(browser).size() > i ? modes(browser).get(i) : null;
+      if (m == null) { out.add("play mode " + i + " is gone after pressing another"); continue; }
+      String name = label(m);
+      m.doClick(0);
+      Window w = SwingUtilities.getWindowAncestor(browser);
+      if (w != null) w.validate(); else { browser.invalidate(); browser.validate(); }
+      for (String f : faults(browser, start)) out.add(name + ": " + f);
+    }
+    return out;
+  }
+  /** The choices in the set-up column's first group. */
+  static List<AbstractButton> modes(Container browser) {
+    List<AbstractButton> out = new ArrayList<>();
+    Component s = find(browser, SETUP);
+    Component g = s instanceof Container ? find((Container) s, GROUPS) : null;
+    if (!(g instanceof JScrollPane)) return out;
+    Component col = ((JScrollPane) g).getViewport().getView();
+    if (!(col instanceof Container) || ((Container) col).getComponentCount() == 0) return out;
+    Component first = ((Container) col).getComponent(0);
+    if (first instanceof Container) buttons((Container) first, out);
+    return out;
+  }
+  private static void buttons(Container c, List<AbstractButton> out) {
+    for (Component k : c.getComponents()) {
+      if (k instanceof AbstractButton && k.isVisible() && k.isEnabled()) out.add((AbstractButton) k);
+      else if (k instanceof Container) buttons((Container) k, out);
+    }
+  }
+
   public static List<String> faults(Container browser, JButton start) {
     List<String> out = new ArrayList<>();
     Component l = find(browser, LEFT), m = find(browser, MIDDLE), s = find(browser, SETUP);
@@ -119,6 +214,9 @@ public final class BrowserFrame {
     if (s == null) { out.add("no set-up column"); return out; }
     if (s.getX() < m.getX() + m.getWidth()) out.add("the set-up column is not right of the middle");
     if (l != null && Math.abs(l.getHeight() - s.getHeight()) > 2) out.add("the left and set-up columns differ in height");
+    if (s instanceof Container) cut((Container) s, "set-up column", out);   // nothing in the set-up column cut off: only a scroll pane may hold more than shows
+    Component h = find(browser, HEADER);
+    if (h instanceof Container) cut((Container) h, "header", out);
     if (start != null) {
       if (!SwingUtilities.isDescendingFrom(start, s)) out.add("Start is not in the set-up column");
       else {
