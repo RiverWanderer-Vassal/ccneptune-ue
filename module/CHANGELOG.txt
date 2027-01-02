@@ -11,6 +11,8 @@
 - The scenario browser also looks as in the other games: sides and where to play are picked with buttons that fill when chosen, Start the battle is a dark button, and each battle in the list shows its code, name and year.
 - Every window of the module ends with the battle's short name and code, such as "Chat · CCNep N01 3fa9c2", and the main window shows the battle's name while one is open, with "not logging" after it when Vassal isn't logging the game.
 - The question at the top never lies under its answer buttons: when they leave too little room, the buttons move onto a row of their own below the question.
+- Against the computer or in solo, you are never asked about a reaction when your hand holds no card that can answer. "Only ask when I hold a reaction card" (and its tick on the prompt) is now only for games against another player.
+- Scenario browser: the battle's details under the map wrap to the column, so a small window no longer needs a sideways scroll bar.
 0.0.104 (2 Jan 2027) - Real dice against the computer and after Back
 - Against the computer, the computer's dice could come up the same every time: each roll it made while its Command card was still on show used one fixed set of dice (builds 0.0.91 to 0.0.103). Its rolls are now real chance again.
 - Dice rolled on this computer alone (against the computer, solo, both sides here, or a two-player game without the online dice while the other player was away) followed a fixed sequence after opening a saved game, Back or Reset, the same every time from that point. They are now real chance. A double-click that skips to the next phase no longer reuses dice either. Two-player games with the online dice (the usual way), and live games with both players connected, were never affected.

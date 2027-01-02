@@ -1109,14 +1109,18 @@ public final class GamePanel extends JPanel {
         // and a player who holds one is always asked. Solo answers at once.
         boolean onlyHidden = true; for (String o : d.options) if (!o.equals("STAND") && !o.equals("ARCHERS") && !o.equals("RRAMS")) onlyHidden = false;
         boolean holds = d.options.contains("ARCHERS") || d.options.contains("RRAMS");
-        boolean skip = !solo && onlyHidden && !holds && onlyAskHolding;
+        // against the computer or in solo, a hand with no card that can answer is never asked, whatever the setting: the
+        // setting and its tick are for human opponents only (core standards row "Reactions: asked only when there is a real
+        // choice", point 4)
+        boolean noHuman = solo || c.botSteps() != null;
+        boolean skip = onlyHidden && !holds && (noHuman || onlyAskHolding);
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
           if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.RESPOND, "STAND")); }); }
           break;
         }
         for (String o : d.options) if (!(hideFs && o.equals("ARCHERS"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("STAND"));
-        if (!solo && (onlyHidden || holds)) {   // the setting, as a tick on the reaction prompt too
+        if (!noHuman && (onlyHidden || holds)) {   // the setting, as a tick on the reaction prompt too (human opponents only)
           JCheckBox t = new JCheckBox(I18n.t("ui.reactions.onlyAsk"), onlyAskHolding);
           t.setOpaque(false); t.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.reactions.onlyAskTip")));
           t.addActionListener(ev -> setOnlyAskHolding(t.isSelected(), true));

@@ -48,6 +48,8 @@ public final class BrowserFrameCheck {
           javax.imageio.ImageIO.write(im, "png", new File(pics, "browser_N01_" + size[0] + "x" + size[1] + (mac ? "_mac" : "") + ".png"));
         } catch (Exception e) { throw new RuntimeException(e); }
         List<String> f = ccue.ui.BrowserFrame.walkModes(b, b.start);
+        // the battle's details wrap to the middle column (no sideways scrolling)
+        if (b.detailsPane != null && b.details.getPreferredSize().width > b.detailsPane.getViewport().getWidth() + 1) { f = new ArrayList<>(f); f.add("the battle's details are wider than their column (" + b.details.getPreferredSize().width + " of " + b.detailsPane.getViewport().getWidth() + " px)"); }
         for (String x : f) { System.out.println("FAULT " + at + ": " + x); bad++; }
         if (f.isEmpty()) { ok++; System.out.println("ok " + at + ": every play mode"); }
         frame[0].dispose();

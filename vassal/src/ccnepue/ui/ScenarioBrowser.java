@@ -75,6 +75,21 @@ public final class ScenarioBrowser extends JPanel {
   final JButton online = new ccue.ui.BrowserLook.Flat(I18n.t("ui.notes.online"));
   final FitImage preview = new FitImage();
   final JLabel details = new JLabel();
+  JScrollPane detailsPane;
+  /** The details' wrapping width: the column's, less room for the scroll bar (430 before the column is laid out). */
+  int detailsWidth() { int w = detailsPane == null ? 0 : detailsPane.getViewport().getWidth(); return w <= 0 ? 430 : Math.max(200, w - 24); }
+  /** Wraps the details to {@link #detailsWidth}: CSS pixels and font metrics differ between platforms, so measure and
+   *  narrow until they fit (as the prompt's question). */
+  void fitDetails() {
+    String t = details.getText(); if (t == null || !t.startsWith("<html><div style='width:")) return;
+    int room = detailsWidth(), w = room;
+    for (int i = 0; i < 6; i++) {
+      details.setText(t.replaceFirst("^<html><div style='width:\\d+px'>", "<html><div style='width:" + w + "px'>"));
+      int over = details.getPreferredSize().width - room;
+      if (over <= 0 || w <= 120) break;
+      w = Math.max(120, w - over - 4);
+    }
+  }
   final JLabel count = new JLabel();
 
   /** The battlefield preview: the whole map fitted to the pane; the mouse wheel zooms, dragging pans, ⤢ fits it again. */
@@ -341,7 +356,13 @@ public final class ScenarioBrowser extends JPanel {
     // buttons at their right end
     JPanel right = new JPanel(new ccue.ui.BrowserColumn()); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
-    JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    JScrollPane ds = new JScrollPane(details, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
+    detailsPane = ds;
+    // the details wrap to the column's width, never a sideways scroll bar (a 1280 x 700 window: core BrowserFrame.CHECK_SIZES)
+    ds.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+      int w = -1;
+      @Override public void componentResized(java.awt.event.ComponentEvent e) { int nw = ds.getViewport().getWidth(); if (nw != w) { w = nw; fitDetails(); } }
+    });
     // the map as large as the column allows (core BrowserMapFit, v0.178.0, Napoleonics' layout): the map above the split,
     // the battle's details below it
     JComponent pv = previewPane(); tourBar();
@@ -1009,7 +1030,7 @@ public final class ScenarioBrowser extends JPanel {
     showImage(previewImage(s), true);
     if (listOn) pieces.show(new Game(Scenario.parse(s.source)));
     if (BattlefieldWindow.isOpen() && bigPane != null && BattlefieldWindow.holds(bigPane)) BattlefieldWindow.frame().setTitle(I18n.t("ui.battleWin.title", name(s)));
-    StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");
+    StringBuilder sb = new StringBuilder("<html><div style='width:" + detailsWidth() + "px'>");
     if (tourItem != null && tourItem.s == s) sb.append(tournBar.panelHtml());   // This round (core TournamentBar)
     sb.append("<span style='font-size:14pt'><b>").append(BattleNotes.esc(name(s))).append("</b></span>");
     if (!s.date.isEmpty()) sb.append(" — ").append(BattleNotes.esc(date(s)));
@@ -1035,7 +1056,7 @@ public final class ScenarioBrowser extends JPanel {
       sb.append("</ul>");
     }
     sb.append("</div></html>");
-    details.setText(sb.toString());
+    details.setText(sb.toString()); fitDetails();
     if (split != null) SwingUtilities.invokeLater(() -> ccue.ui.BrowserMapFit.fit(split));
   }
 }
