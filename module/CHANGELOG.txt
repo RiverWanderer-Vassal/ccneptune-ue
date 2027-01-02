@@ -1,6 +1,7 @@
 Next build
-- Graphics: whether a computer is too slow for full graphics is now checked once, the first time the module is opened on it, and never during play. A computer that was wrongly judged too slow gets full graphics back by itself. Your own Graphics choice in Settings (Automatic, Full or Light) still decides.
+- Graphics: whether a computer is too slow for full graphics is now checked once, the first time the module is opened on it, and never during play. It counts only the module's own drawing work, so a computer that is busy with other programs is not marked slow. A computer that was wrongly judged too slow gets full graphics back by itself. Your own Graphics choice in Settings (Automatic, Full or Light) still decides.
 - Dice thrown onto the battlefield: the battlefield stops redrawing itself as soon as the dice are down, even if lighter graphics came on while they were in the air.
+- Hidden hands: if the dice site was busy when you opened a game, your own cards could stay face down for good, with a wrong line saying another computer held them. Now the module simply asks again a few seconds later and your hand shows by itself.
 0.0.102 (1 Jan 2027) - Catch-up, pieces laid out as in every game, Escape for the hand
 - More… › Catch-up: after your turn has ended, and until the other side plays its Command card, you can finish what your last card still allowed: order, move and battle with ships you could still use. A ship that moved doesn't move again, one that battled doesn't battle again, no card is drawn, and online the other player must agree first. In new games. (These details are provisional and still to be confirmed by Mark.)
 - Messages in the chat now start "Neptune:" instead of an internal tag, and About shows the module's full name.

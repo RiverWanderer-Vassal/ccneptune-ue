@@ -21,7 +21,8 @@ import java.util.function.Consumer;
  *
  * <p>How a computer is judged (Mark, 1 Jan 2027, 23:26: "When I say "setup", I mean "Preferences" or even just during the
  * initial install"; core v0.246.0): once, the first time a UE module is opened on this computer, before any battle,
- * {@link #measure} times a battlefield-like drawing on a background thread (no window, nothing on the screen). A slow
+ * {@link #measure} times a battlefield-like drawing on a background thread (no window, nothing on the screen), counting
+ * only the module's own work (the thread's processor time, core v0.247.0), never time other programs take. A slow
  * result is timed again a few seconds later, up to {@link #REMEASURE_TRIES} times, and only a drawing slow every time
  * answers "slow" (unclear: full graphics). The answer is kept for this computer ({@link #PREF_NODE}) and is never worked out
  * again: not at the next opening, not at a battle's set-up, not in play. Nothing during play can change the graphics; only
@@ -44,7 +45,9 @@ public final class GraphicsPower {
   /** A slow first timing is timed again this often (ms), this many times; a quick one ends it (full graphics). */
   static long REMEASURE_MS = 2_000; static int REMEASURE_TRIES = 3;
   /** Where this computer's one answer is kept (Java user preferences, shared by every UE module: it is the computer's speed). */
-  static String PREF_NODE = "ccue/graphicsPower";
+  static String PREF_NODE = "ccue/graphicsPower2";   // v0.247.0: a new name, so v0.246.0's clock-time answers ("ccue/graphicsPower", a busy computer judged slow for good) are dropped and checked once more
+  /** The answer kept by v0.246.0 (clock time): never read; removed when the new check is kept. */
+  static String OLD_PREF_NODE = "ccue/graphicsPower";
   private static final String CHECKED = "checked", SLOW = "slow";
   private static volatile boolean clearSaved, decided;
 
@@ -86,7 +89,7 @@ public final class GraphicsPower {
   }
   /** What was measured, for the error log and the test report ("drawing 12 ms"). */
   public static String summary() {
-    return "graphics " + mode + (light() ? " LIGHT" : " full") + ": drawing " + ms(measuredMs)
+    return "graphics " + mode + (light() ? " LIGHT" : " full") + ": drawing " + ms(measuredMs) + (countsOwnWork() ? " (own work)" : " (clock)")
         + (measuredMs < 0 && decided ? " (checked when first opened on this computer)" : "");
   }
   private static String ms(double v) { return v < 0 ? "not measured" : Math.round(v) + " ms"; }
@@ -120,11 +123,34 @@ public final class GraphicsPower {
       }
       catch (InterruptedException e) { Thread.currentThread().interrupt(); }
       catch (Throwable e) { /* a drawing that fails says nothing about speed */ }
-      if (ok && pr != null) try { pr.putBoolean(SLOW, measuredSlow); pr.putBoolean(CHECKED, true); pr.flush(); } catch (Exception e) { /* kept for this session only */ }
+      if (ok && measuredSlow && !countsOwnWork()) ok = false;   // slow by the clock alone (a Java without processor time): used now, not kept, so a busy spell is not kept for good
+      if (ok && pr != null) try { pr.putBoolean(SLOW, measuredSlow); pr.putBoolean(CHECKED, true); pr.flush(); dropOld(); } catch (Exception e) { /* kept for this session only */ }
       if (done != null) done.run();
     }, "ccue-graphics-power");
     t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
     return t;
+  }
+  /** The clock of the timed drawing (ns): the drawing thread's own processor time, so only the module's own work counts,
+   *  never the time other programs take the processor from it (core v0.247.0: the clock time judged a fast computer slow
+   *  while it was busy, and since the check runs once, the mistake stuck). Clock time only where Java cannot give it. */
+  /** Drawings per timed reading (their mean is the reading). */
+  static int BATCH = 4;
+  static java.util.function.LongSupplier clock = GraphicsPower::cpuOrWall;
+  private static long now() { return clock.getAsLong(); }
+  private static final java.lang.management.ThreadMXBean THREADS = threads();
+  private static java.lang.management.ThreadMXBean threads() {
+    try {
+      java.lang.management.ThreadMXBean b = java.lang.management.ManagementFactory.getThreadMXBean();
+      if (!b.isCurrentThreadCpuTimeSupported()) return null;
+      if (!b.isThreadCpuTimeEnabled()) b.setThreadCpuTimeEnabled(true);
+      return b.getCurrentThreadCpuTime() >= 0 ? b : null;
+    } catch (Throwable e) { return null; }
+  }
+  /** Whether the check counts processor time (false: clock time, on a Java without it). */
+  public static boolean countsOwnWork() { return THREADS != null; }
+  private static long cpuOrWall() {
+    if (THREADS != null) { long c = THREADS.getCurrentThreadCpuTime(); if (c >= 0) return c; }
+    return System.nanoTime();
   }
   /** As {@link #measure}, on the caller's thread (tests). Returns the time that decided, in ms. */
   public static double measureNow(int w, int h, Consumer<Graphics2D> paint) {
@@ -133,9 +159,9 @@ public final class GraphicsPower {
     for (int i = -1; i < t.length; i++) {
       Graphics2D g = img.createGraphics();
       g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      long t0 = System.nanoTime();
-      try { paint.accept(g); } finally { g.dispose(); }
-      if (i >= 0) t[i] = (System.nanoTime() - t0) / 1e6;
+      long t0 = now();
+      try { for (int j = 0; j < BATCH; j++) paint.accept(g); } finally { g.dispose(); }
+      if (i >= 0) t[i] = (now() - t0) / 1e6 / BATCH;   // several drawings per reading: Windows counts processor time in ~16 ms steps
     }
     Arrays.sort(t);
     double med = t[1];   // the second quickest: other work on the computer (a module still loading) only ever slows a drawing
@@ -180,6 +206,7 @@ public final class GraphicsPower {
   /** Forgets this computer's kept answer, so the next {@link #measure} times it again (tests; a game may offer it in
    *  Settings as "check this computer again"). */
   public static void forgetCheck() { java.util.prefs.Preferences pr = prefs(); if (pr != null) try { pr.remove(CHECKED); pr.remove(SLOW); pr.flush(); } catch (Exception e) { /* nothing kept */ } }
+  private static void dropOld() { try { java.util.prefs.Preferences r = java.util.prefs.Preferences.userRoot(); if (r.nodeExists(OLD_PREF_NODE)) { r.node(OLD_PREF_NODE).removeNode(); r.flush(); } } catch (Exception e) { /* harmless: never read */ } }
   private static java.util.prefs.Preferences prefs() { try { return java.util.prefs.Preferences.userRoot().node(PREF_NODE); } catch (Throwable e) { return null; } }
   /** For tests: forget every verdict and the mode (not the kept answer: {@link #forgetCheck}). */
   public static void reset() {

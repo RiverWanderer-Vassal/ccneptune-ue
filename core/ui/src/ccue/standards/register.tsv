@@ -144,3 +144,4 @@ labels.layout	Labels view: pieces placed by core LabelLayout (table of every fla
 labels.bevel	Labels view: each label face-on and bevelled by core Bevel, no drop shadow (PieceLook.labelCounterBevelled)	code	labelCounterBevelled\(	v0.244.0
 blocks.flatLayout	Flat Blocks view: blocks, Leader, counters and markers placed by core FlatBlocks (markers behind the blocks and the Leader)	code	FlatBlocks\.	v0.241.0
 markers.bevel	Counters and markers lying on hexes (Napoleonics, Ancients, Medieval) in the flat views bevelled by core Bevel, no drop shadow	code	Bevel\.of\(	v0.241.0	ccnue,ccaue,ccmue
+hands.claimRetry	Hidden hands: a busy dice site (429, 5xx) or lost connection is asked again with growing gaps, never taken as another computer holding the hand (core ClaimRetry)	code	ClaimRetry\.of\(	v0.247.0
