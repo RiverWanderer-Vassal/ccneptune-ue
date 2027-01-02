@@ -51,7 +51,7 @@ public final class CCNepUEModule extends AbstractConfigurable implements GameCom
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCNEPUEI\t";
-  public static final String VERSION = "0.0.103";   // package.sh stamps each build; committed with each release
+  public static final String VERSION = "0.0.104";   // package.sh stamps each build; committed with each release
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCNepUEModule instance;
