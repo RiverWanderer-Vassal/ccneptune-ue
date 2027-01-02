@@ -2354,7 +2354,9 @@ public final class BoardCanvas extends JComponent {
           else return;
         }
         if (!c.canActPiece(d, p)) { panel.flash(I18n.t("ui.panel.notYourSection")); return; }
-        if ((orderSwap != null || ordersFull(gm, d)) && fullOrdersClick(gm, d, p)) return;   // every order given: on to movement, or a swap
+        if (orderSwap != null && fullOrdersClick(gm, d, p)) return;   // a swap waiting for its ordered ship
+        if (p.ordered || p.detached) { orderedClick(gm, d, p); return; }   // core v0.250.0: a click never takes an order back
+        if (ordersFull(gm, d) && fullOrdersClick(gm, d, p)) return;   // every order given: a swap
         toggleOrder(p); return;
       }
       case MOVE: {
@@ -2589,6 +2591,27 @@ public final class BoardCanvas extends JComponent {
       g.setColor(new Color(255, 120, 0, (int) (255 * a))); g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 10, 7 }, (float) (ph * 8))); g.draw(hp);
     }
   }
+  /**
+   * A single click on a ship (or admiral) that has its order, while ordering (core OrderedClick, v0.250.0; Mark, 2 Jan 2027,
+   * all five games): it picks the ship up to move. Ordering ends, however many orders are left, and the ship is selected
+   * in the movement phase; Back gives the orders back. Only when ending the ordering rolls nothing and shows no card, and
+   * the ship can move next; otherwise the orders stay and the note says how to take one back (right-click or Back).
+   */
+  void orderedClick(Game gm, Decision d, Piece p) {
+    List<Action> end = Collections.singletonList(new Action(Action.Type.ORDERS_DONE));
+    ccue.ui.OrderedClick.Verdict v = ccue.ui.OrderedClick.judge(end, () -> new Trial(gm.again()),
+        t -> { Decision nd = t.g.decision(); return nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id); });
+    if (v == ccue.ui.OrderedClick.Verdict.STAY) { panel.note(I18n.t("ui.board.orderedStay")); repaint(); return; }
+    int ordered = 0, open = 0;
+    for (int id : d.pieces) { if (gm.piece(id).ordered) ordered++; else open++; }
+    for (Piece q : gm.pieces()) if (q.ordered && q.side == d.side && !d.pieces.contains(q.id)) ordered++;
+    int unused = Math.min(ccue.ui.OrderedClick.unused(d.max, ordered), open);
+    act(new Action(Action.Type.ORDERS_DONE));
+    Game ng = g(); Decision nd = ng == null ? null : ng.decision();
+    if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id)) selected = p.id;
+    if (unused > 0) panel.note(I18n.t("ui.board.orderedPickUp", unused));
+    repaint(); panel.refresh();
+  }
   /** The swap waiting: the piece to take an order ringed. */
   void paintOrderSwap(Graphics2D g) {
     if (orderSwap == null || g() == null) return;
@@ -2671,8 +2694,10 @@ public final class BoardCanvas extends JComponent {
     repaint();
   }
   /** Right-click: the unit's aid and umpire overrides. */
-  void contextMenu(MouseEvent e, Hex h) {
-    if (h == null || g() == null) return;
+  void contextMenu(MouseEvent e, Hex h) { JPopupMenu m = menuFor(e, h); if (m != null) m.show(this, e.getX(), e.getY()); }
+  /** The right-click menu for a hex (null: none). */
+  JPopupMenu menuFor(MouseEvent e, Hex h) {
+    if (h == null || g() == null) return null;
     Game gm = g();
     JPopupMenu m = new JPopupMenu();
     JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
@@ -2684,6 +2709,9 @@ public final class BoardCanvas extends JComponent {
       selected = au.id; repaint(); panel.refresh();
       ccue.ui.UnitMenu.mirror(m, panel.answers);
     }
+    if (panel != null && dd != null && dd.kind == Kind.ORDER && c.canActOn(dd))   // core v0.250.0: an order is taken back here (or by Back), never by a click
+      for (Piece p : new Piece[] { au, gm.leaderAt(h) })
+        if (p != null && gm.canUnorder(p) && c.canActPiece(dd, p)) m.add(item(I18n.t("ui.board.takeBackOrder", I18n.piece(gm, p)), () -> toggleOrder(p)));
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
     // Manual: this side's pieces are changed at once, each a logged override, no reason asked and no agreement
     if (panel != null && gm.historySize() > 0 && gm.anyManual()) {
@@ -2720,6 +2748,8 @@ public final class BoardCanvas extends JComponent {
       o.add(item(I18n.t("ui.board.remove"), () -> panel.overrideWithReason("REMOVE", id)));
       m.add(o);
     }
-    m.show(this, e.getX(), e.getY());
+    return m;
   }
+  /** A hex's middle on this canvas. */
+  Point screenOf(Hex h) { Point2D c = centre(h), s = toScreen(c.getX(), c.getY()); return new Point((int) Math.round(s.getX()), (int) Math.round(s.getY())); }
 }
