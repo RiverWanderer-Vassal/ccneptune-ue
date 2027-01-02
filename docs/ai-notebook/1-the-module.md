@@ -1,30 +1,29 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.102: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.103: module description and reuse guide
 
-Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.244.0 (080ffc9)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (2 Jan 2027, cc-ue-core v0.249.0 (d107865)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.102; **library description:** Taking Neptune fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.244.0 (080ffc9))
+- **Version:** 0.0.103; **library description:** Taking Neptune fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.249.0 (d107865))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
 
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.102
+### What is new in 0.0.103
 
 ```
-0.0.102 (1 Jan 2027) - Catch-up, pieces laid out as in every game, Escape for the hand
-- More… › Catch-up: after your turn has ended, and until the other side plays its Command card, you can finish what your last card still allowed: order, move and battle with ships you could still use. A ship that moved doesn't move again, one that battled doesn't battle again, no card is drawn, and online the other player must agree first. In new games. (These details are provisional and still to be confirmed by Mark.)
-- Messages in the chat now start "Neptune:" instead of an internal tag, and About shows the module's full name.
-- Pieces in their hexes (Mark, 1 Jan 2027, all modules): Labels and One block place the ship and its admiral as every game now does, the admiral showing up and to his ship's right, behind it, everything using the hex well. Labels are face-on with a bevelled edge, the admiral's too. One block is a little smaller (85% of the labels) with a thicker block, and now tilts with the battlefield.
-- Blocks view: a ship's blocks stand in one file, each behind stepped up and to the right, at their true size and with their top and side showing, the admiral behind on the left; the group is centred in its hex.
-- Escape opens and closes your hand's window (it no longer opens the Player Aids). Closing the hand's window only closes it: the card count by your army's name opens it again, and it opens by itself when you need to play a card.
-- Turn-based games on the server now use the code every game shares. Nothing changes in how they play.
+0.0.103 (2 Jan 2027) - The hand in its own window, steadier online hands
+- Graphics: whether a computer is too slow for full graphics is now checked once, the first time the module is opened on it, and never during play. It counts only the module's own drawing work, so a computer that is busy with other programs is not marked slow. A computer that was wrongly judged too slow gets full graphics back by itself. Your own Graphics choice in Settings (Automatic, Full or Light) still decides.
+- Dice thrown onto the battlefield: the battlefield stops redrawing itself as soon as the dice are down, even if lighter graphics came on while they were in the air.
+- Hidden hands: if the dice site was busy when you opened a game, your own cards could stay face down for good, with a wrong line saying another computer held them. Now the module simply asks again a few seconds later and your hand shows by itself.
+- The hand now has its own window by default, and the battlefield uses the room the hand's strip took. The window appears once the cards are dealt, sized just right for your hand with the cards across its full width (a hand of six is one card wider than a hand of five), and it first opens where it hides the fewest of your own ships. Move or resize it and it stays as you left it; drag it to the top or the left edge with Shift held to put the hand back on the screen.
+- Games started with this build ask anyone on an older Neptune module to update before they join or open them, so both computers always play the same rules.
 ```
 
 ### Materials in the module
