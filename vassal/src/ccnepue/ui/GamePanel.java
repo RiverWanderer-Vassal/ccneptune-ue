@@ -507,8 +507,8 @@ public final class GamePanel extends JPanel {
     return m;
   }
   /** Lays the screen out for the hand's place. BAND: the hand across the top under the side bars, with the card table
-   *  and the buttons at its right end; the battle log alone on the right, and when the log is in its own window the
-   *  battlefield takes the whole width. COLUMN: the hand down the left (as before). WINDOW: no hand on the screen. */
+   *  at its right end; the battle log on the right with the commands panel at its foot, and when the log is in its own
+   *  window the panel alone at the foot of that column. COLUMN: the hand down the left (as before). WINDOW: no hand on the screen. */
   void placeHands() {
     String mode = handMode() + (logWin != null ? "+L" : "");
     if (mode.equals(placed)) return;
@@ -530,12 +530,13 @@ public final class GamePanel extends JPanel {
       if (!handOut) band.add(hand, BorderLayout.CENTER);
       bandRight.add(table, BorderLayout.WEST);
       // the commands panel at the foot of the side column, under the battle log (core standard tools.underLog, v0.199.6;
-      // Mark 30 Dec 2026: "It was great in the bottom right corner below the combat log"); in the band only when the log is out
-      if (logOut) bandRight.add(tools, BorderLayout.EAST); else east.add(tools, BorderLayout.SOUTH);
+      // Mark 30 Dec 2026: "It was great in the bottom right corner below the combat log"), also when the log is in a window
+      // of its own: the column then holds the panel alone (the standard: "the panel stays at the foot of the side column")
+      east.add(tools, BorderLayout.SOUTH);
       band.add(bandRight, BorderLayout.EAST);
       north.remove(sidesPanel); north.add(sidesPanel, BorderLayout.NORTH); north.add(band, BorderLayout.CENTER);
-      if (logOut) add(centreSlot, BorderLayout.CENTER);
-      else { east.add(logDock, BorderLayout.CENTER); right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false; add(right, BorderLayout.CENTER); }
+      if (!logOut) east.add(logDock, BorderLayout.CENTER);
+      right.setLeftComponent(centreSlot); right.setRightComponent(east); eastPlaced = false; add(right, BorderLayout.CENTER);
     } else {
       north.remove(sidesPanel); north.add(sidesPanel, BorderLayout.CENTER);
       eastTop.add(table, BorderLayout.NORTH); east.add(eastTop, BorderLayout.NORTH);
@@ -620,6 +621,16 @@ public final class GamePanel extends JPanel {
   public boolean flipPending() { return flipTimer != null && flipTimer.isRunning(); }
 
   /** Rebuild everything from the engine state. */
+  /**
+   * Before the start, the same battle with its opening deal made on a copy, so the side bars show each side's Command
+   * cards as the battle will begin (core OpeningCounts, v0.254.0; Mark, 2 Jan 2027: "same principle of using the
+   * card/tokens icons to show starting counts ... apply to all C&C Modules"). Only the numbers are read from the copy,
+   * never its cards. A game under way: itself. Neptune's side bars have no counters, only the hand.
+   */
+  Game opening(Game g) {
+    return openingCounts.of(g, g.historySize() > 0, g.scenario, () -> { Game t = new Game(g.scenario, new Random()); t.start(); return t; });
+  }
+  private final ccue.ui.OpeningCounts<Game> openingCounts = new ccue.ui.OpeningCounts<>();
   public void refresh() {
     c.beforeRefresh();
     Game g = c.game();
@@ -1562,6 +1573,8 @@ public final class GamePanel extends JPanel {
     Rectangle clockArea;
     /** Where the hand icon with its card count is drawn, or null. */
     Rectangle cardArea;
+    /** The objectives' icons as painted, and their hovers. */
+    final java.util.List<Rectangle> objRects = new ArrayList<>(); final java.util.List<String> objTips = new ArrayList<>();
     StatusBar() {
       setPreferredSize(new Dimension(400, H));
       addMouseListener(new MouseAdapter() {
@@ -1642,8 +1655,24 @@ public final class GamePanel extends JPanel {
       String bl = compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need);
       if (gr.getFontMetrics().stringWidth(bl) > Math.max(40, avail)) { bl = have + " / " + need; }   // the short form, never cut
       gr.drawString(bl, bx, compact ? 15 : 13);
+      // the side's objectives beside its banners (core ObjectiveIcons, standard "Objective icons on the side bars", as CCA
+      // UE): a hex in the army's tint with the objective's terrain, the hourglass for a banner held only while the hexes
+      // are, the count of hexes on its tag; grey while it scores nothing now; a hover for each
+      objRects.clear(); objTips.clear();
+      {
+        java.util.List<Object[]> objs = objectives(g, s);   // {tile, temporary, tag, now, tip}
+        int os = ih, oStep = os + 5, used = Math.max(gr.getFontMetrics().stringWidth(bl), slots * step), room = avail - used - 8;
+        java.util.List<Object[]> fitted = ccue.ui.ObjectiveIcons.fit(objs, o -> oStep, o -> (Integer) o[3] > 0, Math.max(0, room));
+        int ox0 = mirror ? bx - 8 - fitted.size() * oStep : bx + used + 8;
+        for (int i = 0; i < fitted.size(); i++) {
+          Object[] o = fitted.get(i); int ox = ox0 + i * oStep;
+          Color oBack = (Integer) o[3] > 0 || !(Boolean) o[1] ? ccue.ui.ObjectiveIcons.tint(board.sideColor(s)) : new Color(150, 150, 150);
+          ccue.ui.ObjectiveIcons.paint(gr, ox, by, os, (BufferedImage) o[0], oBack, (Boolean) o[1], (String) o[2], 1f);
+          objRects.add(new Rectangle(ox, by, os, os)); objTips.add((String) o[4]);
+        }
+      }
       // the hand as a card back with its number (core CountIcons, standard "Side bar counts as icons", as CCN UE)
-      int handN = g.handShown(s);
+      int handN = opening(g).handShown(s);   // before the start: the opening deal (core OpeningCounts)
       java.util.List<ccue.ui.CountIcons.Count> counts = java.util.Collections.singletonList(new ccue.ui.CountIcons.Count("cmd", handN, I18n.t("ui.panel.cnt.cmd", handN), true, Art.get("Command_card_back.png"), null, null, null));
       int cx0 = bx + gr.getFontMetrics().stringWidth(bl) + (compact ? 8 : 12);
       cardArea = null;
@@ -1656,17 +1685,58 @@ public final class GamePanel extends JPanel {
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(fullName)).append("</b><br>").append(BattleNotes.esc(fullSub)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
-      tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", g.handShown(s)));
+      tip.append("<br>").append(I18n.t("ui.panel.cnt.cmd", handN));
       if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("; ").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
+    }
+    @Override public String getToolTipText(MouseEvent e) {
+      for (int i = 0; i < objRects.size() && i < objTips.size(); i++) if (objRects.get(i).contains(e.getPoint())) return "<html>" + objTips.get(i) + "</html>";
+      return super.getToolTipText(e);
     }
     Font fit(Graphics2D gr, Font f, String t, int w, float min) {
       while (gr.getFontMetrics(f).stringWidth(t) > w && f.getSize2D() > min) f = f.deriveFont(f.getSize2D() - 0.5f);
       return f;
     }
   }
+  /** A side's objectives for the bar: {tile, temporary, tag, now, hover} each, in the scenario's order (as CCA UE). Held
+   *  hexes (hold:) give a banner only while held (temporary); camp raids and exits for good. An exit by a side's edge
+   *  (Actium: ships carrying an admiral leaving by the enemy's edge) has no one hex: a plain hex in the army's tint. */
+  static java.util.List<Object[]> objectives(Game g, Side s) {
+    java.util.List<Object[]> out = new ArrayList<>(); Scenario sc = g.scenario;
+    java.util.function.Function<String, String> t = I18n::t;
+    for (Scenario.Hold h : sc.holds) {
+      Set<ccnepue.engine.Board.Hex> hx = holdHexes(g, h);
+      if (h.side != s || hx.isEmpty()) continue;
+      int now = 0; for (ccnepue.engine.Board.Hex x : hx) { Piece u = g.unitAt(x); if (u != null && u.side == s) now++; }
+      ccnepue.engine.Board.Hex first = hx.iterator().next();
+      String tag = ccue.ui.ObjectiveIcons.tag(false, hx.size() > 1, false, hx.size());
+      String place = BattleNotes.esc(I18n.cap(I18n.describe(g, first)));
+      out.add(new Object[] { objTile(g, first), true, tag, now, ccue.ui.ObjectiveIcons.tip(place, false, true, now, t, n -> I18n.t("ui.panel.objNow", n)) });
+    }
+    for (Scenario.CampRaid c : sc.campRaids) {
+      if (c.side != s || c.hexes.isEmpty()) continue;
+      int now = 0; for (ccnepue.engine.Board.Hex x : c.hexes) { Piece u = g.unitAt(x); if (u != null && u.side == s) now++; }
+      ccnepue.engine.Board.Hex first = c.hexes.iterator().next();
+      String place = BattleNotes.esc(I18n.cap(I18n.describe(g, first)));
+      out.add(new Object[] { objTile(g, first), false, ccue.ui.ObjectiveIcons.tag(false, c.hexes.size() > 1 && c.min <= 1, c.min > 1, c.hexes.size()), now, "<b>" + place + "</b>: " + I18n.t("ui.panel.objTipPerm") });
+    }
+    for (Scenario.Exit e : sc.exits) {
+      if (e.side != s) continue;
+      if (e.hexes.isEmpty()) { out.add(new Object[] { null, false, null, 1, I18n.t("ui.panel.objTipPerm") }); continue; }
+      ccnepue.engine.Board.Hex first = e.hexes.iterator().next();
+      String place = BattleNotes.esc(I18n.cap(I18n.describe(g, first)));
+      out.add(new Object[] { objTile(g, first), false, null, 1, "<b>" + place + "</b>: " + I18n.t("ui.panel.objTipPerm") });
+    }
+    return out;
+  }
+  /** A hold's hexes: its own, or every hex of its terrain. */
+  static Set<ccnepue.engine.Board.Hex> holdHexes(Game g, Scenario.Hold h) {
+    if (!h.hexes.isEmpty() || h.terrain == null) return h.hexes;
+    Set<ccnepue.engine.Board.Hex> out = new LinkedHashSet<>(); for (ccnepue.engine.Board.Hex x : g.board.allHexes()) if (g.board.terrain(x) == h.terrain) out.add(x); return out;
+  }
+  static BufferedImage objTile(Game g, ccnepue.engine.Board.Hex h) { String f = BoardCanvas.tileFor(g.board.terrain(h)); return f == null ? null : Art.get(f); }
   /** A card as core HandOrder sees it: a Section card for one section (with its orders), one for several, or a Tactic card. */
   static ccue.engine.HandOrder.Card handCard(Card c) {
     String name = I18n.card(c);
