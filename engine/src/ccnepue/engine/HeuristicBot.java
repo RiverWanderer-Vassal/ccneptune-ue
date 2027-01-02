@@ -30,6 +30,12 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
   static final double W_DANGER = w("danger", 0.6), W_SUPPORT = w("support", 0.15), W_CLOSER = w("closer", 0.08), W_BANNER = w("banner", 2.5),
     W_BACK = w("back", 0.9), MIN_ATTACK = w("minAttack", -0.3),
     W_URGE = w("urge", 0.03), URGE_FROM = w("urgeFrom", 8);
+  /** Ships far from the enemy close in (Neptune 0.0.105, first turns: ships ordered and none moved, Arginusae games 1a088b,
+   *  889375, ad2642). The pull toward the enemy stopped at 8 hexes, and Neptune's fleets start 9 or more apart, so no move
+   *  gained anything, while leaving the line cost its support. Now the pull runs to {@code ai.farCap} hexes (16) and support
+   *  counts only within {@code ai.supportReach} hexes of an enemy (5), where it matters. {@code ai.farPull=0} is the old way. */
+  static final double FAR_CAP = w("farCap", 16), SUPPORT_REACH = w("supportReach", 5);
+  public boolean farPull = !"0".equals(System.getProperty("ai.farPull", "1"));
 
   private String reason = "";
   public String reason() { return reason; }
@@ -181,9 +187,10 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
   static double closer(Game g, Side s) { return W_CLOSER + W_URGE * Math.max(0, g.sideTurns(s) - URGE_FROM); }
   /** A hex's worth to a unit: its best strike less the danger, with support and ground gained. */
   double hexValue(Game g, Piece p, Hex h, boolean mayBattle) {
-    double v = bestShot(g, p, h, mayBattle, null) - W_DANGER * danger(g, p, h) + W_SUPPORT * Math.min(2, friends(g, h, p.side, p));
     int de = distEnemy(g, h, p.side);
-    if (!(p.missile() && de >= 2 && de <= p.range())) v -= closer(g, p.side) * Math.min(8, de);
+    double v = bestShot(g, p, h, mayBattle, null) - W_DANGER * danger(g, p, h);
+    if (!farPull || de <= SUPPORT_REACH) v += W_SUPPORT * Math.min(2, friends(g, h, p.side, p));
+    if (!(p.missile() && de >= 2 && de <= p.range())) v -= closer(g, p.side) * Math.min(farPull ? FAR_CAP : 8, de);
     if (p.blocks <= 1) v -= 0.3 * Math.max(0, 4 - de);   // a unit near its end keeps away
     return v;
   }
