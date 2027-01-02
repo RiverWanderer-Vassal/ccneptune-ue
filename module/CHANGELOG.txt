@@ -1,3 +1,5 @@
+0.0.105 (not yet released)
+- Ordering: a click on a ship that already has its order now picks it up to move: ordering ends there, even with orders left, and the note says how many were unused. Back gives them back. A click never takes an order back any more: right-click the ship and choose "Take back the order of…", or press Back. (Mark, 2 Jan 2027, all five games.)
 0.0.104 (2 Jan 2027) - Real dice against the computer and after Back
 - Against the computer, the computer's dice could come up the same every time: each roll it made while its Command card was still on show used one fixed set of dice (builds 0.0.91 to 0.0.103). Its rolls are now real chance again.
 - Dice rolled on this computer alone (against the computer, solo, both sides here, or a two-player game without the online dice while the other player was away) followed a fixed sequence after opening a saved game, Back or Reset, the same every time from that point. They are now real chance. A double-click that skips to the next phase no longer reuses dice either. Two-player games with the online dice (the usual way), and live games with both players connected, were never affected.

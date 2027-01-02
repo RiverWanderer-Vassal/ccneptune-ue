@@ -72,6 +72,7 @@ handWindow.core	The hand window names whose hand it is (core HandWindow: "<army>
 backReset.core	Back and Reset in the prompt strip (core BackReset; no Un-order buttons)	code	BackReset\.add\(	v0.180.0
 backReset.noUnorder	Back and Reset in the prompt strip: no "Un-order <unit>" buttons	no-text	(?m)^Un-order \{0\}$	v0.180.0
 doubleClick.core	Clicks: a double-click ends the phase (core DoubleClick)	code	DoubleClick\.judge\(	v0.180.0
+orderedClick.core	Clicks: a click on an ordered unit picks it up, never takes its order back (core OrderedClick)	code	OrderedClick\.judge\(	v0.250.0
 blocks.mountedFile	Blocks stand on the ground of their hex (mounted files at the core spacing)	code	mountedFile\(	v0.181.0	ccnue,ccaue,ccmue,ccsbue
 leader.standardTucked	Leaders as a standard or a block (a standard tucked in beside its unit)	code	standardAt\(	v0.181.0	ccaue,ccmue
 cards.help	Special cards (never Command cards) carry a "?" help mark at the bottom right (core CardHelp)	code	CardHelp\.	v0.182.0	ccnue,ccsbue

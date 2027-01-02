@@ -496,7 +496,7 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
       if (hintNow(p) && !zoomedNow(p, rr)) caption(g0, rr, true, 17);
     }
     if (unit != null && el >= FLY_MS && el < FLY_MS + hold) {   // a line to the piece it is played on
-      Graphics2D gl = (Graphics2D) g0.create();
+      Graphics2D gl = onBoardPlane(g0);
       gl.setColor(new Color(240, 200, 60, 200)); gl.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] { 10, 8 }, 0));
       double ex = cx + (unit.getX() < cx ? -w / 2 : w / 2);
       gl.draw(new Line2D.Double(ex, cy, unit.getX(), unit.getY()));
@@ -504,6 +504,10 @@ public abstract class CardLanding<S, P extends CardLanding.Play<S>> {
       gl.dispose();
     }
   }
+  /** Graphics, to be disposed of, for what lies on the battlefield and does not stand up: the line to a marker card's piece
+   *  and the outline round it (pieceRing). A game with a tilted battlefield returns graphics that draw in perspective;
+   *  drawn upright, the hex's outline did not fit its hex (Mark's Marengo game, 2 Jan 2027). */
+  protected Graphics2D onBoardPlane(Graphics2D g) { return (Graphics2D) g.create(); }
   /** The outline drawn round the piece a marker card is played on (CCN: its hex), or null. */
   protected Shape pieceRing(Point2D centre) { return null; }
 
