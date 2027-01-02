@@ -480,7 +480,7 @@ public final class GamePanel extends JPanel {
       @Override public int handSize() { return entitledHand(); }
       @Override public int otherRows() { return 0; }   // Command cards only (one group)
       @Override public Dimension cardShape() { return new Dimension(HandBar.CW, HandBar.CH); }
-      @Override public java.util.List<Rectangle> ownPieces() { return board.ownPieces(hand.handSide()); }
+      @Override public java.util.List<Rectangle> ownPieces() { Side hs = hand.handSide(); return board.ownPieces(hs, c.isHotSeat() && hs != null ? hs == Side.TOP : board.flipped); }   // hot seat: as the battlefield will be turned for the side to play (scheduleFlip)
       @Override public JComponent board() { return board; }   // a window never placed opens over the battlefield only: the prompt, side bars and log stay clear
       @Override public void made(Window w) { if (w instanceof RootPaneContainer) ((RootPaneContainer) w).getRootPane().putClientProperty("ccnepue.keep", true); }
     });

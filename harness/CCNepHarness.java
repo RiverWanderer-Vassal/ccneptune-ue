@@ -415,7 +415,12 @@ public class CCNepHarness {
         if (landed > 0) { snap(gm, out + "/3b_card_landed.png"); cardShot = true; }
         Thread.sleep(3500); idle();
         cardsGone = cardsOnBoard(gm) == 0;
-        log.println("RESULT card landing: " + (landed > 0 && cardsGone ? "OK" : "FAIL") + " (on the battlefield " + landed + ", gone to In Play after " + cardsGone + ")");
+        // with the hand in its own window (the default since core v0.248.0), nothing lands: straight to In Play (standards
+        // "A card played lands where it acts": "With the hand in its own window, nothing lands")
+        ccnepue.ui.GamePanel gpw = (ccnepue.ui.GamePanel) findComp(gm.getPlayerWindow(), ccnepue.ui.GamePanel.class);
+        boolean inWindow = gpw != null && gpw.handWin != null && gpw.handWin.isShowing();
+        if (inWindow) cardShot = true;
+        log.println("RESULT card landing: " + ((inWindow ? landed == 0 : landed > 0) && cardsGone ? "OK" : "FAIL") + " (hand in its window " + inWindow + ", on the battlefield " + landed + ", gone to In Play after " + cardsGone + ")");
         if (!cardShot) cardShot = true;
       }
       // unit states (core UnitStates): an ordered ship with nothing left to do is grey at once, the others still lit
