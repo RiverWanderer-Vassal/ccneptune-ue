@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "Standard",
  "ui.browser.fmtTip": "Show only scenarios for this battlefield: Standard or Epic.",
  "ui.browser.groupBy": "Group by:",
+ "ui.browser.grp.options": "Options",
+ "ui.browser.grp.players": "Players",
  "ui.browser.hiddenHands": "Hidden hands",
  "ui.browser.hiddenHandsTip": "The Command cards are dealt online, so neither computer holds the other player's hand: your opponent's cards are only backs until they are played. Swell and Squall are shown the moment they are drawn. Needs online dice; untick for a casual game.",
  "ui.browser.historical": "Historical command",

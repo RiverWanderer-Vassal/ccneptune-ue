@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "Standard",
  "ui.browser.fmtTip": "Afficher seulement les scénarios pour ce champ de bataille : Standard ou EPIC.",
  "ui.browser.groupBy": "Regrouper par :",
+ "ui.browser.grp.options": "Options",
+ "ui.browser.grp.players": "Joueurs",
  "ui.browser.hiddenHands": "Mains cachées",
  "ui.browser.hiddenHandsTip": "Les cartes de commandement sont distribuées en ligne, si bien qu'aucun ordinateur ne détient la main de l'autre joueur : les cartes de votre adversaire ne sont que des dos jusqu'à ce qu'elles soient jouées. Houle et Grain sont montrés dès qu'ils sont piochés. Nécessite les dés en ligne ; décochez pour une partie détendue.",
  "ui.browser.historical": "Commandement historique",

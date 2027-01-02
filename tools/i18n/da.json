@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "Standard",
  "ui.browser.fmtTip": "Vis kun scenarier til denne slagmark: Standard eller EPIC.",
  "ui.browser.groupBy": "Gruppér efter:",
+ "ui.browser.grp.options": "Indstillinger",
+ "ui.browser.grp.players": "Spillere",
  "ui.browser.hiddenHands": "Skjulte hænder",
  "ui.browser.hiddenHandsTip": "Kommandokortene gives online, så ingen computer har den anden spillers hånd: din modstanders kort er kun bagsider, indtil de spilles. Dønning og Byge vises, så snart de trækkes. Kræver onlineterninger; fjern fluebenet for et afslappet spil.",
  "ui.browser.historical": "Historisk kommando",

@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "スタンダード",
  "ui.browser.fmtTip": "この戦場のシナリオのみ表示：スタンダードまたはEPIC。",
  "ui.browser.groupBy": "グループ化：",
+ "ui.browser.grp.options": "オプション",
+ "ui.browser.grp.players": "プレイヤー",
  "ui.browser.hiddenHands": "手札を隠す",
  "ui.browser.hiddenHandsTip": "命令カードはオンラインで配られるので、どちらのコンピューターも相手の手札を持ちません。相手のカードはプレイされるまで裏面だけです。うねりとスコールは引いた瞬間に公開されます。オンラインダイスが必要です。気軽なゲームではチェックを外してください。",
  "ui.browser.historical": "史実の指揮",

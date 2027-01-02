@@ -152,3 +152,4 @@ versions.core	Module versions: a game's needs from core RuleVersions, every new 
 pressCheck.core	A press means what is drawn there, on every board (core PressCheck)	code	PressCheck\.(measure|hexAt)\(	v0.252.0
 openingCounts.core	Opening counts by icon before the start, the Command size always shown (core OpeningCounts)	code	OpeningCounts	v0.254.0
 centredPair.core	A unit with no Leader and its counters stand centred in the hex together (core CentredPair)	code	CentredPair\.shift\(	v0.254.0
+browserFrame.core	Scenario browser: one frame for every game, the set-up column on the right (core BrowserFrame)	code	BrowserFrame\.lay\(	v0.256.0

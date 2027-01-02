@@ -26,6 +26,7 @@ ccnepue.ui.HandStripCheck engine/src/ccnepue/scenarios/N0*.txt
 ccnepue.ui.HandWindowShot engine/src/ccnepue/scenarios/N02.txt /tmp/ccue-hand-window | timeout: 300
 ccnepue.ui.ManifestPrivacyCheck engine/src/ccnepue/scenarios/N0*.txt | timeout: 900
 ccnepue.ui.PassPlayManifestCheck engine/src/ccnepue/scenarios/N0*.txt | timeout: 900
+ccnepue.ui.BrowserFrameCheck | timeout: 300
 
 # not run here, each with its reason:
 # not run: ccnepue.engine.ServiceRollTest (needs the dice service, live or a local copy)

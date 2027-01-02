@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "Estándar",
  "ui.browser.fmtTip": "Mostrar solo escenarios para este campo de batalla: Estándar o EPIC.",
  "ui.browser.groupBy": "Agrupar por:",
+ "ui.browser.grp.options": "Opciones",
+ "ui.browser.grp.players": "Jugadores",
  "ui.browser.hiddenHands": "Manos ocultas",
  "ui.browser.hiddenHandsTip": "Las cartas de mando se reparten en línea, así que ningún ordenador tiene la mano del otro jugador: las cartas de tu rival son solo dorsos hasta que se juegan. Marejada y Turbonada se muestran en cuanto se roban. Necesita dados en línea; desmárcalo para una partida informal.",
  "ui.browser.historical": "Mando histórico",

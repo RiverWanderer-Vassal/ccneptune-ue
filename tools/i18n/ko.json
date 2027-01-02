@@ -1024,6 +1024,8 @@
  "ui.browser.fmt.standard": "스탠더드",
  "ui.browser.fmtTip": "이 전장의 시나리오만 표시: 표준 또는 EPIC.",
  "ui.browser.groupBy": "그룹 기준:",
+ "ui.browser.grp.options": "옵션",
+ "ui.browser.grp.players": "플레이어",
  "ui.browser.hiddenHands": "손패 숨기기",
  "ui.browser.hiddenHandsTip": "명령 카드는 온라인으로 나눠 주므로 어느 컴퓨터도 상대의 패를 갖지 않습니다. 상대의 카드는 낼 때까지 뒷면만 보입니다. 너울과 돌풍은 뽑는 즉시 공개됩니다. 온라인 주사위가 필요하며, 가벼운 게임이라면 체크를 해제하십시오.",
  "ui.browser.historical": "역사적 지휘",

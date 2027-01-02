@@ -289,7 +289,9 @@ public final class ScenarioBrowser extends JPanel {
     setBorder(new CompoundBorder(new LineBorder(new Color(0x8c7a52), 3), new EmptyBorder(12, 14, 12, 14)));
 
     JLabel title = new JLabel("<html><span style='font-size:18pt'><b>Commands &amp; Colors: Neptune</b></span> &nbsp; " + I18n.t("ui.browser.version", version) + "</html>");
-    add(title, BorderLayout.NORTH);
+    // the header in a dark bar, as Ancients' (core BrowserLook.Rounded)
+    JPanel header = new ccue.ui.BrowserLook.Rounded(new BorderLayout(10, 0), ccue.ui.BrowserLook.INK, null, 10); header.setBorder(new EmptyBorder(8, 14, 8, 10));
+    title.setForeground(ccue.ui.BrowserLook.CREAM); header.add(title, BorderLayout.CENTER);
 
     JPanel left = new JPanel(new BorderLayout(4, 4)); left.setOpaque(false);
     search.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.searchTip")));
@@ -336,12 +338,7 @@ public final class ScenarioBrowser extends JPanel {
     left.add(ts);
     count.setFont(count.getFont().deriveFont(11f));
     JPanel lb = new JPanel(new BorderLayout(4, 2)); lb.setOpaque(false); lb.add(count, BorderLayout.CENTER);
-    if (onNewScenario != null) {   // New scenario… (core standards, as CCA and CCN UE): an empty battlefield or a copy of the one chosen
-      JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.newScenarioTip")));
-      ns.addActionListener(e -> newScenario()); lb.add(ns, BorderLayout.SOUTH);
-    }
     left.add(lb, BorderLayout.SOUTH);
-    add(left, BorderLayout.WEST);
 
     // the middle column laid out by core (BrowserColumn, v0.186.0; Mark, 30 Dec 2026, "I mean CCN does this, can't you make
     // that core and use the same ?"): heading, the map and details' split, the tour's card, the tour buttons with the page
@@ -367,10 +364,10 @@ public final class ScenarioBrowser extends JPanel {
     ccue.ui.LessonCoach.feedbackKey(feedback);   // Ctrl/Cmd+J (core v0.206.0)
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online); ob.add(feedback);
     right.add(ob, ccue.ui.BrowserColumn.ENDS);
-    add(right, BorderLayout.CENTER);
 
-    JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
-    JPanel sides = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); sides.setOpaque(false);
+    // the set-up column on the right (core BrowserFrame, v0.256.0; Mark, 2 Jan 2027): the groups top to bottom, rows
+    // wrapping to the column's width, Start at its foot
+    JPanel sides = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); sides.setOpaque(false);
     sides.add(new JLabel(I18n.t("ui.browser.playAs")));
     taken = takenSides;
     for (String sd : new String[] { TOP, BOTTOM, RANDOM, SOLO, OBSERVER }) {
@@ -380,8 +377,7 @@ public final class ScenarioBrowser extends JPanel {
     freeSides();
     JRadioButton cur = sideButtons.get(currentSide == null ? SOLO : currentSide);
     (cur != null && cur.isEnabled() ? cur : sideButtons.get(SOLO)).setSelected(true);
-    JPanel opts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); opts.setOpaque(false);
-    opts.add(new JLabel(I18n.t("ui.browser.options")));
+    JPanel opts = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); opts.setOpaque(false);
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
     secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.fairplay.onlineTip" : "ui.browser.secureDiceOff") + "</body></html>");
     if (SERVICE_DICE_OFFERED) opts.add(secureDice);
@@ -393,15 +389,15 @@ public final class ScenarioBrowser extends JPanel {
     }
     // (no solo card systems in Neptune: the Ancients ones are inherited and dormant, so not offered)
     soloSystem.setSelectedIndex(0);
-    optionalRules.setOpaque(false); opts.add(new JLabel("  ")); opts.add(optionalRules);
+    optionalRules.setOpaque(false); opts.add(optionalRules);
     touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
-    opts.add(new JLabel("  ")); opts.add(touchMove);
+    opts.add(touchMove);
     confirmRolls.setOpaque(false); confirmRolls.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.confirmRollsTip") + "</body></html>");
     confirmRolls.addActionListener(e -> confirmRollsSet = true);
-    opts.add(new JLabel("  ")); opts.add(confirmRolls);
+    opts.add(confirmRolls);
     playManual.setOpaque(false); playManual.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.playManualTip") + "</body></html>");
     secureDice.addActionListener(e -> { playManual.setEnabled(!secureDice.isSelected()); if (secureDice.isSelected()) playManual.setSelected(false); });
-    opts.add(new JLabel("  ")); opts.add(playManual);
+    opts.add(playManual);
     JPanel teamRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); teamRow.setOpaque(false);
     teamRow.add(new JLabel(I18n.t("ui.browser.players")));
     players.setToolTipText("<html><body style='width:380px'>" + I18n.t("ui.browser.playersTip") + "</body></html>");
@@ -420,7 +416,7 @@ public final class ScenarioBrowser extends JPanel {
     seat.addActionListener(e -> refreshPreview());
     soloSystem.addActionListener(e -> soloEnable());
     players.addActionListener(e -> { seatsEnable(); opponentEnable(); refreshPreview(); });
-    JPanel whereRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); whereRow.setOpaque(false);
+    JPanel whereRow = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); whereRow.setOpaque(false);
     whereRow.add(new JLabel(I18n.t("ui.browser.where")));
     for (String w : new String[] { HERE, ONLINE, EMAIL }) {
       JRadioButton rb = new JRadioButton(I18n.t("ui.browser.where." + w)); rb.setOpaque(false);
@@ -437,13 +433,11 @@ public final class ScenarioBrowser extends JPanel {
     java.util.Set<ccue.ui.PlayModes.Mode> shown = EnumSet.allOf(ccue.ui.PlayModes.Mode.class);
     if (opponentLevels.isEmpty()) shown.remove(ccue.ui.PlayModes.Mode.COMPUTER);   // no computer player here
     modes = new ccue.ui.PlayModes(k -> I18n.t("ui." + k), shown, this::setMode);
-    JPanel modeRow = new JPanel(new BorderLayout(8, 0)); modeRow.setOpaque(false);
-    modeRow.add(new JLabel(I18n.t("ui.browser.mode")), BorderLayout.WEST); modeRow.add(modes, BorderLayout.CENTER);
-    sidesRow = sides; this.whereRow = whereRow; optsRow = opts;
-    JPanel mid = new JPanel(); mid.setLayout(new BoxLayout(mid, BoxLayout.Y_AXIS)); mid.setOpaque(false);
-    for (JComponent c : new JComponent[] { modeRow, sides, whereRow, opts }) { c.setAlignmentX(0f); mid.add(c); }
-    bottom.add(mid, BorderLayout.CENTER);
-    start.setFont(start.getFont().deriveFont(Font.BOLD, 14f));
+    // titled groups, as Ancients' (core BrowserLook.group): How do you want to play?, Players, Options
+    JPanel playGroup = ccue.ui.BrowserLook.group(I18n.t("ui.browser.mode"), modes);
+    playersGroup = ccue.ui.BrowserLook.group(I18n.t("ui.browser.grp.players"), sides, whereRow);
+    JPanel optsGroup = ccue.ui.BrowserLook.group(I18n.t("ui.browser.grp.options"), opts);
+    sidesRow = sides; this.whereRow = whereRow; optsRow = optsGroup;
     start.addActionListener(e -> {
       if (selected == null || !selected.ready()) return;
       String side = SOLO;
@@ -456,19 +450,16 @@ public final class ScenarioBrowser extends JPanel {
       if (seat.isEnabled() && seat.getSelectedIndex() >= 0) side = seatChoice(side, Seats.positions(playerCount()).charAt(seat.getSelectedIndex()));
       onStart.accept(selected.code, side);
     });
-    // beside Start, stacked: Join an open game… and Open a file… (as the other games' browsers)
-    JPanel startBox = new JPanel(new BorderLayout(8, 0)); startBox.setOpaque(false);
+    // beside Start, stacked: Join an open game…, Open a file…, New scenario… (core BrowserFrame.setUpColumn's order)
     List<JButton> alts = new ArrayList<>();
     if (onJoin != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.joinTip"))); jg.addActionListener(e -> onJoin.run()); alts.add(jg); }
     if (onOpen != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.front.openTip"))); of.addActionListener(e -> onOpen.run()); alts.add(of); }
-    if (!alts.isEmpty()) {
-      JPanel alt = new JPanel(new GridLayout(alts.size(), 1, 0, 4)); alt.setOpaque(false);
-      for (JButton x : alts) { x.setFont(x.getFont().deriveFont(12f)); x.setMargin(new Insets(3, 10, 3, 10)); alt.add(x); }
-      startBox.add(alt, BorderLayout.WEST);
+    if (onNewScenario != null) {   // New scenario… (core standards, as CCA and CCN UE): an empty battlefield or a copy of the one chosen
+      JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.newScenarioTip")));
+      ns.addActionListener(e -> newScenario()); alts.add(ns);
     }
-    startBox.add(start, BorderLayout.EAST);
-    bottom.add(startBox, BorderLayout.EAST);
-    add(bottom, BorderLayout.SOUTH);
+    JPanel setUp = ccue.ui.BrowserFrame.setUpColumn(ccue.ui.BrowserFrame.groups(Arrays.asList(playGroup, playersGroup, optsGroup)), start, alts, null, null);
+    ccue.ui.BrowserFrame.lay(this, header, left, right, setUp);
     rebuild();
     applyFirstBattle();
     modeSync();
@@ -478,7 +469,7 @@ public final class ScenarioBrowser extends JPanel {
    *  way: the controls under it are the ones Neptune always had, a tile sets them, and the tile shown is always read back
    *  from them, so Start here, a tournament's side or a seat taken at the table show as the right tile). */
   ccue.ui.PlayModes modes;
-  JPanel sidesRow, whereRow, optsRow;
+  JPanel sidesRow, whereRow, optsRow, playersGroup;
   boolean modeBusy;
   /** The mode the controls say: Observer = Watch, both sides = Solo, a side against Varrobot = Against the computer. */
   ccue.ui.PlayModes.Mode readMode() {
@@ -526,6 +517,7 @@ public final class ScenarioBrowser extends JPanel {
     if (sidesRow != null) sidesRow.setVisible(side);
     if (whereRow != null) whereRow.setVisible(m == ccue.ui.PlayModes.Mode.TWO);
     if (optsRow != null) optsRow.setVisible(m != ccue.ui.PlayModes.Mode.WATCH);   // an observer sets nothing here
+    if (playersGroup != null) playersGroup.setVisible((sidesRow != null && sidesRow.isVisible()) || (whereRow != null && whereRow.isVisible()));
     revalidate(); repaint();
   }
   /** Start here's battle (FirstBattle): the next browser opens on this scenario, Random side, against the computer
