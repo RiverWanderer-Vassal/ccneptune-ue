@@ -262,6 +262,14 @@ public final class Game {
   final EnumMap<Side, Integer> drawsLost = new EnumMap<>(Side.class);
   /** The army's Command: the scenario's cards less those lost with named leaders. */
   public int commandCards(Side s) { return Math.max(0, scenario.cards.get(s) - commandLost.getOrDefault(s, 0)); }
+  /** The Command hand side s is entitled to now, between turns (not the count of the moment): the scenario's cards less
+   *  any lost, plus a banner count's extra cards once drawn; solo, the hand size marker. For the hand window's size
+   *  (core HandWin.Host.handSize, v0.248.0). */
+  public int entitledHand(Side s) {
+    if (solo != null && solo.level.get(s) != null) return solo.level.get(s);
+    int[] bc = scenario.bannerCards.get(s);
+    return commandCards(s) + (bc != null && scored.contains("cards:" + s) ? bc[1] : 0);
+  }
   /** MF20: a named leader lost reduces his army's Command by one card. In his own army's turn it draws one card fewer at
    *  the end of the turn; in the opponent's turn one of his army's cards, chosen at random, is discarded. An army that
    *  loses both its named leaders loses the battle at once. */

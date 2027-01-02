@@ -145,3 +145,4 @@ labels.bevel	Labels view: each label face-on and bevelled by core Bevel, no drop
 blocks.flatLayout	Flat Blocks view: blocks, Leader, counters and markers placed by core FlatBlocks (markers behind the blocks and the Leader)	code	FlatBlocks\.	v0.241.0
 markers.bevel	Counters and markers lying on hexes (Napoleonics, Ancients, Medieval) in the flat views bevelled by core Bevel, no drop shadow	code	Bevel\.of\(	v0.241.0	ccnue,ccaue,ccmue
 hands.claimRetry	Hidden hands: a busy dice site (429, 5xx) or lost connection is asked again with growing gaps, never taken as another computer holding the hand (core ClaimRetry)	code	ClaimRetry\.of\(	v0.247.0
+hand.windowDefault	The hand in its own window by default, sized for the entitled hand size, the board laid out for it from the start (core HandWin.DEFAULT_OUT, HandWin.out, HandStrip handSize)	code	DEFAULT_OUT	v0.248.0

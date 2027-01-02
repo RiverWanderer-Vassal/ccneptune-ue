@@ -58,6 +58,10 @@ public final class HandStrip {
     public int colCW, reserved; public boolean fromBottom, faceUp;
     /** The column's step between face-down cards at the column's natural card width (scaled with it). */
     public int colStep = 30;
+    /** The window: the hand size the player is entitled to (0: the older fit, cards as large as the window lets them be).
+     *  Given, the Command cards take the window's full width, that many side by side; more cards than that overlap inside
+     *  it; the other groups (Tactician cards...) go in rows of their own under them, at the same size (core v0.248.0). */
+    public int handSize;
     public Spec(Kind kind, int w, int h) { this.kind = kind; this.w = w; this.h = h; }
     public Spec groups(int... n) { groups.clear(); for (int x : n) groups.add(x); return this; }
     int all() { int a = 0; for (int x : groups) a += x; return a; }
@@ -155,7 +159,74 @@ public final class HandStrip {
     }
   }
 
+  /** The hand window's standard card height (pt), as Mark's Ancients picture (2 Jan 2027: "The card size should be as shown
+   *  here with the window sized just right for the hand size, command cards taking the full width of the window"). */
+  public static final int HAND_CH = 220;
+  /** The least card height the standard window shrinks to on a small screen before the cards overlap. */
+  public static final int HAND_MIN_CH = 130;
+  /** The hand window's margin left and right, the gap between cards, the room for a lifted card above each row, the gap
+   *  between rows, and the margin above and below. */
+  public static final int HAND_MX = 10, HAND_GX = 6, HAND_LIFT = 12, HAND_GY = 8, HAND_MY = 7;
+  /** The most of the screen the fitted window takes: wide, high. */
+  public static final double HAND_MAX_W = 0.92, HAND_MAX_H = 0.40;
+
+  /**
+   * The hand window's cards' room, sized "just right" for a hand (core v0.248.0): handSize Command cards side by side at
+   * {@link #HAND_CH}, each other group in a row of its own under them ({@code otherRows}), margins round. On a screen
+   * too small for that, the cards shrink to fit {@link #HAND_MAX_W} of its width and {@link #HAND_MAX_H} of its height,
+   * down to {@link #HAND_MIN_CH}; a hand larger still gets the widest window the screen allows and its cards overlap
+   * (the layout keeps every card inside). screen: the usable screen in the same units as the window (null: no limit).
+   */
+  public static Dimension windowSize(int handSize, int otherRows, int cw0, int ch0, Rectangle screen) {
+    int hs = Math.max(1, handSize), rows = 1 + Math.max(0, otherRows);
+    int ch = HAND_CH;
+    if (screen != null) {
+      int maxW = (int) (screen.width * HAND_MAX_W), maxH = (int) (screen.height * HAND_MAX_H);
+      int byW = (maxW - 2 * HAND_MX - (hs - 1) * HAND_GX) / hs * ch0 / cw0;
+      int byH = (maxH - 2 * HAND_MY - rows * HAND_LIFT - (rows - 1) * HAND_GY) / rows;
+      ch = Math.max(HAND_MIN_CH, Math.min(ch, Math.min(byW, byH)));
+      int cw = ch * cw0 / ch0, w = hs * cw + (hs - 1) * HAND_GX + 2 * HAND_MX;
+      int h = rows * (ch + HAND_LIFT) + (rows - 1) * HAND_GY + 2 * HAND_MY;
+      return new Dimension(Math.min(w, Math.max(WIN_MIN_W, maxW)), h);
+    }
+    int cw = ch * cw0 / ch0;
+    return new Dimension(hs * cw + (hs - 1) * HAND_GX + 2 * HAND_MX, rows * (ch + HAND_LIFT) + (rows - 1) * HAND_GY + 2 * HAND_MY);
+  }
+  /** Rows the other groups take under the Command cards (each group its own row, wrapping at handSize cards). */
+  public static int otherRows(List<Integer> groups, int handSize) {
+    int r = 0, hs = Math.max(1, handSize);
+    for (int i = 1; i < groups.size(); i++) if (groups.get(i) > 0) r += (groups.get(i) + hs - 1) / hs;
+    return r;
+  }
+
+  /** The window with a hand size: the Command cards across the full width, the others in rows of their own. */
+  static void handWindow(Spec s, Layout L, int n) {
+    int hs = Math.max(1, s.handSize), orows = otherRows(s.groups, hs), rows = 1 + orows;
+    int innerW = s.w - 2 * HAND_MX;
+    int cw = Math.max(4, (innerW - (hs - 1) * HAND_GX) / hs), ch = cw * s.ch0 / s.cw0;
+    int byH = (s.h - 2 * HAND_MY - rows * HAND_LIFT - (rows - 1) * HAND_GY) / rows;   // a window the player made low: the cards shrink to fit it
+    if (byH < ch) { ch = Math.max(4, byH); cw = Math.max(4, ch * s.cw0 / s.ch0); }
+    int full = hs * cw + (hs - 1) * HAND_GX, x0 = HAND_MX + Math.max(0, (innerW - full) / 2);
+    L.cw = cw; L.ch = ch; L.lift = Math.min(HAND_LIFT, Math.max(6, ch / 12));
+    int normal = cw + HAND_GX;
+    L.step = n <= hs ? normal : Math.max(1, (full - cw) / Math.max(1, n - 1));   // more Command cards than the hand size: they overlap, all inside
+    int y = HAND_MY + HAND_LIFT;
+    for (int k = 0; k < n; k++) L.cards.add(new Rectangle(x0 + k * L.step, y, cw, ch));
+    for (int gi = 1; gi < s.groups.size(); gi++) {
+      int m = s.groups.get(gi); if (m <= 0) continue;
+      int per = Math.min(m, hs), left = m;
+      while (left > 0) {
+        y += ch + HAND_LIFT + HAND_GY;
+        int here = Math.min(per, left), st = here <= hs ? normal : Math.max(1, (full - cw) / (here - 1));
+        for (int k = 0; k < here; k++) L.cards.add(new Rectangle(x0 + k * st, y, cw, ch));
+        left -= here;
+      }
+    }
+    L.need = windowSize(hs, orows, s.cw0, s.ch0, null);
+  }
+
   static void window(Spec s, Layout L, int all, int n, int gap, int extra) {
+    if (s.handSize > 0) { handWindow(s, L, n); return; }
     final int rowExtra = 12, gapY = 8;
     int[] f = CardSizes.winFit(all, s.w - 16, s.h - 14, extra, rowExtra, 6, gapY, s.cw0, s.ch0);
     int CH = f[0], CW = CH * s.cw0 / s.ch0, step = f[3], rows = f[1], cols = Math.max(1, f[2]);

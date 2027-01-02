@@ -325,7 +325,7 @@ public final class GamePanel extends JPanel {
       JMenu hm = new JMenu(I18n.t("ui.hand.layout")); ButtonGroup hg = new ButtonGroup();
       for (String mode : ViewOptions.HAND_LAYOUTS) {
         JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.hand.layout." + mode), mode.equals(ViewOptions.handLayout()));
-        it.addActionListener(ev -> { ViewOptions.setHandLayout(mode); if (handOut()) handCore.dock(mode); placed = null; placeHands(); }); hg.add(it); hm.add(it);
+        it.addActionListener(ev -> { ViewOptions.setHandLayout(mode); if (handBelongsOut()) handCore().dock(mode); placed = null; placeHands(); }); hg.add(it); hm.add(it);
       }
       hm.addSeparator();
       JMenuItem hw = new JMenuItem(I18n.t("ui.hand.window")); hw.addActionListener(ev -> detachHand()); hm.add(hw);
@@ -439,6 +439,12 @@ public final class GamePanel extends JPanel {
   public Window handWin;
   ccue.ui.HandWin handCore;
   boolean handOut() { return handCore != null && handCore.away(); }   // out, or closed by the player: never docked again by closing it (core HandWin.away, v0.230.0; standard hand.closeOnly)
+  /** The hand belongs in its own window (open, closed by the player, or by default before the deal): the battlefield is
+   *  laid out by this, so it takes the strip's room from the start (core HandWin.out, DEFAULT_OUT, v0.248.0; Mark, 2 Jan
+   *  2027: a separate hand window is the default). */
+  /** The Command hand the hand shown is entitled to now (Game.entitledHand), 0 with no game. */
+  int entitledHand() { Game g = c.game(); Side s = hand.handSide(); return g == null || s == null ? 0 : Math.max(1, g.entitledHand(s)); }
+  boolean handBelongsOut() { return handCore().out(ccue.ui.HandWin.DEFAULT_OUT); }
   /**
    * The hand's own window is core's (ccue.ui.HandWin, v0.220.0; Mark, 1 Jan 2027: "do make the hand window / panel
    * handling absolutely core for CCUE"): place and size kept on this computer, fitted to the cards as it opens, docked
@@ -471,6 +477,11 @@ public final class GamePanel extends JPanel {
         return hand.winNeed == null ? null : new Object[] { hand, hand.winNeed };
       }
       @Override public Dimension firstSize() { return new Dimension(620, 190); }
+      @Override public int handSize() { return entitledHand(); }
+      @Override public int otherRows() { return 0; }   // Command cards only (one group)
+      @Override public Dimension cardShape() { return new Dimension(HandBar.CW, HandBar.CH); }
+      @Override public java.util.List<Rectangle> ownPieces() { return board.ownPieces(hand.handSide()); }
+      @Override public JComponent board() { return board; }   // a window never placed opens over the battlefield only: the prompt, side bars and log stay clear
       @Override public void made(Window w) { if (w instanceof RootPaneContainer) ((RootPaneContainer) w).getRootPane().putClientProperty("ccnepue.keep", true); }
     });
     return handCore;
@@ -489,7 +500,7 @@ public final class GamePanel extends JPanel {
    *  window of its own when the player has taken it out. */
   String handMode() {
     Game g = c.game();
-    if (handOut()) return "WINDOW";
+    if (handBelongsOut()) return "WINDOW";
     if (g != null && g.solo != null && g.solo.mode == Solo.Mode.CDG) return "COLUMN";
     String m = ViewOptions.handLayout();
     if (m.equals("AUTO")) return g != null && g.epic != null ? "BAND" : "COLUMN";
@@ -620,7 +631,8 @@ public final class GamePanel extends JPanel {
     wasSetOut = g.historySize() == 0;
     syncLogWindow(); OffBoardWindow.refresh(this);
     placeHands();
-    handCore().sync(true, false);   // out again if the player left it out (core HandWin)
+    { Side hs = hand.handSide();   // the hand's window once the cards are dealt, by default (core HandWin.DEFAULT_OUT, v0.248.0); none while set out
+      handCore().sync(g.historySize() > 0 && hs != null && !g.hand(hs).isEmpty(), ccue.ui.HandWin.DEFAULT_OUT); }
     { Decision nd = g.decision();   // a prompt that needs a card from this hand: a window the player closed opens again once (core v0.230.0, HandWin.cardNeeded)
       handCore().cardNeeded(nd != null && (nd.kind == Kind.PLAY_CARD || nd.kind == Kind.EPIC_PLAY) && nd.side == hand.handSide() && c.canActOn(nd) && !c.replayingLog()); }
     FilmRecorder fr = c.recorder();
@@ -1991,6 +2003,7 @@ public final class GamePanel extends JPanel {
     void paintWindow(Graphics2D gr, Game g, Side s, List<Card> h, Decision d, boolean playable) {
       ccue.ui.HandStrip.Spec sp = new ccue.ui.HandStrip.Spec(ccue.ui.HandStrip.Kind.WINDOW, getWidth(), getHeight()).groups(h.size());
       sp.cw0 = HandBar.CW; sp.ch0 = HandBar.CH; sp.button = false;
+      sp.handSize = entitledHand();   // the Command cards across the full width, that many side by side (core v0.248.0)
       ccue.ui.HandStrip.Layout L = ccue.ui.HandStrip.layout(sp); strip = L; winNeed = L.need;
       cw = L.cw; ch = L.ch;
       paintCards(gr, g, s, h, d, playable, L);

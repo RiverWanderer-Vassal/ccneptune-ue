@@ -18,6 +18,7 @@ ccnepue.vassal.ClaimRetryCheck | timeout: 120
 
 # on screen (xvfb)
 ccnepue.ui.HandStripCheck engine/src/ccnepue/scenarios/N0*.txt
+ccnepue.ui.HandWindowShot engine/src/ccnepue/scenarios/N02.txt /tmp/ccue-hand-window | timeout: 300
 ccnepue.ui.ManifestPrivacyCheck engine/src/ccnepue/scenarios/N0*.txt | timeout: 900
 ccnepue.ui.PassPlayManifestCheck engine/src/ccnepue/scenarios/N0*.txt | timeout: 900
 
