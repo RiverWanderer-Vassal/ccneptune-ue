@@ -14,6 +14,7 @@ ccnepue.engine.RulesNoteTest engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
 ccnepue.engine.TextBundlesTest | quick
 ccnepue.ui.MyScenariosTest engine/src/ccnepue/scenarios/N0*.txt
 ccnepue.engine.HiddenCardsCheck 4 200 engine/src/ccnepue/scenarios/N0*.txt | timeout: 600
+ccnepue.vassal.ClaimRetryCheck | timeout: 120
 
 # on screen (xvfb)
 ccnepue.ui.HandStripCheck engine/src/ccnepue/scenarios/N0*.txt
