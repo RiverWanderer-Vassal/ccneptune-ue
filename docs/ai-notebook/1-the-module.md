@@ -1,13 +1,13 @@
 Commands & Colors: Neptune - Ultimate Edition for Vassal (CCNep UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.103: module description and reuse guide
+# Commands & Colors: Neptune - Ultimate Edition for Vassal 0.0.104: module description and reuse guide
 
 Generated from the source at packaging (2 Jan 2027, cc-ue-core v0.249.0 (d107865)). It travels with the release: `CommandsColorsNeptuneUltimateEditionforVassal.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Neptune - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Neptune - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.103; **library description:** Taking Neptune fun to another level!
+- **Version:** 0.0.104; **library description:** Taking Neptune fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccnepue` (game) on `ccue` (shared core, cc-ue-core v0.249.0 (d107865))
 
 A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGilchrist's galley-battle variant of Commands & Colors: Ancients. Forked from CCA UE 0.1.18; core from `cc-ue-core` (pinned in `core/SYNCED_FROM.txt`). Current build: `module/CHANGELOG.txt`. Rules: project doc `claude/neptune-ue-rules-spec.md` (section 17: Mark's rulings). Status and next steps: `docs/handover.md`.
@@ -15,15 +15,12 @@ A fully rules-enforced VASSAL 3.8 module ("CCNep UE") for **Neptune**, Mark McGi
 ### Editions built from this source
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 
-### What is new in 0.0.103
+### What is new in 0.0.104
 
 ```
-0.0.103 (2 Jan 2027) - The hand in its own window, steadier online hands
-- Graphics: whether a computer is too slow for full graphics is now checked once, the first time the module is opened on it, and never during play. It counts only the module's own drawing work, so a computer that is busy with other programs is not marked slow. A computer that was wrongly judged too slow gets full graphics back by itself. Your own Graphics choice in Settings (Automatic, Full or Light) still decides.
-- Dice thrown onto the battlefield: the battlefield stops redrawing itself as soon as the dice are down, even if lighter graphics came on while they were in the air.
-- Hidden hands: if the dice site was busy when you opened a game, your own cards could stay face down for good, with a wrong line saying another computer held them. Now the module simply asks again a few seconds later and your hand shows by itself.
-- The hand now has its own window by default, and the battlefield uses the room the hand's strip took. The window appears once the cards are dealt, sized just right for your hand with the cards across its full width (a hand of six is one card wider than a hand of five), and it first opens where it hides the fewest of your own ships. Move or resize it and it stays as you left it; drag it to the top or the left edge with Shift held to put the hand back on the screen.
-- Games started with this build ask anyone on an older Neptune module to update before they join or open them, so both computers always play the same rules.
+0.0.104 (2 Jan 2027) - Real dice against the computer and after Back
+- Against the computer, the computer's dice could come up the same every time: each roll it made while its Command card was still on show used one fixed set of dice (builds 0.0.91 to 0.0.103). Its rolls are now real chance again.
+- Dice rolled on this computer alone (against the computer, solo, both sides here, or a two-player game without the online dice while the other player was away) followed a fixed sequence after opening a saved game, Back or Reset, the same every time from that point. They are now real chance. A double-click that skips to the next phase no longer reuses dice either. Two-player games with the online dice (the usual way), and live games with both players connected, were never affected.
 ```
 
 ### Materials in the module
