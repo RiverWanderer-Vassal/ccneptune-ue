@@ -1230,6 +1230,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0}'s order given to {1}. [ui.board.swapDone]
 - Orders kept as they were. [ui.board.swapKept]
 - Every order is given: click an ordered ship (or Leader) to give its order to {0}, or {0} again to keep the orders as they are. [ui.board.swapOrder]
+- Take back the order of {0} [ui.board.takeBackOrder]
 
 ## ui.botSteps
 
@@ -1279,6 +1280,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Standard [ui.browser.fmt.standard]
 - Show only scenarios for this battlefield: Standard or Epic. [ui.browser.fmtTip]
 - Group by: [ui.browser.groupBy]
+- Options [ui.browser.grp.options]
+- Players [ui.browser.grp.players]
 - Hidden hands [ui.browser.hiddenHands]
 - The Command cards are dealt online, so neither computer holds the other player's hand: your opponent's cards are only backs until they are played. Swell and Squall are shown the moment they are drawn. Needs online dice; untick for a casual game. [ui.browser.hiddenHandsTip]
 - Historical command [ui.browser.historical]
@@ -1919,6 +1922,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hand in a window of its own [ui.hand.window]
 - Hold Shift and drag this window to an edge of the battlefield to put the hand back there, or close it. [ui.hand.windowTip]
 
+## ui.handLayout
+
+- In its own window [ui.handLayout.WINDOW]
+
 ## ui.handOver
 
 - Cards hidden until the {0} player takes the computer. [ui.handOver.hidden]
@@ -2291,6 +2298,15 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hover: enlarged piece and details [ui.opt.TOOLTIPS]
 - Move and zoom the battlefield: drag or scroll to move it, Ctrl/Cmd + scroll to zoom, Ctrl/Cmd + 0 for the whole battlefield [ui.opt.WHEEL_ZOOM]
 
+## ui.order
+
+- No order on this card can reach {0}. [ui.order.cannot]
+- The rules keep the order of {0} now. [ui.order.fixed]
+- {0} keeps his order: the ships he leads rely on him. [ui.order.keptLeader]
+- {0} keeps its order: ships ordered through {1} rely on it. [ui.order.keptLeaderUnit]
+- Take back this order [ui.order.takeBackHint]
+- Order taken back from {0}. [ui.order.takenBack]
+
 ## ui.panel
 
 - Adjust Victory Banners [ui.panel.adjustBanners]
@@ -2368,6 +2384,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - No undo: the last step rolled dice or drew cards [ui.panel.noUndo]
 - Touch move: nothing can be taken back in this game [ui.panel.noUndoTouch]
 - That unit belongs to another Field General's section. [ui.panel.notYourSection]
+- {0} now [ui.panel.objNow]
+- Objective: permanent Victory Banner [ui.panel.objTipPerm]
+- Objective: temporary Victory Banner [ui.panel.objTipTemp]
 - {0} ordered. [ui.panel.orderedTip]
 - Override banners… [ui.panel.overrideBanners]
 - Reason for this override (kept with the game): [ui.panel.overrideReason]
@@ -2525,6 +2544,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Only ask when I hold a reaction card [ui.reactions.onlyAsk]
 - Off: you are asked whenever an Archers or Reinforced Rams card could still be in your hand, so your opponent learns nothing from the pause. On: you are asked only when you hold one, which is quicker but shows your opponent when you hold none. [ui.reactions.onlyAskTip]
+
+## ui.recent
+
+- {0} days ago [ui.recent.daysAgo]
+- Recently played [ui.recent.group]
+- No scenarios played yet [ui.recent.none]
+- today [ui.recent.today]
+- yesterday [ui.recent.yesterday]
 
 ## ui.redo
 
@@ -3154,6 +3181,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Window [ui.window.menu]
 - No windows open [ui.window.none]
+- not logging [ui.window.notLogging]
+- replaying [ui.window.replaying]
 
 ## unit
 
