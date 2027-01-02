@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 # Build build/CCNeptuneUltimate.vmod: engine + UI + VASSAL classes, scenarios, i18n, art (as built by build_art.py,
 # copied unchanged), buildFile, moduledata, CHANGELOG, CREDITS; and the full source as a git bundle beside it.
 #   tools/package.sh [version]      (commit first: the bundle holds the committed history)
@@ -22,7 +23,8 @@ cp $ROOT/art/ue_tile.png $ROOT/build/vmod/images/
 sed "s/@VERSION@/$VER/" $ROOT/module/buildFile.xml > $ROOT/build/vmod/buildFile.xml
 sed "s/@VERSION@/$VER/; s/@DATE@/$(date +%s)000/" $ROOT/module/moduledata > $ROOT/build/vmod/moduledata
 rm -f $ROOT/build/CCNeptuneUltimate.vmod
-(cd $ROOT/build/vmod && cp $ROOT/module/CHANGELOG.txt $ROOT/module/CREDITS.txt $ROOT/module/LICENSE.txt . && zip -qr -X ../CCNeptuneUltimate.vmod buildFile.xml moduledata images art sounds ccnepue ccue CHANGELOG.txt CREDITS.txt LICENSE.txt)
+# the full licence texts travel with every copy of the module (LICENSE-FAN-MODULE.md, section 1.4; Mark, 2 Jan 2027)
+(cd $ROOT/build/vmod && cp $ROOT/module/CHANGELOG.txt $ROOT/module/CREDITS.txt $ROOT/module/LICENSE.txt $ROOT/LICENSE-FAN-MODULE.md $ROOT/LICENSE-LGPL-2.1.txt . && zip -qr -X ../CCNeptuneUltimate.vmod buildFile.xml moduledata images art sounds ccnepue ccue CHANGELOG.txt CREDITS.txt LICENSE.txt LICENSE-FAN-MODULE.md LICENSE-LGPL-2.1.txt)
 ls -la $ROOT/build/CCNeptuneUltimate.vmod
 (cd $ROOT && git bundle create -q $ROOT/build/ccnepue-src.bundle --all) && ls -la $ROOT/build/ccnepue-src.bundle
 python3 "$ROOT/../riverwanderer-vassal/cc-ue-core/tools/package-check.py" $ROOT/build/CCNeptuneUltimate.vmod 2>/dev/null || python3 "$ROOT/../cc-ue-core/tools/package-check.py" $ROOT/build/CCNeptuneUltimate.vmod || true   # core package check: no source, sounds only in sounds/

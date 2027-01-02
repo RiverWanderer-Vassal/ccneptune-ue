@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 # CORE FILE: comes from the core repo via tools/sync-core.sh. Change it in core, not in a module repo.
 # Fetches this module's publisher art from its private art repo (docs/core-rules.md, "Art"; Mark, 2026-12-09:
 # one private repo per publisher, <game>/art/ is exactly what the build reads as ART_DIR).

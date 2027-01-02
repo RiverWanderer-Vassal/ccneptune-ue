@@ -1,0 +1,12 @@
+# Files owned by the shared core (RiverWanderer-Vassal/cc-ue-core) and kept in step with it by tools/sync-core.sh
+# and cc-ue-core tools/align-repo.sh; they stay under the GNU LGPL 2.1 (LICENSE). Everything else in this repo
+# belongs to the game. One path per line; a path ending in / is a whole folder.
+core-files.txt
+core/
+.github/pull_request_template.md
+.github/workflows/release-tag.yml
+tools/vassal-lib.sh
+tools/sync-core.sh
+tools/jdk-check.sh
+tools/release_guide.py
+tools/release_guide_core.md

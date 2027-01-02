@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Neptune game code, not LGPL.
 # Results recording (cc-ue-core docs/results.md): build the core results classes, this game and its hooks, then run.
 #   tools/results.sh summarise <vlog folder> [--csv games.csv --out json/]
 #   tools/results.sh soak <games per scenario> <scenario files>...
