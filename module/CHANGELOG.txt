@@ -1,4 +1,5 @@
 0.0.106 (not yet released)
+- Varrobot moves its ships toward the enemy from the first turn, instead of ordering them and leaving them in place.
 - Licence: this game's own code, its computer opponent included, is now under the Fan Module Source Licence 1.0, as in the other Commands & Colors modules: it may be used only to play Neptune in Vassal or CyberBoard, free of charge, with no ports to other platforms, no reuse for other games and no commercial use. The shared code used by every module stays under the GNU LGPL 2.1. Both licence texts now come with the module (Help › Licence). Versions published before 2 January 2027 keep the LGPL. (Mark, 2 Jan 2027.)
 
 0.0.105 (2 Jan 2027) - Take an order back with a click, the scenario browser as in every game, Recently played
